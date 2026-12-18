@@ -1,11 +1,8 @@
 name: CHAKADOLA Keyless OIDC Deploy to GCP Mumbai (asia-south1)
 
+# Manual only: deploying needs the team's GCP project, Workload Identity Federation and billing.
+# Jobs are skipped unless the repository variable GCP_WORKLOAD_IDENTITY_PROVIDER is configured.
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
     inputs:
       target_environment:
@@ -31,6 +28,7 @@ env:
 
 jobs:
   build-and-push-mumbai:
+    if: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
     name: Build Multi-Stage Images -> Artifact Registry Mumbai (${{ matrix.service }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25

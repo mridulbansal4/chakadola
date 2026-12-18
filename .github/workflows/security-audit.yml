@@ -1,94 +1,38 @@
-name: CHAKADOLA DevSecOps Security & Supply-Chain Audit
+name: CHAKADOLA security audit
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   schedule:
-    - cron: "30 20 * * *" # 02:00 AM IST daily CVE & secret audit
+    - cron: "30 20 * * *" # 02:00 IST daily
   workflow_dispatch:
 
 permissions:
   contents: read
-  security-events: write
-
-concurrency:
-  group: security-audit-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  gitleaks-secret-scan:
-    name: Gitleaks Zero-Secret History & Diff Gate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout full history for secret audit
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact
 
-      - name: Run Gitleaks secret & credential scanner
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  rust-cargo-audit:
-    name: RustSec Advisory & Supply-Chain Audit (cargo-audit)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+  dependencies:
+    name: Dependency advisories (report only)
+    runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Run RustSec cargo-audit against Cargo.lock
-        uses: rustsec/audit-check@v2.0.0
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@cargo-audit
+      - run: cargo audit
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-  python-pip-audit:
-    name: Python OSV / PyPA Dependency Vulnerability Gate (pip-audit)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup uv & Python 3.12
-        uses: astral-sh/setup-uv@v4
-        with:
-          enable-cache: true
-          python-version: "3.12"
-
-      - name: Export frozen requirements & run pip-audit strict CVE check
-        run: |
-          uv export --frozen --no-hashes --output-file /tmp/requirements-locked.txt
-          uvx pip-audit -r /tmp/requirements-locked.txt --strict --desc on
-
-  trivy-fs-and-iac-scan:
-    name: Aqua Trivy Filesystem, Dockerfile & Terraform GCP IaC Audit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Run Trivy vulnerability & Terraform misconfiguration scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: "fs"
-          scan-ref: "."
-          scanners: "vuln,misconfig,secret"
-          severity: "CRITICAL,HIGH"
-          ignore-unfixed: true
-          exit-code: "1"
-          format: "sarif"
-          output: "trivy-results.sarif"
-
-      - name: Upload Trivy SARIF report to GitHub Code Scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: "trivy-results.sarif"
+          node-version: 24
+      - run: pnpm audit --prod

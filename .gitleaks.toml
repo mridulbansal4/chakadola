@@ -1,0 +1,11 @@
+# Default gitleaks rules plus a narrow allowlist for reviewed false positives:
+# example UUIDs named "poa_token_id" in docs, and a plain HTTP header dict. No real secrets are committed.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+regexes = [
+  '''"poa_token_id": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"''',
+  '''headers = \{"content-type": "application/json"\}''',
+]

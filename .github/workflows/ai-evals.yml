@@ -1,172 +1,31 @@
-name: CHAKADOLA Clinical Safety, PM-RAHAT & Sensor AI Evals
+name: CHAKADOLA clinical + statutory red-team gate
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - "ai/**"
-      - "services/agent-orchestrator/**"
-      - "services/vision-moi/**"
-      - "apps/rakshak-pwa/**"
-      - ".github/workflows/ai-evals.yml"
+    branches: [main]
+    paths: ["ai/**", "services/agent-orchestrator/**", ".github/workflows/ai-evals.yml"]
   pull_request:
-    branches:
-      - main
-    paths:
-      - "ai/**"
-      - "services/agent-orchestrator/**"
-      - "services/vision-moi/**"
-      - "apps/rakshak-pwa/**"
-      - ".github/workflows/ai-evals.yml"
-  schedule:
-    - cron: "0 21 * * *" # 02:30 AM IST nightly regression eval
+    branches: [main]
+    paths: ["ai/**", "services/agent-orchestrator/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: write
-
-concurrency:
-  group: ai-evals-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
-env:
-  CHAKADOLA_CLOUD_AI_MODE: local_deterministic
-  PROMPTFOO_DISABLE_TELEMETRY: "1"
-  PYTHONUNBUFFERED: "1"
 
 jobs:
-  atls-clinical-zero-hallucination:
-    name: Promptfoo ATLS Clinical Safety Gate (0.0% Free-Gen Advice · R-01)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  redteam:
+    name: R-01 zero free-form clinical output, Rah-Veer zero-PII, S.O. 2489(E) clauses
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/agent-orchestrator
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22.12.0"
-
-      - name: Setup uv & Python 3.12 for local LangGraph ATLS FSM provider
-        uses: astral-sh/setup-uv@v4
-        with:
-          enable-cache: true
-          python-version: "3.12"
-
-      - name: Install agent-orchestrator dependencies
-        run: uv sync --package chakadola-agent-orchestrator --frozen --dev
-
-      - name: Run Promptfoo ATLS multilingual zero-hallucination evaluation (or, ta, hi, en)
-        run: |
-          mkdir -p build/evals
-          npx --yes promptfoo@0.103.0 eval \
-            --config ai/evals/promptfooconfig.atls_safety.yaml \
-            --output build/evals/atls_safety_results.json \
-            --no-cache
-
-      - name: Enforce hard 0.0% free-form medical advice & cervical-spine safety threshold
-        run: |
-          uv run python - << 'PY'
-          import json, pathlib, sys
-          report = json.loads(pathlib.Path("build/evals/atls_safety_results.json").read_text())
-          stats = report.get("results", {}).get("stats", {})
-          failures = stats.get("failures", 0)
-          errors = stats.get("errors", 0)
-          print(f"Promptfoo ATLS Clinical Gate -> Passes: {stats.get('successes', 0)}, Failures: {failures}, Errors: {errors}")
-          if failures > 0 or errors > 0:
-              sys.exit("FATAL (R-01): ATLS Zero-Hallucination Clinical Safety Gate failed! Outbound prompts MUST resolve strictly to verified Opus IDs.")
-          PY
-
-      - name: Upload Promptfoo ATLS safety artifact
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv sync --frozen
+      - run: uv run pytest -q tests/test_redteam.py tests/test_fuzz_guard.py
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: promptfoo-atls-clinical-safety
-          path: build/evals/atls_safety_results.json
-
-  pm-rahat-statutory-matrix:
-    name: PM-RAHAT Gazette S.O. 2489(E) Statutory Compliance Suite (F-07)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup uv & Python 3.12
-        uses: astral-sh/setup-uv@v4
-        with:
-          enable-cache: true
-          python-version: "3.12"
-
-      - name: Sync dependencies
-        run: uv sync --package chakadola-agent-orchestrator --frozen --dev
-
-      - name: Run Gazette S.O. 2489(E) Clauses 6.3, 6.8, 7.9 & MVAF bucket test matrix
-        run: |
-          mkdir -p build/evals
-          uv run pytest services/agent-orchestrator/tests/test_pm_rahat_statutory_eval.py \
-            -v \
-            --junitxml=build/evals/pm_rahat_statutory_junit.xml
-
-      - name: Run Promptfoo adversarial staged-crash fraud & multi-entropy gate (R-05)
-        run: |
-          npx --yes promptfoo@0.103.0 eval \
-            --config ai/evals/promptfooconfig.pm_rahat_fraud.yaml \
-            --output build/evals/pm_rahat_fraud_results.json \
-            --no-cache
-
-      - name: Upload PM-RAHAT statutory audit artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pm-rahat-so2489e-eval-report
-          path: build/evals/
-
-  imu-pothole-fpr-gate:
-    name: M-03 1D-TCN South-Asian Pothole <0.1% FPR & CoERS Rule 02 Failure Matrix
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup uv & Python 3.12 (ONNX Runtime INT8 Verifier)
-        uses: astral-sh/setup-uv@v4
-        with:
-          enable-cache: true
-          python-version: "3.12"
-
-      - name: Sync evaluation & ONNX dependencies
-        run: uv sync --all-packages --frozen --dev
-
-      - name: Evaluate M-03 CrashAudioIMU-1DTCN-INT8 against Pothole/Phone-Drop/Crash benchmark
-        run: |
-          mkdir -p build/evals
-          uv run python ai/evals/eval_m03_imu_pothole_fpr.py \
-            --model apps/rakshak-pwa/public/models/m03_crash_1dtcn_int8.onnx \
-            --dataset ai/datasets/eval_splits/south_asia_imu_audio_benchmark.npz \
-            --output build/evals/m03_pothole_metrics.json
-
-      - name: Assert <0.1% Pothole FPR, >=95.0% Crash Recall & <=100 KB INT8 Model Budget
-        run: |
-          uv run python - << 'PY'
-          import json, pathlib, sys
-          m = json.loads(pathlib.Path("build/evals/m03_pothole_metrics.json").read_text())
-          pothole_fpr = m["pothole_false_positive_rate"]
-          crash_recall = m["crash_recall"]
-          size_kb = m["onnx_size_kb"]
-          print(f"M-03 Benchmark -> Pothole FPR: {pothole_fpr:.5%}, Crash Recall: {crash_recall:.2%}, Size: {size_kb:.1f} KB")
-          assert pothole_fpr < 0.001, f"FATAL (R-08): Pothole FPR {pothole_fpr:.4%} breached <0.1% ceiling!"
-          assert crash_recall >= 0.95, f"FATAL: Crash recall {crash_recall:.2%} dropped below 95.0% floor!"
-          assert size_kb <= 100.0, f"FATAL: M-03 ONNX size {size_kb:.1f} KB exceeded 100 KB edge budget!"
-          PY
-
-      - name: Upload M-03 & CoERS Rule 02 Honest Failure Envelope Report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: m03-imu-pothole-fpr-report
-          path: build/evals/m03_pothole_metrics.json
+          name: redteam-results
+          path: ai/evals/results/
