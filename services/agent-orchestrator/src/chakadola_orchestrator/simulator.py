@@ -198,22 +198,26 @@ def build_lanes(ctx: AppContext, d: dict[str, Any], triage_done_s: float,
     chk_total = float(d.get("chakadola_total_min") or 0.0)
     chk_eta = float(d.get("chakadola_eta_min") or 0.0)
     euc_eta = float(d.get("euclidean_eta_min") or 0.0)
-    response = max(0.0, chk_total - chk_eta)
+    depart = max(0.0, chk_total - chk_eta)  # ambulance ETA + on-scene time (incl. extrication)
+    response = min(float(d.get("ambulance_eta_to_scene_min") or depart), depart)
     nearest, best, pit = d["euclidean_nearest_hfr"], d["selected_optimal_hfr"], d.get("stabilize_pitstop_hfr")
-    transfers = 1 if nearest != best and leg_total > response + euc_eta + 0.5 else 0
+    transfers = 1 if nearest != best and leg_total > depart + euc_eta + 0.5 else 0
     leg_tl = [{"t_min": 0.0, "label": "Crash (T0)"}, {"t_min": round(response, 1), "label": "108 ambulance on scene"},
-              {"t_min": round(response + euc_eta, 1), "label": f"Arrive nearest: {_name(ctx, nearest)}"}]
+              {"t_min": round(depart, 1), "label": "Leave scene"},
+              {"t_min": round(depart + euc_eta, 1), "label": f"Arrive nearest: {_name(ctx, nearest)}"}]
     if transfers:
-        leg_tl.append({"t_min": round(response + euc_eta + 1, 1),
+        leg_tl.append({"t_min": round(depart + euc_eta + 1, 1),
                        "label": "Capability mismatch: secondary transfer"})
     leg_tl.append({"t_min": round(leg_total, 1), "label": "Definitive trauma care"})
     legacy_unlock = LEGACY_PM_RAHAT["median_police_verification_hours"] * 60
     leg_tl.append({"t_min": legacy_unlock, "label": "PM-RAHAT police verification (median, cited)"})
     chk_tl = [{"t_min": 0.0, "label": "Crash (T0)"},
               {"t_min": round(triage_done_s / 60.0, 1), "label": "Vision detect + ATLS voice triage complete"},
-              {"t_min": round(response, 1), "label": "ALS ambulance on scene"}]
+              {"t_min": round(response, 1), "label": "ALS ambulance on scene"},
+              {"t_min": round(depart, 1), "label": "Leave scene"}]
     if pit:
-        chk_tl.append({"t_min": round(response + 8, 1), "label": f"8-min airway pit-stop: {_name(ctx, pit)}"})
+        pit_at = depart + float(d.get("eta_pitstop_seconds") or 0) / 60.0
+        chk_tl.append({"t_min": round(pit_at, 1), "label": f"8-min airway pit-stop: {_name(ctx, pit)}"})
     chk_tl.append({"t_min": round(chk_total, 1), "label": f"Definitive care: {_name(ctx, best)}"})
     if sho_min is not None:
         chk_tl.append({"t_min": sho_min, "label": "PM-RAHAT unlocked (SHO 1-tap, simulated)"})
