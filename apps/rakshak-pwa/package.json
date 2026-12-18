@@ -14,9 +14,11 @@
     "preview": "vite preview --port 3001 --strictPort",
     "typecheck": "node scripts/sync-assets.mjs --quiet && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "pretest": "node scripts/sync-assets.mjs --quiet"
   },
   "dependencies": {
+    "@chakadola/design-tokens": "workspace:*",
     "@fontsource/instrument-serif": "^5.1.0",
     "@fontsource/jetbrains-mono": "^5.1.0",
     "@fontsource/noto-sans-devanagari": "^5.1.0",

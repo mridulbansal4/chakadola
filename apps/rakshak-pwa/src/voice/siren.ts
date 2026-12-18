@@ -1,0 +1,42 @@
+/** Loud two-tone WebAudio siren + vibration for the crash cancel window. */
+let ctx: AudioContext | null = null;
+let stopFn: (() => void) | null = null;
+
+export function startSiren(): void {
+  stopSiren();
+  try {
+    ctx ??= new AudioContext();
+    void ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    const t0 = ctx.currentTime;
+    for (let i = 0; i < 40; i++) {
+      osc.frequency.setValueAtTime(i % 2 ? 960 : 1400, t0 + i * 0.4);
+    }
+    gain.gain.setValueAtTime(0.6, t0);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    stopFn = () => {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        /* already stopped */
+      }
+    };
+  } catch {
+    /* audio blocked until user gesture */
+  }
+  if ('vibrate' in navigator) navigator.vibrate([600, 200, 600, 200, 600, 200, 600, 200, 600]);
+}
+
+export function stopSiren(): void {
+  stopFn?.();
+  stopFn = null;
+  if ('vibrate' in navigator) navigator.vibrate(0);
+}
+
+export function tapFeedback(): void {
+  if ('vibrate' in navigator) navigator.vibrate(90);
+}

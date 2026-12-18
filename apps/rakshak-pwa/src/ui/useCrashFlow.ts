@@ -1,0 +1,100 @@
+/** Crash -> 15 s cancel window -> SOS cascade state machine (shared by live sensors, judge panel, manual SOS). */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Keypair } from '../crypto/handshake';
+import { CrashDetector, type DetectionResult } from '../detector/detector';
+import { loadTcnClassifier } from '../detector/tcn';
+import { CANCEL_WINDOW_S, FAST_MODE, UNDER_AUTOMATION } from '../lib/env';
+import { runSosCascade, type SosOutcome } from '../sos/cascade';
+import { getFix, type GeoFix } from '../sos/geo';
+import { startSiren, stopSiren } from '../voice/siren';
+
+export type Phase = 'idle' | 'countdown' | 'sending' | 'sent' | 'cancelled';
+
+export interface CrashFlow {
+  detector: CrashDetector;
+  backend: string;
+  phase: Phase;
+  secondsLeft: number;
+  lastDetection: DetectionResult | null;
+  outcome: SosOutcome | null;
+  geo: GeoFix | null;
+  onDetection: (d: DetectionResult) => void;
+  cancel: () => void;
+  manualSos: () => void;
+}
+
+export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => void): CrashFlow {
+  const det = useRef(new CrashDetector()).current;
+  const [backend, setBackend] = useState(det.backend);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [secondsLeft, setSecondsLeft] = useState(CANCEL_WINDOW_S);
+  const [lastDetection, setLast] = useState<DetectionResult | null>(null);
+  const [outcome, setOutcome] = useState<SosOutcome | null>(null);
+  const [geo, setGeo] = useState<GeoFix | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const kpRef = useRef(kp);
+  kpRef.current = kp;
+
+  useEffect(() => {
+    let alive = true;
+    void loadTcnClassifier().then((c) => {
+      if (alive && c) {
+        det.setClassifier(c);
+        setBackend(c.backend);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [det]);
+
+  const clear = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    stopSiren();
+  };
+
+  const fire = useCallback(
+    async (detection: DetectionResult | null, manual: boolean, cancelElapsed: boolean) => {
+      clear();
+      setPhase('sending');
+      const fix = await getFix(FAST_MODE ? 800 : 4000);
+      setGeo(fix);
+      const out = await runSosCascade({ detection, manual, geo: fix, kp: kpRef.current, cancelElapsed });
+      setOutcome(out);
+      setPhase('sent');
+      if (out.channel === 'HTTPS_PWA') onIncident(out.response.incident_id);
+      else if (!UNDER_AUTOMATION) window.location.href = out.uri;
+    },
+    [onIncident],
+  );
+
+  const onDetection = useCallback(
+    (d: DetectionResult) => {
+      setLast(d);
+      if (!d.isCrash || timer.current) return;
+      setOutcome(null);
+      setPhase('countdown');
+      let left = CANCEL_WINDOW_S;
+      setSecondsLeft(left);
+      startSiren();
+      timer.current = setInterval(() => {
+        left -= 1;
+        setSecondsLeft(left);
+        if (left <= 0) void fire(d, false, true);
+      }, 1000);
+    },
+    [fire],
+  );
+
+  const cancel = useCallback(() => {
+    clear();
+    setPhase('cancelled');
+  }, []);
+
+  const manualSos = useCallback(() => void fire(null, true, false), [fire]);
+
+  useEffect(() => clear, []);
+
+  return { detector: det, backend, phase, secondsLeft, lastDetection, outcome, geo, onDetection, cancel, manualSos };
+}

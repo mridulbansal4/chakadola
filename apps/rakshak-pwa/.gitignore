@@ -1,0 +1,6 @@
+dist/
+public/ort/
+public/audio/
+src/clinical/generated/
+test-results/
+playwright-report/
