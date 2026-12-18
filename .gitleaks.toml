@@ -5,7 +5,9 @@ useDefault = true
 
 [allowlist]
 description = "Reviewed false positives"
+regexTarget = "line"
 regexes = [
   '''"poa_token_id": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"''',
   '''headers = \{"content-type": "application/json"\}''',
+  '''for h in \("Idempotency-Key", "X-Ed25519-Signature", "X-Ed25519-Pubkey"\)''',
 ]
