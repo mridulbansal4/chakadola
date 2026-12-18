@@ -4,7 +4,7 @@
  * from data/models/ when the vision workstream has produced them). If either is absent or ORT cannot
  * initialise (e.g. offline before the runtime was ever cached), callers fall back to the physics gate.
  */
-import { CHANNELS, WINDOW_LEN } from './ringBuffer';
+import { CHANNELS, SAMPLE_HZ, WINDOW_LEN } from './ringBuffer';
 
 export interface TcnIoSpec {
   inputName: string;
@@ -19,6 +19,10 @@ export interface TcnIoSpec {
   mean?: number[];
   std?: number[];
   applySoftmax: boolean;
+  /** Model sample rate; ring rows (SAMPLE_HZ) are block-averaged down to it. */
+  sampleHz: number;
+  /** Index the impact peak (max resultant |a|) must sit at; -1 = take the latest rows. */
+  triggerIndex: number;
 }
 
 export interface TcnResult {
@@ -45,7 +49,8 @@ export function parseIoSpec(raw: Json): TcnIoSpec {
   if (!in0.layout && !raw.layout && shape.length === 3 && shape[2] === ch.length && shape[1] !== ch.length) layout = 'NTC';
   const timesteps = layout === 'NCT' ? (shape[2] ?? -1) : (shape[1] ?? -1);
   const outputs = asArr(raw.outputs ?? raw.output);
-  const out0 = (outputs[0] ?? {}) as Json;
+  const out0 = (outputs[0] ?? raw.output ?? {}) as Json;
+  const decision = (raw.decision ?? {}) as Json;
   const labels = asArr(out0.labels ?? raw.labels ?? raw.classes).map(String);
   const norm = (raw.normalization ?? in0.normalization ?? {}) as Json;
   return {
@@ -56,26 +61,63 @@ export function parseIoSpec(raw: Json): TcnIoSpec {
     outputName: out0.name ? String(out0.name) : undefined,
     labels: labels.length ? labels : ['NORMAL', 'CRASH'],
     crashLabel: String(raw.crash_label ?? 'CRASH'),
-    threshold: typeof raw.threshold === 'number' ? raw.threshold : 0.82,
+    threshold: typeof raw.threshold === 'number' ? raw.threshold
+      : typeof decision.p_crash_min === 'number' ? decision.p_crash_min : 0.82,
     mean: asArr(norm.mean).map(Number),
     std: asArr(norm.std).map(Number),
     applySoftmax: String(out0.activation ?? raw.output_activation ?? 'logits').toLowerCase() !== 'softmax',
+    sampleHz: typeof in0.sample_rate_hz === 'number' ? in0.sample_rate_hz : SAMPLE_HZ,
+    triggerIndex: typeof in0.trigger_index === 'number' ? in0.trigger_index : -1,
   };
 }
 
-/** Builds the model tensor from ring-buffer rows (pads at the front by repeating the first row). */
+/** Map a spec channel ("ax_g", "gx_rad_s", "audio_rms_0_1") to a ring channel index + unit factor. */
+export function channelSource(name: string): { index: number; scale: number } {
+  const base = name.replace(/_(g|rad_s|deg_s|0_1)$/, '');
+  const index = (CHANNELS as readonly string[]).indexOf(base);
+  const ringIsDeg = base.startsWith('g') && base.length === 2; // ring gyro is deg/s
+  const scale = ringIsDeg && name.endsWith('_rad_s') ? Math.PI / 180 : 1;
+  return { index, scale };
+}
+
+/** Block-average 100 Hz ring rows down to the model rate (e.g. 2:1 for 50 Hz). */
+export function resample(rows: Float32Array[], fromHz: number, toHz: number): Float32Array[] {
+  const k = Math.max(1, Math.round(fromHz / toHz));
+  if (k === 1) return rows;
+  const out: Float32Array[] = [];
+  for (let i = 0; i + k <= rows.length; i += k) {
+    const acc = new Float32Array(rows[i]?.length ?? CHANNELS.length);
+    for (let j = 0; j < k; j++) (rows[i + j] ?? acc).forEach((v, c) => (acc[c] = (acc[c] ?? 0) + v / k));
+    out.push(acc);
+  }
+  return out;
+}
+
+const resultant = (r: Float32Array) => Math.hypot(r[0] ?? 0, r[1] ?? 0, r[2] ?? 0);
+
+/**
+ * Builds the model tensor per the io spec: resample to the model rate, centre the window so the peak
+ * resultant |a| sits at `triggerIndex` (edge-padded), map + unit-convert channels, then layout.
+ */
 export function buildTensor(rows: Float32Array[], spec: TcnIoSpec): Float32Array {
   const T = spec.timesteps;
   const C = spec.channels.length;
-  const idx = spec.channels.map((c) => (CHANNELS as readonly string[]).indexOf(c));
-  const src = rows.slice(-T);
-  const pad = T - src.length;
+  const src = resample(rows, SAMPLE_HZ, spec.sampleHz);
+  let start = src.length - T;
+  if (spec.triggerIndex >= 0 && src.length > 0) {
+    let peak = 0;
+    src.forEach((r, i) => {
+      if (resultant(r) > resultant(src[peak] as Float32Array)) peak = i;
+    });
+    start = peak - spec.triggerIndex;
+  }
+  const map = spec.channels.map(channelSource);
   const data = new Float32Array(T * C);
   for (let t = 0; t < T; t++) {
-    const r = src[Math.max(0, t - pad)] ?? new Float32Array(CHANNELS.length);
+    const r = src[Math.min(src.length - 1, Math.max(0, start + t))] ?? new Float32Array(CHANNELS.length);
     for (let c = 0; c < C; c++) {
-      const k = idx[c] ?? -1;
-      let v = k >= 0 ? (r[k] ?? 0) : 0;
+      const { index, scale } = map[c] ?? { index: -1, scale: 1 };
+      let v = index >= 0 ? (r[index] ?? 0) * scale : 0;
       const m = spec.mean?.[c];
       const s = spec.std?.[c];
       if (m !== undefined && s) v = (v - m) / s;

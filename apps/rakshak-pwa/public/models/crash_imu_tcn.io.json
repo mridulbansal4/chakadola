@@ -1,0 +1,50 @@
+{
+  "file": "crash_imu_tcn.onnx",
+  "opset": 17,
+  "runtime": "onnxruntime-web (wasm) / onnxruntime",
+  "input": {
+    "name": "imu",
+    "dtype": "float32",
+    "shape": [
+      "batch",
+      7,
+      200
+    ],
+    "channels": [
+      "ax_g",
+      "ay_g",
+      "az_g",
+      "gx_rad_s",
+      "gy_rad_s",
+      "gz_rad_s",
+      "audio_rms_0_1"
+    ],
+    "units": "RAW: accelerometer INCLUDING gravity in g (m/s^2 / 9.80665), gyro in rad/s, audio RMS of 64 ms frames normalised to [0,1]. Scaling (x/8 for IMU) is baked into the graph.",
+    "sample_rate_hz": 50,
+    "window_s": 4.0,
+    "trigger_index": 50,
+    "windowing": "Resample to 50 Hz; when resultant |a| >= 2.4 g, take 1.0 s before and 3.0 s after the peak-resultant sample (peak at index 50); edge-pad if needed."
+  },
+  "output": {
+    "name": "logits",
+    "shape": [
+      "batch",
+      4
+    ],
+    "labels": [
+      "CRASH",
+      "POTHOLE_OR_SPEEDBUMP",
+      "PHONE_DROP",
+      "NORMAL"
+    ],
+    "postprocess": "softmax"
+  },
+  "decision": {
+    "p_crash_min": 0.82,
+    "physics_gate": "see services/vision-moi/src/vision_moi/imu.py physics_gate(): wake>=2.4g AND pre-impact ride vibration (std diff |a| first 0.5 s >= 0.035 g) AND horizontal impulse dv >= 8 km/h AND post-impact stillness (last 1.5 s std|a| < 0.08 g, mean|gyro| < 0.3 rad/s)",
+    "cancel_window_s": 15
+  },
+  "quantization": "int8 dynamic (onnxruntime.quantization)",
+  "fp32_fallback": "crash_imu_tcn.fp32.onnx (data/models)",
+  "synthetic_training_only": true
+}
