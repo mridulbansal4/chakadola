@@ -67,7 +67,9 @@ def test_api02_rejects_bad_checksum(client: httpx.Client) -> None:
 def test_api01_rtsp_moi_fuses_same_incident(client: httpx.Client) -> None:
     p = "/api/v1/ingest/rtsp-moi"
     body = request_example(p, "post")
-    body.update({"lat": 20.0482, "lon": 85.4713}) if "lat" in body else None
+    if "lat" in body:
+        body.update({"lat": 20.0482, "lon": 85.4713})
+    body["sha256_digest"] = uuid.uuid4().hex + uuid.uuid4().hex  # unique 64-hex evidence digest
     d = call(client, "POST", p, p, 201, body)
     CTX["moi_incident_id"] = d["incident_id"]
     assert d["dpdp_legal_basis"].startswith("DPDP")

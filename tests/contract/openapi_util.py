@@ -48,9 +48,10 @@ def operation(path: str, method: str) -> dict[str, Any]:
 def response_schema(path: str, method: str, status: int) -> dict[str, Any] | None:
     resp = _resolve(operation(path, method)["responses"].get(str(status), {}))
     content = resp.get("content", {})
-    if "application/json" not in content:
-        return None
-    return content["application/json"]["schema"]
+    for ctype in ("application/json", "application/geo+json", "application/problem+json"):
+        if ctype in content:
+            return content[ctype]["schema"]
+    return None
 
 
 def validate_response(path: str, method: str, status: int, body: Any) -> None:

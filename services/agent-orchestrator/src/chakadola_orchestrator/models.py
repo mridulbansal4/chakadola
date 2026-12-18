@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Lang = Literal["or", "ta", "hi", "en"]
 
@@ -34,6 +34,16 @@ class VoiceTriageTurnRequest(BaseModel):
     button_override: Literal["YES", "NO", "REPEAT"] | None = None
     audio_opus_base64: str | None = None
     transcript: str | None = Field(default=None, max_length=4000)  # additive: text ASR result from client
+
+    @field_validator("button_override", mode="before")
+    @classmethod
+    def _bool_to_answer(cls, v: object) -> object:
+        """openapi enum is [true, false, "REPEAT", null]; also accept YES/NO strings."""
+        if v is True:
+            return "YES"
+        if v is False:
+            return "NO"
+        return v
 
 
 class RouteRequest(BaseModel):
