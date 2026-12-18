@@ -75,6 +75,15 @@ jobs:
       - run: docker compose up --build -d
       - run: python scripts/wait_for_stack.py
       - run: uv run --no-project --with pytest --with httpx --with pyyaml --with jsonschema --with pynacl pytest -q -s tests/contract
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @chakadola/web exec playwright install --with-deps chromium
+      - name: WCAG 2.2 AA axe audit (console 6 routes x 2 themes, PWA 4 languages + night)
+        run: pnpm --filter @chakadola/web test:a11y
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

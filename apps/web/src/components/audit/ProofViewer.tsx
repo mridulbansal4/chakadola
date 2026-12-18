@@ -30,7 +30,7 @@ export function ProofViewer({ proof }: { proof: MerkleProofResponse }) {
         {v.status === "running" ? <LoadingState label="Verifying with Web Crypto SHA-256" /> : null}
         {v.error ? <p role="alert" className="mt-2 text-sm text-p1">{v.error}</p> : null}
         <Divider />
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Merkle leaves table (scrolls horizontally)">
           <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="text-xs text-ink-muted">
               <tr className="border-b border-hairline">

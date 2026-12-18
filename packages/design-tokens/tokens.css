@@ -29,7 +29,7 @@
 
   /* Clinical & Statutory Semantic States (Single-Job Hues!) */
   --state-p1-critical: #DC2626;     /* P1 Airway/Hemorrhage/TBI & Chakadola Live Crash Pulse */
-  --state-p2-urgent: #D97706;       /* P2 PM-RAHAT <6h Timeout Warning & Pit-Stop */
+  --state-p2-urgent: #B45309;       /* P2 PM-RAHAT <6h Timeout Warning & Pit-Stop (DESIGN.md #D97706 is 3.18:1 on white; darkened to 5.0:1 for WCAG AA text) */
   --state-p3-ready: #15803D;        /* TPL CT+Neuro+Blood Verified Green */
   --state-rahat-sealed: #0F766E;    /* Cryptographic Merkle / BSA Sec-63 Sealed */
 
@@ -65,6 +65,11 @@
   --accent-indigo: #7C88FF;
   --accent-link: #8AB4F8;
   --glow-atmosphere: radial-gradient(60% 50% at 50% 0%, rgba(66, 80, 213, 0.22) 0%, rgba(157, 210, 255, 0.07) 55%, rgba(11, 13, 18, 0) 100%);
+  /* Night state hues: the day values fall to 3.2-3.9:1 on obsidian; these keep >= 5.4:1 on every night surface (axe WCAG AA). */
+  --state-p1-critical: #F87171;
+  --state-p2-urgent: #FBBF24;
+  --state-p3-ready: #4ADE80;
+  --state-rahat-sealed: #2DD4BF;
 }
 
 /* Additional tokens (derived from DESIGN.md front-matter) */

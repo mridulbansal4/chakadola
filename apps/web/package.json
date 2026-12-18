@@ -10,7 +10,8 @@
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
     "lint:design": "node scripts/lint-design.mjs",
-    "test": "node scripts/lint-design.mjs && vitest run"
+    "test": "node scripts/lint-design.mjs && vitest run",
+    "test:a11y": "playwright test"
   },
   "dependencies": {
     "@chakadola/design-tokens": "workspace:*",
@@ -23,6 +24,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",

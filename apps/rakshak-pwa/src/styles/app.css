@@ -42,7 +42,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .pill.primary { background: var(--action-primary); color: var(--ink-on-dark); border-color: transparent; }
 .pill.sky { background: var(--accent-gemini-sky); color: var(--ink-on-sky); border-color: transparent; }
 .pill.critical { background: var(--state-p1-critical); color: var(--ink-on-dark); border-color: transparent; }
-[data-theme='night-command'] .pill.critical { color: var(--ink-primary); }
+[data-theme='night-command'] .pill.critical { color: var(--bg-canvas); } /* obsidian on night red: 7.0:1 */
 .pill.icon { min-width: 48px; padding: 0; }
 .pill.field { min-height: var(--touch-min); min-width: var(--touch-min); width: 100%; font-size: 20px; font-weight: 600; }
 .pill.huge { min-height: 88px; font-size: 26px; font-weight: 700; padding: 0 var(--space-xl); }

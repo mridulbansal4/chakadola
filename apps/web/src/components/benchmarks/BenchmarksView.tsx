@@ -40,7 +40,7 @@ export function BenchmarksView() {
               {table.source ? `Dataset: ${table.source}` : ""} {table.generated_at ? `· generated ${table.generated_at}` : ""}
             </p>
           ) : null}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Stratified benchmark table (scrolls horizontally)">
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">Detection metrics per condition, measured on synthetic data</caption>
               <thead className="text-xs text-ink-muted">

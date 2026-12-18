@@ -7,7 +7,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
   return (
     <Card aria-labelledby="runs-title">
       <CardTitle id="runs-title">Measured runs</CardTitle>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Measured runs table (scrolls horizontally)">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="text-xs text-ink-muted">
             <tr className="border-b border-hairline">

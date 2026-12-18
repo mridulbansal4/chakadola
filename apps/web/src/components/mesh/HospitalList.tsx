@@ -7,7 +7,7 @@ const TONE: Record<Capability, BadgeTone> = { ready: "ready", degraded: "urgent"
 /** Accessible tabular twin of the hospital map layer. */
 export function HospitalList({ hospitals }: { hospitals: HospitalState[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Hospital capability table (scrolls horizontally)">
       <h2 id="hosp-title" className="mb-2 text-[18px] font-semibold tracking-[-0.01em]">CoERS TPL capability</h2>
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="text-xs text-ink-muted">
