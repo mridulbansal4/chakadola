@@ -4,12 +4,12 @@ export type Capability = "ready" | "degraded" | "down";
 
 /** Live TPL capability bucket → token colour (green / amber / red). Pure. */
 export function capabilityOf(h: Pick<HospitalState,
-  "ct_functional" | "neurosurgeon_on_call" | "icu_ventilators_free" | "ot_available" | "tpl_tier">,
+  "ct_functional" | "neurosurgeon_on_call" | "icu_ventilators_free" | "ot_available" | "tpl_tier" | "airway_bay_ready">,
 ): Capability {
-  const isChc = h.tpl_tier === "LEVEL_4_CHC";
-  if (!isChc && !h.ct_functional) return "down";
+  // CHCs are judged as 8-min airway pit-stops (airway bay), not as definitive trauma care.
+  if (h.tpl_tier === "LEVEL_4_CHC") return h.airway_bay_ready === false ? "down" : "ready";
+  if (!h.ct_functional) return "down";
   if (!h.ot_available && h.icu_ventilators_free <= 0) return "down";
-  if (isChc) return "ready"; // CHCs are judged as 8-min airway pit-stops, not definitive care
   const full = h.ct_functional && h.neurosurgeon_on_call && h.icu_ventilators_free > 0 && h.ot_available;
   return full ? "ready" : "degraded";
 }
@@ -21,7 +21,7 @@ export const CAPABILITY_TOKEN: Record<Capability, string> = {
 };
 
 export const CAPABILITY_LABEL: Record<Capability, string> = {
-  ready: "TPL verified",
+  ready: "TPL verified / pit-stop ready",
   degraded: "Partial capability",
   down: "Bypass (CT / OT down)",
 };

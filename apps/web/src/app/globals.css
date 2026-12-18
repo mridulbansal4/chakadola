@@ -1,0 +1,163 @@
+@import "tailwindcss";
+@import "@chakadola/design-tokens/tokens.css";
+@import "@chakadola/design-tokens/tailwind-theme.css";
+
+@custom-variant dark (&:where([data-theme="night-command"], [data-theme="night-command"] *));
+
+/* next/font families first, DESIGN.md stacks as fallback (fonts never break the build or render). */
+:root {
+  --font-display: var(--nf-display, "Instrument Serif"), "Instrument Serif", "Newsreader", Georgia, serif;
+  --font-sans: var(--nf-sans, "Plus Jakarta Sans"), "Plus Jakarta Sans", var(--nf-odia, "Noto Sans Oriya"),
+    var(--nf-tamil, "Noto Sans Tamil"), var(--nf-deva, "Noto Sans Devanagari"), system-ui, sans-serif;
+  --font-mono: var(--nf-mono, "JetBrains Mono"), "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+[data-theme="night-command"] {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(or),
+:lang(ta),
+:lang(hi),
+.font-odia {
+  line-height: 1.7;
+}
+.font-odia {
+  font-family: var(--nf-odia, "Noto Sans Oriya"), "Noto Sans Oriya", var(--font-sans);
+}
+
+.font-display {
+  letter-spacing: -0.025em;
+}
+.tabular,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible focus ring on every interactive element. */
+:focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -64px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  color: var(--ink-on-dark);
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Pointer-down tactile feedback for pills (transform only, never `all`). */
+.press {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+.press:active {
+  transform: scale(var(--press-scale));
+}
+
+.glass {
+  background: var(--bg-glass-chrome);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.atmosphere {
+  background-image: var(--glow-atmosphere);
+  background-repeat: no-repeat;
+  background-size: 100% 420px;
+}
+
+@keyframes eye-pulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0.35;
+  }
+}
+.eye-pulse {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: eye-pulse 1.4s ease-out infinite alternate;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+/* MapLibre chrome tuned to tokens. */
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+  background: var(--bg-glass-chrome) !important;
+  color: var(--ink-secondary);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--accent-link);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .eye-pulse {
+    animation: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-hairline: var(--ink-muted);
+    --ink-muted: var(--ink-secondary);
+    --bg-glass-chrome: var(--bg-surface);
+  }
+  .glass {
+    backdrop-filter: none;
+  }
+}
+
+.maplibregl-popup-content {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.maplibregl-popup-tip {
+  border-top-color: var(--bg-surface) !important;
+  border-bottom-color: var(--bg-surface) !important;
+}
+.maplibregl-ctrl-group {
+  background: var(--bg-surface);
+  border-radius: var(--radius-pill) !important;
+  overflow: hidden;
+}

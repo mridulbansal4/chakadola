@@ -1,0 +1,174 @@
+/** Pure reducer folding API-18 SSE envelopes into the live operational picture. */
+import type { SseEnvelope } from "@chakadola/shared-schemas";
+import { normalizePolyline, readLatLon } from "./geo";
+import type { LatLon } from "./seed";
+
+type Obj = Record<string, unknown>;
+
+export interface LiveIncident {
+  incident_id: string;
+  position: LatLon | null;
+  status: string;
+  chainage_nh?: string;
+  trigger_sources: string[];
+  predicted_iss_tier?: string;
+  moi: Obj | null;
+  keyframe_url?: string;
+  first_ts_ms: number;
+  last_ts_ms: number;
+}
+
+export interface LiveRoute {
+  incident_id: string;
+  decision: Obj;
+  polyline: LatLon[];
+  ts_ms: number;
+}
+
+export interface LiveState {
+  events: SseEnvelope[];
+  incidents: Record<string, LiveIncident>;
+  routes: Record<string, LiveRoute>;
+  leases: Record<string, Obj>;
+  hospitalPatches: Record<string, Obj>;
+  ambulances: Record<string, Obj>;
+  dispatches: Record<string, Obj[]>;
+  prealerts: SseEnvelope[];
+  poa: SseEnvelope[];
+  simSteps: SseEnvelope[];
+}
+
+export const MAX_EVENTS = 250;
+const CLOSED = new Set(["CLOSED", "CANCELLED_FALSE_ALARM"]);
+
+export const emptyLiveState = (): LiveState => ({
+  events: [],
+  incidents: {},
+  routes: {},
+  leases: {},
+  hospitalPatches: {},
+  ambulances: {},
+  dispatches: {},
+  prealerts: [],
+  poa: [],
+  simSteps: [],
+});
+
+const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+const obj = (v: unknown): Obj | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : null);
+const cap = <T>(list: T[], n = MAX_EVENTS) => (list.length > n ? list.slice(0, n) : list);
+
+function upsertIncident(state: LiveState, ev: SseEnvelope, p: Obj): Record<string, LiveIncident> {
+  const id = ev.incident_id ?? str(p.incident_id);
+  if (!id) return state.incidents;
+  const prev = state.incidents[id];
+  const moi = obj(p.moi) ?? obj(p.moi_vector) ?? prev?.moi ?? null;
+  const triggers = Array.isArray(p.trigger_sources)
+    ? (p.trigger_sources as unknown[]).map(String)
+    : str(p.trigger_source)
+      ? [...new Set([...(prev?.trigger_sources ?? []), str(p.trigger_source) as string])]
+      : (prev?.trigger_sources ?? []);
+  const next: LiveIncident = {
+    incident_id: id,
+    position: readLatLon(p) ?? prev?.position ?? null,
+    status: str(p.status) ?? prev?.status ?? "DETECTED",
+    chainage_nh: str(p.chainage_nh) ?? prev?.chainage_nh,
+    trigger_sources: triggers,
+    predicted_iss_tier: str(p.predicted_iss_tier) ?? prev?.predicted_iss_tier,
+    moi,
+    keyframe_url: str(p.keyframe_url) ?? str(moi?.keyframe_url) ?? prev?.keyframe_url,
+    first_ts_ms: prev?.first_ts_ms ?? ev.ts_ms,
+    last_ts_ms: ev.ts_ms,
+  };
+  return { ...state.incidents, [id]: next };
+}
+
+export function reduceEvent(state: LiveState, ev: SseEnvelope): LiveState {
+  if (state.events.some((e) => e.event_id === ev.event_id)) return state;
+  const p = obj(ev.payload) ?? {};
+  const s: LiveState = { ...state, events: cap([ev, ...state.events]) };
+  switch (ev.type) {
+    case "incident.detected":
+    case "incident.updated":
+    case "triage.updated":
+      s.incidents = upsertIncident(state, ev, p);
+      break;
+    case "route.decided": {
+      const id = ev.incident_id ?? str(p.incident_id);
+      if (id) {
+        s.routes = {
+          ...state.routes,
+          [id]: { incident_id: id, decision: p, polyline: normalizePolyline(p.route_polyline), ts_ms: ev.ts_ms },
+        };
+      }
+      break;
+    }
+    case "corridor.preempted": {
+      const lid = str(p.lease_id) ?? ev.event_id;
+      s.leases = { ...state.leases, [lid]: { ...p, received_ts_ms: ev.ts_ms } };
+      break;
+    }
+    case "hospital.tpl_updated": {
+      const hfr = str(p.hfr_id);
+      if (hfr) s.hospitalPatches = { ...state.hospitalPatches, [hfr]: p };
+      break;
+    }
+    case "hospital.prealert":
+      s.prealerts = cap([ev, ...state.prealerts], 50);
+      break;
+    case "rakshak.dispatched": {
+      const id = ev.incident_id ?? str(p.incident_id);
+      const responders = Array.isArray(p.responders) ? (p.responders as Obj[]) : [];
+      if (id) s.dispatches = { ...state.dispatches, [id]: responders };
+      break;
+    }
+    case "ais140.packet": {
+      const unit = str(p.unit_id) ?? str(p.vrn);
+      if (unit && readLatLon(p)) s.ambulances = { ...state.ambulances, [unit]: p };
+      break;
+    }
+    case "poa.minted":
+      s.poa = cap([ev, ...state.poa], 50);
+      break;
+    case "simulator.step":
+      s.simSteps = cap([ev, ...state.simSteps], 400);
+      break;
+    case "pmrahat.case_updated":
+      if (ev.incident_id && state.incidents[ev.incident_id] && str(p.case_status) === "POLICE_VERIFIED_ACTIVE") {
+        s.incidents = {
+          ...state.incidents,
+          [ev.incident_id]: { ...state.incidents[ev.incident_id]!, status: "PM_RAHAT_VERIFIED" },
+        };
+      }
+      break;
+    default:
+      break;
+  }
+  return s;
+}
+
+export function activeIncidents(state: LiveState): LiveIncident[] {
+  return Object.values(state.incidents)
+    .filter((i) => !CLOSED.has(i.status))
+    .sort((a, b) => b.last_ts_ms - a.last_ts_ms);
+}
+
+/** Parse a raw SSE `data:` string into an envelope; tolerant of missing envelope fields. */
+export function parseEnvelope(type: string, data: string, now = Date.now()): SseEnvelope | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  const o = obj(raw);
+  if (!o) return null;
+  const hasEnvelope = "payload" in o || "event_id" in o;
+  return {
+    event_id: str(o.event_id) ?? `${type}-${now}-${Math.random().toString(16).slice(2, 8)}`,
+    type: str(o.type) ?? type,
+    incident_id: str(o.incident_id) ?? null,
+    ts_ms: typeof o.ts_ms === "number" ? o.ts_ms : now,
+    payload: hasEnvelope ? (obj(o.payload) ?? {}) : o,
+  };
+}

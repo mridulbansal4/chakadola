@@ -21,6 +21,7 @@ export interface HospitalState {
   ot_available: boolean;
   pm_rahat_empanelled?: boolean;
   kind?: string;
+  airway_bay_ready?: boolean;
   last_heartbeat_at?: string;
   /** "live" once the gateway or an SSE event has confirmed this row. */
   source: "seed" | "live";
