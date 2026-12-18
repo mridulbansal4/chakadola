@@ -21,7 +21,7 @@ services:
       POSTGRES_DB: chakadola_postgis
       POSTGRES_USER: chakadola_app
       POSTGRES_PASSWORD: change_me_local_dev_only
-    ports: ["5432:5432"]
+    ports: ["${POSTGIS_HOST_PORT:-5432}:5432"]
     volumes:
       - ./db/migrations/0001_chakadola_core.sql:/docker-entrypoint-initdb.d/0001_chakadola_core.sql:ro
       - ./db/seed/0002_seed_odisha_nh16.sql:/docker-entrypoint-initdb.d/0002_seed_odisha_nh16.sql:ro

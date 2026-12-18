@@ -1,0 +1,141 @@
+{
+  "model": "M-03 CrashAudioIMU 1D-TCN (dilations 1,2,4,8; 24 ch)",
+  "params": 12676,
+  "onnx_bytes": 22604,
+  "fp32_onnx_bytes": 53058,
+  "quantization": "int8 dynamic (onnxruntime.quantization)",
+  "test_accuracy_fp32": 0.99933,
+  "test_accuracy_int8": 0.99933,
+  "data": {
+    "synthetic": true,
+    "generator": "services/vision-moi/src/vision_moi/imu_synth.py",
+    "train_per_class": 2000,
+    "val_per_class": 400,
+    "test_per_class": 1500,
+    "seeds": {
+      "train": 11,
+      "val": 22,
+      "test": 33
+    },
+    "stands_in_for": [
+      "Kaggle Crash IMU",
+      "Figshare Sci. Data South-Asian road anomalies (DOI 25460755)",
+      "MIVIA road audio events"
+    ]
+  },
+  "held_out_synthetic_test": {
+    "model_only_argmax": {
+      "confusion_matrix_rows_true_cols_pred": [
+        [
+          1498,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          1500,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          1498,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1500
+        ]
+      ],
+      "labels": [
+        "CRASH",
+        "POTHOLE_OR_SPEEDBUMP",
+        "PHONE_DROP",
+        "NORMAL"
+      ],
+      "crash_recall": 0.99867,
+      "accuracy": 0.99933,
+      "false_crash_by_class": {
+        "POTHOLE_OR_SPEEDBUMP": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        },
+        "PHONE_DROP": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        },
+        "NORMAL": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        }
+      }
+    },
+    "model_plus_physics_gate": {
+      "confusion_matrix_rows_true_cols_pred": [
+        [
+          1465,
+          2,
+          33,
+          0
+        ],
+        [
+          0,
+          1500,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          1498,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1500
+        ]
+      ],
+      "labels": [
+        "CRASH",
+        "POTHOLE_OR_SPEEDBUMP",
+        "PHONE_DROP",
+        "NORMAL"
+      ],
+      "crash_recall": 0.97667,
+      "accuracy": 0.99383,
+      "false_crash_by_class": {
+        "POTHOLE_OR_SPEEDBUMP": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        },
+        "PHONE_DROP": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        },
+        "NORMAL": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        }
+      }
+    }
+  },
+  "honesty_note": "Measured on held-out SYNTHETIC traces from the same generator family as training. Real-world crash recall / pothole FPR are UNMEASURED; the 96.4% / 0.07% figures in docs/04-ai/MODELS.md are targets, not results of this model."
+}
