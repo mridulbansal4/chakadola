@@ -80,3 +80,18 @@ describe("format + countdown", () => {
     expect(rahatCountdown("2025-12-31T00:00:00Z", now).tone).toBe("expired");
   });
 });
+
+import { emptyLiveState as emptyState, seedIncidents, activeIncidents as active } from "./live-state";
+
+describe("seedIncidents", () => {
+  it("adds list-API incidents without feed events, and skips ones already live", () => {
+    const s = seedIncidents(emptyState(), [
+      { incident_id: "a", status: "AMBULANCE_EN_ROUTE", lat: 20.1, lon: 85.6, detected_at_utc: "2026-12-18T10:00:00Z" },
+      { incident_id: "b", status: "CLOSED", lat: 20.2, lon: 85.7 },
+    ]);
+    expect(Object.keys(s.incidents).sort()).toEqual(["a", "b"]);
+    expect(s.events).toHaveLength(0);
+    expect(active(s).map((i) => i.incident_id)).toEqual(["a"]);
+    expect(seedIncidents(s, [{ incident_id: "a", status: "CLOSED" }]).incidents.a?.status).toBe("AMBULANCE_EN_ROUTE");
+  });
+});

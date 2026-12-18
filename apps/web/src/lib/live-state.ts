@@ -147,6 +147,23 @@ export function reduceEvent(state: LiveState, ev: SseEnvelope): LiveState {
   return s;
 }
 
+/**
+ * Seed incidents from `GET /api/v1/incidents` (the gateway's read model) without adding feed events,
+ * so the status bar, rail and mesh agree after a reload. Live SSE events still win on recency.
+ */
+export function seedIncidents(state: LiveState, rows: unknown[]): LiveState {
+  let incidents = state.incidents;
+  for (const row of rows) {
+    const p = obj(row);
+    const id = p ? str(p.incident_id) : undefined;
+    if (!p || !id || incidents[id]) continue;
+    const ts = Date.parse(str(p.updated_at_utc) ?? str(p.detected_at_utc) ?? "") || 0;
+    const ev = { event_id: `seed:${id}`, type: "incident.updated", incident_id: id, ts_ms: ts, payload: p } as SseEnvelope;
+    incidents = upsertIncident({ ...state, incidents }, ev, p);
+  }
+  return incidents === state.incidents ? state : { ...state, incidents };
+}
+
 export function activeIncidents(state: LiveState): LiveIncident[] {
   return Object.values(state.incidents)
     .filter((i) => !CLOSED.has(i.status))

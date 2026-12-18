@@ -60,7 +60,7 @@ async def create_case(ctx: AppContext, body: dict[str, Any]) -> dict[str, Any]:
 
 
 async def refresh(ctx: AppContext, case: dict[str, Any]) -> dict[str, Any]:
-    ticked = ctx.pmrahat.tick(case["case_id"], ctx.clock.now())
+    ticked = ctx.pmrahat.tick(case["case_id"], ctx.clock.now(), known_case=case)
     if ticked.get("case_status") != case.get("case_status") or ticked.get("escalations") != case.get("escalations"):
         await ctx.repo.save_case(ticked)
         if ticked["case_status"] != case.get("case_status"):

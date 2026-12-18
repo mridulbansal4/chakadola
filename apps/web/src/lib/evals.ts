@@ -8,7 +8,7 @@ export const CONDITIONS: Array<{ key: string; label: string; aliases: string[] }
   { key: "DAY", label: "Day", aliases: ["day", "daylight", "clear_day"] },
   { key: "NIGHT_GLARE", label: "Night glare", aliases: ["night_glare", "night", "night_dry"] },
   { key: "MONSOON_RAIN", label: "Monsoon rain", aliases: ["monsoon_rain", "rain", "monsoon"] },
-  { key: "FOG", label: "Fog", aliases: ["fog", "haze", "winter_fog"] },
+  { key: "FOG", label: "Fog", aliases: ["fog", "dense_fog", "haze", "winter_fog"] },
   { key: "RURAL_DEAD_ZONE", label: "Rural dead zone", aliases: ["rural_dead_zone", "rural", "dead_zone", "rural_2g"] },
 ];
 
@@ -67,7 +67,10 @@ export function normalizeEval(raw: unknown): EvalTable {
         }
       }
     }
-    const notes = r && typeof r.notes === "string" ? r.notes : r && typeof r.failure_mode === "string" ? r.failure_mode : null;
+    if (r) foldImuOnly(r, metrics, columns);
+    const notes = r && typeof r.notes === "string" ? r.notes
+      : r && typeof r.failure_mode === "string" ? r.failure_mode
+      : r && typeof r.vision === "string" ? r.vision : null;
     return { condition: key, label, metrics, notes, measured: !!r };
   });
   const synth = o.synthetic ?? o.is_synthetic ?? o.synthetic_data;
@@ -88,4 +91,20 @@ export function metricLabel(k: string): string {
   if (map[k]) return map[k]!;
   const s = k.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Camera-less strata (rural dead zone) report IMU-only recall / false-crash rates: show them in the shared columns. */
+function foldImuOnly(r: Obj, metrics: Record<string, number>, columns: Set<string>): void {
+  const recall = r.imu_only_crash_recall;
+  if (metrics.recall === undefined && typeof recall === "number") {
+    metrics.recall = recall;
+    columns.add("recall");
+  }
+  const fprs = Object.entries(r)
+    .filter(([k, v]) => /^false_crash_rate_[A-Z_]+$/.test(k) && typeof v === "number")
+    .map(([, v]) => v as number);
+  if (metrics.fpr === undefined && fprs.length > 0) {
+    metrics.fpr = Math.max(...fprs);
+    columns.add("fpr");
+  }
 }

@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import type { SseEnvelope } from "@chakadola/shared-schemas";
 import { apiUrl, SSE_PATH } from "@/lib/config";
-import { emptyLiveState, parseEnvelope, reduceEvent, activeIncidents, type LiveState, type LiveIncident } from "@/lib/live-state";
+import { emptyLiveState, parseEnvelope, reduceEvent, seedIncidents, activeIncidents, type LiveState, type LiveIncident } from "@/lib/live-state";
 import { asArray } from "@/lib/api";
 import { mergeHospitals } from "@/lib/hospitals";
 import { SEED_HOSPITALS, type HospitalState } from "@/lib/seed";
@@ -34,14 +34,20 @@ interface LiveCtx {
 
 const Ctx = createContext<LiveCtx | null>(null);
 
-type Action = { kind: "event"; ev: SseEnvelope };
-const reducer = (s: LiveState, a: Action) => reduceEvent(s, a.ev);
+type Action = { kind: "event"; ev: SseEnvelope } | { kind: "seed"; rows: unknown[] };
+const reducer = (s: LiveState, a: Action) => (a.kind === "event" ? reduceEvent(s, a.ev) : seedIncidents(s, a.rows));
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, emptyLiveState);
   const [stream, setStream] = useState<StreamStatus>("connecting");
   const healthApi = useApi<GatewayHealth>("/health", 15000);
   const hospitalsApi = useApi<unknown>("/api/v1/hospitals", 30000);
+  const incidentsApi = useApi<unknown>("/api/v1/incidents", 30000);
+
+  useEffect(() => {
+    const rows = asArray<unknown>(incidentsApi.data, "incidents");
+    if (rows.length > 0) dispatch({ kind: "seed", rows });
+  }, [incidentsApi.data]);
 
   useEffect(() => {
     if (typeof EventSource === "undefined") {

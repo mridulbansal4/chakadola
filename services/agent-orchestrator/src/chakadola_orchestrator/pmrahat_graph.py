@@ -167,9 +167,19 @@ class PMRahatComplianceGraph:
     def approve(self, case_id: str, inputs: dict[str, Any], now: datetime) -> CaseState:
         return self.graph.invoke({"event": "APPROVE", "now": iso(now), "inputs": inputs}, self._cfg(case_id))  # type: ignore[return-value]
 
-    def tick(self, case_id: str, now: datetime) -> dict[str, Any]:
+    def tick(self, case_id: str, now: datetime, known_case: dict[str, Any] | None = None) -> dict[str, Any]:
+        if known_case is not None and self.get(case_id) is None:
+            self.adopt(known_case, now)
         out = self.graph.invoke({"event": "TICK", "now": iso(now), "inputs": {}}, self._cfg(case_id))
         return out["case"]
+
+    def adopt(self, case: dict[str, Any], now: datetime) -> None:
+        """Seed a checkpoint thread for a case that exists only in Postgres (e.g. after a restart)."""
+        self.graph.update_state(
+            self._cfg(case["case_id"]),
+            {"event": "TICK", "now": iso(now), "inputs": {}, "case": case, "result": {}},
+            as_node="tick",
+        )
 
     def get(self, case_id: str) -> dict[str, Any] | None:
         snap = self.graph.get_state(self._cfg(case_id))
