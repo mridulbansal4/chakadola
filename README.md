@@ -81,31 +81,50 @@ Full architectural specifications: [`ARCHITECTURE.md`](./docs/03-engineering/ARC
 
 ## 4. Setup and Run (CoERS README Section 04)
 
-> **Current Phase Note:** This folder contains the complete **66-document Company-Grade Engineering & Execution Bible** prior to code generation. Once executed via [`SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md), evaluators run the entire system locally in **one command** (zero cloud keys required for offline/sandbox evaluation per **CoERS Rule 03**):
+One command, zero API keys (`DPI_ADAPTER_MODE=sandbox_local`, **CoERS Rule 03**). Needs Docker only:
 
 ```bash
-# 1. Clone & copy environment template (defaults to DPI_ADAPTER_MODE=sandbox_local)
-cp .env.example .env
-
-# 2. Boot the entire polyglot stack (PostGIS + OSRM NH-16 + Rust Crates + ADK/LangGraph + Next.js + Rakshak PWA)
-docker compose up --build
-
-# Or with Rustyard / Justfile developer hot-reload:
-just setup && just demo
+docker compose up --build          # PostGIS + ingestor + router + vision + orchestrator + web + PWA
+python scripts/wait_for_stack.py   # waits until every service is healthy
 ```
 
-- **Unified Command & ER Console (`apps/web`):** `http://localhost:3000` (includes Split-Screen Judge Replay Simulator)
-- **`Rakshak` Offline Mobile Triage PWA (`apps/rakshak-pwa`):** `http://localhost:3001`
-- **OpenAPI 3.1 Interactive Docs (`agent-orchestrator`):** `http://localhost:8080/docs`
-- **Rust `AIS-140` Ingestor & Survival Router:** `http://localhost:8081/health` · `http://localhost:8082/health`
+If port 5432 is already used by a local PostgreSQL, publish PostGIS elsewhere: `POSTGIS_HOST_PORT=55432 docker compose up --build`.
 
-Full cross-platform setup: [`ENVIRONMENT_SETUP.md`](./docs/03-engineering/ENVIRONMENT_SETUP.md).
+| Surface | URL |
+| :--- | :--- |
+| Command, ER, SHO and judge-simulator console | `http://localhost:3000` (`/simulator` for the split-screen replay) |
+| Offline Rakshak PWA (works in airplane mode after one load) | `http://localhost:3001` (`?fast=1` shortens the 15 s cancel countdown for demos) |
+| Gateway + OpenAPI docs | `http://localhost:8080/health` · `http://localhost:8080/docs` |
+| Rust ingestor / router | `http://localhost:8081/health` · `http://localhost:8082/health` (AIS-140 raw TCP on `:9140`) |
+| Vision service | `http://localhost:8083/health` |
+
+Developer gates (need Rust stable, Python 3.12 + `uv`, Node 24 + `pnpm`, `just`):
+
+```bash
+just rust        # cargo fmt --check, clippy -D warnings, cargo test
+just py          # ruff + pytest for agent-orchestrator and vision-moi
+just web         # typecheck + tests + build for web console and PWA
+just contract    # live 18-endpoint OpenAPI contract suite (stack must be running)
+just evals       # clinical / statutory / PII red-team gate
+just bench       # oha load test of the ingestor
+pnpm --filter @chakadola/web test:a11y            # axe WCAG 2.2 AA (stack running)
+pnpm --filter @chakadola/rakshak-pwa test:e2e     # offline service-worker E2E
+python scripts/package_unstop_submission.py       # Unstop bundle in dist-submission/
+```
+
+`DPI_ADAPTER_MODE=hybrid_live_ai` enables Vertex AI (`asia-south1`), Sarvam and Bhashini when their credentials are set in
+`.env`; any live failure falls back to the deterministic sandbox and is reported in `/health`.
 
 ---
 
 ## 5. Datasets, Video Clips & Optional Hardware BOM (CoERS README Section 05)
 
 All datasets are public, open-access, and legally credited per **CoERS Rule 01 & FAQ #15** (full manifest in [`DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)):
+
+> **Status in this build (Rule 01/02 honesty):** the datasets below are the *intended* training and evaluation sources. None were
+> downloaded here. The shipped demo clips, the `M-03` IMU model and all §6 accuracy numbers use **synthetic stand-ins**
+> (`scripts/gen_demo_clips.py`, `scripts/train_crash_tcn.py`, manifest in `data/demo_clips/MANIFEST.json`). Hospital names are
+> real public institutions but `hfr_id`s are demo surrogates, and no OSRM graph is bundled (a documented ETA model is used).
 
 | Asset / Dataset | License & Source | Role in CHAKADOLA |
 | :--- | :--- | :--- |

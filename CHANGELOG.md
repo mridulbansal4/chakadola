@@ -2,6 +2,15 @@
 
 All notable changes to **CHAKADOLA** follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-19
+### Added
+- Full implementation of the engineering bible: Rust ingestor/router/crypto, FastAPI gateway with LangGraph ATLS +
+  PM-RAHAT graphs, vision MOI service, Next.js command console, offline Rakshak PWA, PostGIS schema + NH-16 seed,
+  docker compose stack, Terraform for GCP asia-south1, CI workflows.
+- Verification: 18/18 live OpenAPI contract suite, axe WCAG 2.2 AA 18/18, red-team (175 cases), promptfoo 7/7, oha bench.
+### Honest limitations
+- Synthetic clips/traces stand in for CADP/CCD; live Gemini/Sarvam/Bhashini untested; GCP not deployed; demo video not recorded.
+
 ## [Unreleased]
 - Execution of `TASK-01` through `TASK-42` from [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md) via [`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md).
 
