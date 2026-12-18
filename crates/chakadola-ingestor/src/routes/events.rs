@@ -3,7 +3,7 @@
 use crate::bus::{Envelope, now_ms, valid_event_type};
 use crate::error::{ApiJson, ApiQuery, AppError};
 use crate::fusion::FuseOutcome;
-use crate::service::fuse_and_announce;
+use crate::service::fuse_with_mode;
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::State;
@@ -102,6 +102,9 @@ pub struct FuseRequest {
     /// orchestrator. Default false: the caller (orchestrator) owns announcement.
     #[serde(default)]
     pub announce: bool,
+    /// Start a fresh incident even if one exists within 150 m / 30 s (judge replays).
+    #[serde(default)]
+    pub force_new: bool,
 }
 
 pub async fn fuse_incident(
@@ -122,6 +125,15 @@ pub async fn fuse_incident(
         ));
     }
     let ts = req.ts_ms.unwrap_or_else(now_ms);
-    let out = fuse_and_announce(&state, req.lat, req.lon, src, ts, json!({}), req.announce)?;
+    let out = fuse_with_mode(
+        &state,
+        req.lat,
+        req.lon,
+        src,
+        ts,
+        json!({}),
+        req.announce,
+        req.force_new,
+    )?;
     Ok(Json(out))
 }

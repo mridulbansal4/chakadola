@@ -31,17 +31,21 @@ def _dt(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
-async def fuse(ctx: AppContext, lat: float, lon: float, trigger_source: str) -> tuple[str, bool, str]:
-    """Shared dedup index lives in the ingestor; fall back to a local 150 m / 30 s window."""
+async def fuse(ctx: AppContext, lat: float, lon: float, trigger_source: str,
+               force_new: bool = False) -> tuple[str, bool, str]:
+    """Shared dedup index lives in the ingestor; fall back to a local 150 m / 30 s window.
+
+    `force_new` starts a fresh incident (judge replays model a new crash at the same spot).
+    """
     now = ctx.clock.now()
     try:
         out = await ctx.ds.json("ingestor", "POST", "/internal/incidents/fuse",
                                 json={"lat": lat, "lon": lon, "trigger_source": trigger_source,
-                                      "ts_ms": int(now.timestamp() * 1000)})
+                                      "ts_ms": int(now.timestamp() * 1000), "force_new": force_new})
         return str(out["incident_id"]), bool(out.get("fused")), "ingestor"
     except (DownstreamDown, KeyError, ValueError, TypeError):
         pass
-    for inc in ctx.repo.incidents.values():
+    for inc in ([] if force_new else ctx.repo.incidents.values()):
         age = abs((now - _dt(inc["detected_at_utc"])).total_seconds())
         if age <= 30 and haversine_km(lat, lon, inc["lat"], inc["lon"]) * 1000 <= 150:
             return inc["incident_id"], True, "local_fallback_index"

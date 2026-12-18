@@ -241,3 +241,18 @@ pub async fn route(
         .emit("route.decided", Some(req.incident_id), decision.clone());
     Ok(Json(decision))
 }
+
+/// `POST /internal/incidents/{incident_id}/release` — drop every soft-lock held for an
+/// incident (scenario finished, patient handed over, or replay complete).
+pub async fn release(
+    State(state): State<AppState>,
+    axum::extract::Path(incident_id): axum::extract::Path<Uuid>,
+) -> Result<Json<Value>, AppError> {
+    let mut w = wlock!(state.world)?;
+    let before = w.soft_locks.len();
+    w.release_incident(incident_id);
+    let released = before - w.soft_locks.len();
+    Ok(Json(
+        json!({ "incident_id": incident_id, "soft_locks_released": released }),
+    ))
+}

@@ -52,6 +52,17 @@ impl FusionIndex {
         self.incidents.is_empty()
     }
 
+    /// Start a fresh incident at this spot (e.g. a judge replay of a new crash):
+    /// in-window incidents within the dedup radius are retired from the index first,
+    /// so later triggers fuse into the new incident.
+    pub fn fuse_new(&mut self, lat: f64, lon: f64, source: &str, ts_ms: i64) -> FuseOutcome {
+        self.incidents.retain(|i| {
+            (ts_ms - i.last_ts_ms).abs() > DEDUP_WINDOW_MS
+                || haversine_m(lat, lon, i.lat, i.lon) > DEDUP_RADIUS_M
+        });
+        self.fuse(lat, lon, source, ts_ms)
+    }
+
     /// Fuse a trigger; returns the (new or existing) incident.
     pub fn fuse(&mut self, lat: f64, lon: f64, source: &str, ts_ms: i64) -> FuseOutcome {
         self.incidents
@@ -103,6 +114,18 @@ impl FusionIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fuse_new_retires_overlapping_incident() {
+        let mut idx = FusionIndex::new();
+        let a = idx.fuse(20.0, 85.0, "AIS140_EPB", 1_000);
+        let b = idx.fuse_new(20.0, 85.0, "RTSP_MOI", 2_000);
+        assert_ne!(a.incident_id, b.incident_id);
+        assert!(!b.fused);
+        let c = idx.fuse(20.0, 85.0, "MOBILE_PWA_IMU", 3_000);
+        assert_eq!(c.incident_id, b.incident_id);
+        assert_eq!(c.trigger_quorum_count, 2);
+    }
 
     #[test]
     fn fuses_within_150m_30s_and_counts_distinct_sources() {

@@ -53,11 +53,31 @@ pub fn fuse_and_announce(
     extra: serde_json::Value,
     announce: bool,
 ) -> Result<FuseOutcome, AppError> {
-    let outcome = state
+    fuse_with_mode(state, lat, lon, source, ts_ms, extra, announce, false)
+}
+
+/// Like [`fuse_and_announce`]; `force_new` starts a fresh incident (see `FusionIndex::fuse_new`).
+#[allow(clippy::too_many_arguments)]
+pub fn fuse_with_mode(
+    state: &AppState,
+    lat: f64,
+    lon: f64,
+    source: &str,
+    ts_ms: i64,
+    extra: serde_json::Value,
+    announce: bool,
+    force_new: bool,
+) -> Result<FuseOutcome, AppError> {
+    let mut idx = state
         .fusion
         .lock()
-        .map_err(|_| AppError::Internal("fusion index lock poisoned".into()))?
-        .fuse(lat, lon, source, ts_ms);
+        .map_err(|_| AppError::Internal("fusion index lock poisoned".into()))?;
+    let outcome = if force_new {
+        idx.fuse_new(lat, lon, source, ts_ms)
+    } else {
+        idx.fuse(lat, lon, source, ts_ms)
+    };
+    drop(idx);
     if announce {
         let event = if outcome.fused {
             "incident.updated"

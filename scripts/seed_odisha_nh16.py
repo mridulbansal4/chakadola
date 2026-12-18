@@ -54,7 +54,7 @@ DEMO_CLIPS = [
     {"clip_id": "A", "title": "Daytime highway rear-end collision", "chainage_nh": "NH-16 Km 388+400 (Khordha Bypass)",
      "lat": 20.1700, "lon": 85.6000, "condition": "DAY", "scenario": "rear_end", "is_crash": True},
     {"clip_id": "B", "title": "Two-wheeler impact with rider ejection", "chainage_nh": "NH-16 Km 364+200 LHS (Tangi)",
-     "lat": 20.0481, "lon": 85.4712, "condition": "DAY", "scenario": "ejection", "is_crash": True},
+     "lat": 19.9040, "lon": 85.3750, "condition": "DAY", "scenario": "ejection", "is_crash": True},
     {"clip_id": "C", "title": "Night headlight-glare collision", "chainage_nh": "NH-16 Km 419+100 (Phulnakhara)",
      "lat": 20.3695, "lon": 85.8752, "condition": "NIGHT_GLARE", "scenario": "rear_end", "is_crash": True},
     {"clip_id": "D", "title": "Monsoon wet-road rollover", "chainage_nh": "NH-16 Km 399+850 (Khandagiri)",

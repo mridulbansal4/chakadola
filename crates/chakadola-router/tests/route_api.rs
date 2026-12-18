@@ -214,3 +214,20 @@ fn solve_timing_under_4ms() {
     );
     assert!(mean < 4000.0, "mean solve {mean} us");
 }
+
+#[tokio::test]
+async fn release_endpoint_drops_incident_soft_locks() {
+    let (app, _) = app();
+    let incident = uuid::Uuid::new_v4();
+    let body = serde_json::json!({
+        "incident_id": incident, "lat": 20.048, "lon": 85.471,
+        "severity": {"p_tbi": 0.9, "p_hemorrhage": 0.9, "p_spine": 0.3, "iss_hat": 30.0,
+                     "airway_compromised": true, "entrapped": false}
+    });
+    let r = call(&app, "POST", "/internal/route", Some(body)).await;
+    assert_eq!(r.status, axum::http::StatusCode::OK);
+    let uri = format!("/internal/incidents/{incident}/release");
+    let r = call(&app, "POST", &uri, None).await;
+    assert_eq!(r.status, axum::http::StatusCode::OK);
+    assert!(r.json()["soft_locks_released"].as_u64().unwrap_or(0) >= 1);
+}

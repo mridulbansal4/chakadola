@@ -23,6 +23,10 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/internal/route", post(route::route))
+        .route(
+            "/internal/incidents/{incident_id}/release",
+            post(route::release),
+        )
         .route("/internal/rakshaks/nearest", post(rakshak::nearest))
         .route("/internal/hospitals", get(hospitals::list))
         .route(

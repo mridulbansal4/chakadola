@@ -55,6 +55,7 @@ async def compute_route(ctx: AppContext, incident_id: str, ambulance_unit_id: st
         inc["merkle_root_hash"] = leaf["new_root_hash"]
         await ctx.bus.emit("merkle.appended", incident_id, {k: leaf.get(k) for k in (
             "leaf_index", "event_type", "payload_sha256", "new_root_hash", "source")})
+        release_ambulances(ctx, incident_id)
         amb = ctx.seed.ambulances.get(ambulance_unit_id or "")
         if amb:
             amb.update(status="DISPATCHED", assigned_incident_id=incident_id,
@@ -67,3 +68,11 @@ async def compute_route(ctx: AppContext, incident_id: str, ambulance_unit_id: st
                                           "chakadola_total_min", "solver_source", "route_polyline",
                                           "ambulance_unit_id")})
     return decision
+
+
+def release_ambulances(ctx: AppContext, incident_id: str) -> None:
+    """Return every unit assigned to `incident_id` to AVAILABLE (re-route or scenario end)."""
+    for amb in ctx.seed.ambulances.values():
+        if amb.get("assigned_incident_id") == incident_id:
+            amb.update(status="AVAILABLE", assigned_incident_id=None, target_hfr_id=None,
+                       pitstop_hfr_id=None, eta_seconds=None)

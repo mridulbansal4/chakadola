@@ -15,7 +15,7 @@ from .incidents import fuse, upsert_incident
 from .pmrahat_rules import jurisdiction_ps
 from .pmrahat_service import approve_case, create_case
 from .problem import ProblemError
-from .routing_service import compute_route
+from .routing_service import compute_route, release_ambulances
 from .triage_fsm import ORDER
 from .triage_service import triage_turn
 
@@ -104,7 +104,7 @@ async def run_replay(ctx: AppContext, req: dict[str, Any]) -> dict[str, Any]:
     moi = {"delta_v_kmh": vis.get("delta_v_kmh"), "peak_g": vis.get("peak_g"),
            "ejection_flag": bool(vis.get("rider_ejection_flag")), "rollover_flag": bool(vis.get("rollover_flag")),
            "fire_smoke_flag": bool(vis.get("fire_smoke_flag")), "entrapment_flag": bool(vis.get("entrapment_flag"))}
-    iid, fused, fuse_src = await fuse(ctx, meta["lat"], meta["lon"], "RTSP_MOI")
+    iid, fused, fuse_src = await fuse(ctx, meta["lat"], meta["lon"], "RTSP_MOI", force_new=True)
     inc, created = await upsert_incident(ctx, iid, meta["lat"], meta["lon"], "RTSP_MOI", meta["chainage_nh"], moi,
                                          vis.get("offending_vrn_anpr"))
     await ctx.repo.add_evidence({
@@ -167,6 +167,11 @@ async def run_replay(ctx: AppContext, req: dict[str, Any]) -> dict[str, Any]:
     for lane in (legacy, chak):
         for ev in lane["timeline"]:
             await ctx.bus.emit("simulator.step", iid, {"replay_run_id": run_id, "lane": lane["lane"], **ev})
+    release_ambulances(ctx, iid)  # replay scenario complete: unit returns to the available pool
+    try:  # ...and its trauma-bay / blood soft-locks are released so replays stay reproducible
+        await ctx.ds.json("router", "POST", f"/internal/incidents/{iid}/release", json={})
+    except DownstreamDown:
+        pass
     solve_micros = decision.get("solve_micros") or int(float(decision.get("solver_latency_ms") or 0) * 1000)
     return {
         **base, "is_crash": True, "incident_id": iid, "deduplicated_existing": fused or not created,

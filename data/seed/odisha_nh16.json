@@ -925,8 +925,8 @@
       "clip_id": "B",
       "title": "Two-wheeler impact with rider ejection",
       "chainage_nh": "NH-16 Km 364+200 LHS (Tangi)",
-      "lat": 20.0481,
-      "lon": 85.4712,
+      "lat": 19.904,
+      "lon": 85.375,
       "condition": "DAY",
       "scenario": "ejection",
       "is_crash": true
