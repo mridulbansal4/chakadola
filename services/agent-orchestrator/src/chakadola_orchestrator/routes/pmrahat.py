@@ -11,6 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
 from ..clock import iso
+from ..ledger_store import insert_poa, mark_claimed
 from ..models import ClockAdvance, PoliceApproveRequest, PreAuthRequest
 from ..pmrahat_service import approve_case, create_case, list_cases
 from ..problem import ProblemError
@@ -68,8 +69,18 @@ async def _rahveer_proxy(request: Request, path: str, idempotency_key: str | Non
             tok = resp.json()
             await ctx.bus.emit("poa.minted", tok.get("incident_id"), {
                 k: tok.get(k) for k in ("poa_token_id", "ephemeral_pubkey_hash", "emt_unit_id", "rah_veer_eligible")})
+            if ctx.repo.pg is not None and ctx.repo.pg.ok:
+                await insert_poa(ctx.repo.pg, tok)
+                await ctx.ledger.sync_incident(ctx, tok.get("incident_id"))
         except ValueError:
             pass
+    if resp.status_code < 300 and path.endswith("verify-claim") and ctx.repo.pg is not None and ctx.repo.pg.ok:
+        try:
+            out = resp.json()
+        except ValueError:
+            out = {}
+        if out.get("eligible", out.get("rah_veer_eligible")) is True and payload.get("poa_token_id"):
+            await mark_claimed(ctx.repo.pg, str(payload["poa_token_id"]))
     return passthrough(resp)
 
 

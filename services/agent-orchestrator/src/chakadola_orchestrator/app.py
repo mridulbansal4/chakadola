@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .clock import Clock
 from .config import Settings
 from .context import AppContext, build_context
+from .ledger_store import reload_recent
 from .problem import install_problem_handlers
 from .routes import audit, hospital, ingest, pmrahat, reads, simulator, stream, triage
 
@@ -33,6 +34,9 @@ def create_app(
             ok = await ctx.repo.pg.connect()
             log.warning("persistence: %s%s", "postgres" if ok else "memory",
                         "" if ok else f" (DATABASE_URL unreachable: {ctx.repo.pg.last_error})")
+            if ok:
+                await ctx.ledger.load(ctx.repo.pg)
+                await reload_recent(ctx)
         else:
             log.warning("persistence: memory (DATABASE_URL not set)")
         log.warning("DPI_ADAPTER_MODE=%s serving=%s", ctx.settings.dpi_adapter_mode, ctx.mode_served)

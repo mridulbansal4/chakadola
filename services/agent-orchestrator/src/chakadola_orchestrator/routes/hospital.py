@@ -38,6 +38,7 @@ async def pre_alert(hfr_id: str, request: Request, idempotency_key: str | None =
     if resp.status_code < 300:
         data = _safe_json(resp)
         await ctx.bus.emit("hospital.prealert", data.get("incident_id"), {**data, "hfr_id": hfr_id})
+        await ctx.ledger.sync_incident(ctx, data.get("incident_id"))  # router appended T3_ER_SOFTLOCK_ADMITTED
     return passthrough(resp)
 
 

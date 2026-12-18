@@ -1,7 +1,7 @@
 """Repository: in-memory read model (always) + optional Postgres write-through (DATABASE_URL, psycopg 3).
 
 Postgres writes follow db/migrations/0001_chakadola_core.sql exactly (no schema changes). A failed DB write is
-logged and never breaks the emergency path. E-12 merkle leaves are owned by the router/crypto service.
+logged and never breaks the emergency path. Router-owned E-10/E-12/E-14 rows are mirrored by ledger_store.py.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ class Repository:
         self.replays: dict[str, dict[str, Any]] = {}
         self.idempotency: dict[tuple[str, str], tuple[int, Any]] = {}
         self.pg: PostgresSink | None = None
+        self.mirrored_roots: set[str] = set()  # E-12 roots written by merkle_append (shared with LedgerStore)
 
     @property
     def backend(self) -> str:
@@ -102,6 +103,27 @@ class PostgresSink:
             self.ok = False
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]
         return self.ok
+
+    def _fetch_sync(self, sql: str, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
+        import psycopg
+
+        with psycopg.connect(self.url, connect_timeout=2) as conn:
+            return list(conn.execute(sql, params).fetchall())
+
+    async def fetch(self, sql: str, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
+        if not self.ok:
+            return []
+        try:
+            async with self.lock:
+                return await asyncio.to_thread(self._fetch_sync, sql, params)
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = f"{type(exc).__name__}: {exc}"[:300]
+            log.warning("postgres read failed: %s", self.last_error)
+            return []
+
+    async def exec(self, sql: str, params: tuple[Any, ...]) -> None:
+        """Public best-effort write (used by ledger_store for router-owned E-10/E-12/E-14)."""
+        await self._exec(sql, params)
 
     async def _exec(self, sql: str, params: tuple[Any, ...]) -> None:
         if not self.ok:

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
 from ..downstream import DownstreamDown
+from ..ledger_store import insert_lease
 from ..problem import ProblemError
 from .common import get_ctx, passthrough, require_uuid
 
@@ -66,6 +67,8 @@ async def corridor_preempt(request: Request) -> Response:
             lease = resp.json()
             body = await request.json()
             await ctx.bus.emit("corridor.preempted", body.get("incident_id"), lease)
+            if ctx.repo.pg is not None and ctx.repo.pg.ok and lease.get("lease_id"):
+                await insert_lease(ctx.repo.pg, lease)
         except ValueError:
             pass
     return passthrough(resp)

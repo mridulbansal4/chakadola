@@ -13,6 +13,7 @@ from .clock import Clock
 from .config import Settings
 from .downstream import Downstream
 from .events import EventBus
+from .ledger_store import LedgerStore
 from .live_ai import LiveAI
 from .persistence import PostgresSink, Repository
 from .pmrahat_graph import PMRahatComplianceGraph
@@ -37,6 +38,7 @@ class AppContext:
     verifier: CrashVerificationAgent
     copilot: ERPreArrivalCopilot
     chaos_ct_down: set[str] = field(default_factory=set)
+    ledger: LedgerStore = field(default_factory=LedgerStore)
     adk_agents: dict[str, Any] | None = None
 
     @property

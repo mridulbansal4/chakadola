@@ -26,6 +26,11 @@ async def merkle_append(
             leaf.setdefault("incident_id", incident_id)
             leaf.setdefault("event_type", event_type)
             leaf["source"] = "router_crypto_ed25519"
+            if repo.pg is not None and repo.pg.ok:
+                from .ledger_store import insert_leaf
+
+                await insert_leaf(repo.pg, leaf)
+                repo.mirrored_roots.add(leaf["new_root_hash"])
             return leaf
     except (DownstreamDown, ValueError):
         pass

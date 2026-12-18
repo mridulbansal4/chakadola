@@ -80,6 +80,7 @@ async def upsert_incident(
     if vrn:
         inc["_vrn"] = vrn
     if created:
+        await repo.save_incident(inc)  # E-01 row must exist before its E-12 T0 leaf (FK)
         leaf = await merkle_append(ctx.ds, repo, incident_id, "T0_CRASH_DETECTED",
                                    {"incident_id": incident_id, "lat": lat, "lon": lon,
                                     "trigger_source": trigger_source, "detected_at_utc": inc["detected_at_utc"]})
