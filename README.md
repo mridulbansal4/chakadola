@@ -120,19 +120,81 @@ All datasets are public, open-access, and legally credited per **CoERS Rule 01 &
 
 ---
 
-## 6. Target Benchmark Results & Honest Failure-Mode Envelope (CoERS Rule 02 Mandatory Disclosure)
+## 6. Measured Results & Honest Failure-Mode Envelope (CoERS Rule 02 Mandatory Disclosure)
 
-Per **CoERS Rule 02** (*"State your accuracy and where it fails, including at night, in rain and on rural roads. Do not inflate or invent results"*), full evaluation protocols and failure boundaries are documented in [`AI_EVALS.md`](./docs/04-ai/AI_EVALS.md):
+> **Read this first.** Every number below was **measured in this repository** on 2026-12-19 (Windows 11 laptop, CPU only).
+> All vision and IMU accuracy figures come from **procedurally generated synthetic clips and traces** — the real CADP /
+> CarCrashDataset videos were not available to this build. The detectors were tuned on the same synthetic generator, so these
+> numbers are **optimistic engineering envelopes, not real-world accuracy**. Earlier drafts of this README quoted target
+> figures (e.g. 91.4% day recall); those were never measured and have been removed.
 
-| Condition | Vision `MOI` Recall / Precision | ANPR Read Rate | Honest Failure Mechanism | Structural Fallback in CHAKADOLA |
-| :--- | :--- | :--- | :--- | :--- |
-| **Clear Daylight Highway (`CADP`/`CCD`)** | `91.4%` Recall / `93.8%` Precision (`<1.8s` TTD) | `86.2%` | Heavy bus/truck occlusion hides far-lane 2W impact for 2–4s. | Post-impact `>6s` carriageway traffic-swerve persistence + `AIS-140` / bystander fusion. |
-| **Night Unlit + Oncoming High-Beam Glare** | Drops to **`64.5%` Recall / `71.2%` Precision** | Drops to **`41.0%`** (CMOS bloom + muddy plates) | Headlight bloom saturates RGB CMOS; unlit ditch run-off exits FOV. | Shifts primary trigger authority to **Vehicle `AIS-140` (`Alert 10/19`), Smartphone/Tag `IMU+Acoustic`, and `112` missed-call/QR**. |
-| **Heavy Monsoon Rain & Wet Asphalt** | Drops to **`68.0%` Recall / `74.0%` Precision** | `52.0%` | Specular road reflections & lens water droplets jitter bounding boxes. | Specular reflection filter + borderline (`0.45–0.75`) alerts routed to local fuel-station `Rakshak` for 10s human confirmation. |
-| **Dense Winter / Mining Fog (`<25 m` Vis)** | **Fails (`<22%` beyond `25 m`)** | `<18%` | Optical RGB/850nm IR scatters completely in dense fog. | **100% non-optical channels** (`AIS-140`, `MIVIA` acoustic crash spike, `IMU` + `865 MHz` LoRa / 2G-SMS) maintain full trigger capability. |
-| **Rural Zero-CCTV & Zero-4G Dead Zones** | **`0%` CCTV Coverage** (`95%+` of rural SH/MDR) | N/A | No cameras and `0` bars of 4G LTE data in hilly/tribal stretches. | Offline PWA Service Worker (`<12 MB` pre-cached Odia/Tamil Opus ATLS audio) + **`-107 dBm` 160-byte 2G GSM SMS (`sms:112`)** + BLE/LoRa mule relay. |
+### 6.1 Vision `MOI` stratified evaluation (synthetic, 15 clips per condition: 9 crash / 6 negative)
 
----
+| Condition | Recall [95% Wilson CI] | False-alarm rate | Δv error (km/h, MAE) | ANPR exact read | Face-blur coverage |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Clear day | 0.889 [0.57, 0.98] | 0.00 [0, 0.39] | 2.0 | 0.78 | 1.00 |
+| Night high-beam glare | 0.667 [0.35, 0.88] | 0.00 | 15.3 | 0.00 | 0.93 |
+| Monsoon rain | 0.667 [0.35, 0.88] — all rain rollovers missed | 0.00 | 12.1 | 0.00 | 1.00 |
+| Dense fog (22 m visibility) | 0.556 [0.27, 0.81] — swung 0.11→0.56 across seeds | 0.00 | 12.8 | 0.00 | 1.00 |
+| Rural dead zone (no camera) | Vision N/A → phone IMU only: 0.983 [0.96, 0.99] | 0.00 (upper bound 1.3%) | — | — | — |
+
+Source: [`data/models/stratified_eval.md`](./data/models/stratified_eval.md) (named per-clip failures listed there). Small
+samples mean wide intervals; ANPR never reads at night/rain/fog (but never reported a wrong plate either).
+
+### 6.2 `M-03` crash IMU+audio 1D-TCN (synthetic held-out, 1,500 traces per class)
+
+22.6 KB INT8 ONNX. Model + physics gate: crash recall **97.7%**, pothole false-crash **0/1500 (95% upper bound 0.26%)**,
+phone-drop and normal-driving false-crash 0%. Same-generator train/test ⇒ optimistic; the docs' 96.4% / 0.07% figures were
+**not** reproduced as measured results. Runs in the PWA via onnxruntime-web (crash trace P=0.92, pothole P=0.00 in-browser).
+
+### 6.3 Latency & throughput (measured)
+
+| Path | Result |
+| :--- | :--- |
+| AIS-140 ingest, `oha -z 10s -c 100` (release, localhost) | 117,848 req/s · p50 0.80 ms · **p99 1.89 ms** · p99.9 2.46 ms · 100% `202` |
+| AIS-140 parse (server-side `parse_latency_us`) | ~3–4 µs |
+| `M-08` survival solver, 18 hospitals, pit-stop armed | mean 4 µs (release), 5–20 µs per replay; chaos "SCB CT down" re-route 8 µs |
+| BSA Sec 63 PDF generation | 114 µs (live endpoint) |
+| Gateway end-to-end (contract suite) | ingest 3 ms · triage turn 16 ms · route 17 ms · PM-RAHAT pre-auth→SHO approval 3 ms · judge replay 1.25 s (vision dominates) |
+
+### 6.4 Judge replay outcomes (`API-17`, live stack, seeded NH-16 corridor)
+
+| Clip | Legacy nearest-hospital lane | CHAKADOLA lane |
+| :--- | :--- | :--- |
+| A day rear-end | Khordha DHH (CT down) → secondary transfer · 98.6 min · P=0.50 | AIIMS Bhubaneswar direct · 59.2 min · P=0.70 |
+| B 2W ejection (Tangi) | CHC Tangi → secondary transfer · 150.5 min · P=0.03 | 8-min airway pit-stop at CHC Tangi → AIIMS · 120.5 min · P=0.07 |
+| C night glare | CHC Phulnakhara → transfer · 79.3 min · P=0.59 | KIMS · 38.3 min · P=0.79 |
+| D monsoon rollover | AMRI · 21.8 min | AMRI · 21.8 min (no gain — nearest was already capable) |
+| E pothole / F dense traffic | no dispatch (hard negatives correctly rejected) | no dispatch |
+
+Survival probabilities come from an **illustrative, uncalibrated logistic model** (documented in `crates/chakadola-router`);
+ETAs use haversine × 1.35 at 50/65 km/h unless an OSRM endpoint is configured. They show *relative* routing behaviour, not
+clinical outcomes. Legacy PM-RAHAT unlock (19.4 h) is the cited national median, not a measurement; CHAKADOLA's ~3 min is a
+scripted SHO tap.
+
+### 6.5 Verification gates (all green at submission)
+
+| Gate | Result |
+| :--- | :--- |
+| Rust `cargo fmt --check` + `clippy -D warnings` + `cargo test --workspace` | 66 tests pass (incl. proptest Merkle/Ed25519) |
+| Orchestrator `ruff` + `pytest` | 110 pass, incl. 175-case red-team: **0** free-form clinical outputs, **0** PII leaks, **100%** S.O. 2489(E) clause accuracy |
+| Vision `ruff` + `pytest` | 32 pass (crash A–D detected, E–F rejected, face pixels redacted in RAM) |
+| Web `tsc` + design lint + vitest + `next build` | 17 pass, 7 routes, 0 raw hex / `transition: all` / purple-blue gradients |
+| PWA `tsc` + vitest + build + Playwright offline | 48 unit + 1 offline E2E (Odia triage, Ed25519 key, 2G-SMS URI with network cut) · precache 4.7 MB / 12 MB |
+| Live OpenAPI contract suite (`just contract`) | **18/18** endpoints, every response validated against `api/openapi.yaml` |
+| PostGIS | all 14 entities (E-01..E-14) written; append-only trigger rejects UPDATE/DELETE on the Merkle ledger |
+
+### 6.6 What is NOT done / known limitations
+
+- **No real crash video**: CADP/CCD need manual academic access; synthetic clips stand in (see `data/demo_clips/MANIFEST.json`).
+- **Live AI path untested against real Gemini / Sarvam / Bhashini** (no keys here); `hybrid_live_ai` falls back to sandbox on any error.
+- **Audio bank**: only English WAVs (Windows SAPI). Odia/Tamil/Hindi use text + browser speech synthesis where a voice exists.
+- **Translations and the ATLS catalog are model-drafted** and marked `PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW`.
+- **Acuity scorer is a rule-based heuristic** (`heuristic_v0`), not the calibrated GBM described in `MODELS.md`.
+- **hfr_id values are demo surrogates**, not verified ABDM HFR IDs; hospital capability, blood stock, responders and ATCS junctions are synthetic.
+- **No OSRM graph bundled**; routing uses a documented circuity model.
+- **GCP deployment not performed** (Terraform validates; needs the team's credentials/billing). **Demo video not recorded.**
+- BSA Sec 63 certificate is signed with a development key and says so; production needs a KMS-held node key and NTP attestation.
 
 ## 7. Demo Video, Pitch Deck & Navigation Index (CoERS README Section 07)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import io from '../../../../data/models/crash_imu_tcn.io.json';
+import io from '../../public/models/crash_imu_tcn.io.json';
 import { buildTensor, channelSource, parseIoSpec } from './tcn';
 import { syntheticTrace } from './synthetic';
 
