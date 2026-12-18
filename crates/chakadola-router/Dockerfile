@@ -6,8 +6,8 @@ WORKDIR /build
 # Workspace manifests + all member crates (members must exist for the workspace to resolve).
 COPY Cargo.toml Cargo.lock clippy.toml ./
 COPY crates ./crates
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/build/target \
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/build/target,sharing=locked \
     cargo build --release --locked -p chakadola-router \
     && cp target/release/chakadola-router /usr/local/bin/chakadola-router
 

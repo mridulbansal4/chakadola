@@ -46,7 +46,7 @@ web:
 
 # Live contract suite against a running stack (API-01..API-18)
 contract:
-    cd services/agent-orchestrator; uv run --with pytest --with httpx pytest -q ../../tests/contract
+    uv run --no-project --with pytest --with httpx --with pyyaml --with jsonschema --with pynacl pytest -q -s tests/contract
 
 # Clinical + statutory + PII red-team gate
 evals:

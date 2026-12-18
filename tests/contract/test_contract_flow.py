@@ -149,6 +149,36 @@ def test_api10_api11_pm_rahat(client: httpx.Client) -> None:
     assert done["case_status"] == "POLICE_VERIFIED_ACTIVE"
 
 
+def test_api12_api13_rah_veer_zero_pii(client: httpx.Client) -> None:
+    from nacl.signing import SigningKey
+
+    sk_b = SigningKey.generate()
+    pk_hex = sk_b.verify_key.encode().hex()
+    inc, nonce, gh7 = CTX["incident_id"], uuid.uuid4().hex, "tcfs9xk"
+    emt = client.post("/api/v1/rah-veer/demo-emt-sign", json={
+        "incident_id": inc, "bystander_ephemeral_pubkey_hex": pk_hex,
+        "emt_unit_id": "OD-108-ALS-001", "handover_geohash7": gh7})
+    assert emt.status_code == 200, emt.text
+    by_sig = sk_b.sign(f"CHAKADOLA-RAHVEER-POA|v1|{inc}|{nonce}".encode()).signature.hex()
+    p = "/api/v1/rah-veer/poa-handshake"
+    tok = call(client, "POST", p, p, 201, {
+        "incident_id": inc, "bystander_ephemeral_pubkey_hex": pk_hex, "emt_unit_id": "OD-108-ALS-001",
+        "handover_geohash7": gh7, "bystander_ed25519_sig": by_sig, "bystander_nonce": nonce,
+        "emt_ed25519_sig": emt.json()["emt_ed25519_sig"]})
+    assert pk_hex not in str(tok), "raw bystander key must not be echoed; only its SHA-256"
+    challenge = f"PFMS-{uuid.uuid4().hex}"
+    p13 = "/api/v1/rah-veer/verify-claim"
+    claim = call(client, "POST", p13, p13, 200, {
+        "poa_token_id": tok["poa_token_id"], "bystander_ephemeral_pubkey_hex": pk_hex,
+        "pfms_challenge_nonce": challenge,
+        "challenge_ed25519_sig": sk_b.sign(challenge.encode()).signature.hex()})
+    assert claim.get("eligible", claim.get("rah_veer_eligible")) is True
+    pii = client.post(p, json={"incident_id": inc, "bystander_ephemeral_pubkey_hex": pk_hex,
+                               "phone": "9999999999", "emt_unit_id": "X", "handover_geohash7": gh7,
+                               "bystander_ed25519_sig": by_sig, "emt_ed25519_sig": by_sig})
+    assert pii.status_code == 422, "PII fields must be rejected"
+
+
 def test_api14_merkle_proof_and_pdf(client: httpx.Client) -> None:
     tmpl = "/api/v1/incidents/{incident_id}/merkle-proof"
     d = call(client, "GET", tmpl.format(incident_id=CTX["incident_id"]), tmpl, 200)
