@@ -1,0 +1,219 @@
+name: CHAKADOLA Keyless OIDC Deploy to GCP Mumbai (asia-south1)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target GCP Sovereign Mumbai Environment"
+        required: true
+        default: "gcp-staging-mumbai"
+        type: choice
+        options:
+          - gcp-staging-mumbai
+          - gcp-prod-mumbai
+
+permissions:
+  contents: read
+  id-token: write # Required for keyless GCP Workload Identity Federation (OIDC)
+
+concurrency:
+  group: deploy-gcp-mumbai-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  GCP_REGION: asia-south1
+  GAR_REPOSITORY: chakadola
+
+jobs:
+  build-and-push-mumbai:
+    name: Build Multi-Stage Images -> Artifact Registry Mumbai (${{ matrix.service }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'gcp-prod-mumbai' || inputs.target_environment || 'gcp-staging-mumbai' }}
+    strategy:
+      fail-fast: true
+      matrix:
+        service:
+          - chakadola-ingestor
+          - chakadola-router
+          - agent-orchestrator
+          - vision-moi
+          - web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Keyless Workload Identity (Zero JSON Keys)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Configure Docker Buildx for asia-south1-docker.pkg.dev
+        uses: docker/setup-buildx-action@v3
+
+      - name: Authenticate Docker to Artifact Registry Mumbai
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.GCP_REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - name: Build & Push OCI Image (${{ matrix.service }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/${{ matrix.service }}.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:${{ github.sha }}
+            ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:latest
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy-cloudrun-mumbai:
+    name: Deploy to Cloud Run Mumbai (0ms Cold-Start + Hurl Smoke Auto-Rollback)
+    runs-on: ubuntu-24.04
+    needs: build-and-push-mumbai
+    timeout-minutes: 20
+    environment:
+      name: ${{ startsWith(github.ref, 'refs/tags/v') && 'gcp-prod-mumbai' || inputs.target_environment || 'gcp-staging-mumbai' }}
+      url: ${{ steps.promote.outputs.web_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Hurl 6.0.0 smoke verifier
+        run: |
+          HURL_VER="6.0.0"
+          curl -fsSL "https://github.com/Orange-OpenSource/hurl/releases/download/${HURL_VER}/hurl_${HURL_VER}_amd64.deb" -o /tmp/hurl.deb
+          sudo apt-get update && sudo apt-get install -y /tmp/hurl.deb
+
+      - name: Authenticate to Google Cloud via Keyless Workload Identity
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Execute Expand-and-Contract PostGIS Migrations via VPC Cloud Run Job
+        run: |
+          gcloud run jobs execute chakadola-db-migrate \
+            --region="${{ env.GCP_REGION }}" \
+            --wait
+
+      - name: Deploy Dark Revisions (--no-traffic) with Warm min-instances=1 on Critical Path
+        id: dark_deploy
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TAG="sha-${SHORT_SHA}"
+          REG="${GCP_REGION}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${GAR_REPOSITORY}"
+
+          # Record active revisions prior to rollout for <30s atomic rollback
+          for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do
+            PREV=$(gcloud run services describe "${SVC}" --region="${GCP_REGION}" --format="value(status.latestReadyRevisionName)" 2>/dev/null || echo "")
+            echo "${SVC}=${PREV}" >> /tmp/prev_revisions.env
+          done
+
+          # 1. Critical-path Rust services: min-instances=1 & no-cpu-throttling -> 0 ms cold start!
+          gcloud run deploy chakadola-ingestor \
+            --image="${REG}/chakadola-ingestor:${GITHUB_SHA}" \
+            --region="${GCP_REGION}" \
+            --min-instances=1 --max-instances=20 \
+            --cpu=1 --memory=512Mi --concurrency=250 \
+            --no-cpu-throttling \
+            --no-traffic --tag="${TAG}"
+
+          gcloud run deploy chakadola-router \
+            --image="${REG}/chakadola-router:${GITHUB_SHA}" \
+            --region="${GCP_REGION}" \
+            --min-instances=1 --max-instances=15 \
+            --cpu=2 --memory=1Gi --concurrency=200 \
+            --no-cpu-throttling \
+            --no-traffic --tag="${TAG}"
+
+          # 2. Agentic AI, Vision & Web Console services
+          gcloud run deploy chakadola-agent-orchestrator \
+            --image="${REG}/agent-orchestrator:${GITHUB_SHA}" \
+            --region="${GCP_REGION}" \
+            --min-instances=1 --max-instances=25 \
+            --cpu=2 --memory=2Gi --concurrency=40 \
+            --cpu-boost \
+            --no-traffic --tag="${TAG}"
+
+          gcloud run deploy chakadola-vision-moi \
+            --image="${REG}/vision-moi:${GITHUB_SHA}" \
+            --region="${GCP_REGION}" \
+            --min-instances=0 --max-instances=10 \
+            --cpu=4 --memory=4Gi --concurrency=4 \
+            --cpu-boost \
+            --no-traffic --tag="${TAG}"
+
+          gcloud run deploy chakadola-web \
+            --image="${REG}/web:${GITHUB_SHA}" \
+            --region="${GCP_REGION}" \
+            --min-instances=1 --max-instances=15 \
+            --cpu=1 --memory=512Mi --concurrency=100 \
+            --no-traffic --tag="${TAG}"
+
+      - name: Smoke-Check Dark Revision & Promote Traffic (or 30s Atomic Rollback)
+        id: promote
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TAG="sha-${SHORT_SHA}"
+
+          ROUTER_TAG_URL=$(gcloud run services describe chakadola-router \
+            --region="${GCP_REGION}" \
+            --format="value(status.traffic.filter(tag:${TAG}).url)")
+          INGEST_TAG_URL=$(gcloud run services describe chakadola-ingestor \
+            --region="${GCP_REGION}" \
+            --format="value(status.traffic.filter(tag:${TAG}).url)")
+
+          echo "Running Hurl life-safety smoke checks against ${INGEST_TAG_URL} and ${ROUTER_TAG_URL}..."
+          if hurl --test \
+              --variable ingest_url="${INGEST_TAG_URL}" \
+              --variable router_url="${ROUTER_TAG_URL}" \
+              tests/contract/01_ingest_fusion.hurl; then
+
+            echo "Smoke checks PASSED. Shifting 10% canary -> verifying -> promoting 100% traffic..."
+            for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do
+              gcloud run services update-traffic "${SVC}" --region="${GCP_REGION}" --to-tags="${TAG}=10"
+            done
+
+            sleep 15
+
+            for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do
+              gcloud run services update-traffic "${SVC}" --region="${GCP_REGION}" --to-tags="${TAG}=100"
+            done
+
+            WEB_URL=$(gcloud run services describe chakadola-web --region="${GCP_REGION}" --format="value(status.url)")
+            echo "web_url=${WEB_URL}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::error::Smoke check FAILED! Executing <30-second atomic traffic rollback in asia-south1..."
+            while IFS='=' read -r SVC PREV_REV; do
+              if [ -n "${PREV_REV}" ]; then
+                gcloud run services update-traffic "${SVC}" \
+                  --region="${GCP_REGION}" \
+                  --to-revisions="${PREV_REV}=100"
+              fi
+            done < /tmp/prev_revisions.env
+            exit 1
+          fi

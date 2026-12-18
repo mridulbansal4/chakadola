@@ -1,0 +1,26 @@
+[package]
+name = "chakadola-crypto"
+description = "CHAKADOLA RFC 6962 Merkle ledger, Ed25519 node signing, Zero-PII Rah-Veer PoA and BSA 2023 Sec 63 PDF certificates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sha2.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

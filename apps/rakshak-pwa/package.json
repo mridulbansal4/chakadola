@@ -1,0 +1,50 @@
+{
+  "name": "@chakadola/rakshak-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CHAKADOLA Rakshak offline bystander PWA: crash detector, SOS cascade, ATLS voice coach, zero-PII Rah-Veer handshake.",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs",
+    "brand": "node scripts/gen-brand-assets.mjs",
+    "predev": "node scripts/sync-assets.mjs",
+    "dev": "vite --port 3001 --strictPort",
+    "prebuild": "node scripts/sync-assets.mjs",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && node scripts/measure-precache.mjs",
+    "preview": "vite preview --port 3001 --strictPort",
+    "typecheck": "node scripts/sync-assets.mjs --quiet && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/instrument-serif": "^5.1.0",
+    "@fontsource/jetbrains-mono": "^5.1.0",
+    "@fontsource/noto-sans-devanagari": "^5.1.0",
+    "@fontsource/noto-sans-oriya": "^5.1.0",
+    "@fontsource/noto-sans-tamil": "^5.1.0",
+    "@fontsource/plus-jakarta-sans": "^5.1.0",
+    "idb-keyval": "^6.2.1",
+    "lucide-react": "^0.468.0",
+    "onnxruntime-web": "^1.22.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tweetnacl": "^1.0.3",
+    "tweetnacl-util": "^0.15.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vite-plugin-pwa": "^1.0.0",
+    "vitest": "^3.0.0",
+    "workbox-window": "^7.3.0"
+  }
+}

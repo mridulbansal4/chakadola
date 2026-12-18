@@ -1,0 +1,13 @@
+**/node_modules
+**/target
+target
+**/.venv
+**/.next
+**/dist
+**/__pycache__
+.git
+.agent/screenshots
+**/.runtime
+**/test-results
+**/playwright-report
+.env

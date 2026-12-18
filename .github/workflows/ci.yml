@@ -1,0 +1,188 @@
+name: CHAKADOLA Polyglot CI & OpenAPI Contract Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  CHAKADOLA_CLOUD_AI_MODE: local_deterministic
+  DPI_ADAPTER_MODE: sandbox_local
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  rust-crates:
+    name: Rust Hot-Path Crates (fmt · clippy · nextest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system headers and Typst dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libssl-dev lld clang
+
+      - name: Setup Rust 1.88.0 toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88.0"
+          components: rustfmt, clippy
+
+      - name: Restore Cargo & Rustyard build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+          cache-on-failure: true
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@cargo-nextest
+
+      - name: Check formatting (cargo fmt)
+        run: cargo fmt --all -- --check
+
+      - name: Lint Rust micro-crates (cargo clippy)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Execute unit & 10k proptest invariants (cargo nextest)
+        run: cargo nextest run --workspace --all-features --no-fail-fast
+
+  python-services:
+    name: Python ADK & Vision Services (uv · ruff · mypy · pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenCV headless system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 ffmpeg
+
+      - name: Setup uv with bytecode & dependency cache
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Sync frozen workspace dependencies
+        run: uv sync --all-packages --frozen --dev
+
+      - name: Lint & check formatting (ruff)
+        run: |
+          uv run ruff check services/
+          uv run ruff format --check services/
+
+      - name: Strict static type verification (mypy)
+        run: uv run mypy --strict services/agent-orchestrator services/vision-moi
+
+      - name: Run unit & FSM state-transition suite (pytest)
+        run: uv run pytest services/ -n auto --maxfail=1 --cov=services --cov-report=term-missing
+
+  web-and-rakshak-pwa:
+    name: Web Command & Rakshak Offline PWA (pnpm · biome · tsc · vitest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm 9.15
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js 22 LTS with pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: "pnpm"
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Biome formatter & linter (Rustyard 0.18.0)
+        run: pnpm exec biome ci apps/ packages/
+
+      - name: TypeScript strict typecheck (tsc --noEmit)
+        run: pnpm -r run typecheck
+
+      - name: Run component & offline Ed25519/WASM tests (vitest)
+        run: pnpm -r run test -- --run
+
+      - name: Build production bundles & enforce <12 MB Rakshak PWA offline budget
+        run: |
+          pnpm -r run build
+          PWA_BYTES=$(du -sb apps/rakshak-pwa/dist | awk '{print $1}')
+          echo "Rakshak PWA offline precache size: ${PWA_BYTES} bytes (ceiling: 12582912 bytes)"
+          test "${PWA_BYTES}" -lt 12582912
+
+  hurl-openapi-contracts:
+    name: Offline Judge Docker Parity & Hurl OpenAPI 3.1 Contracts (API-01..API-18)
+    runs-on: ubuntu-24.04
+    needs:
+      - rust-crates
+      - python-services
+      - web-and-rakshak-pwa
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Hurl 6.0.0 & oha 1.7.0 (Rustyard 0.18.0 Contract & Load Runners)
+        run: |
+          HURL_VER="6.0.0"
+          curl -fsSL "https://github.com/Orange-OpenSource/hurl/releases/download/${HURL_VER}/hurl_${HURL_VER}_amd64.deb" -o /tmp/hurl.deb
+          sudo apt-get update && sudo apt-get install -y /tmp/hurl.deb
+          hurl --version
+
+      - name: Validate OpenAPI 3.1 schema (api/openapi.yaml)
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Lint OpenAPI 3.1 specification
+        run: npx --yes @redocly/cli@latest lint api/openapi.yaml
+
+      - name: Boot local-judge stack (CoERS Rule 03 1-Command Reproducibility Check)
+        run: |
+          cp .env.example .env
+          docker compose -f infra/docker/docker-compose.yml up --build -d --wait
+
+      - name: Execute Hurl deterministic contract suite across API-01..API-18
+        run: |
+          hurl --test --jobs 4 \
+            --variable base_url=http://127.0.0.1:8080 \
+            --report-junit build/reports/hurl-junit.xml \
+            tests/contract/*.hurl
+
+      - name: Collect container diagnostics on failure
+        if: failure()
+        run: docker compose -f infra/docker/docker-compose.yml logs --no-color
+
+      - name: Upload Hurl JUnit contract report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hurl-openapi-contract-report
+          path: build/reports/hurl-junit.xml
+          if-no-files-found: ignore
+
+      - name: Tear down local-judge stack
+        if: always()
+        run: docker compose -f infra/docker/docker-compose.yml down -v

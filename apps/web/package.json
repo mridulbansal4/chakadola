@@ -1,0 +1,34 @@
+{
+  "name": "@chakadola/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CHAKADOLA web command console (Next.js App Router): live NH-16 mesh, judge simulator, ER, SHO, audit, benchmarks.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "lint:design": "node scripts/lint-design.mjs",
+    "test": "node scripts/lint-design.mjs && vitest run"
+  },
+  "dependencies": {
+    "@chakadola/design-tokens": "workspace:*",
+    "@chakadola/shared-schemas": "workspace:*",
+    "lucide-react": "1.94.0",
+    "maplibre-gl": "5.24.2",
+    "motion": "12.43.0",
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

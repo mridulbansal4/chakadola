@@ -1,0 +1,29 @@
+/* Tailwind v4 theme preset: maps utilities onto DESIGN.md CSS variables (no raw hex here). */
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-canvas-warm: var(--bg-canvas-warm);
+  --color-surface: var(--bg-surface);
+  --color-surface-subtle: var(--bg-surface-subtle);
+  --color-chip: var(--bg-surface-chip);
+  --color-ink: var(--ink-primary);
+  --color-ink-2: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--border-hairline);
+  --color-action: var(--action-primary);
+  --color-on-action: var(--ink-on-dark);
+  --color-indigo: var(--accent-indigo);
+  --color-sky: var(--accent-gemini-sky);
+  --color-on-sky: var(--ink-on-sky);
+  --color-link: var(--accent-link);
+  --color-p1: var(--state-p1-critical);
+  --color-p2: var(--state-p2-urgent);
+  --color-p3: var(--state-p3-ready);
+  --color-sealed: var(--state-rahat-sealed);
+  --color-vermilion: var(--brand-vermilion);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-card: var(--radius-card);
+  --radius-panel: var(--radius-panel);
+  --radius-pill: var(--radius-pill);
+}

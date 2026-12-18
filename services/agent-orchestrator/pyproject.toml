@@ -1,0 +1,39 @@
+[project]
+name = "chakadola-agent-orchestrator"
+version = "0.1.0"
+description = "CHAKADOLA :8080 gateway + deterministic ATLS / PM-RAHAT LangGraph FSMs"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "langgraph==1.3.4",
+    "langchain==1.7.0",
+]
+
+[project.optional-dependencies]
+live = ["google-adk==2.17.1", "google-genai==3.11.1"]
+db = ["psycopg[binary]>=3.2"]
+tts = ["pyttsx3>=2.98"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8", "hypothesis>=6.120", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chakadola_orchestrator"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

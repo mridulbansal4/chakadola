@@ -1,0 +1,1420 @@
+openapi: 3.1.0
+info:
+  title: CHAKADOLA (ଚକାଡୋଳା) — Golden-Hour Trauma Orchestration & PM-RAHAT DPI Bridge API
+  version: 1.0.0
+  summary: Canonical OpenAPI 3.1 specification for API-01 through API-18 and entities E-01 through E-14.
+  description: |
+    Autonomous Golden-Hour Trauma Orchestration, Capacitated CoERS TPL + e-RaktKosh Hospital-Routing,
+    Zero-PII Ed25519 Rah-Veer Proof-of-Assistance, and <5-Minute Cryptographic eDAR <-> NHA TMS 2.0
+    (PM-RAHAT S.O. 2489(E)) Pre-Authorization OS for the IIT Madras CoERS Road Safety Hackathon 2027 (Theme 03).
+  contact:
+    name: CHAKADOLA Core Engineering Team
+    url: https://github.com/chakadola/chakadola
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+
+jsonSchemaDialect: https://spec.openapis.org/oas/3.1/dialect/base
+
+servers:
+  - url: http://localhost:8080
+    description: Local Unified Gateway & Agent Orchestrator (just demo / docker compose)
+  - url: http://localhost:8081
+    description: Direct Rust High-Rate Telemetry Ingestor & SSE Event Bus
+  - url: https://api.chakadola.in
+    description: Production GCP Cloud Run Sovereign Deployment (asia-south1 Mumbai)
+
+tags:
+  - name: Ingest
+    description: Multi-sensor crash telemetry ingestion (F-01, F-02, F-03)
+  - name: TriageAndDispatch
+    description: Hallucination-free voice ATLS triage, Rakshak mobilization & survival routing (F-04, F-05, F-06)
+  - name: HospitalAndBlood
+    description: CoERS TPL shift heartbeat, ER trauma-bay soft-lock & ABDM UHI e-RaktKosh discovery (F-06, F-10)
+  - name: PMRahatAndRahVeer
+    description: Gazette S.O. 2489(E) eDAR <-> TMS 2.0 bridge & Zero-PII Ed25519 Rah-Veer PoA (F-07, F-08)
+  - name: AuditCorridorAndSim
+    description: RFC 6962 Merkle / BSA Sec 63 proofs, ATCS green wave, Sanjaya GeoJSON & Replay Simulator (F-09, F-12, F-13, F-15)
+
+security:
+  - BearerJWT: []
+
+paths:
+  /api/v1/ingest/rtsp-moi:
+    post:
+      operationId: ingestRtspMoi
+      x-api-id: API-01
+      tags: [Ingest]
+      summary: API-01 — Submit edge/CCTV crash kinematics & RAM-redacted evidence clip (F-01, F-14)
+      security:
+        - EdgeMutualTLS: []
+        - EdgeHMAC: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KinematicMOIEvidenceInput'
+            example:
+              camera_or_sensor_id: NH16-OMC-TANGI-CAM04
+              captured_at_utc: '2026-12-18T14:58:11.920Z'
+              ntp_synced: true
+              lat: 20.048112
+              lon: 85.471204
+              chainage_nh: NH-16 Km 364+200 LHS (Tangi)
+              delta_v_kmh: 54.6
+              peak_g: 18.4
+              rollover_flag: false
+              ejection_flag: true
+              fire_smoke_flag: false
+              entrapment_flag: false
+              offending_vrn_anpr: OD02BX4819
+              faces_plates_redacted_in_ram: true
+              redacted_clip_gcs_uri: gs://chakadola-worm-mumbai/2026/12/18/inc_tangi_364_redacted.mp4
+              sha256_digest: 5e9d41b3c7710a28f440e912a87b331c90f4112e76d55a01bc993e1a4420f812
+      responses:
+        '201':
+          description: Crash incident created or fused with RFC 6962 T0 Merkle leaf
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestIncidentResponse'
+        '401':
+          $ref: '#/components/responses/ProblemUnauthorized'
+
+  /api/v1/ingest/ais140:
+    post:
+      operationId: ingestAis140Packet
+      x-api-id: API-02
+      tags: [Ingest]
+      summary: API-02 — High-speed Rust AIS-140 $EPB/$PVT TCP/HTTP/SMS webhook (<1.8 ms, F-02)
+      security:
+        - EdgeMutualTLS: []
+        - EdgeHMAC: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_gateway, raw_ascii_frame]
+              properties:
+                source_gateway:
+                  type: string
+                  example: ODISHA_STA_VLTD_TAP
+                raw_ascii_frame:
+                  type: string
+                  example: $,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,4182,29110,1*5A
+      responses:
+        '202':
+          description: AIS-140 frame parsed, CRC-verified, and logged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIS140IngestResponse'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+
+  /api/v1/ingest/mobile-sos:
+    post:
+      operationId: ingestMobileSos
+      x-api-id: API-03
+      tags: [Ingest]
+      summary: API-03 — Offline/PWA IMU + Acoustic 1D-TCN or 2G-SMS gateway crash trigger (F-03)
+      security:
+        - Ed25519Signature: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileSOSInput'
+      responses:
+        '201':
+          description: Mobile SOS fused or created and initial deterministic ATLS prompt returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileSOSResponse'
+
+  /api/v1/incidents/{incident_id}/triage/voice:
+    post:
+      operationId: submitVoiceTriageTurn
+      x-api-id: API-04
+      tags: [TriageAndDispatch]
+      summary: API-04 — Streaming/turn-based multilingual ATLS voice triage (Odia, Tamil, Hindi, English, F-05)
+      security:
+        - Ed25519Signature: []
+        - BearerJWT: []
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceTriageTurnRequest'
+      responses:
+        '200':
+          description: Deterministic LangGraph ATLS state updated and pre-verified Opus prompt selected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriageAssessmentResponse'
+
+  /api/v1/incidents/{incident_id}/route:
+    post:
+      operationId: computeCapacitatedTraumaRoute
+      x-api-id: API-05
+      tags: [TriageAndDispatch]
+      summary: API-05 — Execute Rust CoERS TPL + e-RaktKosh capacitated survival solver (<4 ms, F-06)
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ambulance_unit_id]
+              properties:
+                ambulance_unit_id:
+                  type: string
+                  example: OD-108-ALS-042
+                force_recompute:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Optimal definitive hospital + optional 8-minute airway pit-stop computed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutingDecision'
+
+  /api/v1/incidents/{incident_id}/rakshak-dispatch:
+    post:
+      operationId: dispatchNearestRakshaks
+      x-api-id: API-06
+      tags: [TriageAndDispatch]
+      summary: API-06 — Mobilize nearest 3 certified Odisha Rakshaks within <=1.5 km & issue zero-login PWA link (F-04)
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                radius_meters:
+                  type: integer
+                  minimum: 250
+                  maximum: 5000
+                  default: 1500
+                max_responders:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  default: 3
+                preferred_languages:
+                  type: array
+                  items:
+                    type: string
+                    enum: [or, ta, hi, en]
+                  default: [or, hi]
+      responses:
+        '200':
+          description: Nearest Rakshak responders alerted via PWA push, WhatsApp & SMS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RakshakDispatchResponse'
+
+  /api/v1/hospitals/{hfr_id}/tpl-heartbeat:
+    post:
+      operationId: updateHospitalTplHeartbeat
+      x-api-id: API-07
+      tags: [HospitalAndBlood]
+      summary: API-07 — 1-tap 8-hour ER shift CoERS TPL capability update (F-10)
+      parameters:
+        - $ref: '#/components/parameters/HfrIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TPLHeartbeatInput'
+      responses:
+        '200':
+          description: Hospital TPL state updated and diversion SHA-audited if applicable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalFacilityTPL'
+
+  /api/v1/hospitals/{hfr_id}/pre-alert:
+    post:
+      operationId: placeHospitalPreAlertSoftLock
+      x-api-id: API-08
+      tags: [HospitalAndBlood]
+      summary: API-08 — Place 30-min Trauma-Bay + e-RaktKosh blood soft-lock & send ER MIST brief (F-10)
+      parameters:
+        - $ref: '#/components/parameters/HfrIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreAlertRequest'
+      responses:
+        '201':
+          description: Trauma bay and blood units soft-locked for incoming 108 ambulance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreAlertResponse'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+
+  /api/v1/uhi/blood-stock/search:
+    post:
+      operationId: searchUhiBloodStock
+      x-api-id: API-09
+      tags: [HospitalAndBlood]
+      summary: API-09 — ABDM UHI nic2008:86906 e-RaktKosh signed Beckn blood discovery (F-06)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lat, lon, radius_km, blood_groups]
+              properties:
+                lat:
+                  type: number
+                  example: 20.048112
+                lon:
+                  type: number
+                  example: 85.471204
+                radius_km:
+                  type: number
+                  default: 45
+                blood_groups:
+                  type: array
+                  items:
+                    type: string
+                    enum: [O_NEG, O_POS, A_NEG, A_POS, B_NEG, B_POS, AB_NEG, AB_POS]
+                component:
+                  type: string
+                  default: PRBC
+                min_units:
+                  type: integer
+                  default: 2
+      responses:
+        '200':
+          description: Live or 15-min cached e-RaktKosh facility blood stock snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [beckn_domain, beckn_transaction_id, facilities]
+                properties:
+                  beckn_domain:
+                    type: string
+                    const: nic2008:86906
+                  beckn_transaction_id:
+                    type: string
+                  facilities:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BloodStockSnapshot'
+
+  /api/v1/pm-rahat/preauth:
+    post:
+      operationId: createPmRahatPreAuth
+      x-api-id: API-10
+      tags: [PMRahatAndRahVeer]
+      summary: API-10 — Auto-draft provisional Crash Evidence Dossier for eDAR <-> NHA TMS 2.0 (F-07)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [incident_id, receiving_hfr_id, tms_patient_reg_id]
+              properties:
+                incident_id:
+                  type: string
+                  format: uuid
+                receiving_hfr_id:
+                  type: string
+                  example: IN0410000009
+                tms_patient_reg_id:
+                  type: string
+                  example: TMS2-PMR-OD-2026-771920
+                life_threatening_48h_window:
+                  type: boolean
+                  default: true
+      responses:
+        '201':
+          description: Provisional S.O. 2489(E) case registered and 90-sec SHO verification card pushed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PMRahatPreAuthCase'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/pm-rahat/{case_id}/police-approve:
+    post:
+      operationId: approvePmRahatByPoliceSho
+      x-api-id: API-11
+      tags: [PMRahatAndRahVeer]
+      summary: API-11 — 1-tap Police SHO eDAR Victim ID cryptographic approval unlocking ₹1.5L TMS 2.0 (F-07)
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sho_officer_id, edar_victim_id]
+              properties:
+                sho_officer_id:
+                  type: string
+                  example: OD-POL-SHO-KHD-014
+                edar_victim_id:
+                  type: string
+                  example: EDAR-OD-2026-88412-V1
+                verification_note:
+                  type: string
+      responses:
+        '200':
+          description: Police eDAR Victim ID committed and ₹1,50,000 cashless cover unlocked on NHA TMS 2.0
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PMRahatPreAuthCase'
+
+  /api/v1/rah-veer/poa-handshake:
+    post:
+      operationId: mintRahVeerPoaHandshake
+      x-api-id: API-12
+      tags: [PMRahatAndRahVeer]
+      summary: API-12 — Mint Ed25519 Zero-PII EMT-to-Bystander Proof-of-Assistance token (F-08)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RahVeerHandshakeRequest'
+      responses:
+        '201':
+          description: Zero-PII GoodSamaritanPoAToken minted and SHA-256(pk_B) logged to eDAR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodSamaritanPoAToken'
+
+  /api/v1/rah-veer/verify-claim:
+    post:
+      operationId: verifyRahVeerClaim
+      x-api-id: API-13
+      tags: [PMRahatAndRahVeer]
+      summary: API-13 — Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08)
+      security:
+        - Ed25519Signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [poa_token_id, bystander_ephemeral_pubkey_hex, pfms_challenge_nonce, challenge_ed25519_sig]
+              properties:
+                poa_token_id:
+                  type: string
+                  format: uuid
+                bystander_ephemeral_pubkey_hex:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                pfms_challenge_nonce:
+                  type: string
+                challenge_ed25519_sig:
+                  type: string
+                  minLength: 128
+                  maxLength: 128
+      responses:
+        '200':
+          description: Ed25519 ownership and CMO trauma certification verified for ₹25,000 DBT
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verified, poa_token_id, rah_veer_eligible, reward_amount_inr, pfms_settlement_attestation_jwt]
+                properties:
+                  verified:
+                    type: boolean
+                  poa_token_id:
+                    type: string
+                    format: uuid
+                  rah_veer_eligible:
+                    type: boolean
+                  reward_amount_inr:
+                    type: integer
+                    const: 25000
+                  cmo_major_trauma_certified:
+                    type: boolean
+                  pfms_settlement_attestation_jwt:
+                    type: string
+
+  /api/v1/incidents/{incident_id}/merkle-proof:
+    get:
+      operationId: getIncidentMerkleProofAndBsa63
+      x-api-id: API-14
+      tags: [AuditCorridorAndSim]
+      summary: API-14 — Fetch RFC 6962 SHA-256 inclusion proof & statutory BSA 2023 Section 63 PDF (F-09)
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      responses:
+        '200':
+          description: Complete RFC 6962 audit chain and signed BSA Section 63(4)(c) certificate URI
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [incident_id, tree_size, current_root_hash, bsa_sec63_pdf_url, leaves]
+                properties:
+                  incident_id:
+                    type: string
+                    format: uuid
+                  tree_size:
+                    type: integer
+                  current_root_hash:
+                    type: string
+                  node_ed25519_pubkey:
+                    type: string
+                  bsa_sec63_pdf_url:
+                    type: string
+                    format: uri
+                  leaves:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MerkleAuditLeaf'
+
+  /api/v1/corridor/preempt:
+    post:
+      operationId: requestGreenCorridorPreemption
+      x-api-id: API-15
+      tags: [AuditCorridorAndSim]
+      summary: API-15 — Request 300m lookahead ATCS traffic-signal green wave & VEERA extrication (F-12)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ambulance_id, incident_id, junction_id, distance_to_junction_meters, phase_requested]
+              properties:
+                ambulance_id:
+                  type: string
+                  example: OD-108-ALS-042
+                incident_id:
+                  type: string
+                  format: uuid
+                junction_id:
+                  type: string
+                  example: BBSR-ATCS-KHANDAGIRI-J04
+                distance_to_junction_meters:
+                  type: number
+                  maximum: 500
+                phase_requested:
+                  type: string
+                  example: NB_THROUGH_GREEN_EXT
+                ttl_seconds:
+                  type: integer
+                  minimum: 10
+                  maximum: 90
+                  default: 45
+                trigger_veera_extrication:
+                  type: boolean
+                  default: false
+      responses:
+        '201':
+          description: Bounded ATCS intersection green-extension lease granted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GreenCorridorSignalLease'
+
+  /api/v1/export/sanjaya-geojson:
+    get:
+      operationId: exportSanjayaRathGeoJson
+      x-api-id: API-16
+      tags: [AuditCorridorAndSim]
+      summary: API-16 — Export CoERS Sanjaya & Odisha RATH compatible MOI vs Survival GeoJSON (F-15)
+      parameters:
+        - name: corridor
+          in: query
+          schema:
+            type: string
+            default: NH-16
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        '200':
+          description: RFC 7946 GeoJSON FeatureCollection
+          content:
+            application/geo+json:
+              schema:
+                type: object
+                required: [type, features]
+                properties:
+                  type:
+                    type: string
+                    const: FeatureCollection
+                  features:
+                    type: array
+                    items:
+                      type: object
+
+  /api/v1/simulator/replay:
+    post:
+      operationId: triggerJudgeSimulatorReplay
+      x-api-id: API-17
+      tags: [AuditCorridorAndSim]
+      summary: API-17 — Trigger live judge replay (CADP clip + Euclidean 108 vs CHAKADOLA survival proof, F-13)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scenario_id, cadp_clip_id]
+              properties:
+                scenario_id:
+                  type: string
+                  example: NH16_TANGI_NIGHT_2W_TBI_CT_DOWN
+                cadp_clip_id:
+                  type: string
+                  example: cadp_000412_night_highway_2w
+                monte_carlo_iterations:
+                  type: integer
+                  minimum: 1
+                  maximum: 2000
+                  default: 500
+      responses:
+        '200':
+          description: Side-by-side Euclidean vs CHAKADOLA survival and PM-RAHAT timing metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [replay_run_id, legacy_euclidean, chakadola_orchestrated]
+                properties:
+                  replay_run_id:
+                    type: string
+                  legacy_euclidean:
+                    type: object
+                  chakadola_orchestrated:
+                    type: object
+
+  /api/v1/stream/events:
+    get:
+      operationId: streamOperationalEvents
+      x-api-id: API-18
+      tags: [AuditCorridorAndSim]
+      summary: API-18 — Rust SSE / WebSocket real-time operational command bus (<5 ms fan-out)
+      parameters:
+        - name: incident_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Server-Sent Events stream (or HTTP 101 WebSocket Upgrade)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    BearerJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 OIDC JWT scoped to emt:108, er:cmo, police:sho, cmd:ops, or judge:sim
+    EdgeMutualTLS:
+      type: mutualTLS
+      description: TLS 1.3 client certificate authentication for NHAI/OMC RTSP nodes & Odisha STA VLTD taps
+    EdgeHMAC:
+      type: apiKey
+      in: header
+      name: X-Chakadola-HMAC-SHA256
+      description: HMAC-SHA256 request body signature for edge cameras and 2G SMS webhooks
+    Ed25519Signature:
+      type: apiKey
+      in: header
+      name: X-Ed25519-Signature
+      description: RFC 8032 detached Ed25519 signature paired with X-Ed25519-Pubkey for Zero-PII bystander & UHI calls
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client UUIDv7 idempotency token cached 24h for safe offline-to-online retries
+      schema:
+        type: string
+        format: uuid
+    IncidentIdPath:
+      name: incident_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    HfrIdPath:
+      name: hfr_id
+      in: path
+      required: true
+      description: Official ABDM Health Facility Registry ID (e.g. IN0410000009 for AIIMS Bhubaneswar)
+      schema:
+        type: string
+
+  responses:
+    ProblemBadRequest:
+      description: Malformed frame or payload validation failure (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemUnauthorized:
+      description: Missing or invalid authentication signature/token (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemConflict:
+      description: Resource soft-lock contention conflict (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemUnprocessable:
+      description: Statutory or physical entropy quorum precondition unmet (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, error_code]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        error_code:
+          type: string
+        trace_id:
+          type: string
+
+    # E-01: CrashIncident
+    CrashIncident:
+      type: object
+      x-entity-id: E-01
+      required: [incident_id, detected_at_utc, ntp_synced, lat, lon, chainage_nh, trigger_sources, predicted_iss_tier, status, merkle_root_hash]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        detected_at_utc:
+          type: string
+          format: date-time
+        ntp_synced:
+          type: boolean
+        lat:
+          type: number
+        lon:
+          type: number
+        chainage_nh:
+          type: string
+        trigger_sources:
+          type: array
+          items:
+            type: string
+        moi_vector:
+          type: object
+        predicted_iss_tier:
+          type: string
+          enum: [MINOR_1_8, MODERATE_9_15, SEVERE_16_24, CRITICAL_25_PLUS]
+        status:
+          type: string
+          enum: [DETECTED, RAKSHAK_MOBILIZED, TRIAGED, AMBULANCE_EN_ROUTE, PITSTOP_STABILIZING, ER_ADMITTED, PM_RAHAT_VERIFIED, CLOSED, CANCELLED_FALSE_ALARM]
+        merkle_root_hash:
+          type: string
+          minLength: 64
+          maxLength: 64
+
+    # E-02: KinematicMOIEvidence
+    KinematicMOIEvidence:
+      type: object
+      x-entity-id: E-02
+      required: [evidence_id, incident_id, delta_v_kmh, peak_g, rollover_flag, ejection_flag, fire_smoke_flag, entrapment_flag, redacted_clip_gcs_uri, sha256_digest]
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        delta_v_kmh:
+          type: number
+        peak_g:
+          type: number
+        rollover_flag:
+          type: boolean
+        ejection_flag:
+          type: boolean
+        fire_smoke_flag:
+          type: boolean
+        entrapment_flag:
+          type: boolean
+        offending_vrn_anpr:
+          type: [string, 'null']
+        redacted_clip_gcs_uri:
+          type: string
+        sha256_digest:
+          type: string
+          minLength: 64
+          maxLength: 64
+
+    KinematicMOIEvidenceInput:
+      type: object
+      required: [camera_or_sensor_id, captured_at_utc, ntp_synced, lat, lon, chainage_nh, delta_v_kmh, peak_g, redacted_clip_gcs_uri, sha256_digest]
+      properties:
+        camera_or_sensor_id:
+          type: string
+        captured_at_utc:
+          type: string
+          format: date-time
+        ntp_synced:
+          type: boolean
+        lat:
+          type: number
+        lon:
+          type: number
+        chainage_nh:
+          type: string
+        delta_v_kmh:
+          type: number
+        peak_g:
+          type: number
+        rollover_flag:
+          type: boolean
+          default: false
+        ejection_flag:
+          type: boolean
+          default: false
+        fire_smoke_flag:
+          type: boolean
+          default: false
+        entrapment_flag:
+          type: boolean
+          default: false
+        offending_vrn_anpr:
+          type: [string, 'null']
+        faces_plates_redacted_in_ram:
+          type: boolean
+          const: true
+        redacted_clip_gcs_uri:
+          type: string
+        sha256_digest:
+          type: string
+          minLength: 64
+          maxLength: 64
+
+    IngestIncidentResponse:
+      type: object
+      required: [incident_id, evidence_id, predicted_iss_tier, status, dpdp_legal_basis, merkle_leaf_index, merkle_root_hash]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        evidence_id:
+          type: string
+          format: uuid
+        deduplicated_existing:
+          type: boolean
+        predicted_iss_tier:
+          type: string
+        status:
+          type: string
+        dpdp_legal_basis:
+          type: string
+          const: DPDP_SEC_7F_MEDICAL_EMERGENCY
+        merkle_leaf_index:
+          type: integer
+        merkle_root_hash:
+          type: string
+
+    # E-03: AIS140PacketLog
+    AIS140PacketLog:
+      type: object
+      x-entity-id: E-03
+      required: [imei, vrn, packet_type, alert_id, lat, lon, speed_kmh, cell_id, lac, raw_frame_hash]
+      properties:
+        imei:
+          type: string
+        vrn:
+          type: string
+        packet_type:
+          type: string
+          enum: [PVT, EPB, ALT, HBT]
+        alert_id:
+          type: integer
+        lat:
+          type: number
+        lon:
+          type: number
+        speed_kmh:
+          type: number
+        cell_id:
+          type: integer
+        lac:
+          type: integer
+        raw_frame_hash:
+          type: string
+
+    AIS140IngestResponse:
+      type: object
+      required: [packet_id, packet_type, alert_id, raw_frame_hash, parse_latency_us]
+      properties:
+        packet_id:
+          type: integer
+        packet_type:
+          type: string
+        alert_id:
+          type: integer
+        alert_label:
+          type: string
+        fused_incident_id:
+          type: [string, 'null']
+          format: uuid
+        parse_latency_us:
+          type: integer
+        raw_frame_hash:
+          type: string
+
+    MobileSOSInput:
+      type: object
+      required: [transport_channel, lat, lon, peak_g, tcn_crash_confidence, cancel_window_15s_elapsed]
+      properties:
+        transport_channel:
+          type: string
+          enum: [HTTPS_PWA, GSM_2G_SMS, BLE_LORA_RELAY]
+        lat:
+          type: number
+        lon:
+          type: number
+        peak_g:
+          type: number
+        pre_impact_speed_kmh:
+          type: number
+        acoustic_crash_prob:
+          type: number
+        tcn_crash_confidence:
+          type: number
+        cancel_window_15s_elapsed:
+          type: boolean
+        ephemeral_pubkey_hex:
+          type: string
+
+    MobileSOSResponse:
+      type: object
+      required: [incident_id, trigger_sources, initial_atls_opus_prompt_id, status]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        deduplicated_existing:
+          type: boolean
+        trigger_sources:
+          type: array
+          items:
+            type: string
+        initial_atls_opus_prompt_id:
+          type: string
+        status:
+          type: string
+
+    # E-04: TriageAssessment
+    TriageAssessment:
+      type: object
+      x-entity-id: E-04
+      required: [triage_id, incident_id, airway_status, hemorrhage_severe, gcs_proxy_unconscious, entrapped, shock_index_est, syndromic_vector, language_code]
+      properties:
+        triage_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        airway_status:
+          type: string
+          enum: [CLEAR, COMPROMISED, OBSTRUCTED, UNKNOWN]
+        hemorrhage_severe:
+          type: boolean
+        gcs_proxy_unconscious:
+          type: boolean
+        entrapped:
+          type: boolean
+        shock_index_est:
+          type: number
+        syndromic_vector:
+          type: object
+        language_code:
+          type: string
+          enum: [or, ta, hi, en]
+        transcript_redacted:
+          type: [string, 'null']
+
+    VoiceTriageTurnRequest:
+      type: object
+      required: [current_fsm_node, language_code]
+      properties:
+        current_fsm_node:
+          type: string
+        language_code:
+          type: string
+          enum: [or, ta, hi, en]
+        button_override:
+          type: [string, 'null']
+          enum: [YES, NO, REPEAT, null]
+        audio_opus_base64:
+          type: [string, 'null']
+
+    TriageAssessmentResponse:
+      type: object
+      required: [triage_id, incident_id, extracted_clinical_state, next_fsm_node, deterministic_opus_prompt_id]
+      properties:
+        triage_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        asr_engine_used:
+          type: string
+        transcript_redacted:
+          type: [string, 'null']
+        extracted_clinical_state:
+          type: object
+        next_fsm_node:
+          type: string
+        deterministic_opus_prompt_id:
+          type: string
+        deterministic_display_copy_local:
+          type: string
+
+    # E-05: HospitalFacilityTPL
+    HospitalFacilityTPL:
+      type: object
+      x-entity-id: E-05
+      required: [hfr_id, name, district, pm_rahat_empanelled, tpl_tier, ct_functional, neurosurgeon_on_call, ortho_on_call, icu_ventilators_free, ot_available, last_heartbeat_at]
+      properties:
+        hfr_id:
+          type: string
+        name:
+          type: string
+        district:
+          type: string
+        pm_rahat_empanelled:
+          type: boolean
+        tpl_tier:
+          type: string
+          enum: [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4_CHC]
+        ct_functional:
+          type: boolean
+        neurosurgeon_on_call:
+          type: boolean
+        ortho_on_call:
+          type: boolean
+        icu_ventilators_free:
+          type: integer
+        ot_available:
+          type: boolean
+        last_heartbeat_at:
+          type: string
+          format: date-time
+
+    TPLHeartbeatInput:
+      type: object
+      required: [ct_functional, neurosurgeon_on_call, ortho_on_call, icu_ventilators_free, ot_available]
+      properties:
+        ct_functional:
+          type: boolean
+        neurosurgeon_on_call:
+          type: boolean
+        ortho_on_call:
+          type: boolean
+        icu_ventilators_free:
+          type: integer
+          minimum: 0
+        ot_available:
+          type: boolean
+        shift_nurse_or_cmo_code:
+          type: string
+
+    # E-06: BloodStockSnapshot
+    BloodStockSnapshot:
+      type: object
+      x-entity-id: E-06
+      required: [facility_id, o_neg_prbc_units, a_pos_prbc, b_pos_prbc, ffp_units, synced_at]
+      properties:
+        facility_id:
+          type: string
+        name:
+          type: string
+        o_neg_prbc_units:
+          type: integer
+        a_pos_prbc:
+          type: integer
+        b_pos_prbc:
+          type: integer
+        ffp_units:
+          type: integer
+        synced_at:
+          type: string
+          format: date-time
+
+    # E-07: AmbulanceUnit
+    AmbulanceUnit:
+      type: object
+      x-entity-id: E-07
+      required: [unit_id, unit_class, lat, lon, status]
+      properties:
+        unit_id:
+          type: string
+        unit_class:
+          type: string
+          enum: [BLS, ALS, VEERA]
+        lat:
+          type: number
+        lon:
+          type: number
+        status:
+          type: string
+          enum: [AVAILABLE, DISPATCHED, ON_SCENE, PITSTOP_HOLD, EN_ROUTE_HOSPITAL, OFF_DUTY]
+        assigned_incident_id:
+          type: [string, 'null']
+          format: uuid
+        target_hfr_id:
+          type: [string, 'null']
+        pitstop_hfr_id:
+          type: [string, 'null']
+        eta_seconds:
+          type: [integer, 'null']
+
+    # E-08: RoutingDecision
+    RoutingDecision:
+      type: object
+      x-entity-id: E-08
+      required: [decision_id, incident_id, euclidean_nearest_hfr, selected_optimal_hfr, survival_prob_euclidean, survival_prob_chakadola, bypass_reasons, soft_lock_expires_at]
+      properties:
+        decision_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        solver_latency_ms:
+          type: number
+        euclidean_nearest_hfr:
+          type: string
+        selected_optimal_hfr:
+          type: string
+        stabilize_pitstop_hfr:
+          type: [string, 'null']
+        survival_prob_euclidean:
+          type: number
+        survival_prob_chakadola:
+          type: number
+        bypass_reasons:
+          type: array
+          items:
+            type: string
+        soft_lock_expires_at:
+          type: string
+          format: date-time
+
+    # E-09: RakshakResponder
+    RakshakResponder:
+      type: object
+      x-entity-id: E-09
+      required: [rakshak_id, district, languages, active_status, completed_assists_count]
+      properties:
+        rakshak_id:
+          type: string
+        district:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        languages:
+          type: array
+          items:
+            type: string
+        active_status:
+          type: string
+          enum: [ACTIVE, BUSY, INACTIVE]
+        completed_assists_count:
+          type: integer
+
+    RakshakDispatchResponse:
+      type: object
+      required: [incident_id, mobilized_count, responders, zero_login_pwa_url]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        mobilized_count:
+          type: integer
+        responders:
+          type: array
+          items:
+            type: object
+        zero_login_pwa_url:
+          type: string
+          format: uri
+
+    PreAlertRequest:
+      type: object
+      required: [incident_id, decision_id, ambulance_unit_id, role]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+          format: uuid
+        ambulance_unit_id:
+          type: string
+        role:
+          type: string
+          enum: [PITSTOP_8MIN_AIRWAY, DEFINITIVE_TRAUMA_CENTRE]
+        reserve_o_neg_units:
+          type: integer
+          default: 0
+        reserve_ventilator:
+          type: boolean
+          default: true
+
+    PreAlertResponse:
+      type: object
+      required: [soft_lock_id, hfr_id, expires_at_utc, mist_er_brief]
+      properties:
+        soft_lock_id:
+          type: string
+        hfr_id:
+          type: string
+        expires_at_utc:
+          type: string
+          format: date-time
+        o_neg_units_reserved:
+          type: integer
+        mist_er_brief:
+          type: string
+        merkle_leaf_index:
+          type: integer
+
+    # E-10: GoodSamaritanPoAToken
+    GoodSamaritanPoAToken:
+      type: object
+      x-entity-id: E-10
+      required: [poa_token_id, incident_id, ephemeral_pubkey_hash, emt_unit_id, handover_geohash7, emt_ed25519_sig, rah_veer_eligible, claimed_via_pfms]
+      properties:
+        poa_token_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        ephemeral_pubkey_hash:
+          type: string
+          minLength: 64
+          maxLength: 64
+        emt_unit_id:
+          type: string
+        handover_geohash7:
+          type: string
+        emt_ed25519_sig:
+          type: string
+        rah_veer_eligible:
+          type: boolean
+        claimed_via_pfms:
+          type: boolean
+
+    RahVeerHandshakeRequest:
+      type: object
+      required: [incident_id, bystander_ephemeral_pubkey_hex, emt_unit_id, handover_geohash7, bystander_ed25519_sig, emt_ed25519_sig]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        bystander_ephemeral_pubkey_hex:
+          type: string
+        emt_unit_id:
+          type: string
+        handover_geohash7:
+          type: string
+        handover_timestamp_utc:
+          type: string
+          format: date-time
+        bystander_ed25519_sig:
+          type: string
+        emt_ed25519_sig:
+          type: string
+
+    # E-11: PMRahatPreAuthCase
+    PMRahatPreAuthCase:
+      type: object
+      x-entity-id: E-11
+      required: [case_id, incident_id, tms_patient_reg_id, jurisdiction_ps_code, mvaf_account_bucket, deadline_24h_48h_utc, cap_inr]
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        tms_patient_reg_id:
+          type: string
+        edar_victim_id:
+          type: [string, 'null']
+        jurisdiction_ps_code:
+          type: string
+        mvaf_account_bucket:
+          type: string
+          enum: [INSURED, HIT_AND_RUN, UNINSURED]
+        vahan_insurer_code:
+          type: [string, 'null']
+        deadline_24h_48h_utc:
+          type: string
+          format: date-time
+        police_verified_at:
+          type: [string, 'null']
+          format: date-time
+        cap_inr:
+          type: integer
+          const: 150000
+        case_status:
+          type: string
+          enum: [PROVISIONAL_STABILIZATION, POLICE_VERIFIED_ACTIVE, DC_ESCALATED_T18H, DISCHARGED_SETTLED]
+
+    # E-12: MerkleAuditLeaf
+    MerkleAuditLeaf:
+      type: object
+      x-entity-id: E-12
+      required: [leaf_index, incident_id, event_type, payload_sha256, prev_root_hash, new_root_hash, ed25519_node_sig]
+      properties:
+        leaf_index:
+          type: integer
+        incident_id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+        payload_sha256:
+          type: string
+        prev_root_hash:
+          type: string
+        new_root_hash:
+          type: string
+        ed25519_node_sig:
+          type: string
+        bsa_sec63_cert_uri:
+          type: [string, 'null']
+        created_at_utc:
+          type: string
+          format: date-time
+
+    # E-13: DPDPEmergencyLog
+    DPDPEmergencyLog:
+      type: object
+      x-entity-id: E-13
+      required: [log_id, incident_id, legal_basis, invoked_at, auto_purge_scheduled_at]
+      properties:
+        log_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        legal_basis:
+          type: string
+          const: DPDP_SEC_7F_MEDICAL_EMERGENCY
+        invoked_at:
+          type: string
+          format: date-time
+        abdm_consent_artefact_id:
+          type: [string, 'null']
+        auto_purge_scheduled_at:
+          type: string
+          format: date-time
+
+    # E-14: GreenCorridorSignalLease
+    GreenCorridorSignalLease:
+      type: object
+      x-entity-id: E-14
+      required: [lease_id, ambulance_id, junction_id, phase_requested, granted_at, ttl_seconds]
+      properties:
+        lease_id:
+          type: string
+          format: uuid
+        ambulance_id:
+          type: string
+        junction_id:
+          type: string
+        phase_requested:
+          type: string
+        granted_at:
+          type: string
+          format: date-time
+        ttl_seconds:
+          type: integer

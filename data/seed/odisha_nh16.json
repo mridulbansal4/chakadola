@@ -1,0 +1,975 @@
+{
+  "meta": {
+    "corridor": "NH-16 Balugaon-Tangi-Khordha-Bhubaneswar-Cuttack",
+    "rng_seed": 1849206,
+    "disclaimer": "Hospital names are real public institutions; hfr_id values are demo surrogates; capabilities, blood stock, responders and ambulances are synthetic."
+  },
+  "nh16_polyline": [
+    {
+      "lat": 19.7475,
+      "lon": 85.2098
+    },
+    {
+      "lat": 19.9218,
+      "lon": 85.3941
+    },
+    {
+      "lat": 20.0481,
+      "lon": 85.4712
+    },
+    {
+      "lat": 20.1868,
+      "lon": 85.6223
+    },
+    {
+      "lat": 20.235,
+      "lon": 85.74
+    },
+    {
+      "lat": 20.2588,
+      "lon": 85.7782
+    },
+    {
+      "lat": 20.2982,
+      "lon": 85.8641
+    },
+    {
+      "lat": 20.3695,
+      "lon": 85.8852
+    },
+    {
+      "lat": 20.44,
+      "lon": 85.88
+    },
+    {
+      "lat": 20.4716,
+      "lon": 85.8879
+    }
+  ],
+  "hospitals": [
+    {
+      "hfr_id": "IN0410000001",
+      "name": "SCB Medical College & Hospital, Cuttack",
+      "district": "Cuttack",
+      "lat": 20.4716,
+      "lon": 85.8879,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 7,
+      "ot_available": true,
+      "kind": "APEX",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000009",
+      "name": "AIIMS Bhubaneswar Trauma & Emergency Centre",
+      "district": "Khordha",
+      "lat": 20.2314,
+      "lon": 85.7751,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 6,
+      "ot_available": true,
+      "kind": "APEX",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000015",
+      "name": "Capital Hospital, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.2587,
+      "lon": 85.8335,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_2",
+      "ct_functional": true,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 3,
+      "ot_available": true,
+      "kind": "GOVT",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000022",
+      "name": "IMS & SUM Hospital, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.2839,
+      "lon": 85.7695,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 5,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000028",
+      "name": "KIMS, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.3533,
+      "lon": 85.8147,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 4,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000034",
+      "name": "Apollo Hospitals, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.3054,
+      "lon": 85.8318,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 3,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000041",
+      "name": "Manipal (AMRI) Hospitals, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.2588,
+      "lon": 85.7782,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_2",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 2,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000047",
+      "name": "SUM Ultimate Medicare, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.2784,
+      "lon": 85.7712,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 3,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000053",
+      "name": "CARE Hospitals, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.3216,
+      "lon": 85.8189,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_2",
+      "ct_functional": true,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 2,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000060",
+      "name": "Utkal Hospital, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.3308,
+      "lon": 85.8054,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_2",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 0,
+      "ot_available": false,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000068",
+      "name": "Hi-Tech Medical College & Hospital, Bhubaneswar",
+      "district": "Khordha",
+      "lat": 20.2982,
+      "lon": 85.8641,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_2",
+      "ct_functional": true,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 4,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000075",
+      "name": "Ashwini Trauma Centre, Cuttack",
+      "district": "Cuttack",
+      "lat": 20.4789,
+      "lon": 85.8398,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_1",
+      "ct_functional": true,
+      "neurosurgeon_on_call": true,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 3,
+      "ot_available": true,
+      "kind": "PRIVATE",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000084",
+      "name": "City Hospital (DHH), Cuttack",
+      "district": "Cuttack",
+      "lat": 20.4642,
+      "lon": 85.8647,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_3",
+      "ct_functional": false,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 1,
+      "ot_available": true,
+      "kind": "GOVT",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000182",
+      "name": "District Headquarters Hospital, Khordha",
+      "district": "Khordha",
+      "lat": 20.1868,
+      "lon": 85.6223,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_3",
+      "ct_functional": false,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": true,
+      "icu_ventilators_free": 1,
+      "ot_available": true,
+      "kind": "GOVT",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000214",
+      "name": "Community Health Centre, Tangi",
+      "district": "Khordha",
+      "lat": 19.9218,
+      "lon": 85.3941,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_4_CHC",
+      "ct_functional": false,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": false,
+      "icu_ventilators_free": 0,
+      "ot_available": false,
+      "kind": "CHC",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000229",
+      "name": "Community Health Centre, Balugaon",
+      "district": "Khordha",
+      "lat": 19.7475,
+      "lon": 85.2098,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_4_CHC",
+      "ct_functional": false,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": false,
+      "icu_ventilators_free": 0,
+      "ot_available": false,
+      "kind": "CHC",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000241",
+      "name": "Community Health Centre, Jatni",
+      "district": "Khordha",
+      "lat": 20.1592,
+      "lon": 85.7064,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_4_CHC",
+      "ct_functional": false,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": false,
+      "icu_ventilators_free": 0,
+      "ot_available": false,
+      "kind": "CHC",
+      "airway_bay_ready": true
+    },
+    {
+      "hfr_id": "IN0410000256",
+      "name": "Community Health Centre, Phulnakhara",
+      "district": "Cuttack",
+      "lat": 20.3695,
+      "lon": 85.8852,
+      "pm_rahat_empanelled": true,
+      "tpl_tier": "LEVEL_4_CHC",
+      "ct_functional": false,
+      "neurosurgeon_on_call": false,
+      "ortho_on_call": false,
+      "icu_ventilators_free": 0,
+      "ot_available": false,
+      "kind": "CHC",
+      "airway_bay_ready": true
+    }
+  ],
+  "blood_stock": [
+    {
+      "facility_id": "IN0410000001",
+      "o_neg_prbc_units": 9,
+      "a_pos_prbc": 42,
+      "b_pos_prbc": 43,
+      "ffp_units": 31
+    },
+    {
+      "facility_id": "IN0410000009",
+      "o_neg_prbc_units": 6,
+      "a_pos_prbc": 36,
+      "b_pos_prbc": 36,
+      "ffp_units": 26
+    },
+    {
+      "facility_id": "IN0410000015",
+      "o_neg_prbc_units": 3,
+      "a_pos_prbc": 21,
+      "b_pos_prbc": 22,
+      "ffp_units": 15
+    },
+    {
+      "facility_id": "IN0410000022",
+      "o_neg_prbc_units": 5,
+      "a_pos_prbc": 29,
+      "b_pos_prbc": 30,
+      "ffp_units": 21
+    },
+    {
+      "facility_id": "IN0410000028",
+      "o_neg_prbc_units": 4,
+      "a_pos_prbc": 27,
+      "b_pos_prbc": 27,
+      "ffp_units": 19
+    },
+    {
+      "facility_id": "IN0410000034",
+      "o_neg_prbc_units": 4,
+      "a_pos_prbc": 19,
+      "b_pos_prbc": 19,
+      "ffp_units": 14
+    },
+    {
+      "facility_id": "IN0410000041",
+      "o_neg_prbc_units": 2,
+      "a_pos_prbc": 14,
+      "b_pos_prbc": 15,
+      "ffp_units": 10
+    },
+    {
+      "facility_id": "IN0410000047",
+      "o_neg_prbc_units": 3,
+      "a_pos_prbc": 16,
+      "b_pos_prbc": 17,
+      "ffp_units": 12
+    },
+    {
+      "facility_id": "IN0410000053",
+      "o_neg_prbc_units": 2,
+      "a_pos_prbc": 13,
+      "b_pos_prbc": 13,
+      "ffp_units": 9
+    },
+    {
+      "facility_id": "IN0410000060",
+      "o_neg_prbc_units": 1,
+      "a_pos_prbc": 9,
+      "b_pos_prbc": 9,
+      "ffp_units": 6
+    },
+    {
+      "facility_id": "IN0410000068",
+      "o_neg_prbc_units": 2,
+      "a_pos_prbc": 16,
+      "b_pos_prbc": 16,
+      "ffp_units": 11
+    },
+    {
+      "facility_id": "IN0410000075",
+      "o_neg_prbc_units": 3,
+      "a_pos_prbc": 14,
+      "b_pos_prbc": 15,
+      "ffp_units": 10
+    },
+    {
+      "facility_id": "IN0410000084",
+      "o_neg_prbc_units": 0,
+      "a_pos_prbc": 7,
+      "b_pos_prbc": 7,
+      "ffp_units": 4
+    },
+    {
+      "facility_id": "IN0410000182",
+      "o_neg_prbc_units": 0,
+      "a_pos_prbc": 6,
+      "b_pos_prbc": 6,
+      "ffp_units": 4
+    },
+    {
+      "facility_id": "IN0410000214",
+      "o_neg_prbc_units": 0,
+      "a_pos_prbc": 0,
+      "b_pos_prbc": 0,
+      "ffp_units": 0
+    },
+    {
+      "facility_id": "IN0410000229",
+      "o_neg_prbc_units": 0,
+      "a_pos_prbc": 0,
+      "b_pos_prbc": 0,
+      "ffp_units": 0
+    },
+    {
+      "facility_id": "IN0410000241",
+      "o_neg_prbc_units": 0,
+      "a_pos_prbc": 0,
+      "b_pos_prbc": 0,
+      "ffp_units": 0
+    },
+    {
+      "facility_id": "IN0410000256",
+      "o_neg_prbc_units": 0,
+      "a_pos_prbc": 0,
+      "b_pos_prbc": 0,
+      "ffp_units": 0
+    }
+  ],
+  "rakshaks": [
+    {
+      "rakshak_id": "RKS-OD-001",
+      "district": "Khordha",
+      "lat": 19.742421,
+      "lon": 85.212709,
+      "languages": [
+        "ta",
+        "en"
+      ],
+      "active_status": "BUSY",
+      "completed_assists_count": 4
+    },
+    {
+      "rakshak_id": "RKS-OD-002",
+      "district": "Khordha",
+      "lat": 19.799627,
+      "lon": 85.262557,
+      "languages": [
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 9
+    },
+    {
+      "rakshak_id": "RKS-OD-003",
+      "district": "Khordha",
+      "lat": 19.854457,
+      "lon": 85.327838,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 10
+    },
+    {
+      "rakshak_id": "RKS-OD-004",
+      "district": "Khordha",
+      "lat": 19.913374,
+      "lon": 85.382132,
+      "languages": [
+        "or",
+        "hi"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 2
+    },
+    {
+      "rakshak_id": "RKS-OD-005",
+      "district": "Khordha",
+      "lat": 19.955267,
+      "lon": 85.414285,
+      "languages": [
+        "or",
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 7
+    },
+    {
+      "rakshak_id": "RKS-OD-006",
+      "district": "Khordha",
+      "lat": 19.986181,
+      "lon": 85.436918,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 14
+    },
+    {
+      "rakshak_id": "RKS-OD-007",
+      "district": "Khordha",
+      "lat": 20.027279,
+      "lon": 85.464592,
+      "languages": [
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 6
+    },
+    {
+      "rakshak_id": "RKS-OD-008",
+      "district": "Khordha",
+      "lat": 20.07293,
+      "lon": 85.491553,
+      "languages": [
+        "or",
+        "hi"
+      ],
+      "active_status": "BUSY",
+      "completed_assists_count": 1
+    },
+    {
+      "rakshak_id": "RKS-OD-009",
+      "district": "Khordha",
+      "lat": 20.119374,
+      "lon": 85.548933,
+      "languages": [
+        "or",
+        "hi"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 5
+    },
+    {
+      "rakshak_id": "RKS-OD-010",
+      "district": "Khordha",
+      "lat": 20.157753,
+      "lon": 85.589566,
+      "languages": [
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 7
+    },
+    {
+      "rakshak_id": "RKS-OD-011",
+      "district": "Khordha",
+      "lat": 20.188803,
+      "lon": 85.640014,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 1
+    },
+    {
+      "rakshak_id": "RKS-OD-012",
+      "district": "Khordha",
+      "lat": 20.204004,
+      "lon": 85.667624,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 12
+    },
+    {
+      "rakshak_id": "RKS-OD-013",
+      "district": "Khordha",
+      "lat": 20.218718,
+      "lon": 85.713378,
+      "languages": [
+        "or"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 8
+    },
+    {
+      "rakshak_id": "RKS-OD-014",
+      "district": "Khordha",
+      "lat": 20.235712,
+      "lon": 85.745757,
+      "languages": [
+        "or"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 12
+    },
+    {
+      "rakshak_id": "RKS-OD-015",
+      "district": "Khordha",
+      "lat": 20.248717,
+      "lon": 85.752759,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "BUSY",
+      "completed_assists_count": 7
+    },
+    {
+      "rakshak_id": "RKS-OD-016",
+      "district": "Khordha",
+      "lat": 20.246034,
+      "lon": 85.761433,
+      "languages": [
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 8
+    },
+    {
+      "rakshak_id": "RKS-OD-017",
+      "district": "Khordha",
+      "lat": 20.258762,
+      "lon": 85.773982,
+      "languages": [
+        "ta",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 6
+    },
+    {
+      "rakshak_id": "RKS-OD-018",
+      "district": "Khordha",
+      "lat": 20.268254,
+      "lon": 85.797946,
+      "languages": [
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 11
+    },
+    {
+      "rakshak_id": "RKS-OD-019",
+      "district": "Khordha",
+      "lat": 20.287879,
+      "lon": 85.829279,
+      "languages": [
+        "or",
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 0
+    },
+    {
+      "rakshak_id": "RKS-OD-020",
+      "district": "Khordha",
+      "lat": 20.299838,
+      "lon": 85.849628,
+      "languages": [
+        "or"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 9
+    },
+    {
+      "rakshak_id": "RKS-OD-021",
+      "district": "Khordha",
+      "lat": 20.314308,
+      "lon": 85.863698,
+      "languages": [
+        "or"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 2
+    },
+    {
+      "rakshak_id": "RKS-OD-022",
+      "district": "Khordha",
+      "lat": 20.339868,
+      "lon": 85.876247,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "BUSY",
+      "completed_assists_count": 9
+    },
+    {
+      "rakshak_id": "RKS-OD-023",
+      "district": "Khordha",
+      "lat": 20.357787,
+      "lon": 85.887495,
+      "languages": [
+        "or",
+        "hi"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 1
+    },
+    {
+      "rakshak_id": "RKS-OD-024",
+      "district": "Khordha",
+      "lat": 20.378906,
+      "lon": 85.880396,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 7
+    },
+    {
+      "rakshak_id": "RKS-OD-025",
+      "district": "Khordha",
+      "lat": 20.399228,
+      "lon": 85.881334,
+      "languages": [
+        "ta",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 3
+    },
+    {
+      "rakshak_id": "RKS-OD-026",
+      "district": "Cuttack",
+      "lat": 20.421356,
+      "lon": 85.880892,
+      "languages": [
+        "or"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 12
+    },
+    {
+      "rakshak_id": "RKS-OD-027",
+      "district": "Cuttack",
+      "lat": 20.439441,
+      "lon": 85.881377,
+      "languages": [
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 6
+    },
+    {
+      "rakshak_id": "RKS-OD-028",
+      "district": "Cuttack",
+      "lat": 20.446087,
+      "lon": 85.884287,
+      "languages": [
+        "or",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 11
+    },
+    {
+      "rakshak_id": "RKS-OD-029",
+      "district": "Cuttack",
+      "lat": 20.461504,
+      "lon": 85.886236,
+      "languages": [
+        "ta",
+        "en"
+      ],
+      "active_status": "BUSY",
+      "completed_assists_count": 11
+    },
+    {
+      "rakshak_id": "RKS-OD-030",
+      "district": "Cuttack",
+      "lat": 20.47259,
+      "lon": 85.889447,
+      "languages": [
+        "or",
+        "hi",
+        "en"
+      ],
+      "active_status": "ACTIVE",
+      "completed_assists_count": 9
+    }
+  ],
+  "ambulances": [
+    {
+      "unit_id": "OD-108-ALS-001",
+      "unit_class": "ALS",
+      "lat": 19.809459,
+      "lon": 85.281182,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-BLS-002",
+      "unit_class": "BLS",
+      "lat": 19.93849,
+      "lon": 85.400296,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-003",
+      "unit_class": "ALS",
+      "lat": 20.034676,
+      "lon": 85.458584,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-VEERA-004",
+      "unit_class": "VEERA",
+      "lat": 20.137365,
+      "lon": 85.56223,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-005",
+      "unit_class": "ALS",
+      "lat": 20.208461,
+      "lon": 85.669442,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-BLS-006",
+      "unit_class": "BLS",
+      "lat": 20.239197,
+      "lon": 85.74685,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-007",
+      "unit_class": "ALS",
+      "lat": 20.25748,
+      "lon": 85.769538,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-008",
+      "unit_class": "ALS",
+      "lat": 20.282851,
+      "lon": 85.829802,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-009",
+      "unit_class": "ALS",
+      "lat": 20.325761,
+      "lon": 85.86876,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-VEERA-010",
+      "unit_class": "VEERA",
+      "lat": 20.377018,
+      "lon": 85.887472,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-011",
+      "unit_class": "ALS",
+      "lat": 20.431016,
+      "lon": 85.879974,
+      "status": "AVAILABLE"
+    },
+    {
+      "unit_id": "OD-108-ALS-012",
+      "unit_class": "ALS",
+      "lat": 20.456611,
+      "lon": 85.881741,
+      "status": "AVAILABLE"
+    }
+  ],
+  "demo_clips": [
+    {
+      "clip_id": "A",
+      "title": "Daytime highway rear-end collision",
+      "chainage_nh": "NH-16 Km 388+400 (Khordha Bypass)",
+      "lat": 20.17,
+      "lon": 85.6,
+      "condition": "DAY",
+      "scenario": "rear_end",
+      "is_crash": true
+    },
+    {
+      "clip_id": "B",
+      "title": "Two-wheeler impact with rider ejection",
+      "chainage_nh": "NH-16 Km 364+200 LHS (Tangi)",
+      "lat": 20.0481,
+      "lon": 85.4712,
+      "condition": "DAY",
+      "scenario": "ejection",
+      "is_crash": true
+    },
+    {
+      "clip_id": "C",
+      "title": "Night headlight-glare collision",
+      "chainage_nh": "NH-16 Km 419+100 (Phulnakhara)",
+      "lat": 20.3695,
+      "lon": 85.8752,
+      "condition": "NIGHT_GLARE",
+      "scenario": "rear_end",
+      "is_crash": true
+    },
+    {
+      "clip_id": "D",
+      "title": "Monsoon wet-road rollover",
+      "chainage_nh": "NH-16 Km 399+850 (Khandagiri)",
+      "lat": 20.256,
+      "lon": 85.77,
+      "condition": "MONSOON_RAIN",
+      "scenario": "rollover",
+      "is_crash": true
+    },
+    {
+      "clip_id": "E",
+      "title": "Pothole / speed-breaker traversal (hard negative)",
+      "chainage_nh": "NH-16 Service Rd Km 371 (Tangi)",
+      "lat": 19.95,
+      "lon": 85.41,
+      "condition": "DAY",
+      "scenario": "pothole",
+      "is_crash": false
+    },
+    {
+      "clip_id": "F",
+      "title": "Dense mixed traffic (hard negative)",
+      "chainage_nh": "NH-16 Km 408+500 (Rasulgarh)",
+      "lat": 20.2982,
+      "lon": 85.86,
+      "condition": "DAY",
+      "scenario": "dense_traffic",
+      "is_crash": false
+    }
+  ]
+}

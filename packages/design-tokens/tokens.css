@@ -1,0 +1,84 @@
+:root {
+  /* Surfaces (Sarvam Snow + Gemini Warm Canvas) */
+  --bg-canvas: #FCFCFC;
+  --bg-canvas-warm: #FAF9F9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F5F5F5;
+  --bg-surface-chip: #F0F0F0;
+  --bg-glass-chrome: rgba(255, 255, 255, 0.78);
+
+  /* Ink & Hierarchy (WCAG AAA / AA Verified) */
+  --ink-primary: #1F1F1F;      /* 16.07:1 on #FCFCFC */
+  --ink-secondary: #3D3D3D;    /* 10.50:1 on #FCFCFC */
+  --ink-muted: #666666;        /*  5.60:1 on #FCFCFC */
+  --ink-on-dark: #FFFFFF;
+  --ink-on-sky: #000000;
+
+  /* Hairlines & Rings (No muddy drop shadows) */
+  --border-hairline: #E6E6E6;
+  --border-subtle: #F0F0F0;
+  --ring-focus: #4250D5;
+
+  /* Brand & Action Accents */
+  --action-primary: #2A2C33;
+  --accent-indigo: #4250D5;
+  --accent-indigo-soft: #556ADC;
+  --accent-gemini-sky: #9DD2FF;
+  --accent-link: #0B57D0;
+  --glow-atmosphere: radial-gradient(60% 50% at 50% 0%, rgba(194, 226, 253, 0.42) 0%, rgba(66, 80, 213, 0.08) 52%, rgba(252, 252, 252, 0) 100%);
+
+  /* Clinical & Statutory Semantic States (Single-Job Hues!) */
+  --state-p1-critical: #DC2626;     /* P1 Airway/Hemorrhage/TBI & Chakadola Live Crash Pulse */
+  --state-p2-urgent: #D97706;       /* P2 PM-RAHAT <6h Timeout Warning & Pit-Stop */
+  --state-p3-ready: #15803D;        /* TPL CT+Neuro+Blood Verified Green */
+  --state-rahat-sealed: #0F766E;    /* Cryptographic Merkle / BSA Sec-63 Sealed */
+
+  /* Typography */
+  --font-display: "Instrument Serif", "Newsreader", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Oriya", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Geometry & Layout */
+  --radius-badge: 8px;
+  --radius-card: 14px;
+  --radius-panel: 24px;
+  --radius-omnibox: 32px;
+  --radius-pill: 9999px;
+  --rail-width: 288px;
+  --omnibox-height: 64px;
+}
+
+.dark, [data-theme="night-command"] {
+  --bg-canvas: #0B0D12;
+  --bg-canvas-warm: #0E1118;
+  --bg-surface: #121620;
+  --bg-surface-subtle: #181D2A;
+  --bg-surface-chip: #202737;
+  --bg-glass-chrome: rgba(18, 22, 32, 0.82);
+  --ink-primary: #F5F7FA;
+  --ink-secondary: #C4CBD8;
+  --ink-muted: #8A94A6;
+  --border-hairline: #262E40;
+  --border-subtle: #1C2230;
+  --action-primary: #9DD2FF;
+  --ink-on-dark: #000000;
+  --accent-indigo: #7C88FF;
+  --accent-link: #8AB4F8;
+  --glow-atmosphere: radial-gradient(60% 50% at 50% 0%, rgba(66, 80, 213, 0.22) 0%, rgba(157, 210, 255, 0.07) 55%, rgba(11, 13, 18, 0) 100%);
+}
+
+/* Additional tokens (derived from DESIGN.md front-matter) */
+:root {
+  --brand-vermilion: #D9381E;
+  --brand-gold: #E09F1F;
+  --space-xxs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
+  --space-lg: 24px; --space-xl: 32px; --space-xxl: 48px; --space-section: 80px;
+  --container-max: 1400px;
+  --touch-min: 64px;
+  --spring-duration: 0.35s;
+  --press-scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --spring-duration: 0s; --press-scale: 1; }
+}
