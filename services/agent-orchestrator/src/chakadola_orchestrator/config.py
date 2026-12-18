@@ -1,0 +1,87 @@
+"""Runtime configuration (env-driven; every default works offline with zero keys)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _find_repo_root() -> Path:
+    env = os.getenv("CHAKADOLA_REPO_ROOT")
+    if env:
+        return Path(env)
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "ai" / "prompts" / "atls_protocol.json").exists():
+            return parent
+    return Path.cwd()
+
+
+def _path(env: str, default: Path) -> Path:
+    raw = os.getenv(env)
+    if not raw:
+        return default
+    p = Path(raw)
+    return p if p.is_absolute() else _find_repo_root() / p
+
+
+@dataclass
+class Settings:
+    dpi_adapter_mode: str = "sandbox_local"
+    database_url: str | None = None
+    ingestor_url: str = "http://localhost:8081"
+    router_url: str = "http://localhost:8082"
+    vision_url: str = "http://localhost:8083"
+    public_base_url: str = "http://localhost:8080"
+    pwa_url: str = "http://localhost:3001"
+    repo_root: Path = field(default_factory=_find_repo_root)
+    seed_path: Path = field(
+        default_factory=lambda: _path("SEED_PATH", _find_repo_root() / "data/seed/odisha_nh16.json")
+    )
+    prompts_path: Path = field(
+        default_factory=lambda: _path("ATLS_CATALOG_PATH", _find_repo_root() / "ai/prompts/atls_protocol.json")
+    )
+    audio_bank_dir: Path = field(default_factory=lambda: _path("AUDIO_BANK_DIR", _find_repo_root() / "data/audio_bank"))
+    downstream_timeout_s: float = 2.5
+    gemini_model: str = "gemini-2.5-flash"
+    gcp_location: str = "asia-south1"
+    sarvam_api_key: str | None = None
+    bhashini_user_id: str | None = None
+    bhashini_ulca_api_key: str | None = None
+    bhashini_inference_api_key: str | None = None
+    bhashini_pipeline_url: str = "https://dhruva-api.bhashini.gov.in/services/inference/pipeline"
+    cors_origins: tuple[str, ...] = (
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
+    )
+
+    @property
+    def live_mode(self) -> bool:
+        return self.dpi_adapter_mode == "hybrid_live_ai"
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        mode = os.getenv("DPI_ADAPTER_MODE", "sandbox_local").strip() or "sandbox_local"
+        if mode not in ("sandbox_local", "hybrid_live_ai"):
+            mode = "sandbox_local"
+        return cls(
+            dpi_adapter_mode=mode,
+            database_url=os.getenv("DATABASE_URL") or None,
+            ingestor_url=os.getenv("INGESTOR_URL", "http://localhost:8081").rstrip("/"),
+            router_url=os.getenv("ROUTER_URL", "http://localhost:8082").rstrip("/"),
+            vision_url=os.getenv("VISION_URL", "http://localhost:8083").rstrip("/"),
+            public_base_url=os.getenv("ORCHESTRATOR_URL", "http://localhost:8080").rstrip("/"),
+            pwa_url=os.getenv("NEXT_PUBLIC_RAKSHAK_PWA_URL", "http://localhost:3001").rstrip("/"),
+            gemini_model=os.getenv("GEMINI_MODEL_MULTIMODAL", "gemini-2.5-flash"),
+            gcp_location=os.getenv("GCP_REGION", "asia-south1"),
+            sarvam_api_key=os.getenv("SARVAM_API_KEY") or None,
+            bhashini_user_id=os.getenv("BHASHINI_USER_ID") or None,
+            bhashini_ulca_api_key=os.getenv("BHASHINI_ULCA_API_KEY") or None,
+            bhashini_inference_api_key=os.getenv("BHASHINI_INFERENCE_API_KEY") or None,
+            bhashini_pipeline_url=os.getenv(
+                "BHASHINI_PIPELINE_URL", "https://dhruva-api.bhashini.gov.in/services/inference/pipeline"
+            ),
+        )

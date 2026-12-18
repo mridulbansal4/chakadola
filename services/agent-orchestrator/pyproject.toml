@@ -18,7 +18,7 @@ db = ["psycopg[binary]>=3.2"]
 tts = ["pyttsx3>=2.98"]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "hypothesis>=6.120", "pytest-asyncio>=0.24"]
+dev = ["pytest>=8.3", "ruff>=0.8", "hypothesis>=6.120", "pytest-asyncio>=0.24", "jsonschema>=4.23", "pyyaml>=6.0"]
 
 [build-system]
 requires = ["hatchling"]
@@ -28,7 +28,7 @@ build-backend = "hatchling.build"
 packages = ["src/chakadola_orchestrator"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -37,3 +37,7 @@ select = ["E", "F", "I", "UP", "B", "W"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[project.scripts]
+chakadola-orchestrator = "chakadola_orchestrator.app:main"
