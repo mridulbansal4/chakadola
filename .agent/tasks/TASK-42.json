@@ -1,0 +1,14 @@
+{
+  "id": "TASK-42",
+  "title": "Package Clean `chakadola_repo.zip` + Loose `README.md` & Pass Incognito Unstop `#1849206` Verification (`R-11`)",
+  "steps": [
+    "Run `just package-submission` producing `dist/submission/chakadola_repo.zip` (zero `.env`, zero `node_modules/`, zero `target/` bloat), loose top-level `dist/submission/README.md`, `CHAKADOLA_Idea_Card.pdf`, and `CHAKADOLA_2Min_Demo_20_70_30.mp4`.",
+    "Extract `chakadola_repo.zip` into an isolated temp directory and run `just demo && hurl --test tests/contract/*.hurl` confirming 1-command judge reproducibility from the exact archive uploaded!",
+    "Verify Google Drive submission folder (`Anyone with the link -> Viewer`) in a clean unauthenticated `agent-browser` incognito context (`HTTP 200`, loose `README.md` readable directly in Drive UI, MP4 streams cleanly) and tag `v1.0.0-coers-2027`."
+  ],
+  "spec_pass_command": "just package-submission && uv run python scripts/verify_submission_bundle.py --strict-clean-unzip",
+  "verified_by": "python scripts/package_unstop_submission.py",
+  "status": "partial",
+  "passes": false,
+  "notes": "Bundle script works; Google Drive upload + incognito check are manual human steps."
+}

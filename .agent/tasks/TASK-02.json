@@ -1,0 +1,14 @@
+{
+  "id": "TASK-02",
+  "title": "Author `@chakadola/design-tokens` (`DESIGN.md`) & Generate `@chakadola/shared-schemas` (`OpenAPI 3.1`)",
+  "steps": [
+    "Extract exact CSS custom properties from root `DESIGN.md` (`#FCFCFC` Sarvam Snow, `#0B0D12` Night Command, `#4250D5` Sovereign Indigo, `#9DD2FF` Gemini Sky Pill, clinical acuity tokens, typography variables, `9999px` pill radius) into `packages/design-tokens/tokens.css`.",
+    "Validate `api/openapi.yaml` (all 18 endpoints `API-01..API-18`) and generate synchronized TypeScript `Zod` schemas (`packages/shared-schemas/src/index.ts`), Python `Pydantic v2` models, and Rust `serde` DTOs.",
+    "Add unit test asserting round-trip JSON schema parity across `CrashIncident` (`E-01`), `RoutingDecision` (`E-08`), `GoodSamaritanPoAToken` (`E-10`), and `PMRahatPreAuthCase` (`E-11`)."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/shared-schemas test && test -f packages/design-tokens/tokens.css",
+  "verified_by": "pnpm --filter @chakadola/web typecheck",
+  "status": "done",
+  "passes": true,
+  "notes": "tokens.css from DESIGN.md; TS types generated from openapi (openapi-typescript)."
+}

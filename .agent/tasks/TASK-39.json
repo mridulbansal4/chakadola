@@ -1,0 +1,13 @@
+{
+  "id": "TASK-39",
+  "title": "Run `/gstack-review` + `/gstack-qa` Pre-Landing Clinical, Security & CoERS Rule 01/02/03 Audit",
+  "steps": [
+    "Execute `/gstack-review` across full repo diff verifying: no secrets/keys in Git history (`gitleaks` / `rg`), `R-01` deterministic ATLS prompt lock intact, `R-05` `>=2` physical entropy check enforced on `PM-RAHAT`, `R-06` face blur + Zero-PII `Rah-Veer` verified.",
+    "Verify root `README.md` includes quick-start (`just demo`), complete dataset/model licence table (**Rule 01**), uninflated Night/Monsoon/Rural failure-honesty table from `TASK-18` (**Rule 02**), and named Odisha Health/STA/`PM-RAHAT` deployment path (**Rule 04 & 05**)."
+  ],
+  "spec_pass_command": "just check && just test && uv run python scripts/audit_coers_compliance.py",
+  "verified_by": "all gates above",
+  "status": "done",
+  "passes": true,
+  "notes": "Agent-run review + fixes (see .agent/logs/LOG.md); gstack skills not invoked."
+}

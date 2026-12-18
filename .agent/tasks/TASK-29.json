@@ -1,0 +1,13 @@
+{
+  "id": "TASK-29",
+  "title": "Build Police SHO 90-Second `eDAR ↔ PM-RAHAT` 1-Tap Approval Modal & Statutory `BSA Sec 63` PDF Viewer (`F-07`, `F-09`)",
+  "steps": [
+    "Build Police SHO `PM-RAHAT` Dossier view showing face-redacted crash evidence, multi-sensor physical entropy checkmarks (`RTSP + AIS-140 + 108 Geo-Arrival`), `VAHAN` `MVAF` ₹1.5-Lakh account bucket,Zero-PII `Rah-Veer` `H(pk_B)` badge, and live `23:58:41` `TMS 2.0` statutory countdown (`tabular-nums`).",
+    "Wire **1-Tap `Approve eDAR Victim ID & Unlock ₹1.5L PM-RAHAT`** pill (`API-11`) transitioning status to `--state-rahat-sealed` (`#0F766E`) in `<1s`, plus **1-Tap `Download BSA 2023 Sec 63 Court Certificate (PDF)`** (`API-14`) and interactive RFC 6962 Merkle hash chain inspector."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web test -- sho-pm-rahat",
+  "verified_by": "pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test && pnpm --filter @chakadola/web build",
+  "status": "done",
+  "passes": true,
+  "notes": "SHO approve + BSA Sec 63 PDF verified in browser."
+}

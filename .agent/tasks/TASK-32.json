@@ -1,0 +1,14 @@
+{
+  "id": "TASK-32",
+  "title": "Generate Geometric *Chakadola* Brand Icons (`web-asset-generator`) & Configure `<12 MB` Offline Workbox PWA",
+  "steps": [
+    "Generate minimalist geometric **Chakadola Concentric Eye** SVG favicon, `192×192` & `512×512` maskable PWA icons, Apple Touch icon, and `1200×630` Open Graph card into `apps/rakshak-pwa/public/` and `apps/web/public/`.",
+    "Configure `vite-plugin-pwa` (Workbox `GenerateSW`) in `apps/rakshak-pwa` pre-caching the app shell, `onnxruntime-web` WASM SIMD binary, `85 KB` `1D-TCN` crash model, and `<8 MB` Odia/Tamil/Hindi/English Opus ATLS prompt bank.",
+    "Assert total built precache bundle size is strictly `< 12 MB`."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/rakshak-pwa build && test \"$(du -sk apps/rakshak-pwa/dist | cut -f1)\" -lt 12288",
+  "verified_by": "pnpm --filter @chakadola/rakshak-pwa typecheck && pnpm --filter @chakadola/rakshak-pwa test && pnpm --filter @chakadola/rakshak-pwa build && pnpm --filter @chakadola/rakshak-pwa test:e2e",
+  "status": "done",
+  "passes": true,
+  "notes": "Brand icons + OG via resvg; precache 4.7 MB / 12 MB (ORT wasm runtime-cached)."
+}

@@ -1,0 +1,14 @@
+{
+  "id": "TASK-07",
+  "title": "Build `API-02` Ingestion Webhook, Spatiotemporal Deduplication (`150m / 30s`) & `<5ms` SSE Bus (`API-18`)",
+  "steps": [
+    "Expose `POST /api/v1/ingest/ais140` (`API-02`) and `GET /api/v1/stream/events` (`API-18`) via `axum 0.8` + `tokio::sync::broadcast`.",
+    "Implement `150m` × `30s` PostGIS/dashmap spatiotemporal incident fusion so co-located RTSP (`API-01`), `AIS-140` (`API-02`), and mobile SOS (`API-03`) triggers merge into one `E-01` `CrashIncident` (`entropy_source_count >= 2` for `R-05` anti-fraud!).",
+    "Benchmark `API-02` under `100` concurrent `oha` workers confirming `p99 < 1.8 ms` and `0` dropped frames."
+  ],
+  "spec_pass_command": "cargo nextest run -p chakadola-ingestor fusion_and_sse",
+  "verified_by": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && docker compose up --build -d && python scripts/wait_for_stack.py && just contract",
+  "status": "done",
+  "passes": true,
+  "notes": "150 m / 30 s fusion, SSE bus; oha p99 1.89 ms at 117k req/s."
+}

@@ -1,0 +1,14 @@
+{
+  "id": "TASK-03",
+  "title": "Provision `PostGIS 16-3.4` + `Redis 7` + `OSRM` Docker Stack & SQL Migrations (`E-01..E-14`)",
+  "steps": [
+    "Create `infra/docker/docker-compose.yml` defining `postgis` (`postgis/postgis:16-3.4-alpine`), `redis` (`redis:7.4-alpine`), and `osrm-nh16` (`ghcr.io/project-osrm/osrm-backend:v5.27.1`) with strict healthchecks.",
+    "Write idempotent SQL migrations (`infra/migrations/0001_init_chakadola.sql`) for all 14 entities (`E-01` through `E-14`) with `GEOGRAPHY(POINT, 4326)` `GiST` spatial indexes.",
+    "Attach PostgreSQL append-only immutability triggers (`BEFORE UPDATE OR DELETE RAISE EXCEPTION`) on `merkle_audit_leaves` (`E-12`) and `dpdp_emergency_logs` (`E-13`)."
+  ],
+  "spec_pass_command": "docker compose -f infra/docker/docker-compose.yml config -q && scripts/verify_migrations.sh",
+  "verified_by": "docker compose up -d postgis (migration + seed via initdb)",
+  "status": "done",
+  "passes": true,
+  "notes": "E-01..E-14 DDL, GiST indexes, WORM trigger verified (UPDATE rejected)."
+}

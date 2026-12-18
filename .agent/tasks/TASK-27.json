@@ -1,0 +1,14 @@
+{
+  "id": "TASK-27",
+  "title": "Build Live Odisha NH-16 `MapLibre GL` Trauma Mesh Canvas & `<5ms` SSE Event Streamer (`API-18`)",
+  "steps": [
+    "Integrate `MapLibre GL JS 4.7` rendering local `odisha-nh16-corridor.pmtiles` (zero external Mapbox API key required!).",
+    "Connect resilient `EventSource` client to `API-18` (`/api/v1/stream/events`) animating live crash kinematics pins, `1.5 km` `Rakshak` dispatch rings, bypassed Euclidean PHC (`dashed muted`) vs. CHAKADOLA optimal `TPL`+Blood route (`#4250D5` / `#15803D`), `8-min` CHC stabilize pit-stop waypoint, and `300m` `ATCS` green-wave intersection pulses.",
+    "Verify `60 FPS` canvas rendering and `@media (prefers-reduced-motion: reduce)` compliance."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web test -- trauma-map",
+  "verified_by": "pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test && pnpm --filter @chakadola/web build",
+  "status": "done",
+  "passes": true,
+  "notes": "MapLibre NH-16 mesh + SSE; seeded from incidents list."
+}

@@ -1,0 +1,14 @@
+{
+  "id": "TASK-18",
+  "title": "Execute CoERS Rule 02 Failure-Honesty Benchmark Suite (Day vs. Night Glare vs. Monsoon Rain vs. Rural)",
+  "steps": [
+    "Build `ai/evals/run_vision_imu_honesty_eval.py` stratifying evaluation across 5 real operating conditions: **(a) Daylight Clear**, **(b) Night High-Beam Glare**, **(c) Heavy Monsoon Rain / Spray**, **(d) Occluded Multi-Vehicle Pileup**, and **(e) Zero-CCTV Rural Dead-Zone (`IMU+2G` fallback)**.",
+    "Output uninflated precision, recall, F1, $\\Delta v$ MAE, and explicit failure-mode disclosures to `ai/evals/reports/rule02_honesty_matrix.json` and markdown snippet for `README.md`.",
+    "Assert script reproducibility with fixed random seed (`seed=2027`)."
+  ],
+  "spec_pass_command": "uv run python ai/evals/run_vision_imu_honesty_eval.py --seed 2027 --assert-reproducible",
+  "verified_by": "cd services/vision-moi && uv run python -m vision_moi.eval --seeds 3",
+  "status": "done",
+  "passes": true,
+  "notes": "Rule-02 strata on synthetic data; fog/night/rain failures reported."
+}

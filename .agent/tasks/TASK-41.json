@@ -1,0 +1,13 @@
+{
+  "id": "TASK-41",
+  "title": "Record Championship `120.0s` (`20s–70s–30s`) Live Repo Demo Video & Compile 1-Page Idea Card PDF",
+  "steps": [
+    "Record `CHAKADOLA_2Min_Demo_20_70_30.mp4` (`1920×1080`, `60fps`, crystal-clear voiceover + burned-in captions, strictly `≤ 120.0s` verified via `ffprobe`):",
+    "Render 1-page `CHAKADOLA_Idea_Card.pdf` via `Typst`."
+  ],
+  "spec_pass_command": "test -f dist/submission/CHAKADOLA_Idea_Card.pdf && uv run python scripts/verify_submission_bundle.py --check-docs",
+  "verified_by": "-",
+  "status": "not_done",
+  "passes": false,
+  "notes": "Demo video not recorded (needs a human narrator/screen capture)."
+}

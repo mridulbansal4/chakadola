@@ -1,0 +1,13 @@
+{
+  "id": "TASK-40",
+  "title": "Deploy Cloud Parity Stack to Google Cloud `asia-south1` (Mumbai) via Terraform & Cloud Run",
+  "steps": [
+    "Validate `infra/terraform-gcp` (`region = \"asia-south1\"` Mumbai) provisioning Cloud Run services (`chakadola-web`, `chakadola-rakshak-pwa`, `chakadola-ingestor`, `chakadola-router`, `chakadola-crypto`, `chakadola-orchestrator`, `chakadola-vision`), Cloud SQL `PostgreSQL 16 + PostGIS`, WORM Evidence GCS bucket, and Secret Manager bindings.",
+    "Verify `/healthz` across live Mumbai endpoints *and* verify local `just demo` continues running offline with zero cloud dependency (**Rule 03**)."
+  ],
+  "spec_pass_command": "terraform -chdir=infra/terraform-gcp fmt -check && terraform -chdir=infra/terraform-gcp validate",
+  "verified_by": "cd infra/terraform-gcp && terraform validate",
+  "status": "not_done",
+  "passes": false,
+  "notes": "Terraform validates; NOT applied — needs the team's GCP project, billing and WIF credentials."
+}

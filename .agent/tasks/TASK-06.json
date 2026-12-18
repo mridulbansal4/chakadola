@@ -1,0 +1,14 @@
+{
+  "id": "TASK-06",
+  "title": "Implement Zero-Copy Rust `AIS-140` `$EPB`/`$PVT` Parser & Checksum Verifier (`chakadola-ingestor`)",
+  "steps": [
+    "Implement zero-allocation `nom` parser in `crates/chakadola-ingestor/src/ais140.rs` supporting Odisha STA `AIS-140` ASCII `$EPB` (Emergency Panic Button `Alert ID 10`) and `$PVT` (`Alert ID 19` Tilt/Rollover, `Alert ID 13` Harsh Brake + `Alert ID 3` Main Battery Cut within `4s`).",
+    "Verify CRC/XOR frame checksums, extract IMEI, VRN, GPS `lat/lon`, speed collapse, `Cell-ID/LAC`, and compute `SHA-256` `raw_frame_hash`.",
+    "Add unit + fuzz-corpus tests covering malformed frames, GPS `0.0,0.0` cell-tower fallback, and valid collision sequences."
+  ],
+  "spec_pass_command": "cargo nextest run -p chakadola-ingestor ais140",
+  "verified_by": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+  "status": "done",
+  "passes": true,
+  "notes": "AIS-140 parser + XOR checksum; openapi example checksum corrected *5A -> *67."
+}

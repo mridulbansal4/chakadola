@@ -1,0 +1,14 @@
+{
+  "id": "TASK-26",
+  "title": "Build `apps/web` App Shell: Sarvam×Gemini `288px` Rail, Day/Night Theme, Chakadola Eye Emblem & `64px` Pill Omnibox",
+  "steps": [
+    "Configure `apps/web` (`Next.js 15.1`, React `19`, Tailwind `4.0`) importing `packages/design-tokens/tokens.css`, Google/local fonts (`Instrument Serif`, `Plus Jakarta Sans`, `Noto Sans Oriya`, `Noto Sans Tamil`, `Noto Sans Devanagari`, `JetBrains Mono`).",
+    "Build the `288px` Gemini navigation rail (Live Mesh, ER CMO Desk, Police SHO `eDAR`/`PM-RAHAT`, Survival Replay Simulator), Day Civic (`#FCFCFC`) / 2:00 AM Night Command (`#0B0D12`) instant toggle, minimalist geometric **Chakadola Unblinking Concentric Eye** header indicator, and floating `64px` rounded-pill Command Omnibox.",
+    "Enforce `apple-design` pointer-down `scale(0.97)` feedback and `9999px` full-pill buttons across base primitives."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test -- shell",
+  "verified_by": "pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test && pnpm --filter @chakadola/web build",
+  "status": "done",
+  "passes": true,
+  "notes": "288 px rail, eye emblem, Day/Night, 64 px omnibox."
+}

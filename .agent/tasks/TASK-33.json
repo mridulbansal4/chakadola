@@ -1,0 +1,14 @@
+{
+  "id": "TASK-33",
+  "title": "Wire WASM `1D-TCN` On-Device Crash Detector, 15s Loud Cancel Siren & `HTTPS -> 160B 2G SMS -> BLE` Cascade",
+  "steps": [
+    "Integrate `onnxruntime-web` running `crash_audio_imu_1dtcn_int8.onnx` (`M-03`) + pothole ride-harmonic filter inside `apps/rakshak-pwa/src/engine/crashDetector.ts`, plus judge test triggers (`Test 6.5g NH-16 Pothole [Rejected]` vs. `Test 9.4g High-Energy Crash`).",
+    "Build high-contrast `15-second` cancel countdown screen (WebAudio `105 dB`-equivalent pulsing alarm + giant `80px` `\"I AM SAFE — CANCEL\"` full-pill button).",
+    "Implement resilient transport cascade: `POST /api/v1/ingest/mobile-sos` (`2.5s` timeout) → automatic fallback to `sms:112?body=CHK1|...` `140-char` CRC-protected `2G` GSM URI + WebBluetooth/BLE advertisement packet payload preview."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/rakshak-pwa test -- crash-detector-cascade",
+  "verified_by": "pnpm --filter @chakadola/rakshak-pwa typecheck && pnpm --filter @chakadola/rakshak-pwa test && pnpm --filter @chakadola/rakshak-pwa build && pnpm --filter @chakadola/rakshak-pwa test:e2e",
+  "status": "done",
+  "passes": true,
+  "notes": "Real ONNX model wired per io spec (crash P=0.92, pothole P=0.00 in browser)."
+}

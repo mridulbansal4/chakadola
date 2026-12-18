@@ -1,0 +1,14 @@
+{
+  "id": "TASK-10",
+  "title": "Enforce Two-Tier \"8-Minute Airway Stabilize-and-Roll\" Pit-Stop Constraint (`R-02`) & `ATCS` Green Wave (`F-12`)",
+  "steps": [
+    "Encode hard clinical invariant `R-02` in `solver.rs`: if `airway_status == Obstructed || hemorrhage_uncontrolled` AND optimal Level-1 `TPL` hospital `ETA > 20 min`, search corridor `PM-RAHAT` stabilization CHCs within `ETA ≤ 12 min` and marginal detour `≤ 9 min`, emitting a two-leg `stabilize_pitstop_hfr` plan (`8-min airway/TXA pit-stop + hold 108 ALS unit at door`).",
+    "Implement `POST /api/v1/corridor/preempt` (`API-15`) issuing bounded `300m` lookahead `GreenCorridorSignalLease` (`E-14`) + automatic CoERS `VEERA` hydraulic rescue unit dispatch when `entrapment_flag || fire_smoke_flag == true`.",
+    "Run `10,000` `proptest` randomized trauma cases verifying `0` clinical constraint violations and `p99 < 4.0 ms` total solve latency."
+  ],
+  "spec_pass_command": "cargo nextest run -p chakadola-router pitstop_and_corridor",
+  "verified_by": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+  "status": "done",
+  "passes": true,
+  "notes": "8-min airway pit-stop (clip B -> CHC Tangi), ATCS 300 m leases on synthetic junctions."
+}

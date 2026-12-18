@@ -1,0 +1,14 @@
+{
+  "id": "TASK-21",
+  "title": "Wire 3-Tier Multilingual Voice Pipeline (`<18ms` Opus Bank + `Sarvam Saaras/Bulbul` + `Bhashini` + `sherpa-onnx`)",
+  "steps": [
+    "Compile/bundle `<8 MB` pre-verified **Odia (`or-IN`), Tamil (`ta-IN`), Hindi (`hi-IN`), and English (`en-IN`)** Opus audio files mapped 1:1 to `AtlsVerifiedPromptId` (`<18 ms` TTFB).",
+    "Implement `services/agent-orchestrator/src/voice/indic_voice_router.py` cascading inbound bystander speech across **Sarvam AI `Saaras v3` STT** + **MeitY `Bhashini` (`IndicConformer` / `IITM` pipeline)** online, and local **`sherpa-onnx` INT8 CPU** + tactile `YES/NO/REPEAT` intent slots offline.",
+    "Expose `POST /api/v1/incidents/{incident_id}/triage/voice` (`API-04`) and test code-mixed Odia-English (*\"Munha ru rakta baharuchi, helmet pindhichanti\"*) slot extraction."
+  ],
+  "spec_pass_command": "uv run pytest services/agent-orchestrator/tests/test_indic_voice_pipeline.py -q",
+  "verified_by": "cd services/agent-orchestrator && uv run ruff check . && uv run pytest -q",
+  "status": "partial",
+  "passes": false,
+  "notes": "Tier-1 text + English WAV only; Sarvam/Bhashini adapters mock-tested; sherpa-onnx stub."
+}

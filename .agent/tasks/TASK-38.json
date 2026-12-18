@@ -1,0 +1,13 @@
+{
+  "id": "TASK-38",
+  "title": "Execute `oha` High-Concurrency Load Benchmark & Full `Playwright` + `axe-core` Multi-Persona E2E Suite",
+  "steps": [
+    "Run `scripts/run_oha_benchmarks.sh` recording reproducible p50/p95/p99 histograms (`API-02` `AIS-140` `<1.8 ms`, `API-05` `TPL` Router `<4.0 ms`, `API-14` `BSA Sec 63` PDF `<35 ms`) into `tests/load/latest_benchmark_report.json`.",
+    "Run `tests/e2e/golden_hour_full_loop.spec.ts` driving `P-01` `Rakshak` → `P-02` `108` Ambulance → `P-03` ER CMO → `P-04` Police SHO → Judge Split-Screen Simulator + `axe-core` WCAG 2.2 AA assertions (`0` critical/serious violations)."
+  ],
+  "spec_pass_command": "bash scripts/run_oha_benchmarks.sh && pnpm exec playwright test",
+  "verified_by": "oha -z 10s -c 100 --no-tui http://localhost:8081/health && pnpm --filter @chakadola/web test:a11y",
+  "status": "done",
+  "passes": true,
+  "notes": "oha bench + axe audit; screenshots in .agent/screenshots."
+}

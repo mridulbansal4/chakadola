@@ -1,0 +1,14 @@
+{
+  "id": "TASK-08",
+  "title": "Build `rstar` Spatial R-Tree `Rakshak` Geo-Mobilizer (`≤1.5 km`, `<0.5 ms`) (`chakadola-router`)",
+  "steps": [
+    "Load active `RakshakResponder` (`E-09`) coordinates into an in-memory `rstar 0.12` R-tree inside `crates/chakadola-router/src/rakshak_rtree.rs`.",
+    "Implement `POST /api/v1/incidents/{incident_id}/rakshak-dispatch` (`API-06`) returning top `3` nearest active responders within `1,500m` ordered by distance + language match, minting signed zero-login PWA guidance URLs.",
+    "Assert `<0.5 ms` lookup latency over `30,000` simulated Odisha `Rakshaks` (full state scale)."
+  ],
+  "spec_pass_command": "cargo nextest run -p chakadola-router rakshak_rtree",
+  "verified_by": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+  "status": "done",
+  "passes": true,
+  "notes": "rstar R-tree Rakshak lookup (API-06)."
+}
