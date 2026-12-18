@@ -58,6 +58,16 @@ async def ingest_ais140(request: Request) -> Response:
     ctx = get_ctx(request)
     resp = await ctx.ds.strict("ingestor", "POST", "/api/v1/ingest/ais140", content=await request.body(),
                                headers={"content-type": "application/json"})
+    if resp.status_code < 300:  # record crash alerts here too; the ingestor callback is best-effort
+        try:
+            data = resp.json()
+        except ValueError:
+            data = None
+        pkt = data.get("packet") if isinstance(data, dict) else None
+        if isinstance(data, dict) and data.get("fused_incident_id") and isinstance(pkt, dict) \
+                and isinstance(pkt.get("lat"), int | float) and isinstance(pkt.get("lon"), int | float):
+            await upsert_incident(ctx, str(data["fused_incident_id"]), float(pkt["lat"]), float(pkt["lon"]),
+                                  "AIS140_EPB", forward_events=False)
     return passthrough(resp)
 
 

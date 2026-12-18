@@ -96,11 +96,8 @@ pub fn build(
     let h = |t: &str| Line::new(t, 12.0, true);
     let p = |t: String| Line::new(t, 9.5, false);
     let mut lines = vec![
-        Line::new(
-            "CERTIFICATE UNDER SECTION 63(4)(c), BHARATIYA SAKSHYA ADHINIYAM, 2023",
-            13.0,
-            true,
-        ),
+        Line::new("CERTIFICATE UNDER SECTION 63(4)(c)", 13.0, true),
+        Line::new("BHARATIYA SAKSHYA ADHINIYAM, 2023", 13.0, true),
         p(
             "Electronic record: CHAKADOLA incident evidence ledger (RFC 6962 SHA-256 Merkle tree)"
                 .into(),

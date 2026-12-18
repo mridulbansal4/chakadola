@@ -24,7 +24,7 @@ impl Config {
             seed_path: env("SEED_PATH").unwrap_or_else(|| "data/seed/odisha_nh16.json".into()),
             osrm_url: env("OSRM_ROUTING_URL"),
             ingestor_url: Some(
-                env("INGESTOR_URL").unwrap_or_else(|| "http://localhost:8081".into()),
+                env("INGESTOR_URL").unwrap_or_else(|| "http://127.0.0.1:8081".into()),
             ),
             rakshak_pwa_url: env("NEXT_PUBLIC_RAKSHAK_PWA_URL")
                 .unwrap_or_else(|| "http://localhost:3001".into()),

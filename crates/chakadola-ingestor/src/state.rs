@@ -30,7 +30,7 @@ impl Config {
             orchestrator_url: Some(
                 env("ORCHESTRATOR_URL")
                     .or_else(|| env("NEXT_PUBLIC_ORCHESTRATOR_API_URL"))
-                    .unwrap_or_else(|| "http://localhost:8080".into()),
+                    .unwrap_or_else(|| "http://127.0.0.1:8080".into()),
             ),
         }
     }

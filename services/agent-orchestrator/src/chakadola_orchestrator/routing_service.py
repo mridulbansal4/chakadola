@@ -20,7 +20,21 @@ def severity_for(ctx: AppContext, incident_id: str) -> dict[str, Any]:
     triage = (ctx.repo.triage.get(incident_id) or [None])[-1]
     if triage:
         return dict(triage["severity"])
-    return compute_acuity({"airway_status": "UNKNOWN"}, inc.get("moi_vector"))["severity"]
+    sev = dict(compute_acuity({"airway_status": "UNKNOWN"}, inc.get("moi_vector"))["severity"])
+    if high_energy_untriaged(inc):
+        # Field-triage mechanism criterion: an untriaged high-energy crash goes to a trauma centre
+        # (never a CT-less facility) until the ATLS FSM supplies real findings.
+        sev.update(p_tbi=max(sev["p_tbi"], 0.6), p_hemorrhage=max(sev["p_hemorrhage"], 0.5),
+                   iss_hat=max(float(sev["iss_hat"]), 16.0))
+        sev["basis"] = "PRESUMPTIVE_HIGH_ENERGY_MOI_UNTRIAGED"
+    return sev
+
+
+def high_energy_untriaged(inc: dict[str, Any]) -> bool:
+    moi = inc.get("moi_vector") or {}
+    sources = {str(s).upper() for s in inc.get("trigger_sources") or []}
+    return (bool(sources & {"AIS140_EPB", "AIS140", "RTSP_MOI"})
+            or float(moi.get("peak_g") or 0) >= 6.5 or float(moi.get("delta_v_kmh") or 0) >= 30)
 
 
 async def compute_route(ctx: AppContext, incident_id: str, ambulance_unit_id: str | None,

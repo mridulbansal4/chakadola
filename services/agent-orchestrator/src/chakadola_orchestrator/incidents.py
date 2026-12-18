@@ -67,6 +67,7 @@ async def upsert_incident(
                "chainage_nh": chainage_nh or ctx.seed.chainage_for(lat, lon), "trigger_sources": [],
                "moi_vector": {}, "predicted_iss_tier": "MODERATE_9_15", "status": "DETECTED",
                "merkle_root_hash": "0" * 64, "_vrn": None}
+        repo.incidents[incident_id] = inc  # register before any await: concurrent upserts must not double-T0
     if trigger_source and trigger_source not in inc["trigger_sources"]:
         inc["trigger_sources"] = [*inc["trigger_sources"], trigger_source]
     if chainage_nh and "unresolved" in inc["chainage_nh"]:
