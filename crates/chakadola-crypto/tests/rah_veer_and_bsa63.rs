@@ -1,0 +1,148 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+//! Rah-Veer PoA end-to-end and BSA 63 PDF generation timing.
+
+use chakadola_crypto::bsa63::{self, DeviceInfo};
+use chakadola_crypto::rah_veer::{self, ClaimRequest, HandshakeRequest, PoaError};
+use chakadola_crypto::{Ledger, LedgerEventType, NodeKey, geohash};
+use chrono::Utc;
+use ed25519_dalek::{Signer, SigningKey};
+use std::time::Instant;
+use uuid::Uuid;
+
+fn handshake(incident: Uuid, sk_b: &SigningKey, unit: &str) -> HandshakeRequest {
+    let pk_b = hex::encode(sk_b.verifying_key().to_bytes());
+    let gh = geohash::encode(20.048112, 85.471204, 7);
+    let ts = "2026-12-18T14:58:12Z".to_string();
+    let qr = rah_veer::qr_message(&incident, &pk_b, &gh, &ts);
+    let pk_hash = rah_veer::pubkey_hash_hex(&pk_b).unwrap();
+    let emt = rah_veer::demo_emt_key(unit);
+    let emt_msg = rah_veer::emt_message(&incident, &pk_hash, unit, &gh, &ts);
+    HandshakeRequest {
+        incident_id: incident,
+        bystander_ephemeral_pubkey_hex: pk_b,
+        emt_unit_id: unit.into(),
+        handover_geohash7: gh,
+        handover_timestamp_utc: Some(ts),
+        bystander_ed25519_sig: hex::encode(sk_b.sign(qr.as_bytes()).to_bytes()),
+        emt_ed25519_sig: hex::encode(emt.sign(emt_msg.as_bytes()).to_bytes()),
+        emt_ed25519_pubkey_hex: None,
+        bystander_nonce: None,
+    }
+}
+
+#[test]
+fn poa_mint_and_claim_round_trip() {
+    let node = NodeKey::from_seed([9; 32]);
+    let sk_b = SigningKey::from_bytes(&[42; 32]);
+    let incident = Uuid::new_v4();
+    let req = handshake(incident, &sk_b, "OD-108-ALS-042");
+    let mut token = rah_veer::mint(&req, &node, "2026-12-18T15:00:00Z").unwrap();
+    assert_eq!(token.ephemeral_pubkey_hash.len(), 64);
+    let json = serde_json::to_string(&token).unwrap();
+    assert!(
+        !json.contains(&req.bystander_ephemeral_pubkey_hex),
+        "raw pk_B must not be stored"
+    );
+
+    let nonce = "pfms-nonce-123456";
+    let msg = rah_veer::claim_message(&token.poa_token_id, nonce);
+    let claim = ClaimRequest {
+        poa_token_id: token.poa_token_id,
+        bystander_ephemeral_pubkey_hex: req.bystander_ephemeral_pubkey_hex.clone(),
+        pfms_challenge_nonce: nonce.into(),
+        challenge_ed25519_sig: hex::encode(sk_b.sign(msg.as_bytes()).to_bytes()),
+    };
+    let ok = rah_veer::verify_claim(&token, &claim);
+    assert!(ok.verified && ok.eligible);
+    token.claimed_via_pfms = true;
+    let again = rah_veer::verify_claim(&token, &claim);
+    assert!(again.verified && !again.eligible);
+
+    // Impostor key cannot claim.
+    let impostor = SigningKey::from_bytes(&[43; 32]);
+    let mut bad = claim.clone();
+    bad.bystander_ephemeral_pubkey_hex = hex::encode(impostor.verifying_key().to_bytes());
+    bad.challenge_ed25519_sig = hex::encode(impostor.sign(msg.as_bytes()).to_bytes());
+    assert_eq!(
+        rah_veer::verify_claim(&token, &bad).reason,
+        "PUBKEY_HASH_MISMATCH"
+    );
+
+    let jwt = rah_veer::settlement_jwt(&node, &token, 1_800_000_000);
+    assert_eq!(jwt.split('.').count(), 3);
+}
+
+#[test]
+fn poa_accepts_pwa_nonce_message_format() {
+    let node = NodeKey::from_seed([9; 32]);
+    let sk_b = SigningKey::from_bytes(&[77; 32]);
+    let incident = Uuid::new_v4();
+    let mut req = handshake(incident, &sk_b, "OD-108-ALS-003");
+    let nonce = "b5f1c2d3";
+    let msg = format!("CHAKADOLA-RAHVEER-POA|v1|{incident}|{nonce}");
+    req.bystander_nonce = Some(nonce.into());
+    req.bystander_ed25519_sig = hex::encode(sk_b.sign(msg.as_bytes()).to_bytes());
+    assert!(rah_veer::mint(&req, &node, "t").is_ok());
+    req.bystander_nonce = Some("other".into());
+    assert_eq!(
+        rah_veer::mint(&req, &node, "t"),
+        Err(PoaError::BadBystanderSig)
+    );
+}
+
+#[test]
+fn claim_signature_is_over_raw_nonce_bytes() {
+    let node = NodeKey::from_seed([9; 32]);
+    let sk_b = SigningKey::from_bytes(&[78; 32]);
+    let req = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-004");
+    let token = rah_veer::mint(&req, &node, "t").unwrap();
+    let claim = ClaimRequest {
+        poa_token_id: token.poa_token_id,
+        bystander_ephemeral_pubkey_hex: req.bystander_ephemeral_pubkey_hex.clone(),
+        pfms_challenge_nonce: "nonce-abcdef".into(),
+        challenge_ed25519_sig: hex::encode(sk_b.sign(b"nonce-abcdef").to_bytes()),
+    };
+    assert!(rah_veer::verify_claim(&token, &claim).eligible);
+}
+
+#[test]
+fn poa_rejects_bad_signatures() {
+    let node = NodeKey::from_seed([9; 32]);
+    let sk_b = SigningKey::from_bytes(&[5; 32]);
+    let mut req = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-001");
+    req.emt_unit_id = "OD-108-ALS-999".into();
+    assert_eq!(rah_veer::mint(&req, &node, "t"), Err(PoaError::BadEmtSig));
+    let mut req2 = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-001");
+    req2.handover_geohash7 = "tf5zzzz".into();
+    assert_eq!(
+        rah_veer::mint(&req2, &node, "t"),
+        Err(PoaError::BadBystanderSig)
+    );
+}
+
+#[test]
+fn bsa63_pdf_is_valid_and_fast() {
+    let node = NodeKey::from_seed([3; 32]);
+    let mut ledger = Ledger::new();
+    let id = Uuid::new_v4();
+    for (i, e) in LedgerEventType::ALL.iter().enumerate() {
+        ledger.append(&node, id, *e, &serde_json::json!({"step": i}), Utc::now());
+    }
+    let device = DeviceInfo {
+        device_id: "CHAKADOLA-NH16-KHORDHA-NODE-01".into(),
+        software: "chakadola-router test".into(),
+        ntp_sync_status: "UNVERIFIED (test)".into(),
+    };
+    let t0 = Instant::now();
+    let cert = bsa63::build(&ledger, &node, &id, &device, "2026-12-18T15:00:00Z").unwrap();
+    let elapsed = t0.elapsed();
+    println!("BSA63 PDF: {} bytes in {:?}", cert.pdf.len(), elapsed);
+    assert!(elapsed.as_millis() < 45, "PDF generation took {elapsed:?}");
+    assert!(cert.pdf.starts_with(b"%PDF-1.4"));
+    assert!(cert.pdf.ends_with(b"%%EOF\n"));
+    let text = String::from_utf8_lossy(&cert.pdf);
+    assert!(text.contains("samay1.nic.in"));
+    assert!(text.contains("PART B"));
+    assert!(text.contains(&cert.root_hash));
+    assert!(bsa63::build(&ledger, &node, &Uuid::new_v4(), &device, "x").is_none());
+}

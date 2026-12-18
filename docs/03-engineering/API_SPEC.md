@@ -107,7 +107,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 // Request
 {
   "source_gateway": "ODISHA_STA_VLTD_TAP",
-  "raw_ascii_frame": "$,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,4182,29110,1*5A"
+  "raw_ascii_frame": "$,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,4182,29110,1*67"
 }
 ```
 

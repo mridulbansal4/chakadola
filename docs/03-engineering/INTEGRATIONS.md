@@ -88,7 +88,7 @@ Digest: BLAKE-512=base64_blake512_body_digest...
 - **Wire Frame Example Parsed by `crates/chakadola-ingestor`:**
 
 ```text
-$,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,4182,29110,1*5A
+$,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,4182,29110,1*67
 ```
 *(Fields: Header `$`, Packet `EPB`, Vendor, FW, Emergency `EMR`, `15-digit IMEI`, `VRN`, GPS Fix `1`, Date, UTC Time, Lat/N, Lon/E, Pre-impact Speed `78.4 km/h`, `Alert ID 19` = Collision/Rollover, MCC `404`, MNC `73`, LAC `4182`, CellID `29110`, Ignition, `*CRC-16`).*
 

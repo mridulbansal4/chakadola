@@ -206,7 +206,13 @@ mod tests {
             t.push_data(&[i]);
         }
         let proof = t.inclusion_proof(4, 7).unwrap();
-        assert!(!verify_inclusion(&leaf_hash(&[99]), 4, 7, &proof, &t.root()));
+        assert!(!verify_inclusion(
+            &leaf_hash(&[99]),
+            4,
+            7,
+            &proof,
+            &t.root()
+        ));
         assert!(!verify_inclusion(&leaf_hash(&[4]), 3, 7, &proof, &t.root()));
         assert!(t.inclusion_proof(7, 7).is_none());
     }

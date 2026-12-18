@@ -1,0 +1,258 @@
+//! Per-incident append-only evidence ledger (E-12 `MerkleAuditLeaf`).
+//!
+//! Leaf data (hashed with the RFC 6962 0x00 prefix) = the 32 raw bytes of `payload_sha256`
+//! (shared cross-service convention). `new_root_hash` of leaf *i* = MTH over leaves `0..=i`.
+//!
+//! Node signature message (Ed25519 over UTF-8):
+//! `CHAKADOLA-MERKLE-v1|{incident_id}|{leaf_index}|{payload_sha256}|{new_root_hash}`
+
+use crate::event_type::LedgerEventType;
+use crate::merkle::{Hash, MerkleTree, sha256, verify_inclusion};
+use crate::node_key::NodeKey;
+use chrono::{DateTime, SecondsFormat, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use uuid::Uuid;
+
+/// One appended leaf — field names match openapi `MerkleAuditLeaf`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct LeafRecord {
+    pub leaf_index: u64,
+    pub incident_id: Uuid,
+    pub event_type: LedgerEventType,
+    pub payload_sha256: String,
+    pub prev_root_hash: String,
+    pub new_root_hash: String,
+    pub ed25519_node_sig: String,
+    pub leaf_hash: String,
+    pub bsa_sec63_cert_uri: Option<String>,
+    pub created_at_utc: String,
+}
+
+/// Inclusion proof for one leaf against the current tree head.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct InclusionProof {
+    pub leaf_index: u64,
+    pub tree_size: u64,
+    pub leaf_hash: String,
+    pub audit_path: Vec<String>,
+    pub root_hash: String,
+    pub verified: bool,
+}
+
+#[derive(Debug, Default, Clone)]
+struct IncidentLedger {
+    tree: MerkleTree,
+    leaves: Vec<LeafRecord>,
+}
+
+/// Canonical payload hash: SHA-256 of the compact serde_json encoding
+/// (serde_json without `preserve_order` emits object keys sorted).
+#[must_use]
+pub fn payload_sha256(payload: &serde_json::Value) -> String {
+    hex::encode(sha256(payload.to_string().as_bytes()))
+}
+
+/// Leaf data = raw 32 bytes of the hex payload digest.
+#[must_use]
+pub fn leaf_data(payload_sha256_hex: &str) -> Vec<u8> {
+    hex::decode(payload_sha256_hex).unwrap_or_default()
+}
+
+#[must_use]
+pub fn node_sig_message(
+    incident_id: &Uuid,
+    leaf_index: u64,
+    payload_sha256: &str,
+    new_root_hash: &str,
+) -> String {
+    format!("CHAKADOLA-MERKLE-v1|{incident_id}|{leaf_index}|{payload_sha256}|{new_root_hash}")
+}
+
+/// In-memory ledger keyed by incident.
+#[derive(Debug, Default, Clone)]
+pub struct Ledger {
+    incidents: BTreeMap<Uuid, IncidentLedger>,
+}
+
+impl Ledger {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Append an event; signs the new root with the node key.
+    pub fn append(
+        &mut self,
+        node: &NodeKey,
+        incident_id: Uuid,
+        event_type: LedgerEventType,
+        payload: &serde_json::Value,
+        now: DateTime<Utc>,
+    ) -> LeafRecord {
+        let inc = self.incidents.entry(incident_id).or_default();
+        let prev_root = hex::encode(inc.tree.root());
+        let leaf_index = inc.tree.len() as u64;
+        let p_hash = payload_sha256(payload);
+        let created = now.to_rfc3339_opts(SecondsFormat::Millis, true);
+        inc.tree.push_data(&leaf_data(&p_hash));
+        let leaf_hash = inc
+            .tree
+            .leaf(inc.tree.len() - 1)
+            .map(hex::encode)
+            .unwrap_or_default();
+        let new_root = hex::encode(inc.tree.root());
+        let sig = node
+            .sign_hex(node_sig_message(&incident_id, leaf_index, &p_hash, &new_root).as_bytes());
+        let rec = LeafRecord {
+            leaf_index,
+            incident_id,
+            event_type,
+            payload_sha256: p_hash,
+            prev_root_hash: prev_root,
+            new_root_hash: new_root,
+            ed25519_node_sig: sig,
+            leaf_hash,
+            bsa_sec63_cert_uri: None,
+            created_at_utc: created,
+        };
+        inc.leaves.push(rec.clone());
+        rec
+    }
+
+    #[must_use]
+    pub fn leaves(&self, incident_id: &Uuid) -> Vec<LeafRecord> {
+        self.incidents
+            .get(incident_id)
+            .map(|i| i.leaves.clone())
+            .unwrap_or_default()
+    }
+
+    #[must_use]
+    pub fn all_leaves(&self) -> Vec<LeafRecord> {
+        self.incidents
+            .values()
+            .flat_map(|i| i.leaves.iter().cloned())
+            .collect()
+    }
+
+    #[must_use]
+    pub fn root_hex(&self, incident_id: &Uuid) -> Option<String> {
+        self.incidents
+            .get(incident_id)
+            .map(|i| hex::encode(i.tree.root()))
+    }
+
+    #[must_use]
+    pub fn tree_size(&self, incident_id: &Uuid) -> usize {
+        self.incidents.get(incident_id).map_or(0, |i| i.tree.len())
+    }
+
+    /// Inclusion proof for every leaf of the incident against the current head.
+    #[must_use]
+    pub fn proofs(&self, incident_id: &Uuid) -> Vec<InclusionProof> {
+        let Some(inc) = self.incidents.get(incident_id) else {
+            return Vec::new();
+        };
+        let size = inc.tree.len();
+        let root = inc.tree.root();
+        (0..size)
+            .filter_map(|i| {
+                let leaf = inc.tree.leaf(i)?;
+                let path = inc.tree.inclusion_proof(i, size)?;
+                Some(InclusionProof {
+                    leaf_index: i as u64,
+                    tree_size: size as u64,
+                    leaf_hash: hex::encode(leaf),
+                    verified: verify_inclusion(&leaf, i, size, &path, &root),
+                    audit_path: path.iter().map(hex::encode).collect(),
+                    root_hash: hex::encode(root),
+                })
+            })
+            .collect()
+    }
+}
+
+/// Verify a hex-encoded inclusion proof (for clients / tests).
+#[must_use]
+pub fn verify_hex_proof(p: &InclusionProof) -> bool {
+    let parse = |s: &str| -> Option<Hash> { hex::decode(s).ok()?.try_into().ok() };
+    let (Some(leaf), Some(root)) = (parse(&p.leaf_hash), parse(&p.root_hash)) else {
+        return false;
+    };
+    let path: Option<Vec<Hash>> = p.audit_path.iter().map(|s| parse(s)).collect();
+    path.is_some_and(|path| {
+        verify_inclusion(
+            &leaf,
+            p.leaf_index as usize,
+            p.tree_size as usize,
+            &path,
+            &root,
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::node_key::verify_hex;
+
+    #[test]
+    fn append_chains_roots_and_signs() {
+        let node = NodeKey::from_seed([7u8; 32]);
+        let mut l = Ledger::new();
+        let id = Uuid::new_v4();
+        let a = l.append(
+            &node,
+            id,
+            LedgerEventType::T0CrashDetected,
+            &serde_json::json!({"x":1}),
+            Utc::now(),
+        );
+        let b = l.append(
+            &node,
+            id,
+            LedgerEventType::T1RakshakArrived,
+            &serde_json::json!({"y":2}),
+            Utc::now(),
+        );
+        assert_eq!(a.leaf_index, 0);
+        assert_eq!(b.leaf_index, 1);
+        assert_eq!(b.prev_root_hash, a.new_root_hash);
+        assert_eq!(a.prev_root_hash, hex::encode(sha256(b"")));
+        // Cross-service convention: leaf = SHA256(0x00 || raw payload digest bytes).
+        let raw = hex::decode(&a.payload_sha256).unwrap();
+        assert_eq!(a.leaf_hash, hex::encode(crate::merkle::leaf_hash(&raw)));
+        assert_eq!(a.new_root_hash, a.leaf_hash);
+        let msg = node_sig_message(&id, 1, &b.payload_sha256, &b.new_root_hash);
+        assert!(verify_hex(
+            &node.pubkey_hex(),
+            msg.as_bytes(),
+            &b.ed25519_node_sig
+        ));
+        let proofs = l.proofs(&id);
+        assert_eq!(proofs.len(), 2);
+        assert!(proofs.iter().all(|p| p.verified && verify_hex_proof(p)));
+    }
+
+    #[test]
+    fn tampered_proof_rejected() {
+        let node = NodeKey::from_seed([1u8; 32]);
+        let mut l = Ledger::new();
+        let id = Uuid::new_v4();
+        for i in 0..5 {
+            l.append(
+                &node,
+                id,
+                LedgerEventType::T2AmbulanceDispatched,
+                &serde_json::json!({ "i": i }),
+                Utc::now(),
+            );
+        }
+        let mut p = l.proofs(&id)[3].clone();
+        let mut bytes = hex::decode(&p.leaf_hash).unwrap();
+        bytes[0] ^= 1;
+        p.leaf_hash = hex::encode(bytes);
+        assert!(!verify_hex_proof(&p));
+    }
+}

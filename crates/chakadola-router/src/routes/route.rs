@@ -1,0 +1,243 @@
+//! `POST /internal/route` — M-08 survival solver + 30-min soft-lock.
+
+use crate::error::{ApiJson, AppError};
+use crate::eta::{ETA_SOURCE_MODEL, ETA_SOURCE_OSRM, model_minutes};
+use crate::seed::LatLon;
+use crate::solver::model::{HospitalView, Severity};
+use crate::solver::{SolveInput, pitstop, solve};
+use crate::state::AppState;
+use crate::world::new_lock;
+use crate::{corridor, geo, mlock, rlock, wlock};
+use axum::Json;
+use axum::extract::State;
+use chrono::{Duration, SecondsFormat, Utc};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::time::Instant;
+use uuid::Uuid;
+
+#[derive(Debug, Deserialize)]
+pub struct RouteRequest {
+    pub incident_id: Uuid,
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default)]
+    pub ambulance_unit_id: Option<String>,
+    pub severity: Severity,
+}
+
+fn r1(x: f64) -> f64 {
+    (x * 10.0).round() / 10.0
+}
+fn r4(x: f64) -> f64 {
+    (x * 10_000.0).round() / 10_000.0
+}
+
+struct Snapshot {
+    views: Vec<HospitalView>,
+    nh16: Vec<LatLon>,
+    amb: Option<(String, LatLon, &'static str)>,
+}
+
+fn snapshot(state: &AppState, req: &RouteRequest, scene: LatLon) -> Result<Snapshot, AppError> {
+    let now = Utc::now();
+    let w = rlock!(state.world)?;
+    let views = w
+        .hospitals
+        .iter()
+        .map(|hs| {
+            let (o_neg, vents) = w.available(hs, now, Some(req.incident_id));
+            HospitalView {
+                hfr_id: hs.h.hfr_id.clone(),
+                name: hs.h.name.clone(),
+                tier: hs.h.tpl_tier.clone(),
+                lat: hs.h.lat,
+                lon: hs.h.lon,
+                ct_functional: hs.h.ct_functional,
+                neurosurgeon_on_call: hs.h.neurosurgeon_on_call,
+                ortho_on_call: hs.h.ortho_on_call,
+                ot_available: hs.h.ot_available,
+                ventilators_free: vents,
+                o_neg_units: o_neg,
+                airway_bay_ready: hs.h.airway_bay_ready,
+                heartbeat_stale: now - hs.last_heartbeat_at > Duration::hours(8),
+            }
+        })
+        .collect();
+    let pos = |a: &crate::seed::Ambulance| LatLon {
+        lat: a.lat,
+        lon: a.lon,
+    };
+    let requested = req
+        .ambulance_unit_id
+        .as_deref()
+        .and_then(|id| w.ambulances.iter().find(|a| a.unit_id == id));
+    let amb = match requested {
+        Some(a) => Some((a.unit_id.clone(), pos(a), "REQUESTED_UNIT")),
+        None => w
+            .ambulances
+            .iter()
+            .filter(|a| a.status == "AVAILABLE")
+            .min_by(|a, b| geo::dist_m(scene, pos(a)).total_cmp(&geo::dist_m(scene, pos(b))))
+            .map(|a| (a.unit_id.clone(), pos(a), "NEAREST_AVAILABLE")),
+    };
+    Ok(Snapshot {
+        views,
+        nh16: w.nh16.clone(),
+        amb,
+    })
+}
+
+pub async fn route(
+    State(state): State<AppState>,
+    ApiJson(req): ApiJson<RouteRequest>,
+) -> Result<Json<Value>, AppError> {
+    if !(-90.0..=90.0).contains(&req.lat) || !(-180.0..=180.0).contains(&req.lon) {
+        return Err(AppError::unprocessable(
+            "INVALID_COORDINATES",
+            "lat/lon out of range",
+        ));
+    }
+    req.severity
+        .validate()
+        .map_err(|e| AppError::unprocessable("INVALID_SEVERITY", e))?;
+    let t_total = Instant::now();
+    let scene = LatLon {
+        lat: req.lat,
+        lon: req.lon,
+    };
+    let snap = snapshot(&state, &req, scene)?;
+    let dests: Vec<LatLon> = snap
+        .views
+        .iter()
+        .map(|h| LatLon {
+            lat: h.lat,
+            lon: h.lon,
+        })
+        .collect();
+    let osrm = match &state.osrm {
+        Some(c) => c.table_minutes(scene, &dests).await,
+        None => None,
+    };
+    let eta_source = if osrm.is_some() {
+        ETA_SOURCE_OSRM
+    } else {
+        ETA_SOURCE_MODEL
+    };
+    let eta: Vec<f64> =
+        osrm.unwrap_or_else(|| dests.iter().map(|d| model_minutes(scene, *d)).collect());
+    let t_amb = snap
+        .amb
+        .as_ref()
+        .map_or(0.0, |(_, p, _)| model_minutes(*p, scene));
+
+    let t_solve = Instant::now();
+    let out = solve(&SolveInput {
+        severity: req.severity,
+        scene,
+        hospitals: &snap.views,
+        eta_scene_min: &eta,
+        t_amb_scene_min: t_amb,
+    })
+    .ok_or_else(|| AppError::Internal("no hospitals loaded".into()))?;
+    let solve_micros = t_solve.elapsed().as_secs_f64() * 1e6;
+
+    let (best, euc, hs) = (&out.best, &out.euclid, &snap.views);
+    let dest = &hs[best.dest];
+    let pit = best.pit.map(|p| &hs[p]);
+    let now = Utc::now();
+    let o_neg_lock = if req.severity.needs_hemorrhage() {
+        2.min(dest.o_neg_units)
+    } else {
+        0
+    };
+    let vent_lock = req.severity.needs_ventilator() && dest.ventilators_free > 0;
+    let lock = {
+        let mut w = wlock!(state.world)?;
+        w.prune_expired(now);
+        w.release_incident(req.incident_id);
+        if let Some(p) = pit {
+            w.upsert_lock(new_lock(
+                &p.hfr_id,
+                req.incident_id,
+                "PITSTOP_8MIN_AIRWAY",
+                0,
+                false,
+                now,
+            ));
+        }
+        w.upsert_lock(new_lock(
+            &dest.hfr_id,
+            req.incident_id,
+            "DEFINITIVE_TRAUMA_CENTRE",
+            o_neg_lock,
+            vent_lock,
+            now,
+        ))
+    };
+    let mut waypoints = vec![scene];
+    waypoints.extend(pit.map(|p| LatLon {
+        lat: p.lat,
+        lon: p.lon,
+    }));
+    waypoints.push(LatLon {
+        lat: dest.lat,
+        lon: dest.lon,
+    });
+    let polyline = geo::thread_route(&waypoints, &snap.nh16);
+    let poly_ll: Vec<LatLon> = polyline
+        .iter()
+        .map(|p| LatLon {
+            lat: p[0],
+            lon: p[1],
+        })
+        .collect();
+    let junctions: Vec<&str> = corridor::junctions_on_route(&poly_ll)
+        .iter()
+        .map(|j| j.junction_id)
+        .collect();
+    let decision = json!({
+        "decision_id": Uuid::new_v4(),
+        "incident_id": req.incident_id,
+        "solver_latency_ms": solve_micros.round() / 1000.0,
+        "solve_micros": solve_micros.round(),
+        "total_compute_micros": (t_total.elapsed().as_secs_f64() * 1e6).round(),
+        "candidates_evaluated": out.candidates_evaluated,
+        "euclidean_nearest_hfr": hs[euc.dest].hfr_id,
+        "euclidean_nearest_name": hs[euc.dest].name,
+        "survival_prob_euclidean": r4(euc.p_surv),
+        "euclidean_eta_min": r1(eta[euc.dest]),
+        "legacy_total_min": r1(euc.t_def),
+        "legacy_secondary_transfer_hfr": euc.transfer_to.map(|j| hs[j].hfr_id.clone()),
+        "selected_optimal_hfr": dest.hfr_id,
+        "selected_optimal_name": dest.name,
+        "survival_prob_chakadola": r4(best.p_surv),
+        "survival_gain_abs": r4(best.p_surv - euc.p_surv),
+        "chakadola_eta_min": r1(best.scene_to_def),
+        "chakadola_total_min": r1(best.t_def),
+        "stabilize_pitstop_hfr": pit.map(|p| p.hfr_id.clone()),
+        "stabilize_pitstop_name": pit.map(|p| p.name.clone()),
+        "pitstop_hold_cap_seconds": pit.map(|_| pitstop::DWELL_CAP_SECONDS),
+        "eta_pitstop_seconds": best.scene_to_pit.map(|m| (m * 60.0).round()),
+        "eta_definitive_seconds": (best.scene_to_def * 60.0).round(),
+        "bypass_reasons": out.reasons,
+        "bypassed": out.bypassed,
+        "no_fully_capable_facility": out.no_capable_facility,
+        "soft_lock_id": lock.soft_lock_id,
+        "soft_lock_expires_at": lock.expires_at.to_rfc3339_opts(SecondsFormat::Secs, true),
+        "o_neg_units_soft_locked": lock.o_neg_units,
+        "ventilator_soft_locked": lock.ventilator,
+        "route_polyline": polyline,
+        "corridor_junctions": junctions,
+        "ambulance_unit_id": snap.amb.as_ref().map(|a| a.0.clone()),
+        "ambulance_assignment": snap.amb.as_ref().map(|a| a.2),
+        "ambulance_eta_to_scene_min": r1(t_amb),
+        "eta_source": eta_source,
+        "model_note": "Illustrative logistic survival model (uncalibrated, not clinically validated); ETA = haversine x1.35 at 50/65 km/h unless OSRM.",
+    });
+    mlock!(state.decisions)?.insert(req.incident_id, decision.clone());
+    state
+        .emitter
+        .emit("route.decided", Some(req.incident_id), decision.clone());
+    Ok(Json(decision))
+}

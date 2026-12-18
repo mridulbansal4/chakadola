@@ -1,0 +1,125 @@
+//! API-15 bounded ATCS green-extension lease + junction helpers (R-09).
+
+use crate::corridor::{JUNCTIONS, LOOKAHEAD_M, Lease, TTL_MAX_S, TTL_MIN_S, junction, lookahead};
+use crate::error::{ApiJson, AppError};
+use crate::mlock;
+use crate::seed::LatLon;
+use crate::state::AppState;
+use axum::Json;
+use axum::extract::State;
+use axum::http::StatusCode;
+use chrono::{Duration, Utc};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+#[derive(Debug, Deserialize)]
+pub struct PreemptRequest {
+    pub ambulance_id: String,
+    pub incident_id: Uuid,
+    pub junction_id: String,
+    pub distance_to_junction_meters: f64,
+    pub phase_requested: String,
+    #[serde(default = "default_ttl")]
+    pub ttl_seconds: u32,
+    #[serde(default)]
+    pub trigger_veera_extrication: bool,
+}
+
+fn default_ttl() -> u32 {
+    45
+}
+
+pub async fn preempt(
+    State(state): State<AppState>,
+    ApiJson(req): ApiJson<PreemptRequest>,
+) -> Result<(StatusCode, Json<Lease>), AppError> {
+    let j = junction(&req.junction_id).ok_or_else(|| {
+        AppError::NotFound(format!("junction {} not in ATCS registry", req.junction_id))
+    })?;
+    if !(TTL_MIN_S..=TTL_MAX_S).contains(&req.ttl_seconds) {
+        return Err(AppError::unprocessable(
+            "TTL_OUT_OF_BOUNDS",
+            "ttl_seconds must be within 10..90",
+        ));
+    }
+    if !(0.0..=LOOKAHEAD_M).contains(&req.distance_to_junction_meters) {
+        return Err(AppError::unprocessable(
+            "OUTSIDE_300M_LOOKAHEAD",
+            "green extension is only requested within 300 m of the junction",
+        ));
+    }
+    if req.phase_requested.trim().is_empty() || req.ambulance_id.trim().is_empty() {
+        return Err(AppError::unprocessable(
+            "MISSING_FIELD",
+            "phase_requested and ambulance_id are required",
+        ));
+    }
+    let now = Utc::now();
+    let lease = Lease {
+        lease_id: Uuid::new_v4(),
+        ambulance_id: req.ambulance_id.clone(),
+        incident_id: req.incident_id,
+        junction_id: j.junction_id.to_string(),
+        junction_name: j.name.to_string(),
+        phase_requested: req.phase_requested.clone(),
+        granted_at: now,
+        expires_at: now + Duration::seconds(i64::from(req.ttl_seconds)),
+        ttl_seconds: req.ttl_seconds,
+        atcs_command: "GREEN_EXTENSION_REQUEST",
+        conflict_monitor_interlock: "ATCS_PLC_HARDWARE_ENFORCED_YELLOW_ALL_RED",
+        distance_to_junction_meters: req.distance_to_junction_meters,
+        trigger_veera_extrication: req.trigger_veera_extrication,
+    };
+    {
+        let mut leases = mlock!(state.leases)?;
+        leases.retain(|l| l.expires_at > now);
+        if leases
+            .iter()
+            .any(|l| l.junction_id == lease.junction_id && l.ambulance_id != lease.ambulance_id)
+        {
+            return Err(AppError::conflict(
+                "JUNCTION_LEASE_HELD",
+                "another ambulance holds an active lease on this junction",
+            ));
+        }
+        leases.retain(|l| {
+            !(l.junction_id == lease.junction_id && l.ambulance_id == lease.ambulance_id)
+        });
+        leases.push(lease.clone());
+    }
+    state.emitter.emit(
+        "corridor.preempted",
+        Some(req.incident_id),
+        serde_json::to_value(&lease).unwrap_or_default(),
+    );
+    Ok((StatusCode::CREATED, Json(lease)))
+}
+
+pub async fn junctions() -> Json<Value> {
+    Json(json!({"junctions": JUNCTIONS, "synthetic": true, "lookahead_meters": LOOKAHEAD_M}))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LookaheadRequest {
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default)]
+    pub route_polyline: Option<Vec<[f64; 2]>>,
+}
+
+pub async fn lookahead_route(ApiJson(req): ApiJson<LookaheadRequest>) -> Json<Value> {
+    let route: Option<Vec<LatLon>> = req.route_polyline.map(|r| {
+        r.iter()
+            .map(|p| LatLon {
+                lat: p[0],
+                lon: p[1],
+            })
+            .collect()
+    });
+    let hits: Vec<Value> = lookahead(LatLon { lat: req.lat, lon: req.lon }, route.as_deref())
+        .into_iter()
+        .map(|(j, d)| json!({"junction_id": j.junction_id, "name": j.name, "lat": j.lat, "lon": j.lon, "distance_meters": d.round()}))
+        .collect();
+    Json(json!({"lookahead_meters": LOOKAHEAD_M, "junctions": hits}))
+}

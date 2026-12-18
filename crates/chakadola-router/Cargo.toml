@@ -1,0 +1,32 @@
+[package]
+name = "chakadola-router"
+description = "CHAKADOLA capacitated survival router (M-08), Rakshak R-tree, corridor leases and crypto endpoints (:8082)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chakadola-crypto.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+rstar.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tower.workspace = true
+http-body-util.workspace = true
+
+[lints]
+workspace = true
