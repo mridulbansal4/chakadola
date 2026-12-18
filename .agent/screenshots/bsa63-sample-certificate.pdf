@@ -1,0 +1,91 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Title (BSA 63 certificate 4cc3987c-552d-4ac4-8c35-306db78a1b3f) /Producer (CHAKADOLA chakadola-crypto PDF 1.4 writer) >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 5549 >>
+stream
+BT /F2 13.0 Tf 1 0 0 1 50.0 773.2 Tm (CERTIFICATE UNDER SECTION 63\(4\)\(c\), BHARATIYA SAKSHYA ADHINIYAM, 2) Tj ET
+BT /F2 13.0 Tf 1 0 0 1 50.0 754.3 Tm (    023) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 740.5 Tm (Electronic record: CHAKADOLA incident evidence ledger \(RFC 6962 SHA-256 Merkle tree\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 726.8 Tm (Incident ID: 4cc3987c-552d-4ac4-8c35-306db78a1b3f) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 713.0 Tm (Generated at \(UTC\): 2026-12-18T21:37:29.630Z) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 699.2 Tm () Tj ET
+BT /F2 12.0 Tf 1 0 0 1 50.0 681.8 Tm (PART A - To be filled by the party \(system / device details\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 668.0 Tm (Device / node identifier: CHAKADOLA-NH16-KHORDHA-NODE-01) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 654.2 Tm (Producing software: chakadola-router 0.1.0 \(chakadola-crypto\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 640.5 Tm (Hash algorithm: SHA-256 \(FIPS 180-4\); tree: RFC 6962 \(leaf 0x00, node 0x01 prefixes\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 626.7 Tm (Signature algorithm: Ed25519 \(RFC 8032\) node key) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 612.9 Tm (Node Ed25519 public key: 3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 599.1 Tm (Clock source: samay1.nic.in \(NIC Stratum-1 NTP; sync status reported by host\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 585.4 Tm (NTP sync status: NOT VERIFIED by this process \(host clock assumed NTP-disciplined to samay1.nic.) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 571.6 Tm (    in\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 557.8 Tm (The record was produced by the above computer system in the ordinary course of) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 544.0 Tm (activity; the system was operating properly during the period of production.) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 530.3 Tm () Tj ET
+BT /F2 12.0 Tf 1 0 0 1 50.0 512.9 Tm (PART B - To be filled by the expert \(hash report\)) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 499.1 Tm (Merkle tree size: 4 leaves) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 485.3 Tm (Current Merkle root \(SHA-256\): 901dcb2c9d011df9a36554e7cbc48c2423de7ace89138d0031dda32b8170131a) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 471.5 Tm (Certificate Ed25519 signature over 'CHAKADOLA-BSA63-v1|4cc3987c-552d-4ac4-8c35-306db78a1b3f|4|<r) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 457.8 Tm (    oot>|2026-12-18T21:37:29.630Z':) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 446.2 Tm (7a443930629173a2438cc663979908c996e3920b331563244271a27a2777138f327bb1cf70bd8046039d43626b0ecd28) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 434.6 Tm (    329d317cc7cead81c1249e6bcad5a505) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 420.8 Tm () Tj ET
+BT /F2 12.0 Tf 1 0 0 1 50.0 403.4 Tm (Leaf register) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 50.0 390.3 Tm (Leaf #0 | T0_CRASH_DETECTED | 2026-12-18T21:37:03.746Z | inclusion proof: VERIFIED) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 378.7 Tm (  payload SHA-256: 74c5c1dbae42e7540c48169d0810667b3dd790f9429d8675452b3e1da8f13ea5) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 367.1 Tm (  new root: 37a5ec745fb0aa9a6941c25b25f26419c3a029d4d1d6d7d3ca263ef6fa957819) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 355.5 Tm (  node Ed25519 sig: 9278c14424db895041062ec832f8c6d7b11e0ca7f2c0fd0d8a864ebda08191f254a3a6f19e18) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 343.9 Tm (    3c9c0651053d97b0be66f789507cd566fce12c325732ca7b8b01) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 50.0 330.9 Tm (Leaf #1 | T0_CRASH_DETECTED | 2026-12-18T21:37:03.746Z | inclusion proof: VERIFIED) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 319.3 Tm (  payload SHA-256: 9f6ac04b64e12599f68b9800d230021bf42a76304d8b445db78601046ad2cfbe) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 307.7 Tm (  new root: 968e6b23af9b3022b9a059488b2846fdb3c30d31be37a52b9ab415649cb423d6) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 296.1 Tm (  node Ed25519 sig: 953d4e25551c1d21fd04aa87c8be63dbcfdb546f30c070848e79eacdc473dd538a65df49bd2d) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 284.5 Tm (    4c4f0fdf0fdcd96dfca745f5e0a4ecee58b2c8938a78cd935b0d) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 50.0 271.4 Tm (Leaf #2 | T2_108_DISPATCHED | 2026-12-18T21:37:05.845Z | inclusion proof: VERIFIED) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 259.8 Tm (  payload SHA-256: 8f5b634b6df21bc5cfaaec342178561dca22425424868b7938caa3023fe567f0) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 248.2 Tm (  new root: 95b464d1881ba40f533769082478c1499c1cc82acda14d402db45ffa36b3ad96) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 236.6 Tm (  node Ed25519 sig: a11240754af8a12bf7cbd0c9cfeffacb01427060353f801ecf60afe7840421cd3fda16479b55) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 225.0 Tm (    4f1db046d700a594e0ad43f9387bca0598331dd61f735e1e1e04) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 50.0 212.0 Tm (Leaf #3 | T4_EDAR_POLICE_VERIFIED | 2026-12-18T21:37:20.681Z | inclusion proof: VERIFIED) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 200.4 Tm (  payload SHA-256: 432a12c66fd84d10b17f300854b8669e5aa1006b9465ce59be112c533ff286e6) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 188.8 Tm (  new root: 901dcb2c9d011df9a36554e7cbc48c2423de7ace89138d0031dda32b8170131a) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 177.2 Tm (  node Ed25519 sig: a5afb9163a0f4fb34977e5e558421fdd210b54bc38db22fa329cd9e7d5ad560a7b6ecb0a159f) Tj ET
+BT /F1 8.0 Tf 1 0 0 1 50.0 165.6 Tm (    7d2a463e109bfe94ae279adb36e49c1e72f6ebbf3ada830f400d) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 151.8 Tm () Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 138.0 Tm (Verification: recompute each leaf hash and audit path with RFC 6962 and compare) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 50.0 124.3 Tm (against the root above; verify signatures with the node public key.) Tj ET
+BT /F2 9.5 Tf 1 0 0 1 50.0 110.5 Tm (WARNING: signed with the all-zero DEV seed - demo only, not admissible.) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000460 00000 n 
+0000000596 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 5 0 R >>
+startxref
+6196
+%%EOF
