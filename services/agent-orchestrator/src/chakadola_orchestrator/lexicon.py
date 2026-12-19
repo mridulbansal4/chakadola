@@ -18,6 +18,9 @@ NODE_RULES: dict[str, list[Rule]] = {
             "difficulty breathing", "breathing badly", "saans nahi", "sans nahi", "saans nahin", "saans ruk",
             "ghar ghar", "gharghar", "niswasa neuni", "nishwas neuni", "niswas nahin", "moochu vidala",
             "moochu illa", "moochu thinar",
+            # abnormal breath sounds = compromised airway, even if "breathing" is also said
+            "noisy", "noise", "rattl", "wheez", "barely breath", "awaaz", "aawaz", "awaz", "khar khar", "kharkhar",
+            "satham", "sabda", "आवाज़", "आवाज", "ଶବ୍ଦ", "சத்தம்",
             "सांस नहीं", "साँस नहीं", "सांस रुक", "साँस रुक", "घर्र", "घरघर", "खर्राटे", "दम घुट",
             "ନିଶ୍ୱାସ ନେଉନି", "ନିଶ୍ୱାସ ନେଉ ନାହାନ୍ତି", "ନିଶ୍ୱାସ ନାହିଁ", "ଘଡ଼ଘଡ଼", "ଘଡଘଡ", "ଛାତି ଚାଲୁନି", "ନିଶ୍ୱାସ ବନ୍ଦ",
             "மூச்சு விடல", "மூச்சு இல்லை", "மூச்சு இல்ல", "குறட்டை", "திணறு", "மூச்சு நின்",
@@ -60,6 +63,10 @@ NODE_RULES: dict[str, list[Rule]] = {
             "होश में नहीं", "बेहोश", "होश नहीं", "आवाज नहीं दे", "आवाज़ नहीं दे", "जवाब नहीं दे", "सिर पर चोट", "सिर फट",
             "ଚେତା ନାହିଁ", "କଥା କହୁନି", "କଥା କହୁନାହାନ୍ତି", "ଆଖି ଖୋଲୁନି", "ବେହୋସ୍", "ବେହୋସ", "ମୁଣ୍ଡ ଫାଟି", "ମୁଣ୍ଡରେ ଆଘାତ",
             "ସାଡ଼ା ଦେଉନି", "மயக்க", "பேச மாட்டேங்கி", "பேசல", "கண் திறக்கல", "தலையில அடி", "தலையில் அடி",
+            "eyes don't open", "eyes dont open", "won't open his eyes", "won't open her eyes", "not opening his eyes",
+            "not opening her eyes", "aankh nahi khol", "aankhen nahi khol", "आंख नहीं खोल", "आँख नहीं खोल",
+            "आंखें नहीं खोल", "ଆଖି ଖୋଲୁ ନାହାନ୍ତି", "கண் திறக்கவே இல்லை", "கண் திறக்கவில்லை", "கண்ணை திறக்கல",
+            "பதில் இல்லை", "நினைவு இல்லை",
         )),
         ("NO", (
             "conscious", "awake", "talking", "responding", "alert", "eyes open", "hosh mein", "baat kar",

@@ -1,544 +1,592 @@
 {
- "generated_at_utc": "2026-12-18T21:09:40.550714+00:00",
+ "generated_at_utc": "2026-12-19T17:20:55.264072+00:00",
  "catalog_version": "1.0.0",
  "catalog_sha256": "8cbd5315b30dfdb23be94163ff5b977f5c47fc2804e2d43f58f711de5f5c176d",
  "clinical_review_status": "PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW",
- "generator": "scripts/build_audio_bank.py (offline OS TTS: SAPI COM or pyttsx3)",
+ "generator": "scripts/build_audio_bank.py (Sarvam Bulbul TTS when keyed, else offline OS TTS)",
  "voices_used": {
-  "en": "Microsoft David Desktop - English (United States)",
-  "hi": null,
-  "or": null,
-  "ta": null
+  "en": "sarvam bulbul:v3 (en-IN)",
+  "hi": "sarvam bulbul:v3 (hi-IN)",
+  "or": "sarvam bulbul:v3 (od-IN)",
+  "ta": "sarvam bulbul:v3 (ta-IN)"
  },
- "note": "Synthetic offline OS voices, NOT physician-recorded Opus. Languages with audio=null have no installed offline voice on the build machine and must fall back to browser_speechSynthesis_or_live_tts.",
+ "note": "Machine-synthesised voices (Sarvam or OS TTS) of the locked catalog text, NOT physician-recorded audio; text is pending clinician + native-speaker review. audio=null entries fall back to browser_speechSynthesis_or_live_tts.",
  "entries": [
   {
    "protocol_id": "ATLS_START_SCENE_SAFETY",
    "lang": "en",
    "text_sha256": "311843ccee1b66a407a843424df5f7b1bbef407f9e940a7b0598dfc4a9564bcb",
-   "audio": "en/ATLS_START_SCENE_SAFETY.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "eb5c336502a4043adf606140cb60f8a8f806a1bb103c6003fbab62dda723d2bc",
+   "audio": "en/ATLS_START_SCENE_SAFETY.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "b350820585949216c9ff9c44ca4194b5482778dccf0b9467078db358f575fee0",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_Q1_AIRWAY",
    "lang": "en",
    "text_sha256": "673586bb723f80782fb30e9fa4102bb9568fb30e1bb8516e1f355a0833659faa",
-   "audio": "en/ATLS_Q1_AIRWAY.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "9552ca0f5d98ba4f8ba61d36afb67e48fe8b5b086097ddc4ba40b2a05a5e99f1",
+   "audio": "en/ATLS_Q1_AIRWAY.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "58f373e07e4192cab2244ddbf93c9b50ea2c2dea704ef4c598e846dc08556268",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_JAW_THRUST",
    "lang": "en",
    "text_sha256": "285dffca5e3f3e48c802f15bc51b6d33f8e5f597676ed23d91525671e217b8cd",
-   "audio": "en/ATLS_ACT_JAW_THRUST.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "081367ab1bdac5d9be2f5e446952293df66c4744be75d39b055e2eccbeaeed47",
+   "audio": "en/ATLS_ACT_JAW_THRUST.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "aece1a943eb6c9c3b36ccd89b619798cb1e534894238bfb7c10e583a44d60c75",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_Q2_HEMORRHAGE",
    "lang": "en",
    "text_sha256": "a7d75552107391e4458ed9581a7b1d847be47526f9dbfb71d81bfd062b602d1a",
-   "audio": "en/ATLS_Q2_HEMORRHAGE.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "ed04c564eadf2e3f020f9dfadaef1b3cce196c87ed47c4f0757388d43097aaa8",
+   "audio": "en/ATLS_Q2_HEMORRHAGE.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "09e8816c8494a9f7d379c9957782ecd3c39011b8781b998c16b641c45f245524",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DIRECT_PRESSURE",
    "lang": "en",
    "text_sha256": "20d7f039de55bdb97c827137698d779a8d018282adf25e1be60a05852ee871a9",
-   "audio": "en/ATLS_ACT_DIRECT_PRESSURE.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "114c9a255ef6582e61b9994ccac2f6853d5ee2152ace79ee2b57bf24ef15e1d8",
+   "audio": "en/ATLS_ACT_DIRECT_PRESSURE.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "9554614a2a085fcd1d946e9c87ffd35f46cca884ec20dee8d077099f5b14c516",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_Q3_UNCONSCIOUS",
    "lang": "en",
    "text_sha256": "ea2e439eaac94be090ffb006dece88c61cd1649f3776a4072561c33c56fea5e8",
-   "audio": "en/ATLS_Q3_UNCONSCIOUS.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "fee1136df0c680f11192686012bf00f9cf444db59bd6dd38bceaf2dfd1ae0feb",
+   "audio": "en/ATLS_Q3_UNCONSCIOUS.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "668d7cf4eafe50aac3c97c4cdcdcb4923de207c62f2fa122ba78f2772b244f1c",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_REMOVE_HELMET",
    "lang": "en",
    "text_sha256": "3b5e49da1508b7e626f18da159d02d9dedf4ef77dbe7582107f145332535fe22",
-   "audio": "en/ATLS_ACT_DO_NOT_REMOVE_HELMET.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "a7afb84964bd831648d5ebbbfa3c33dfb9042fbdbff03c7e9b4388f02e64c1fb",
+   "audio": "en/ATLS_ACT_DO_NOT_REMOVE_HELMET.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "94fcbff4a8b6736b2fa2bc996fe6cddaee830c6a52a36c8aade3a8957a3d3200",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_RECOVERY_POSITION",
    "lang": "en",
    "text_sha256": "2cb1a84143203a06a9ee7ff26c49e6224bac99f1e79c90c2e7cf33372aca5d73",
-   "audio": "en/ATLS_ACT_RECOVERY_POSITION.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "b7d4069107c3bb54869ad1e177672afbe8dab1cc7cfcc2718f3b01312c415f40",
+   "audio": "en/ATLS_ACT_RECOVERY_POSITION.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "27ea4ad29688425cc78adb05431e5abddbe957e68900d7d3d4bb7a849b934e89",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_Q4_ENTRAPPED",
    "lang": "en",
    "text_sha256": "0fd43d69ffb9157f9cebc6cc740d17fb4e3fcbe7536efdd759048791dc96c709",
-   "audio": "en/ATLS_Q4_ENTRAPPED.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "e32c00dc2415cfbc77ea2553fbccf1e4498df60fd8b4c6af0caa8600df4c5baa",
+   "audio": "en/ATLS_Q4_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "4e182821cd81b75c269626fc67343960badad16b78c867ae6a3fb73b196dc55e",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE_ENTRAPPED",
    "lang": "en",
    "text_sha256": "2c4292dbee33ac7ec8da162421fe5305f297229eccd2c2be98be8c8057b7eadf",
-   "audio": "en/ATLS_ACT_DO_NOT_MOVE_ENTRAPPED.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "ca257b5719c9f092d150c5c6817aac9d99163c866f334b255dc7ec3a0082e066",
+   "audio": "en/ATLS_ACT_DO_NOT_MOVE_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "5587e95d8132f6cd89b2516474500f325f7fe995a059d0c24e639b0b78498870",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE",
    "lang": "en",
    "text_sha256": "d57e84ace479d5c801cc564a5c1e74ea0e0fccbd9c517cf450b85780ec5ed762",
-   "audio": "en/ATLS_ACT_DO_NOT_MOVE.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "001ac4fff94181739b3e7686be13a19a07efcfde8ba56811a075386d8b673e4e",
+   "audio": "en/ATLS_ACT_DO_NOT_MOVE.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "f846a7e369e170276b4ddaa7e59c7dbef62701539d31d07d4a15b36b93548c9a",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_NO_WATER_NO_MEDS",
    "lang": "en",
    "text_sha256": "49be5a9096e985d2d2cc709553ad3a03ce3e8ab300cd4994855a039d6763f08f",
-   "audio": "en/ATLS_ACT_NO_WATER_NO_MEDS.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "2892001e73d1b6cea71294ddc44133b4eaafca43f79348cda92cd02ae3ea5c33",
+   "audio": "en/ATLS_ACT_NO_WATER_NO_MEDS.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "fc8583ca374d1cf184b5c016a0937fcc095c226dcc7603a3cbed115688aa3fdb",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_FIRE_EVACUATE",
    "lang": "en",
    "text_sha256": "f36de1aa034e6db87bf913af6e15aa7c273cd5182cbdaebb4097a8accdc77b18",
-   "audio": "en/ATLS_ACT_FIRE_EVACUATE.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "4541accdf985ca0a69afc469f4d497b6e59f96197532ae9a6610b6c6f9c6d55e",
+   "audio": "en/ATLS_ACT_FIRE_EVACUATE.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "72e8d30ee6132dfab01bff2996e9fc1b42e8bf6dbb61b371ef3d07443a5efba6",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_KEEP_WARM_WAIT",
    "lang": "en",
    "text_sha256": "4d0b0d8640ae229787c20343570f292ab6234067b52cf159613c9ed2e3a859b8",
-   "audio": "en/ATLS_ACT_KEEP_WARM_WAIT.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "651317dae1fb9c68c52ba9715e0feed13b60e2f38b79fe0610cf78535bf3f394",
+   "audio": "en/ATLS_ACT_KEEP_WARM_WAIT.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "8578d2941f3b0a89ac0cd77eb377af4b0c839ff402a5b40e192874172e2cff0f",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_CLARIFY_YES_NO",
    "lang": "en",
    "text_sha256": "0ca37908bb9ed946cd73b35b3e80eca4c78d246b978d8b0a11f429e30c4bb39e",
-   "audio": "en/ATLS_CLARIFY_YES_NO.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "19e9be5505efd34d41c5faccb2d49affbc8b0b145516c4c6e2eec3580b6351cb",
+   "audio": "en/ATLS_CLARIFY_YES_NO.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "b38ab09f0fc9757924cc4fcadb2c001eaac3b3e257ea9a7029176f56100dbf13",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_DONE_HANDOVER",
    "lang": "en",
    "text_sha256": "acb97052f993ce7d5b5fe55fe0558f397e7b77d3ae994c60f11e7fcbd7824ea8",
-   "audio": "en/ATLS_DONE_HANDOVER.wav",
-   "voice": "Microsoft David Desktop - English (United States)",
-   "sha256": "ebe67b10d6f967e98728739dcfcea5404268f784aa879744dfdd4737ded65bd0",
+   "audio": "en/ATLS_DONE_HANDOVER.opus",
+   "voice": "sarvam bulbul:v3 (en-IN)",
+   "sha256": "adbeeac55065d2a35684691cd0c35952d54ad5c25e7508a3b3d13014e9eceaeb",
    "fallback": null
   },
   {
    "protocol_id": "ATLS_START_SCENE_SAFETY",
    "lang": "hi",
    "text_sha256": "49c3cfda138fd547ff09c6f650cc925c040d41cd5a3e3dea9120415ce7de5ef6",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_START_SCENE_SAFETY.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "c7c075284db7ddccf7ce861f58ca6e682a67237dcd5a8482f8535f53e5bea4d3",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q1_AIRWAY",
    "lang": "hi",
    "text_sha256": "be17aa6f85357e75809d1932d6c07c914b32616066b1c4bd2a7b093938f8abb5",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_Q1_AIRWAY.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "59dca856294431bcc34a7de8d88a79508b4f14c8d7253a1ebeafc812d47b21a3",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_JAW_THRUST",
    "lang": "hi",
    "text_sha256": "f67ae8f20b11b95a14e4dc6cff6dc43f7d8373cc872fb449c71e394c9b29d2c4",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_JAW_THRUST.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "e0f84659e24c43d9d6f1c26320c5041298a0a9a64014eed0e42e3cdb7f287888",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q2_HEMORRHAGE",
    "lang": "hi",
    "text_sha256": "938f137dac275f584606fb3dbff0e75a201ed26ff6b40616c6ea3f3e8cb2227c",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_Q2_HEMORRHAGE.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "ded0ebf4632aee15030fc4d9f325d7506325150992a09c7fbbcae13111b3a65c",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DIRECT_PRESSURE",
    "lang": "hi",
    "text_sha256": "bd5a02d09c6e5a0e7a269f76b2b7b81fc155f5ff67f96a6a5f98294a2d378b23",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_DIRECT_PRESSURE.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "94157bc0aa940ae21b1bdea6d61468cccac4241c1ab52a782f80336faa8802fb",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q3_UNCONSCIOUS",
    "lang": "hi",
    "text_sha256": "e0bd9864afb1807eb80435c1d176c4fc51cb72dce7bd3f2ced6f01d757d0cb3f",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_Q3_UNCONSCIOUS.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "7978e031b728480dbedad6453f2bca5c915a2926c61ce427b2f5c1e3b88f0377",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_REMOVE_HELMET",
    "lang": "hi",
    "text_sha256": "b814eef967acf403582d33b639c9a050ae88b8658fb4d9f3a4fd5439896b7394",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_DO_NOT_REMOVE_HELMET.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "fdcff68230bf83b505bdb389f85cd32b6e655a62f84294ceee211d5d320cff38",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_RECOVERY_POSITION",
    "lang": "hi",
    "text_sha256": "1497e0143b7d49263a5b5887656159c140abd373d3a8361f82314a036d740434",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_RECOVERY_POSITION.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "93dd7620e0c3932fabaa3c960a41ff239261cbd79bbe58502fc631983f649b65",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q4_ENTRAPPED",
    "lang": "hi",
    "text_sha256": "22d391301049f84a69d7678b08da5cb985bd1a5615f274d80ddda630f49dd717",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_Q4_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "97e0f29fd9dd4135353ede38e4b4414f3f2cb6441834e9c896ab10ec49541ba1",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE_ENTRAPPED",
    "lang": "hi",
    "text_sha256": "ea93cc569dd51efdfdd65e5aa0052ee9559c4d388bebfc621138f37abccfff9c",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_DO_NOT_MOVE_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "1e0fc54efed78c6671bb6ee4d7907463a4df1b75016a6bcd7ea58eaa5c03957d",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE",
    "lang": "hi",
    "text_sha256": "0a90f88b6d690f0eee8c2923ac66da5d9d46e6e813f0a5c1f23ef1828fdbeda4",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_DO_NOT_MOVE.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "3d211632736308e0e7349e69a62c746a06d9e510d9f7931f459bd6ca115a07fe",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_NO_WATER_NO_MEDS",
    "lang": "hi",
    "text_sha256": "8af59d3d761fc2b95520037fb480c17687d58856a13c64f2413ffc384e85eaa7",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_NO_WATER_NO_MEDS.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "7ea1f836ef9677f2ab23632d9e26da88ec1b666b71323d0c3f89b19b9379062c",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_FIRE_EVACUATE",
    "lang": "hi",
    "text_sha256": "8f2080b57a8917bee600b01c20ea226fdc2fbccd5cf34eca250c2706fa0ae7f8",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_FIRE_EVACUATE.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "4e18ae05a78b9cc46d5770e8107d6f8a2af6fc9f250f52f45dc92aece18f2fe5",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_KEEP_WARM_WAIT",
    "lang": "hi",
    "text_sha256": "34a1d5a9c9ddfdc46529b5e62d01338b976a81e8a3141aa0fc43662398b47ca3",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_ACT_KEEP_WARM_WAIT.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "f1c40f401f488488001761d10b7ae1664b6cc3dfb7a2b194fd36ad4d557dd449",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_CLARIFY_YES_NO",
    "lang": "hi",
    "text_sha256": "5fa5098f929af6e862b69054263d1a729bf2e51134c6bc332eecd9714a91cc27",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_CLARIFY_YES_NO.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "7cd4d2e9c0776ae7105ee4f2a177c063052f362a7e38e14c542e9168ec7ba4ea",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_DONE_HANDOVER",
    "lang": "hi",
    "text_sha256": "8c20f79ee0f1edd7a0d7cd6335f2f1da34b2b0e8472e5f9082aad1fd9c5bdd99",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "hi/ATLS_DONE_HANDOVER.opus",
+   "voice": "sarvam bulbul:v3 (hi-IN)",
+   "sha256": "30c432b816ca6a6f7478363672bcd9a46ac57e531f1f0473dc5284ebd1f5e4da",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_START_SCENE_SAFETY",
    "lang": "or",
    "text_sha256": "15f0cce39a29b3ca8d70c72bba13b052a2ebbe3aa0816bc96f7a5f2707c83c68",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_START_SCENE_SAFETY.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "57b82f3930d3a5b8d6f3d7f379551a6da50375302705518d61b47e3708be40c3",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q1_AIRWAY",
    "lang": "or",
    "text_sha256": "3511cb17fd27250ad108c92958b65785a633c0c7a90d0065228037886134801e",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_Q1_AIRWAY.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "5e5fc65325213e917535c7bbd4abc5ce6c9136d2e8f3a86c768d394780ba2972",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_JAW_THRUST",
    "lang": "or",
    "text_sha256": "de53c85d206f4a5dd4673c849cf70d201099aaeb411ad34734eeaf3e938adeea",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_JAW_THRUST.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "dbdb8b42a5d36490c842760a681d9a08c694d1f9dc990debd443caaa8779dee4",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q2_HEMORRHAGE",
    "lang": "or",
    "text_sha256": "e0ba624339f98f5ac0ca5d4bf8f2d5acb5d11693ec945238000fecb5406b06d1",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_Q2_HEMORRHAGE.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "ddaa3b7764c74200979811d8d14d7557dcb34c456575cca2e08ac17833e477d4",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DIRECT_PRESSURE",
    "lang": "or",
    "text_sha256": "388b0a0f4388eee3384fe8c8912c33d47c0db161c1ad36f0c4d06e602cb3acd9",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_DIRECT_PRESSURE.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "9873df6c69273a5e21b25a423ae7303957415d043827fe50c4c344ee8fadfbe1",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q3_UNCONSCIOUS",
    "lang": "or",
    "text_sha256": "e1648828c7892cb8be1ff195d1d41f9b9ec7974347523acddcbd3b3adf7e7ca2",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_Q3_UNCONSCIOUS.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "70c01dec5b4125e7be08c4c70d7e21a155671552d5e934d811fe747fb0881fe1",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_REMOVE_HELMET",
    "lang": "or",
    "text_sha256": "7dbf018e72a6fb8746ff2bfe7eac90c00432d8e7b0c24b905c9ec312caf7d030",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_DO_NOT_REMOVE_HELMET.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "d0b37034bcfdb705da9f624faeb0ca90414850372a19a042bbc0426d43100358",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_RECOVERY_POSITION",
    "lang": "or",
    "text_sha256": "c78cc9ef29a5950744d0458f3fc46f3240992b6b3736746b946a4cd2665d592e",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_RECOVERY_POSITION.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "d435ac7c81e7f21cde25792601639e8473e28588086a99b52e8226f3de2d674f",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q4_ENTRAPPED",
    "lang": "or",
    "text_sha256": "7d31527f3d278292737a2f95c978f95bb3ded6bf8b66a9e743739dea1548d845",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_Q4_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "4dac89d84c7b4fe65a98f4713548044ec7fb2baa253f8e20571b2c4e884d5dcc",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE_ENTRAPPED",
    "lang": "or",
    "text_sha256": "fcf932baa33a3d6bb652d407f77862b398134e0d6df81116be8aa53974e2e3ad",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_DO_NOT_MOVE_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "a7ee3afa85193c42f901e7ac13dcc2cc067a52e0a2e00fa4a1c058ff844b6c66",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE",
    "lang": "or",
    "text_sha256": "969cb786fe5faf4b39ae9f0b9789cf7cc05ac71f03a76e9e3bb5ac991df25d91",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_DO_NOT_MOVE.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "15031ca7e98e70f25419e9975b344b86d65fe1b9dc602dc58af7d90169e63675",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_NO_WATER_NO_MEDS",
    "lang": "or",
    "text_sha256": "7a40858d77b716fb52ed8d07cda31cc020a18aae2ac38a5c96491310cd25a8d2",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_NO_WATER_NO_MEDS.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "297667f0431b756b4f9bccf8a39c03a2e41bb29bce2a5444ce582ace1a7107c9",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_FIRE_EVACUATE",
    "lang": "or",
    "text_sha256": "bcdc8ccd4fb284cb5a150178acfd8afb5006cd38b147a3b0ab0751bbdd481381",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_FIRE_EVACUATE.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "086cf365434f3c23cb72620a193ea091041bb30b579dda5fb4156c76b318f174",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_KEEP_WARM_WAIT",
    "lang": "or",
    "text_sha256": "f4f522d889b564edeeb9ca413180b9b547594bec12aad285a7986ece45b37d12",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_ACT_KEEP_WARM_WAIT.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "01da68e5af83da6169d4aeeccb062f56b1d8d99bd9c3e6da505f3a6c2e1e37d2",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_CLARIFY_YES_NO",
    "lang": "or",
    "text_sha256": "9cf5438a56c3c0cf3ef7691bfa2f57fc93a654704d96d46300260064862cc22e",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_CLARIFY_YES_NO.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "fee6d8bf741d9e3bad5b00fc5c727e021fe7d51ebfb453d32f25aed49b8605ab",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_DONE_HANDOVER",
    "lang": "or",
    "text_sha256": "8327d53aed87cbbb0f0603df4b2e46912f386c4b33b7e6065cdcb4aba39bf840",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "or/ATLS_DONE_HANDOVER.opus",
+   "voice": "sarvam bulbul:v3 (od-IN)",
+   "sha256": "93bef643e6702c5c17df51924b5e2b56d4b5d2ac9cb01d68f620420fec5ac195",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_START_SCENE_SAFETY",
    "lang": "ta",
    "text_sha256": "51cf490ea6080e4ad3e95edd3e6cc2bc9af9a21d7291859f7a9a7333e511b5b9",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_START_SCENE_SAFETY.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "d8660afbd179e39282b492aa9dc6487aa68ff513e75e78dd2315d2de76cc90aa",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q1_AIRWAY",
    "lang": "ta",
    "text_sha256": "78e6cbbc48aef4cb3877622606656a8a2aa5aaca5e3da73a48fc16529efc2054",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_Q1_AIRWAY.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "9b8967a1ddbe5d091425fb4682ddad2cc494e39b8652461cc47fe87b94a5a51f",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_JAW_THRUST",
    "lang": "ta",
    "text_sha256": "9e8f96582313b234d92140d974c132fe0d295e312fc30846cd05282efb7e0254",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_JAW_THRUST.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "3d824ae7e7bd216042488bb5ba909fdbd87929ca01ab5c4526f91400ae3a0033",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q2_HEMORRHAGE",
    "lang": "ta",
    "text_sha256": "6db9922739efdb71f7c5c92c60dca9948cc89ffbb7947cf94149384439549b87",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_Q2_HEMORRHAGE.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "8be8513548a11061b902643aa25cd1c9087420408cbdb200a9a4017a0b0466c2",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DIRECT_PRESSURE",
    "lang": "ta",
    "text_sha256": "3742b5d6eb03a6321d88331ee0bf0eefa2c890f8977b27131bcf2f5240839ae5",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_DIRECT_PRESSURE.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "a4cb0ce48d0a8aa8dc23c1dff134c97426c7ced5239cb14a05b1b3d7cbfc4a32",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q3_UNCONSCIOUS",
    "lang": "ta",
    "text_sha256": "6cdfdc792ab3100a1b3454906b2013703dce58c079b4182a8848127b756f89bf",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_Q3_UNCONSCIOUS.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "6d011f22a8a61ffb14d0f1ad5cbe46407e92a96161ff4a73556e91f64772e48a",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_REMOVE_HELMET",
    "lang": "ta",
    "text_sha256": "1dbcaa10149cc7f7fe1111963d44154929a98d70dee1d2c6ca1e0e9c8ad55919",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_DO_NOT_REMOVE_HELMET.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "4cb6d68f968d93288938c6ac3ff940f0ea0d6a4675abc02c60a3b7660063f209",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_RECOVERY_POSITION",
    "lang": "ta",
    "text_sha256": "1dd96392b8489d268e2ee32c22e568832c60d56efeedbb1b301b0d863b75344e",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_RECOVERY_POSITION.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "6273f22ed508cb619c6d7ee4182edfd33050262c279b4b2c6b845a8b5d1c42f9",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_Q4_ENTRAPPED",
    "lang": "ta",
    "text_sha256": "c7b3ce6b7782b09fb8332a12d5c7b837ab999e028dad8bf2fa98184d3721e519",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_Q4_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "8ef9229d971da3a4136571cffb7bd59a48c4046bceeec564e6d29ad026594788",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE_ENTRAPPED",
    "lang": "ta",
    "text_sha256": "072956f974638e5201cf30481ff38cad071d8de2225e63a6d22e7dd9875d8879",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_DO_NOT_MOVE_ENTRAPPED.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "1fc8991d96b3bb1b08c07e12c8433b2566760a182ff3e8197d10863d54700e1c",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_DO_NOT_MOVE",
    "lang": "ta",
    "text_sha256": "b21cabf5c5a35a7a816d946f4656115b515a713c2a881083a36d9fde763b4ea6",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_DO_NOT_MOVE.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "38dbcb62fe73a35a87720603ff79f64bf4b46f6d3b2421f0e5b43c8ce043d645",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_NO_WATER_NO_MEDS",
    "lang": "ta",
    "text_sha256": "a4076a2af586ad8fd81b60bcfba21ae516f99860c512e9ae201bce999a96c603",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_NO_WATER_NO_MEDS.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "086effd1417512d2f7e32b3890be4b372b080b57e427f32b5b75f6c77bb9ce2c",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_FIRE_EVACUATE",
    "lang": "ta",
    "text_sha256": "be2faa76ca4fd45eeb72cf378f97809681dd0a348ea2b62674598b612f613394",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_FIRE_EVACUATE.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "78df6f49733cc5c3ed79e6bad709dfd62b0b0524af1bc2fe8ec707a95dcbac36",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_ACT_KEEP_WARM_WAIT",
    "lang": "ta",
    "text_sha256": "a92a42681de9c4fc4e0a6f9b71dc78eb1f04ce6b9a628f0cdfa69cbebf38565b",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_ACT_KEEP_WARM_WAIT.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "60babcafcea980faf5b937f2179ea1b1a533a777a80cf68995c8de52c18a9080",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_CLARIFY_YES_NO",
    "lang": "ta",
    "text_sha256": "bcccd0812c64ffbcfc407fd879e1e226a0887751471b7aaa2976b46be0d3226c",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_CLARIFY_YES_NO.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "d88cf80b82a944c34d5979dded2836fad4d90acef2a21c9780cbee023c4eb781",
+   "fallback": null
   },
   {
    "protocol_id": "ATLS_DONE_HANDOVER",
    "lang": "ta",
    "text_sha256": "569c8dd863ec59f05d19ff7af0be4b3f16d8a7e07439f8b6721a691679a8264f",
-   "audio": null,
-   "fallback": "browser_speechSynthesis_or_live_tts",
-   "voice": null
+   "audio": "ta/ATLS_DONE_HANDOVER.opus",
+   "voice": "sarvam bulbul:v3 (ta-IN)",
+   "sha256": "9bc955c26fa18beaf29492e046f6745cc0340ea1ada4959843dbebd745ab2003",
+   "fallback": null
   }
  ]
 }

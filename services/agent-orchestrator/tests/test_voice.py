@@ -30,7 +30,8 @@ async def test_sarvam_stt_tts_only_catalog(catalog: ProtocolCatalog) -> None:
     audio = await s.synthesize_catalog(catalog, "ATLS_Q1_AIRWAY", "ta")
     assert audio == b"RIFFwav"
     sent = json.loads(seen[1].content)
-    assert sent["inputs"] == [catalog.message("ATLS_Q1_AIRWAY", "ta").text] and sent["target_language_code"] == "ta-IN"
+    assert sent["text"] == catalog.message("ATLS_Q1_AIRWAY", "ta").text and sent["target_language_code"] == "ta-IN"
+    assert sent["model"] == "bulbul:v3"  # v2 is retired by Sarvam
     try:
         await s.synthesize_catalog(catalog, "REMOVE_HELMET_NOW", "en")
         raise AssertionError("non-catalog TTS must be impossible")
@@ -67,5 +68,14 @@ def test_audio_routes(client: TestClient) -> None:
         body = r.json()
         assert body["fallback"] == "browser_speechSynthesis_or_live_tts" and body["text"]
     else:
-        assert r.headers["content-type"] == "audio/wav"
+        assert r.headers["content-type"] in ("audio/wav", "audio/ogg; codecs=opus")
+        assert r.headers["x-chakadola-voice-tier"] == "tier1_audio_bank"
     assert client.get("/api/v1/audio/en/NOT_A_PROMPT").status_code == 404
+
+
+def test_audio_kind_sniffs_real_formats() -> None:
+    from chakadola_orchestrator.voice import audio_kind
+
+    assert audio_kind(b"RIFF....WAVEfmt ")[1] == "audio/wav"
+    assert audio_kind(b"OggS\x00\x02")[1] == "audio/ogg"
+    assert audio_kind(b"\x1a\x45\xdf\xa3....")[1] == "audio/webm"

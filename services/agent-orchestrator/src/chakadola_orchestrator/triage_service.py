@@ -50,7 +50,7 @@ async def triage_turn(ctx: AppContext, incident_id: str, body: dict[str, Any]) -
     client_node = body.get("current_fsm_node") or server_node
     slots = extract_sandbox(server_node, transcript, body.get("button_override"))
     if transcript and ctx.live.enabled() and slots.extractor == "lexicon_v1":
-        slots = merge_live(slots, await ctx.live.extract_slots(server_node, transcript))
+        slots = merge_live(slots, await ctx.live.extract_slots(server_node, transcript), server_node)
     had_input = bool(transcript) or bool(body.get("button_override"))
     state, messages = ctx.fsm.turn(incident_id, lang, slots, had_input)
 

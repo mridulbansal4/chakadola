@@ -60,12 +60,19 @@ class Settings:
 
     @property
     def live_mode(self) -> bool:
-        return self.dpi_adapter_mode == "hybrid_live_ai"
+        """Live AI providers (Gemini / Sarvam / Bhashini)."""
+        return self.dpi_adapter_mode in ("hybrid_live_ai", "production_nic")
+
+    @property
+    def dpi_simulated(self) -> bool:
+        """Government DPI (108 EMT PKI, eDAR, TMS 2.0, VAHAN) is simulated unless production_nic.
+        Demo helpers (sandbox EMT signer, statutory clock) are allowed only while DPI is simulated."""
+        return self.dpi_adapter_mode != "production_nic"
 
     @classmethod
     def from_env(cls) -> Settings:
         mode = os.getenv("DPI_ADAPTER_MODE", "sandbox_local").strip() or "sandbox_local"
-        if mode not in ("sandbox_local", "hybrid_live_ai"):
+        if mode not in ("sandbox_local", "hybrid_live_ai", "production_nic"):
             mode = "sandbox_local"
         return cls(
             dpi_adapter_mode=mode,

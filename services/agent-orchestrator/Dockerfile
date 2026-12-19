@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_M
     CHAKADOLA_REPO_ROOT=/app DPI_ADAPTER_MODE=sandbox_local
 WORKDIR /app/services/agent-orchestrator
 
-# Dependencies first (layer cache). Extras: db (psycopg). Add `--extra live` for hybrid_live_ai images.
-ARG UV_EXTRAS="--extra db"
+# Dependencies first (layer cache). Extras: db (psycopg) + live (google-genai/ADK; inert without keys).
+ARG UV_EXTRAS="--extra db --extra live"
 COPY services/agent-orchestrator/pyproject.toml services/agent-orchestrator/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project ${UV_EXTRAS}
 

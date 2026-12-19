@@ -12,6 +12,7 @@ Run:  uv run --project services/agent-orchestrator --extra tts python scripts/bu
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import sys
 from datetime import UTC, datetime
@@ -90,6 +91,76 @@ class Pyttsx3Renderer:
         return path.exists() and path.stat().st_size > 44
 
 
+class SarvamRenderer:
+    """Sarvam AI Bulbul TTS (online, build-time only). Renders the same locked catalog text into WAV files
+    so the offline PWA ships natural Odia / Tamil / Hindi / English audio. Needs SARVAM_API_KEY."""
+
+    LANG = {"en": "en-IN", "hi": "hi-IN", "or": "od-IN", "ta": "ta-IN"}
+
+    def __init__(self) -> None:
+        import httpx
+
+        key = os.getenv("SARVAM_API_KEY") or _dotenv().get("SARVAM_API_KEY")
+        if not key:
+            raise RuntimeError("SARVAM_API_KEY not set")
+        self.model = os.getenv("SARVAM_TTS_MODEL") or _dotenv().get("SARVAM_TTS_MODEL") or "bulbul:v3"
+        self.client = httpx.Client(base_url="https://api.sarvam.ai", timeout=60,
+                                   headers={"api-subscription-key": key})
+
+    def voice_name(self, lang: str) -> str | None:
+        return f"sarvam {self.model} ({self.LANG[lang]})" if lang in self.LANG else None
+
+    def render(self, lang: str, text: str, path: Path) -> bool:
+        import base64
+
+        r = self.client.post("/text-to-speech", json={"text": text, "target_language_code": self.LANG[lang],
+                                                      "model": self.model})
+        if r.status_code != 200:
+            print(f"sarvam {lang}: HTTP {r.status_code} {r.text[:160]}", file=sys.stderr)
+            return False
+        audios = r.json().get("audios") or []
+        if not audios:
+            return False
+        path.write_bytes(base64.b64decode(audios[0]))
+        return True
+
+
+def _dotenv() -> dict[str, str]:
+    env = ROOT / ".env"
+    if not env.is_file():
+        return {}
+    pairs = (ln.split("=", 1) for ln in env.read_text(encoding="utf-8").splitlines() if "=" in ln and not ln.startswith("#"))
+    return {k.strip(): v.split("#")[0].strip() for k, v in pairs}
+
+
+def _to_opus(wav: Path) -> Path:
+    """Transcode to Ogg Opus 24 kbps mono 24 kHz with ffmpeg if present; otherwise keep the WAV."""
+    import shutil
+    import subprocess
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return wav
+    out = wav.with_suffix(".opus")
+    done = subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-ar", "24000",
+                           "-c:a", "libopus", "-b:a", "24k", "-application", "voip", str(out)], check=False)
+    if done.returncode == 0 and out.is_file():
+        wav.unlink()
+        return out
+    return wav
+
+
+def _renderers() -> list[Any]:
+    """Preference order: Sarvam (all 4 languages, if keyed) then the offline OS voice."""
+    out: list[Any] = []
+    for cls in (SarvamRenderer, SapiRenderer, Pyttsx3Renderer):
+        try:
+            out.append(cls())
+        except Exception as exc:  # noqa: BLE001
+            print(f"{cls.__name__} unavailable: {exc}", file=sys.stderr)
+    return out
+
+
 def _renderer() -> Any | None:
     for cls in (SapiRenderer, Pyttsx3Renderer):
         try:
@@ -102,10 +173,11 @@ def _renderer() -> Any | None:
 def main() -> int:
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     cat_sha = hashlib.sha256(CATALOG.read_bytes()).hexdigest()
-    renderer = _renderer()
+    renderers = _renderers()
     entries: list[dict[str, Any]] = []
     voices_used: dict[str, str | None] = {}
     for lang in ("en", "hi", "or", "ta"):
+        renderer = next((r for r in renderers if r.voice_name(lang)), None)
         voice = renderer.voice_name(lang) if renderer else None
         voices_used[lang] = voice
         (OUT / lang).mkdir(parents=True, exist_ok=True)
@@ -115,7 +187,8 @@ def main() -> int:
                                    "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
             path = OUT / lang / f"{pid}.wav"
             if renderer and voice and renderer.render(lang, text, path):
-                rec.update(audio=f"{lang}/{pid}.wav", voice=voice,
+                path = _to_opus(path)  # ~10x smaller: keeps the offline PWA precache under 12 MB
+                rec.update(audio=f"{lang}/{path.name}", voice=voice,
                            sha256=hashlib.sha256(path.read_bytes()).hexdigest(), fallback=None)
             else:
                 rec.update(audio=None, fallback=FALLBACK, voice=None)
@@ -123,14 +196,16 @@ def main() -> int:
     manifest = {
         "generated_at_utc": datetime.now(UTC).isoformat(), "catalog_version": catalog["version"],
         "catalog_sha256": cat_sha, "clinical_review_status": catalog["clinical_review_status"],
-        "generator": "scripts/build_audio_bank.py (offline OS TTS: SAPI COM or pyttsx3)", "voices_used": voices_used,
-        "note": "Synthetic offline OS voices, NOT physician-recorded Opus. Languages with audio=null have no "
-                "installed offline voice on the build machine and must fall back to " + FALLBACK + ".",
+        "generator": "scripts/build_audio_bank.py (Sarvam Bulbul TTS when keyed, else offline OS TTS)",
+        "voices_used": voices_used,
+        "note": "Machine-synthesised voices (Sarvam or OS TTS) of the locked catalog text, NOT physician-recorded "
+                "audio; text is pending clinician + native-speaker review. audio=null entries fall back to "
+                + FALLBACK + ".",
         "entries": entries,
     }
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     made = sum(1 for e in entries if e["audio"])
-    print(f"audio bank: {made} wav files, {len(entries) - made} null-fallback entries; voices={voices_used}")
+    print(f"audio bank: {made} audio files, {len(entries) - made} null-fallback entries; voices={voices_used}")
     return 0
 
 

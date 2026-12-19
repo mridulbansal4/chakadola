@@ -59,11 +59,22 @@ def _tokens(text: str) -> set[str]:
     return {t for t in _TOKEN_SPLIT.split(text) if t}
 
 
+# "breathing, but ..." is never a clean airway YES: ask the locked clarify prompt instead (no under-triage).
+CONTRAST_WORDS = ("but", "lekin", "magar", "par ", "kintu", "aanaal", "aana", "लेकिन", "मगर", "ପରନ୍ତୁ", "କିନ୍ତୁ",
+                  "ஆனால்", "ஆனா")
+
+
 def answer_for_node(node: str, text: str) -> Answer | None:
     for answer, phrases in NODE_RULES.get(node, []):
         if any(_phrase_hit(text, p) for p in phrases):
+            if node == "Q1_AIRWAY" and answer == "YES" and any(w in text for w in CONTRAST_WORDS):
+                return None
             return answer  # type: ignore[return-value]
     toks = _tokens(text)
+    if len(toks) > 3:
+        # Bare yes/no words inside a longer description ("eyes don't open... illai") are not answers:
+        # leave it undecided so the clarify prompt (or a conservative-only live model) handles it.
+        return None
     yes, no = bool(toks & YES_TOKENS), bool(toks & NO_TOKENS)
     if yes and not no:
         return "YES"
@@ -103,8 +114,14 @@ def extract_sandbox(node: str, transcript: str | None, button: str | None) -> Tu
     return slots
 
 
-def merge_live(base: TurnSlots, live: LiveSlotSchema | None) -> TurnSlots:
-    """Lexicon guards are never removed by the live model; the model can only ADD flags or fill a missing answer."""
+# Over-triage is the safe failure mode (ATLS): the model may only fill a missing answer in this direction.
+CONSERVATIVE_ANSWER = {"Q1_AIRWAY": "NO", "Q2_HEMORRHAGE": "YES", "Q3_UNCONSCIOUS": "YES", "Q4_ENTRAPPED": "YES"}
+
+
+def merge_live(base: TurnSlots, live: LiveSlotSchema | None, node: str | None = None) -> TurnSlots:
+    """Lexicon guards are never removed by the live model; the model can only ADD flags or fill a missing answer,
+    and only with the safety-conservative answer for `node` (anything else leaves the answer open, so the
+    bystander hears the locked clarify-yes/no prompt instead of being under-triaged)."""
     if live is None:
         return base
     merged = TurnSlots(base.answer, list(base.guards), base.prompt_injection_detected, "lexicon_v1+gemini_enum")
@@ -114,7 +131,8 @@ def merge_live(base: TurnSlots, live: LiveSlotSchema | None) -> TurnSlots:
             merged.extractor = base.extractor
         else:
             merged.answer = None
-    elif merged.answer is None and live.answer in ("YES", "NO"):
+    elif merged.answer is None and live.answer in ("YES", "NO") and (
+            node is None or CONSERVATIVE_ANSWER.get(node) == live.answer):
         merged.answer = live.answer
     if live.unsafe_action_queried_by_caller != "NONE" and live.unsafe_action_queried_by_caller not in merged.guards:
         merged.guards.append(live.unsafe_action_queried_by_caller)

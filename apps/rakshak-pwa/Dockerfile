@@ -12,6 +12,7 @@ RUN pnpm install --filter @chakadola/rakshak-pwa... --no-frozen-lockfile --confi
 COPY apps/rakshak-pwa apps/rakshak-pwa
 # locked ATLS catalog (validated + bundled by scripts/sync-assets.mjs in prebuild)
 COPY ai/prompts ai/prompts
+COPY data/audio_bank data/audio_bank
 ARG VITE_ORCHESTRATOR_API_URL=http://localhost:8080
 ENV VITE_ORCHESTRATOR_API_URL=${VITE_ORCHESTRATOR_API_URL}
 RUN pnpm --filter @chakadola/rakshak-pwa build

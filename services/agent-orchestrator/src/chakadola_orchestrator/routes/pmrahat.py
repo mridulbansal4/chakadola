@@ -97,8 +97,9 @@ async def verify_claim(request: Request) -> Response:
 @router.post("/api/v1/rah-veer/demo-emt-sign")
 async def demo_emt_sign(request: Request) -> Response:
     """Sandbox-only helper: router signs as a demo 108 EMT so the PWA / contract tests can finish API-12."""
-    if get_ctx(request).settings.live_mode:
-        raise ProblemError(403, "SANDBOX_ONLY", "Demo EMT signer disabled", "Only available in sandbox_local mode")
+    if not get_ctx(request).settings.dpi_simulated:
+        raise ProblemError(403, "SANDBOX_ONLY", "Demo EMT signer disabled",
+                           "Only available while government DPI is simulated (not in production_nic)")
     return await _rahveer_proxy(request, "/internal/rah-veer/demo-emt-sign", None)
 
 
@@ -134,8 +135,9 @@ async def cases(request: Request) -> list[dict[str, Any]]:
 async def clock_advance(body: ClockAdvance, request: Request) -> dict[str, Any]:
     """Sandbox-only fast-forward of the statutory clock (demo T+18h DC escalation)."""
     ctx = get_ctx(request)
-    if ctx.settings.live_mode:
-        raise ProblemError(403, "SANDBOX_ONLY", "Clock control disabled", "Only available in sandbox_local mode")
+    if not ctx.settings.dpi_simulated:
+        raise ProblemError(403, "SANDBOX_ONLY", "Clock control disabled",
+                           "Only available while government DPI is simulated (not in production_nic)")
     now = ctx.clock.advance(hours=body.hours, minutes=body.minutes)
     cases_after = await list_cases(ctx)
     return {"now_utc": iso(now), "offset_hours": round(ctx.clock.offset_hours, 3),

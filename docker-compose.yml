@@ -55,6 +55,11 @@ services:
 
   orchestrator:
     build: { context: ., dockerfile: services/agent-orchestrator/Dockerfile }
+    # Optional live keys (GEMINI_API_KEY, SARVAM_API_KEY, BHASHINI_*) from a local, gitignored .env.
+    # Absent .env => sandbox_local, zero keys (CoERS Rule 03). `environment:` below still wins for service URLs.
+    env_file:
+      - path: .env
+        required: false
     environment:
       <<: *common-env
       AGENT_ORCHESTRATOR_BIND: 0.0.0.0:8080
