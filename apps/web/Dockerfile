@@ -16,7 +16,9 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 FROM deps AS build
 ARG NEXT_PUBLIC_ORCHESTRATOR_API_URL=http://localhost:8080
+ARG NEXT_PUBLIC_RAKSHAK_PWA_URL=http://localhost:3001
 ENV NEXT_PUBLIC_ORCHESTRATOR_API_URL=${NEXT_PUBLIC_ORCHESTRATOR_API_URL} \
+    NEXT_PUBLIC_RAKSHAK_PWA_URL=${NEXT_PUBLIC_RAKSHAK_PWA_URL} \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_STANDALONE=1
 COPY packages/design-tokens packages/design-tokens

@@ -156,7 +156,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
 
       <Card title="Hands-free" icon={<Ear size={18} strokeWidth={1.75} />}>
         {speechRecognitionAvailable() ? (
-          <Pill variant={handsFree ? 'sky' : 'default'} onClick={() => setHandsFree((v) => !v)} data-testid="hands-free">
+          <Pill variant={handsFree ? 'sky' : 'default'} className="field" onClick={() => setHandsFree((v) => !v)} data-testid="hands-free">
             {handsFree ? <MicOff size={18} strokeWidth={1.75} /> : <Mic size={18} strokeWidth={1.75} />} {handsFree ? 'Stop listening' : 'Answer by voice'}
           </Pill>
         ) : (

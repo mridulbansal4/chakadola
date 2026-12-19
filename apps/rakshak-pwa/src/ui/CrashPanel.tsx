@@ -50,7 +50,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
           IMU + microphone envelope into a 5 s ring buffer. Classifier: <b data-testid="detector-backend">{flow.backend}</b>
           {flow.backend === 'physics-gate' && ' (1D-TCN model not bundled yet — deterministic ≥6.5 g + velocity-collapse gate)'}.
         </p>
-        <div className="row-16">
+        <div className="btn-grid-2">
           <Pill variant={sensor ? 'sky' : 'default'} onClick={() => void toggleSensors()} data-testid="live-sensors">
             <Radio size={18} strokeWidth={1.75} /> {sensor ? 'Stop live sensing' : 'Start live sensing'}
           </Pill>
@@ -64,7 +64,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
 
       <Card title="Judge test panel" icon={<FlaskConical size={18} strokeWidth={1.75} />} testId="judge-panel">
         <p className="muted">Deterministic synthetic traces (generated in code, not real recordings) fed through the same detector path as live sensors.</p>
-        <div className="row-16">
+        <div className="btn-grid-2">
           <Pill variant="primary" onClick={() => void simulate('crash')} data-testid="sim-crash">
             <Car size={18} strokeWidth={1.75} /> Simulate crash
           </Pill>
@@ -116,11 +116,11 @@ function SosResult({ flow }: { flow: CrashFlow }) {
       <Card title="SOS delivered (HTTPS · API-03)" className="warn" testId="sos-https">
         <dl className="kv">
           <dt>Incident</dt>
-          <dd className="mono">{o.response.incident_id}</dd>
+          <dd className="mono">{o.response.incident_id ?? 'Not assigned'}</dd>
           <dt>Status</dt>
           <dd>{o.response.status}</dd>
           <dt>Triggers</dt>
-          <dd>{o.response.trigger_sources.join(', ')}</dd>
+          <dd>{o.response.trigger_sources.length ? o.response.trigger_sources.join(', ') : 'None'}</dd>
           <dt>First ATLS prompt</dt>
           <dd className="mono">{o.response.initial_atls_opus_prompt_id}</dd>
         </dl>
@@ -137,7 +137,7 @@ function SosResult({ flow }: { flow: CrashFlow }) {
       <p className="note">
         {o.smsBody.length}/{SMS_MAX_CHARS} chars · location {flow.geo?.source ?? 'none'}
       </p>
-      <div className="row-16">
+      <div className="btn-grid-2">
         <a className="pill critical" href={o.uri} data-testid="sms-uri">
           <MessageSquare size={18} strokeWidth={1.75} /> Send SMS to 112
         </a>

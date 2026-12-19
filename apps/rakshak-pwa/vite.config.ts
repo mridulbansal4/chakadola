@@ -1,11 +1,34 @@
 /// <reference types="vitest/config" />
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Manifest needs literal colors (allowed here only) — mirror tokens.css --bg-canvas / --action-primary.
 const THEME = { canvas: '#FCFCFC', charcoal: '#2A2C33' };
+
+/** Serve /ort/*.mjs and /ort/*.wasm straight from public/ in Vite dev so ORT's dynamic import bypasses Vite's /public transform error. */
+function servePublicOrtInDev(): Plugin {
+  const publicDir = fileURLToPath(new URL('./public', import.meta.url));
+  return {
+    name: 'serve-public-ort-in-dev',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = (req.url ?? '').split('?')[0] ?? '';
+        if (!rawUrl.startsWith('/ort/') || rawUrl.includes('..')) return next();
+        const filePath = join(publicDir, rawUrl);
+        if (!existsSync(filePath)) return next();
+        res.setHeader(
+          'Content-Type',
+          rawUrl.endsWith('.wasm') ? 'application/wasm' : 'application/javascript; charset=utf-8',
+        );
+        res.end(readFileSync(filePath));
+      });
+    },
+  };
+}
 
 export default defineConfig({
   server: { port: 3001, strictPort: true, fs: { allow: ['../..'] } },
@@ -23,6 +46,7 @@ export default defineConfig({
     ],
   },
   plugins: [
+    servePublicOrtInDev(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/simulator", "/er", "/sho", "/audit", "/benchmarks"];
+const ROUTES = ["/", "/bystander", "/simulator", "/er", "/sho", "/audit", "/benchmarks"];
 
 for (const theme of ["day-civic", "night-command"] as const) {
   for (const route of ROUTES) {

@@ -127,12 +127,12 @@ export function RahVeerPanel({ kp, setKp, incidentId, online }: { kp: Keypair | 
               )}
             </dl>
           )}
-          <p className="note">
-            <Pill className="" onClick={() => void wipeKeypair().then(() => setKp(null))} data-testid="wipe-key">
+          <div className="wipe-row">
+            <Pill onClick={() => void wipeKeypair().then(() => setKp(null))} data-testid="wipe-key">
               <Trash2 size={16} strokeWidth={1.75} /> Forget my key
-            </Pill>{' '}
-            Forgetting makes any pending claim unprovable.
-          </p>
+            </Pill>
+            <p className="note">Forgetting makes any pending claim unprovable.</p>
+          </div>
         </Card>
       )}
     </div>

@@ -1,8 +1,8 @@
 "use client";
-import { Layers } from "lucide-react";
+import { Layers, Smartphone } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
+import { Pill, PillLink } from "@/components/ui/Pill";
 import { OfflineState } from "@/components/ui/States";
 import { CAPABILITY_LABEL, CAPABILITY_TOKEN, type Capability } from "@/lib/hospitals";
 import { SEED_DISCLAIMER } from "@/lib/seed";
@@ -70,9 +70,18 @@ export function MeshView() {
               <span className="font-mono tabular">{incidents.length}</span> active incidents
             </p>
           </div>
-          <Pill onClick={toggleTiles} aria-pressed={tiles} icon={<Layers size={16} strokeWidth={1.75} aria-hidden />}>
-            {tiles ? "Street tiles on" : "Plain corridor view"}
-          </Pill>
+          <div className="flex flex-wrap items-center gap-2">
+            <PillLink
+              href={current ? `/bystander?incident=${encodeURIComponent(current.incident_id)}` : "/bystander"}
+              tone="sky"
+              icon={<Smartphone size={16} strokeWidth={1.75} aria-hidden />}
+            >
+              Bystander mobile
+            </PillLink>
+            <Pill onClick={toggleTiles} aria-pressed={tiles} icon={<Layers size={16} strokeWidth={1.75} aria-hidden />}>
+              {tiles ? "Street tiles on" : "Plain corridor view"}
+            </Pill>
+          </div>
         </div>
         <section aria-label="Corridor map" className="relative h-[min(68dvh,720px)] min-h-[420px] overflow-hidden rounded-card border border-hairline">
           <MeshMap layers={layers} tiles={tiles} onSelectIncident={setSelected} />

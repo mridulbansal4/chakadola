@@ -27,7 +27,7 @@ export function buildMobileSosBody(c: SosContext): MobileSosInput {
     lon: c.geo.lon,
     peak_g: Number((c.detection?.features.peakG ?? 0).toFixed(2)),
     tcn_crash_confidence: Number((c.detection?.confidence ?? (c.manual ? 1 : 0)).toFixed(3)),
-    cancel_window_15s_elapsed: c.cancelElapsed,
+    cancel_window_15s_elapsed: c.cancelElapsed || c.manual,
     acoustic_crash_prob: Number((c.detection?.features.acousticCrashProb ?? 0).toFixed(3)),
     ...(c.kp ? { ephemeral_pubkey_hex: toHex(c.kp.publicKey) } : {}),
   };

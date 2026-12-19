@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Keypair } from '../crypto/handshake';
 import { CrashDetector, type DetectionResult } from '../detector/detector';
 import { loadTcnClassifier } from '../detector/tcn';
-import { CANCEL_WINDOW_S, FAST_MODE, UNDER_AUTOMATION } from '../lib/env';
+import { CANCEL_WINDOW_S, EMBED_MODE, FAST_MODE, UNDER_AUTOMATION } from '../lib/env';
 import { runSosCascade, type SosOutcome } from '../sos/cascade';
 import { getFix, type GeoFix } from '../sos/geo';
 import { startSiren, stopSiren } from '../voice/siren';
@@ -63,8 +63,11 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
       const out = await runSosCascade({ detection, manual, geo: fix, kp: kpRef.current, cancelElapsed });
       setOutcome(out);
       setPhase('sent');
-      if (out.channel === 'HTTPS_PWA') onIncident(out.response.incident_id);
-      else if (!UNDER_AUTOMATION) window.location.href = out.uri;
+      if (out.channel === 'HTTPS_PWA') {
+        if (out.response.incident_id) onIncident(out.response.incident_id);
+      } else if (!UNDER_AUTOMATION && !EMBED_MODE) {
+        window.location.href = out.uri;
+      }
     },
     [onIncident],
   );

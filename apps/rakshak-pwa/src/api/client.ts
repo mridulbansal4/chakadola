@@ -50,7 +50,7 @@ export interface MobileSosInput {
   ephemeral_pubkey_hex?: string;
 }
 export interface MobileSosResponse {
-  incident_id: string;
+  incident_id: string | null;
   deduplicated_existing?: boolean;
   trigger_sources: string[];
   initial_atls_opus_prompt_id: string;

@@ -82,6 +82,19 @@
   --touch-min: 64px;
   --spring-duration: 0.35s;
   --press-scale: 0.97;
+
+  /* Realistic smartphone hardware chassis (constant matte obsidian in Day & Night) */
+  --phone-chassis: #0F1115;
+  --phone-bezel-inner: #08090C;
+  --phone-rim: #2D313B;
+  --phone-rim-highlight: rgba(255, 255, 255, 0.14);
+  --phone-button: #22252E;
+  --phone-island: #07080A;
+  --phone-speaker: #1D2028;
+  --phone-camera-ring: #1F2430;
+  --phone-camera-lens: #0D1628;
+  --phone-camera-glint: rgba(173, 210, 255, 0.45);
+  --phone-shadow: 0 24px 60px rgba(10, 12, 18, 0.24), 0 4px 14px rgba(10, 12, 18, 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {

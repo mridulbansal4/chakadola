@@ -10,17 +10,15 @@ export function CountdownOverlay({ seconds, lang, onCancel }: { seconds: number;
   return (
     <div className="overlay" role="alertdialog" aria-modal="true" aria-labelledby="cd-title" data-testid="countdown">
       <div className="pulse" aria-hidden="true" />
-      <h1 id="cd-title" style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 34, textAlign: 'center' }}>
+      <h1 id="cd-title" className="countdown-title">
         Crash detected
       </h1>
       <div className="count" aria-live="assertive" data-testid="countdown-seconds">
         {Math.max(0, seconds)}
       </div>
-      <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
-        SOS goes to 108/112 automatically unless you cancel.
-      </p>
-      <Pill ref={btn} variant="primary" className="huge" lang={lang} onClick={onCancel} data-testid="cancel-sos" style={{ width: '100%', maxWidth: 440 }}>
-        <ShieldCheck size={32} strokeWidth={1.75} /> {t('cancel', lang)}
+      <p className="muted countdown-sub">SOS goes to 108/112 automatically unless you cancel.</p>
+      <Pill ref={btn} variant="primary" className="huge countdown-cancel" lang={lang} onClick={onCancel} data-testid="cancel-sos">
+        <ShieldCheck size={28} strokeWidth={1.75} /> {t('cancel', lang)}
       </Pill>
     </div>
   );

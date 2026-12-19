@@ -460,5 +460,27 @@
     "passes": false,
     "status": "partial",
     "notes": "Bundle script works; Google Drive upload + incognito check are manual human steps."
+  },
+  {
+    "id": "TASK-43",
+    "priority": 43,
+    "category": "ui-ux",
+    "feature": "F-03+F-05+F-08",
+    "owner": "Core",
+    "title": "Bystander Mobile Phone Screen Layout & Main Page Launcher",
+    "passes": true,
+    "status": "done",
+    "notes": "EGM Goldfish reviewed; /bystander phone stage + Live mesh launcher + rakshak-pwa 390x844 phone bezel & aligned button grids; 0.0px alignment & 0 axe violations (day/night); screenshots in .agent/screenshots/TASK-43-*.png."
+  },
+  {
+    "id": "TASK-44",
+    "priority": 44,
+    "category": "bugfix",
+    "feature": "F-03",
+    "owner": "Core",
+    "title": "Fix Blank Screen on Manual Report Crash Now Button in Bystander PWA",
+    "passes": true,
+    "status": "done",
+    "notes": "Manual SOS now triggers DETECTED incident on API-03 (cancel_window_15s_elapsed: c.cancelElapsed || c.manual) + null-safe incident handling and sessionStorage recovery; 57/57 vitest + live Playwright verified (.agent/screenshots/TASK-44-report-crash-now.png)."
   }
 ]

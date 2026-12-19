@@ -11,6 +11,7 @@ export type Intent =
 
 const NAV: Array<[RegExp, string, string]> = [
   [/^(mesh|live|map|home)$/, "/", "Live mesh"],
+  [/^(bystander(?:\s+mobile)?|rakshak(?:\s+pwa)?|phone|mobile)$/, "/bystander", "Bystander mobile"],
   [/^(sim|simulator|judge|replay)$/, "/simulator", "Judge simulator"],
   [/^(er|trauma|hospital)$/, "/er", "ER trauma desk"],
   [/^(sho|police|edar|pm-?rahat)$/, "/sho", "SHO eDAR desk"],
@@ -18,7 +19,7 @@ const NAV: Array<[RegExp, string, string]> = [
   [/^(bench|benchmarks?|eval)$/, "/benchmarks", "Honest benchmarks"],
 ];
 
-export const OMNIBOX_EXAMPLES = ["replay B", "ct down SCB", "ct up SCB", "approve <case-id> <edar-id>", "open er"];
+export const OMNIBOX_EXAMPLES = ["replay B", "open bystander", "ct down SCB", "approve <case-id> <edar-id>", "open er"];
 
 export function parseCommand(input: string): Intent {
   const text = input.trim().replace(/\s+/g, " ");

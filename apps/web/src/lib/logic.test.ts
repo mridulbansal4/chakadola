@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pwaUrl } from "./config";
 import { rahatCountdown } from "./countdown";
 import { CONDITIONS, normalizeEval } from "./evals";
 import { formatCountdown, formatLatency } from "./format";
@@ -16,7 +17,20 @@ describe("omnibox grammar", () => {
     expect(parseCommand("ct up scb")).toMatchObject({ functional: true });
     expect(parseCommand("approve abc-1 EDAR-1")).toEqual({ kind: "approve", caseId: "abc-1", edarVictimId: "EDAR-1" });
     expect(parseCommand("open er")).toMatchObject({ kind: "navigate", href: "/er" });
+    expect(parseCommand("open bystander")).toMatchObject({ kind: "navigate", href: "/bystander" });
+    expect(parseCommand("open bystander mobile")).toMatchObject({ kind: "navigate", href: "/bystander" });
+    expect(parseCommand("rakshak")).toMatchObject({ kind: "navigate", href: "/bystander" });
     expect(parseCommand("replay Z").kind).toBe("unknown");
+  });
+});
+
+describe("pwaUrl", () => {
+  it("builds clean bystander PWA URLs and omits falsy params", () => {
+    expect(pwaUrl()).toBe("http://localhost:3001/");
+    expect(pwaUrl({ embed: false, incident: null, fast: false })).toBe("http://localhost:3001/");
+    expect(pwaUrl({ embed: true, incident: "inc-1", fast: true, theme: "night-command", tab: "sos" })).toBe(
+      "http://localhost:3001/?embed=1&incident=inc-1&theme=night-command&fast=1&tab=sos",
+    );
   });
 });
 
