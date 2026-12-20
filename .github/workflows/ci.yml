@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # Reads packageManager: pnpm@11.9.0 from root package.json
+      - uses: pnpm/action-setup@v6 # Reads packageManager: pnpm@11.9.0 from root package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -84,7 +84,7 @@ jobs:
         run: |
           uv run --no-project python scripts/package_unstop_submission.py --allow-dirty
           uv run --no-project python scripts/package_unstop_submission.py --verify-only
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 24
