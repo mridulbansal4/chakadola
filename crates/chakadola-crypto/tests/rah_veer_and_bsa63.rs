@@ -80,7 +80,12 @@ fn poa_mint_and_claim_round_trip() {
     .unwrap();
     assert_eq!(claims["iat"], 1_800_000_000);
     assert_eq!(claims["exp"], 1_800_000_900);
+    assert_eq!(claims["aud"], "pfms-dbt-rah-veer");
     assert!(claims["jti"].as_str().unwrap().len() >= 32);
+    let verified_claims =
+        rah_veer::verify_settlement_jwt(&jwt, &node.pubkey_hex(), 1_800_000_120).unwrap();
+    assert_eq!(verified_claims["poa_token_id"], claims["poa_token_id"]);
+    assert!(rah_veer::verify_settlement_jwt(&jwt, &node.pubkey_hex(), 1_800_000_905).is_err());
 }
 
 #[test]
@@ -152,6 +157,14 @@ fn poa_rejects_bad_signatures() {
         rah_veer::mint(&req4, &node, "t"),
         Err(PoaError::Invalid(_))
     ));
+
+    // Delimiter '|' injection in emt_unit_id or bystander_nonce is rejected.
+    let mut req5 = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-001");
+    req5.emt_unit_id = "OD-108|INJECT".into();
+    assert!(matches!(
+        rah_veer::mint(&req5, &node, "t"),
+        Err(PoaError::Invalid(_))
+    ));
 }
 
 #[test]
@@ -178,5 +191,8 @@ fn bsa63_pdf_is_valid_and_fast() {
     assert!(text.contains("samay1.nic.in"));
     assert!(text.contains("PART B"));
     assert!(text.contains(&cert.root_hash));
+    assert!(!text.contains("<root>"));
+    assert!(text.contains("/BaseFont /Courier"));
+    assert!(text.contains("Page 1 of "));
     assert!(bsa63::build(&ledger, &node, &Uuid::new_v4(), &device, "x").is_none());
 }

@@ -135,7 +135,7 @@ pub fn lookahead(pos: LatLon, route: Option<&[LatLon]>) -> Vec<(&'static Junctio
     v
 }
 
-/// Openapi `GreenCorridorSignalLease` + bounded-command metadata.
+/// Openapi `GreenCorridorSignalLease` + bounded-command & VEERA extrication metadata.
 #[derive(Debug, Clone, Serialize)]
 pub struct Lease {
     pub lease_id: Uuid,
@@ -149,8 +149,11 @@ pub struct Lease {
     pub ttl_seconds: u32,
     pub atcs_command: &'static str,
     pub conflict_monitor_interlock: &'static str,
+    pub plc_conflict_interlock_verified: bool,
     pub distance_to_junction_meters: f64,
     pub trigger_veera_extrication: bool,
+    pub veera_unit_id: Option<String>,
+    pub veera_eta_seconds: Option<u32>,
 }
 
 #[cfg(test)]

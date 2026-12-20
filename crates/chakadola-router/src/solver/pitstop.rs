@@ -21,10 +21,14 @@ pub fn armed(s: &Severity, best_capable_eta_min: Option<f64>) -> bool {
     s.pitstop_trigger() && best_capable_eta_min.is_some_and(|t| t > TRIGGER_DEF_ETA_MIN)
 }
 
-/// Facility can serve as a stabilisation pit-stop and is close enough.
+/// Facility can serve as a PM-RAHAT stabilisation pit-stop (`R-02`) and is close enough.
 #[must_use]
 pub fn eligible_pit(h: &HospitalView, eta_scene_min: f64) -> bool {
-    h.is_chc() && h.airway_bay_ready && eta_scene_min <= MAX_PIT_ETA_MIN
+    h.pm_rahat_empanelled
+        && !h.heartbeat_stale
+        && h.airway_bay_ready
+        && (h.is_chc() || !h.ct_functional)
+        && eta_scene_min <= MAX_PIT_ETA_MIN
 }
 
 /// Detour test: roughly on the way.

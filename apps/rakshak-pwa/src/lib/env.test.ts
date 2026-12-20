@@ -33,6 +33,14 @@ describe('parseEnvParams', () => {
     expect(parsed.deepLinkTheme).toBeNull();
     expect(parsed.deepLinkTab).toBeNull();
   });
+
+  it('extracts incident UUID from ?incident_id= and /r/{uuid} or /i/{uuid} dispatch paths (API-06)', () => {
+    const id = '0193d9c4-0000-7000-8000-000000000009';
+    expect(parseEnvParams(`?incident_id=${id}&lang=or`).deepLinkIncident).toBe(id);
+    expect(parseEnvParams('?lang=or', `/r/${id}`).deepLinkIncident).toBe(id);
+    expect(parseEnvParams('', `/i/${id}/`).deepLinkIncident).toBe(id);
+    expect(resolveInitialTab(parseEnvParams('?lang=or', `/r/${id}`))).toBe('coach');
+  });
 });
 
 describe('resolveInitialTab', () => {

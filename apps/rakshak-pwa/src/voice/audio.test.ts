@@ -64,4 +64,22 @@ describe('ATLS Tier-1/2/3 audio fallback chain (P0-04)', () => {
     const tier = await playPrompt('or', P.HELMET, new AbortController().signal);
     expect(tier).toBe('text-only');
   });
+
+  it('counts bundled precached clips even when offline so CatalogNote never falsely reports 0/12', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    vi.stubGlobal('window', {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ or: { [P.Q1]: `audio/or/${P.Q1}.wav`, [P.HELMET]: `audio/or/${P.HELMET}.wav` } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+
+    const { prefetchVoicePack } = await import('./audio');
+    const ready = await prefetchVoicePack('or', [P.Q1, P.HELMET, P.Q2]);
+    expect(ready).toBe(2);
+  });
 });

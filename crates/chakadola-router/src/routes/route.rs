@@ -1,6 +1,6 @@
 //! `POST /internal/route` — M-08 survival solver + 30-min soft-lock.
 
-use crate::error::{ApiJson, AppError};
+use crate::error::{ApiJson, ApiPath, AppError};
 use crate::eta::{ETA_SOURCE_MODEL, ETA_SOURCE_OSRM, model_minutes};
 use crate::seed::LatLon;
 use crate::solver::model::{HospitalView, Severity};
@@ -24,6 +24,8 @@ pub struct RouteRequest {
     #[serde(default)]
     pub ambulance_unit_id: Option<String>,
     pub severity: Severity,
+    #[serde(default)]
+    pub fire_smoke_flag: bool,
 }
 
 fn r1(x: f64) -> f64 {
@@ -37,6 +39,7 @@ struct Snapshot {
     views: Vec<HospitalView>,
     nh16: Vec<LatLon>,
     amb: Option<(String, LatLon, &'static str)>,
+    veera: Option<(String, f64)>,
 }
 
 fn snapshot(state: &AppState, req: &RouteRequest, scene: LatLon) -> Result<Snapshot, AppError> {
@@ -53,6 +56,7 @@ fn snapshot(state: &AppState, req: &RouteRequest, scene: LatLon) -> Result<Snaps
                 tier: hs.h.tpl_tier.clone(),
                 lat: hs.h.lat,
                 lon: hs.h.lon,
+                pm_rahat_empanelled: hs.h.pm_rahat_empanelled,
                 ct_functional: hs.h.ct_functional,
                 neurosurgeon_on_call: hs.h.neurosurgeon_on_call,
                 ortho_on_call: hs.h.ortho_on_call,
@@ -68,23 +72,56 @@ fn snapshot(state: &AppState, req: &RouteRequest, scene: LatLon) -> Result<Snaps
         lat: a.lat,
         lon: a.lon,
     };
-    let requested = req
-        .ambulance_unit_id
-        .as_deref()
-        .and_then(|id| w.ambulances.iter().find(|a| a.unit_id == id));
+    let prefer_als = req.severity.airway_compromised
+        || req.severity.needs_ventilator()
+        || req.severity.needs_hemorrhage()
+        || req.severity.iss_hat >= 16.0;
+    let requested = req.ambulance_unit_id.as_deref().and_then(|id| {
+        w.ambulances
+            .iter()
+            .find(|a| a.unit_id == id && a.unit_class != "VEERA")
+    });
     let amb = match requested {
         Some(a) => Some((a.unit_id.clone(), pos(a), "REQUESTED_UNIT")),
-        None => w
-            .ambulances
+        None => {
+            let als_pick = if prefer_als {
+                w.ambulances
+                    .iter()
+                    .filter(|a| a.status == "AVAILABLE" && a.unit_class == "ALS")
+                    .min_by(|a, b| {
+                        geo::dist_m(scene, pos(a)).total_cmp(&geo::dist_m(scene, pos(b)))
+                    })
+                    .map(|a| (a.unit_id.clone(), pos(a), "NEAREST_AVAILABLE_ALS"))
+            } else {
+                None
+            };
+            als_pick.or_else(|| {
+                w.ambulances
+                    .iter()
+                    .filter(|a| {
+                        a.status == "AVAILABLE" && matches!(a.unit_class.as_str(), "ALS" | "BLS")
+                    })
+                    .min_by(|a, b| {
+                        geo::dist_m(scene, pos(a)).total_cmp(&geo::dist_m(scene, pos(b)))
+                    })
+                    .map(|a| (a.unit_id.clone(), pos(a), "NEAREST_AVAILABLE"))
+            })
+        }
+    };
+    let veera = if req.severity.entrapped || req.fire_smoke_flag {
+        w.ambulances
             .iter()
-            .filter(|a| a.status == "AVAILABLE")
+            .filter(|a| a.status == "AVAILABLE" && a.unit_class == "VEERA")
             .min_by(|a, b| geo::dist_m(scene, pos(a)).total_cmp(&geo::dist_m(scene, pos(b))))
-            .map(|a| (a.unit_id.clone(), pos(a), "NEAREST_AVAILABLE")),
+            .map(|a| (a.unit_id.clone(), r1(model_minutes(pos(a), scene))))
+    } else {
+        None
     };
     Ok(Snapshot {
         views,
         nh16: w.nh16.clone(),
         amb,
+        veera,
     })
 }
 
@@ -92,7 +129,11 @@ pub async fn route(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<RouteRequest>,
 ) -> Result<Json<Value>, AppError> {
-    if !(-90.0..=90.0).contains(&req.lat) || !(-180.0..=180.0).contains(&req.lon) {
+    if !req.lat.is_finite()
+        || !req.lon.is_finite()
+        || !(-90.0..=90.0).contains(&req.lat)
+        || !(-180.0..=180.0).contains(&req.lon)
+    {
         return Err(AppError::unprocessable(
             "INVALID_COORDINATES",
             "lat/lon out of range",
@@ -146,7 +187,9 @@ pub async fn route(
     let dest = &hs[best.dest];
     let pit = best.pit.map(|p| &hs[p]);
     let now = Utc::now();
-    let o_neg_lock = if req.severity.needs_hemorrhage() {
+    let o_neg_lock = if req.severity.severe_hemorrhage() {
+        4.min(dest.o_neg_units)
+    } else if req.severity.needs_hemorrhage() {
         2.min(dest.o_neg_units)
     } else {
         0
@@ -232,6 +275,9 @@ pub async fn route(
         "ambulance_unit_id": snap.amb.as_ref().map(|a| a.0.clone()),
         "ambulance_assignment": snap.amb.as_ref().map(|a| a.2),
         "ambulance_eta_to_scene_min": r1(t_amb),
+        "veera_dispatched": snap.veera.is_some(),
+        "veera_unit_id": snap.veera.as_ref().map(|v| v.0.clone()),
+        "veera_eta_to_scene_min": snap.veera.as_ref().map(|v| v.1),
         "eta_source": eta_source,
         "model_note": "Illustrative logistic survival model (uncalibrated, not clinically validated); ETA = haversine x1.35 at 50/65 km/h unless OSRM.",
     });
@@ -246,12 +292,15 @@ pub async fn route(
 /// incident (scenario finished, patient handed over, or replay complete).
 pub async fn release(
     State(state): State<AppState>,
-    axum::extract::Path(incident_id): axum::extract::Path<Uuid>,
+    ApiPath(incident_id): ApiPath<Uuid>,
 ) -> Result<Json<Value>, AppError> {
-    let mut w = wlock!(state.world)?;
-    let before = w.soft_locks.len();
-    w.release_incident(incident_id);
-    let released = before - w.soft_locks.len();
+    let released = {
+        let mut w = wlock!(state.world)?;
+        let before = w.soft_locks.len();
+        w.release_incident(incident_id);
+        before - w.soft_locks.len()
+    };
+    mlock!(state.decisions)?.remove(&incident_id);
     Ok(Json(
         json!({ "incident_id": incident_id, "soft_locks_released": released }),
     ))

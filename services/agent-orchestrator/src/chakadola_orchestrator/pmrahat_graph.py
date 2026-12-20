@@ -125,12 +125,15 @@ def node_approve(state: CaseState) -> dict[str, Any]:
     err = check_approval(case, inp, now)
     if err:
         return {"case": case, "result": {"approved": False, **err}}
-    case["edar_victim_id"] = inp["edar_victim_id"]
+    case["edar_victim_id"] = inp["edar_victim_id"].strip()
     case["police_verified_at"] = iso(now)
     case["case_status"] = "POLICE_VERIFIED_ACTIVE"
-    case["approved_by_sho"] = inp["sho_officer_id"]
+    case["approved_by_sho"] = inp["sho_officer_id"].strip().upper()
     case["approval_signature"] = inp.get("approval_signature")
-    case["clauses_applied"] = [*case["clauses_applied"], "6.8"]
+    if inp.get("verification_note") is not None:
+        case["verification_note"] = inp["verification_note"]
+    if "6.8" not in case["clauses_applied"]:
+        case["clauses_applied"] = [*case["clauses_applied"], "6.8"]
     return {"case": case, "result": {"approved": True}}
 
 

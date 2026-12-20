@@ -122,6 +122,18 @@ function parseCssColor(rawValue: string, fallback: RgbaTuple): RgbaTuple {
 function readPaletteFromTokens(): VortexPalette {
   if (typeof window === "undefined") return FALLBACK_PALETTE;
   const styles = window.getComputedStyle(document.documentElement);
+  const rawObsidianMuted = parseCssColor(
+    styles.getPropertyValue("--stage-obsidian-muted"),
+    FALLBACK_PALETTE.obsidianMuted,
+  );
+  // Cap obsidianMuted alpha at 0.28 even when token resolves from 6-char hex
+  const obsidianMuted: RgbaTuple = [
+    rawObsidianMuted[0],
+    rawObsidianMuted[1],
+    rawObsidianMuted[2],
+    Math.min(0.28, rawObsidianMuted[3] === 1 ? 0.28 : rawObsidianMuted[3]),
+  ];
+
   return {
     cobalt: parseCssColor(
       styles.getPropertyValue("--vortex-cobalt"),
@@ -147,10 +159,7 @@ function readPaletteFromTokens(): VortexPalette {
       styles.getPropertyValue("--vortex-dust"),
       FALLBACK_PALETTE.dust,
     ),
-    obsidianMuted: parseCssColor(
-      styles.getPropertyValue("--stage-obsidian-muted"),
-      FALLBACK_PALETTE.obsidianMuted,
-    ),
+    obsidianMuted,
   };
 }
 
@@ -178,12 +187,12 @@ function sampleHeroSpectrum(
 ): readonly [number, number, number] {
   const wrapped = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   const stops: readonly RgbaTuple[] = [
-    palette.vermilion, // 0 rad (East)
-    palette.amber, // ~72 deg (South-East)
-    palette.sky, // ~144 deg (South-West)
-    palette.cobalt, // ~216 deg (West / North-West)
-    palette.indigo, // ~288 deg (North / North-East bridge)
-    palette.vermilion, // 2*PI wrap
+    palette.vermilion,
+    palette.amber,
+    palette.sky,
+    palette.cobalt,
+    palette.indigo,
+    palette.vermilion,
   ];
   const scaled = (wrapped / (Math.PI * 2)) * (stops.length - 1);
   const idx = Math.min(stops.length - 2, Math.floor(scaled));
@@ -225,7 +234,7 @@ function buildParticles(seed: number): {
     dashes.push({
       u: jitteredU,
       baseTheta: i * GOLDEN_ANGLE + (rng() - 0.5) * 0.16,
-      omega: (0.042 + rng() * 0.052) * (1.15 - jitteredU * 0.42),
+      omega: (0.036 + rng() * 0.046) * (1.15 - jitteredU * 0.42),
       length: 5 + rng() * 6,
       thickness: 1.9 + rng() * 0.7,
       phase: rng() * Math.PI * 2,
@@ -243,9 +252,9 @@ function buildParticles(seed: number): {
     dots.push({
       u: Math.min(0.995, Math.max(0.02, Math.pow(baseU, 0.92))),
       baseTheta: i * GOLDEN_ANGLE * 1.31 + rng() * 0.25,
-      omega: 0.024 + rng() * 0.032,
+      omega: 0.022 + rng() * 0.028,
       radius: 0.95 + rng() * 0.7,
-      alpha: 0.45 + rng() * 0.55,
+      alpha: 0.42 + rng() * 0.52,
       phase: rng() * Math.PI * 2,
     });
   }
@@ -287,6 +296,12 @@ export function VortexParticleCanvas({
       vy: 0,
     };
 
+    const resetPointer = () => {
+      pointer.active = false;
+      pointer.vx = 0;
+      pointer.vy = 0;
+    };
+
     let isIntersecting = true;
     let isTabHidden =
       document.hidden ||
@@ -294,7 +309,9 @@ export function VortexParticleCanvas({
     const reducedMotionQuery = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
+    const moreContrastQuery = window.matchMedia("(prefers-contrast: more)");
     let prefersReducedMotion = reducedMotionQuery.matches;
+    let prefersMoreContrast = moreContrastQuery.matches;
 
     let rafId: number | null = null;
     let lastTs = 0;
@@ -325,41 +342,58 @@ export function VortexParticleCanvas({
 
       const isHero = variant === "hero";
       const cx = isHero ? width * 0.5 : width * 0.68;
-      const cy = isHero ? height * 0.45 : height * 0.52;
+      const cy = isHero ? height * 0.5 : height * 0.52;
 
       const minDim = Math.min(width, height);
-      const quietRadius = isHero
-        ? Math.min(286, Math.max(158, minDim * 0.35))
+      // Elliptical stadium quiet zone around centered hero copy & CTAs
+      const quietRx = isHero
+        ? Math.max(148, Math.min(520, width * 0.44))
         : Math.min(130, Math.max(64, minDim * 0.18));
-      const maxRadius = isHero
-        ? Math.hypot(width * 0.56, height * 0.58)
+      const quietRy = isHero
+        ? Math.max(176, Math.min(290, height * 0.38))
+        : Math.min(124, Math.max(60, minDim * 0.18));
+
+      const maxRx = isHero
+        ? Math.max(quietRx + 140, width * 0.64)
         : Math.hypot(width * 0.72, height * 0.64);
-      const bandSpan = Math.max(120, maxRadius - quietRadius);
+      const maxRy = isHero
+        ? Math.max(quietRy + 140, height * 0.66)
+        : Math.hypot(width * 0.72, height * 0.64);
 
-      // 1. Subtle peripheral micro-dots
-      const dustColor = isHero ? palette.dust : palette.obsidianMuted;
-      for (const d of dots) {
-        const theta = d.baseTheta + elapsedSec * d.omega;
-        const r =
-          quietRadius * 1.04 +
-          d.u * bandSpan +
-          Math.sin(elapsedSec * 0.6 + d.phase) * 4;
-        const x = cx + Math.cos(theta) * r;
-        const y = cy + Math.sin(theta) * r * (isHero ? 0.92 : 0.96);
+      const spanRx = Math.max(110, maxRx - quietRx);
+      const spanRy = Math.max(110, maxRy - quietRy);
 
-        if (x < -8 || x > width + 8 || y < -8 || y > height + 8) continue;
+      // 1. Subtle peripheral micro-dots (suppressed under prefers-contrast: more)
+      if (!prefersMoreContrast) {
+        const dustColor = isHero ? palette.dust : palette.obsidianMuted;
+        const baseDustAlpha = isHero
+          ? dustColor[3]
+          : Math.min(0.28, dustColor[3]);
 
-        // Keep left copy zone clean in cta-dark
-        let copyMask = 1;
-        if (!isHero && x < width * 0.44) {
-          copyMask = Math.max(0.14, x / (width * 0.44));
+        for (const d of dots) {
+          const theta = d.baseTheta + elapsedSec * d.omega;
+          const breath = Math.sin(elapsedSec * 0.6 + d.phase) * 4;
+          const rx = quietRx * 1.05 + d.u * spanRx + breath;
+          const ry = quietRy * 1.05 + d.u * spanRy + breath;
+          const x = cx + Math.cos(theta) * rx;
+          const y = cy + Math.sin(theta) * ry;
+
+          if (x < -8 || x > width + 8 || y < -8 || y > height + 8) continue;
+
+          let copyMask = 1;
+          if (!isHero && x < width * 0.44) {
+            copyMask = Math.max(0.14, x / (width * 0.44));
+          }
+
+          const alpha = Math.min(
+            isHero ? 0.42 : 0.28,
+            baseDustAlpha * d.alpha * copyMask * (isHero ? 1.25 : 1),
+          );
+          ctx.fillStyle = `rgba(${dustColor[0]}, ${dustColor[1]}, ${dustColor[2]}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, d.radius, 0, Math.PI * 2);
+          ctx.fill();
         }
-
-        const alpha = Math.min(1, dustColor[3] * d.alpha * copyMask * 1.35);
-        ctx.fillStyle = `rgba(${dustColor[0]}, ${dustColor[1]}, ${dustColor[2]}, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, d.radius, 0, Math.PI * 2);
-        ctx.fill();
       }
 
       // 2. Oriented short rounded capsule dashes (~380)
@@ -368,15 +402,18 @@ export function VortexParticleCanvas({
       const influenceSq = influenceRadius * influenceRadius;
 
       for (const p of dashes) {
-        const theta =
-          p.baseTheta + elapsedSec * p.omega * (isHero ? 1 : 0.72);
+        const theta = p.baseTheta + elapsedSec * p.omega * (isHero ? 1 : 0.72);
         const radialBreath =
           Math.sin(elapsedSec * 0.75 + p.phase) * (isHero ? 7 : 5) +
-          (isHero ? 0 : ((elapsedSec * 14 + p.u * bandSpan) % bandSpan) - p.u * bandSpan) * 0.18;
+          (isHero
+            ? 0
+            : (((elapsedSec * 14 + p.u * spanRx) % spanRx) - p.u * spanRx) *
+              0.18);
 
-        const r = quietRadius + p.u * bandSpan + radialBreath;
-        const homeX = cx + Math.cos(theta) * r;
-        const homeY = cy + Math.sin(theta) * r * (isHero ? 0.9 : 0.95);
+        const homeRx = quietRx + p.u * spanRx + radialBreath;
+        const homeRy = quietRy + p.u * spanRy + radialBreath;
+        const homeX = cx + Math.cos(theta) * homeRx;
+        const homeY = cy + Math.sin(theta) * homeRy;
 
         if (interactiveStep) {
           if (pointer.active) {
@@ -391,11 +428,14 @@ export function VortexParticleCanvas({
               const falloff = Math.pow(1 - dist / influenceRadius, 2);
               const nx = dx / dist;
               const ny = dy / dist;
-              // Anti-gravity outward lift + subtle tangential vortex swirl
               const repelImpulse = 920 * falloff;
               const swirlImpulse = 340 * falloff;
-              p.vx += (nx * repelImpulse - ny * swirlImpulse + pointer.vx * 0.35) * dtSec;
-              p.vy += (ny * repelImpulse + nx * swirlImpulse + pointer.vy * 0.35) * dtSec;
+              p.vx +=
+                (nx * repelImpulse - ny * swirlImpulse + pointer.vx * 0.35) *
+                dtSec;
+              p.vy +=
+                (ny * repelImpulse + nx * swirlImpulse + pointer.vy * 0.35) *
+                dtSec;
             }
           }
 
@@ -411,12 +451,12 @@ export function VortexParticleCanvas({
         let x = homeX + p.ox;
         let y = homeY + p.oy;
 
-        // Enforce central quiet-zone exclusion in hero even under strong cursor push
+        // Enforce elliptical stadium quiet-zone exclusion in hero even under strong cursor push
         const relX = x - cx;
         const relY = y - cy;
-        const centerDist = Math.hypot(relX, relY / (isHero ? 0.9 : 0.95));
-        if (isHero && centerDist < quietRadius * 0.94 && centerDist > 0.001) {
-          const pushScale = (quietRadius * 0.94) / centerDist;
+        const normEllipseDist = Math.hypot(relX / quietRx, relY / quietRy);
+        if (isHero && normEllipseDist < 0.96 && normEllipseDist > 0.001) {
+          const pushScale = 0.96 / normEllipseDist;
           x = cx + relX * pushScale;
           y = cy + relY * pushScale;
         }
@@ -424,14 +464,15 @@ export function VortexParticleCanvas({
         if (x < -16 || x > width + 16 || y < -16 || y > height + 16) continue;
 
         const worldAngle = Math.atan2(y - cy, x - cx);
-        const ripple = Math.sin(worldAngle * 3 - elapsedSec * 0.85 + p.phase) * 0.22;
+        const ripple =
+          Math.sin(worldAngle * 3 - elapsedSec * 0.85 + p.phase) * 0.22;
         const baseFlowAngle =
-          worldAngle + (isHero ? p.swirlBias + 0.55 : p.swirlBias * 0.45) + ripple;
+          worldAngle +
+          (isHero ? p.swirlBias + 0.55 : p.swirlBias * 0.45) +
+          ripple;
 
-        const flowX =
-          Math.cos(baseFlowAngle) + p.vx * 0.012;
-        const flowY =
-          Math.sin(baseFlowAngle) + p.vy * 0.012;
+        const flowX = Math.cos(baseFlowAngle) + p.vx * 0.012;
+        const flowY = Math.sin(baseFlowAngle) + p.vy * 0.012;
         const norm = Math.hypot(flowX, flowY) || 1;
         const ux = flowX / norm;
         const uy = flowY / norm;
@@ -439,10 +480,10 @@ export function VortexParticleCanvas({
         const speedBoost = Math.min(3.5, Math.hypot(p.vx, p.vy) * 0.025);
         const halfLen = (p.length + speedBoost) * 0.5;
 
-        // Soft inner ramp near quiet-zone rim + outer edge vignette
+        const finalNormDist = Math.hypot((x - cx) / quietRx, (y - cy) / quietRy);
         const innerFade = Math.min(
           1,
-          Math.max(0, (centerDist - quietRadius * 0.9) / (quietRadius * 0.26)),
+          Math.max(0, (finalNormDist - 0.93) / 0.24),
         );
         const outerFade = Math.min(1, Math.max(0.18, 1.18 - p.u * 0.72));
         let copyZoneFade = 1;
@@ -486,7 +527,9 @@ export function VortexParticleCanvas({
         return;
       }
       const dtSec =
-        lastTs > 0 ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)) : 1 / 60;
+        lastTs > 0
+          ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000))
+          : 1 / 60;
       lastTs = ts;
       elapsedSec += dtSec;
       drawFrame(dtSec, true);
@@ -531,11 +574,12 @@ export function VortexParticleCanvas({
     window.addEventListener("resize", syncCanvasBounds, { passive: true });
 
     const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
       if (prefersReducedMotion || !isIntersecting) return;
       const lx = event.clientX - canvasRectLeft;
       const ly = event.clientY - canvasRectTop;
       if (lx < -80 || lx > width + 80 || ly < -80 || ly > height + 80) {
-        pointer.active = false;
+        resetPointer();
         return;
       }
       if (pointer.active) {
@@ -547,14 +591,10 @@ export function VortexParticleCanvas({
       pointer.active = true;
     };
 
-    const onPointerLeaveWindow = () => {
-      pointer.active = false;
-    };
-
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerleave", onPointerLeaveWindow, {
-      passive: true,
-    });
+    window.addEventListener("pointerup", resetPointer, { passive: true });
+    window.addEventListener("pointercancel", resetPointer, { passive: true });
+    window.addEventListener("pointerleave", resetPointer, { passive: true });
 
     const intersectionObserver =
       typeof IntersectionObserver !== "undefined"
@@ -602,7 +642,12 @@ export function VortexParticleCanvas({
       prefersReducedMotion = event.matches;
       updateSchedule();
     };
+    const onMoreContrastChange = (event: MediaQueryListEvent) => {
+      prefersMoreContrast = event.matches;
+      drawFrame(0, false);
+    };
     reducedMotionQuery.addEventListener("change", onReducedMotionChange);
+    moreContrastQuery.addEventListener("change", onMoreContrastChange);
 
     return () => {
       stopLoop();
@@ -612,9 +657,12 @@ export function VortexParticleCanvas({
       window.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", syncCanvasBounds);
       window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerleave", onPointerLeaveWindow);
+      window.removeEventListener("pointerup", resetPointer);
+      window.removeEventListener("pointercancel", resetPointer);
+      window.removeEventListener("pointerleave", resetPointer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       reducedMotionQuery.removeEventListener("change", onReducedMotionChange);
+      moreContrastQuery.removeEventListener("change", onMoreContrastChange);
     };
   }, [variant]);
 

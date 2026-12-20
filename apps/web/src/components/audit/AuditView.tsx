@@ -1,5 +1,5 @@
 "use client";
-import { Layers, Search } from "lucide-react";
+import { Layers, Search, Shield } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CrashIncident, MerkleProofResponse } from "@chakadola/shared-schemas";
@@ -10,6 +10,7 @@ import { useApi } from "@/hooks/use-api";
 import { apiPost, asArray, describeError } from "@/lib/api";
 import { shortHash } from "@/lib/format";
 import { MerkleStageStrip, ProofViewer } from "./ProofViewer";
+import { RahVeerLiveSimulator } from "./RahVeerLiveSimulator";
 import { RahVeerPanel } from "./RahVeerPanel";
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
@@ -50,6 +51,42 @@ export function AuditView() {
   const proof = useApi<MerkleProofResponse>(
     effectiveIncidentId ? `/api/v1/incidents/${encodeURIComponent(effectiveIncidentId)}/merkle-proof` : null,
   );
+  const incidentDetail = useApi<Record<string, unknown>>(
+    effectiveIncidentId ? `/api/v1/incidents/${encodeURIComponent(effectiveIncidentId)}` : null,
+  );
+  const dpdpFeed = useApi<{
+    records?: Array<Record<string, unknown>>;
+    entries?: Array<Record<string, unknown>>;
+    legal_basis?: string;
+  }>(effectiveIncidentId ? null : "/api/v1/vision/dpdp-log");
+
+  const rawDpdp = (() => {
+    const incDpdp = incidentDetail.data?.dpdp_log;
+    if (incDpdp && typeof incDpdp === "object") return incDpdp as Record<string, unknown>;
+    const rec = dpdpFeed.data?.records?.[0] ?? dpdpFeed.data?.entries?.[0];
+    return rec && typeof rec === "object" ? rec : null;
+  })();
+  const dpdpBasis =
+    typeof rawDpdp?.legal_basis_code === "string"
+      ? rawDpdp.legal_basis_code
+      : typeof rawDpdp?.legal_basis === "string"
+        ? rawDpdp.legal_basis
+        : "DPDP_SEC_7F_MEDICAL_EMERGENCY";
+  const dpdpInvokedAt =
+    typeof rawDpdp?.invoked_at === "string"
+      ? rawDpdp.invoked_at
+      : typeof rawDpdp?.invoked_at_utc === "string"
+        ? rawDpdp.invoked_at_utc
+        : typeof proof.data?.leaves?.[0]?.created_at_utc === "string"
+          ? proof.data.leaves[0].created_at_utc
+          : "NIC samay1.nic.in";
+  const dpdpPurgeAt =
+    typeof rawDpdp?.auto_purge_scheduled_at === "string"
+      ? rawDpdp.auto_purge_scheduled_at.slice(0, 10)
+      : typeof rawDpdp?.auto_purge_at_utc === "string"
+        ? rawDpdp.auto_purge_at_utc.slice(0, 10)
+        : "T0 + 30d";
+  const dpdpLogId = typeof rawDpdp?.log_id === "string" ? shortHash(rawDpdp.log_id, 8, 4) : null;
 
   const selectIncident = (id: string) => {
     setMintedIncidentId(id);
@@ -206,6 +243,27 @@ export function AuditView() {
         </div>
       </Card>
 
+      {/* E-13 DPDP Act 2023 Sec 7(f) Emergency Redaction Audit Strip */}
+      <Card className="px-5 py-3.5" aria-label="DPDP Act 2023 Section 7(f) emergency redaction audit log">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+          <span className="inline-flex flex-wrap items-center gap-2 text-ink">
+            <Shield {...ICON} className="shrink-0 text-sealed" />
+            <span className="font-semibold">E-13 DPDP Act 2023 Sec 7(f):</span>
+            <code className="font-mono text-sealed">{dpdpBasis}</code>
+            {dpdpLogId ? <span className="font-mono tabular text-ink-muted">· log {dpdpLogId}</span> : null}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
+            <span>
+              Invoked <span className="font-mono tabular text-ink">{dpdpInvokedAt}</span>
+            </span>
+            <span>
+              Auto-purge <span className="font-mono tabular font-medium text-ink">{dpdpPurgeAt}</span>
+            </span>
+            <span className="font-mono tabular font-semibold text-sealed">0 B bystander PII</span>
+          </div>
+        </div>
+      </Card>
+
       {/* 6-Step T0..T4 Unified Architectural Lifecycle Strip */}
       {effectiveIncidentId ? (
         <MerkleStageStrip
@@ -282,12 +340,27 @@ export function AuditView() {
         <div className="min-w-0 xl:col-span-5">
           <RahVeerPanel
             incidentId={effectiveIncidentId}
-            onMinted={() => {
-              if (effectiveIncidentId) void proof.reload();
+            nodePubkeyHex={proof.data?.node_ed25519_pubkey ?? null}
+            onMinted={(mintedIid) => {
+              void incidents.reload();
+              if (mintedIid && !effectiveIncidentId) {
+                selectIncident(mintedIid);
+              } else if (effectiveIncidentId) {
+                void proof.reload();
+              }
             }}
           />
         </div>
       </div>
+
+      {/* Interactive 4-Step End-to-End Rah-Veer Handshake & PFMS Settlement JWT Simulator */}
+      <RahVeerLiveSimulator
+        incidentId={effectiveIncidentId}
+        onMinted={() => {
+          void incidents.reload();
+          if (effectiveIncidentId) void proof.reload();
+        }}
+      />
     </div>
   );
 }

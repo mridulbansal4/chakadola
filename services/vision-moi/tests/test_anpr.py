@@ -16,6 +16,9 @@ def test_indian_rto_fsm_normalizes_confusables():
     assert normalize_indian_vrn("ODO2BX48I9") == ("OD02BX4819", True)
     assert normalize_indian_vrn("IND MH12DE1433") == ("MH12DE1433", True)
     assert normalize_indian_vrn("OD02B84819") == ("OD02BB4819", True)
+    assert normalize_indian_vrn("22BH1234AA") == ("22BH1234AA", True)
+    assert normalize_indian_vrn("228H1234AA") == ("22BH1234AA", True)
+    assert normalize_indian_vrn("24BH0908A") == ("24BH0908A", True)
     assert normalize_indian_vrn("NOT-A-PLATE") == (None, False)
 
 
@@ -29,8 +32,11 @@ def test_locate_plate_in_frame():
 
 def test_anpr_contract_on_real_clips(clip_results):
     assert "rapidocr" in OCR_ENGINE.lower() or "template" in OCR_ENGINE.lower()
+    expected_keys = {"vrn", "confidence", "crops_considered", "engine", "status"}
     for cid in "ABCDEF":
         a = clip_results[cid]["anpr"]
+        assert set(a.keys()) == expected_keys
         assert a["status"] in ("READ", "HIT_AND_RUN_UNKNOWN_VRN", "NOT_RUN_NO_CRASH")
+        assert not clip_results[cid]["camera_or_sensor_id"].startswith("SYNTH-")
         if not clip_results[cid]["is_crash"]:
             assert a["status"] == "NOT_RUN_NO_CRASH" and a["vrn"] is None

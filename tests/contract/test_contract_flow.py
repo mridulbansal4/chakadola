@@ -220,6 +220,19 @@ def test_api18_sse_stream_emits(client: httpx.Client) -> None:
         client_bg.close()
 
 
+def test_zz_companion_reads_and_ml_vision_contracts(client: httpx.Client) -> None:
+    call(client, "GET", "/health", "/health", 200)
+    call(client, "GET", "/api/v1/hospitals", "/api/v1/hospitals", 200)
+    call(client, "GET", "/api/v1/ambulances", "/api/v1/ambulances", 200)
+    call(client, "GET", "/api/v1/rakshaks", "/api/v1/rakshaks", 200)
+    call(client, "GET", "/api/v1/eval/stratified", "/api/v1/eval/stratified", 200)
+    call(client, "POST", "/api/v1/ml/survival-curve", "/api/v1/ml/survival-curve", 200, {})
+    call(client, "POST", "/api/v1/ml/corridor-staging", "/api/v1/ml/corridor-staging", 200, {})
+    call(client, "GET", "/api/v1/vision/clips", "/api/v1/vision/clips", 200)
+    call(client, "GET", "/api/v1/vision/imu-lab", "/api/v1/vision/imu-lab", 200)
+    call(client, "GET", "/api/v1/vision/dpdp-log", "/api/v1/vision/dpdp-log", 200)
+
+
 def test_zz_report_timings() -> None:
     print("\nContract latencies (ms, end-to-end through gateway):")
     for k, v in TIMINGS.items():

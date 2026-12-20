@@ -7,8 +7,8 @@ default:
 # Install all toolchain deps (Rust, Python, Node)
 setup:
     cargo fetch
-    cd services/agent-orchestrator; uv sync
-    cd services/vision-moi; uv sync
+    uv sync --directory services/agent-orchestrator
+    uv sync --directory services/vision-moi
     pnpm install
     python scripts/seed_odisha_nh16.py
 
@@ -35,10 +35,12 @@ rust:
 rust:
     if (Test-Path 'C:\msys64\ucrt64\bin') { $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH" }; $tc = @(); where.exe link.exe *> $null; if ($LASTEXITCODE -ne 0) { $gnu = rustup toolchain list 2>$null | Select-String 'stable-x86_64-pc-windows-gnu'; if ($gnu) { $tc = @('+stable-x86_64-pc-windows-gnu') } }; cargo @tc fmt --all -- --check; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc clippy --workspace --all-targets -- -D warnings; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc test --workspace
 
-# Python gates
+# Python gates (separate recipe lines ensure non-zero ruff exit codes are never masked in PowerShell)
 py:
-    cd services/agent-orchestrator; uv run ruff check .; uv run pytest -q
-    cd services/vision-moi; uv run ruff check .; uv run pytest -q
+    uv run --directory services/agent-orchestrator ruff check .
+    uv run --directory services/agent-orchestrator pytest -q
+    uv run --directory services/vision-moi ruff check .
+    uv run --directory services/vision-moi pytest -q
 
 # Web + PWA gates
 web:
@@ -54,13 +56,23 @@ web:
 contract:
     uv run --no-project --with pytest --with httpx --with pyyaml --with jsonschema --with pynacl pytest -q -s tests/contract
 
+test-contract: contract
+
 # Clinical + statutory + PII + fuzz red-team gate
 evals:
-    cd services/agent-orchestrator; uv run pytest -q tests/test_redteam.py tests/test_fuzz_guard.py
+    uv run --directory services/agent-orchestrator pytest -q tests/test_redteam.py tests/test_fuzz_guard.py
 
-# Ingest latency benchmark (requires oha)
+# Ingest latency benchmark (requires oha; :8081 is bound to 127.0.0.1)
 bench:
-    oha -z 15s -c 100 --no-tui http://localhost:8081/health
+    oha -z 15s -c 100 --no-tui http://127.0.0.1:8081/health
+
+# Build Unstop #1849206 submission bundle in dist-submission/
+package-submission *FLAGS:
+    python scripts/package_unstop_submission.py {{FLAGS}}
+
+# Verify Unstop #1849206 submission bundle integrity & SHA-256 manifest
+verify-submission:
+    python scripts/package_unstop_submission.py --verify-only
 
 # Everything
 verify: rust py web

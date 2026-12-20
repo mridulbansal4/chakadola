@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AmbulanceUnit, PMRahatPreAuthCase } from "@chakadola/shared-schemas";
 import { PageHeading } from "@/components/ui/Card";
 import { apiGet, apiPost, describeError } from "@/lib/api";
@@ -84,8 +84,20 @@ export function CorridorHeader({
   const simBusyRef = useRef(false);
   const aisBusyRef = useRef(false);
   const exportBusyRef = useRef(false);
+  const simTimerRef = useRef<number | null>(null);
+  const aisTimerRef = useRef<number | null>(null);
+  const exportTimerRef = useRef<number | null>(null);
   const clipIdxRef = useRef(0);
   const aisIdxRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      if (simTimerRef.current !== null) window.clearTimeout(simTimerRef.current);
+      if (aisTimerRef.current !== null) window.clearTimeout(aisTimerRef.current);
+      if (exportTimerRef.current !== null) window.clearTimeout(exportTimerRef.current);
+    },
+    [],
+  );
 
   const [simState, setSimState] = useState<"idle" | "busy" | "done">("idle");
   const [aisState, setAisState] = useState<"idle" | "busy" | "done">("idle");
@@ -121,7 +133,8 @@ export function CorridorHeader({
         tone: "ok",
         text: `Fused P1 crash at ${clip.chainage_nh} — ATLS triage, CoERS TPL route & PM-RAHAT dossier active`,
       });
-      window.setTimeout(() => setSimState("idle"), 2600);
+      if (simTimerRef.current !== null) window.clearTimeout(simTimerRef.current);
+      simTimerRef.current = window.setTimeout(() => setSimState("idle"), 2600);
     } catch (err) {
       setSimState("idle");
       setFeedback({ tone: "error", text: describeError(err) });
@@ -161,7 +174,8 @@ export function CorridorHeader({
         tone: "ok",
         text: `AIS-140 $EPB Alert 19 (${spot.sector}, ${vrn}) · Parsed in ${micros !== null ? formatLatency(micros) : "<1 ms"}`,
       });
-      window.setTimeout(() => setAisState("idle"), 2600);
+      if (aisTimerRef.current !== null) window.clearTimeout(aisTimerRef.current);
+      aisTimerRef.current = window.setTimeout(() => setAisState("idle"), 2600);
     } catch (err) {
       setAisState("idle");
       setFeedback({ tone: "error", text: describeError(err) });
@@ -196,7 +210,8 @@ export function CorridorHeader({
         tone: "ok",
         text: `Exported ${count} corridor ${count === 1 ? "feature" : "features"} (CoERS Sanjaya & Odisha RATH EPSG:4326)`,
       });
-      window.setTimeout(() => setExportState("idle"), 2600);
+      if (exportTimerRef.current !== null) window.clearTimeout(exportTimerRef.current);
+      exportTimerRef.current = window.setTimeout(() => setExportState("idle"), 2600);
     } catch (err) {
       setExportState("idle");
       setFeedback({ tone: "error", text: describeError(err) });

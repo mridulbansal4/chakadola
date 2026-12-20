@@ -9,6 +9,7 @@ const TABS: readonly TabId[] = ['sos', 'coach', 'rahveer'];
 const THEMES: readonly ThemeId[] = ['day-civic', 'night-command'];
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PATH_INCIDENT_RE = /^\/(?:r|i)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
 
 export interface ParsedEnvParams {
   fastMode: boolean;
@@ -20,17 +21,19 @@ export interface ParsedEnvParams {
   deepLinkTab: TabId | null;
 }
 
-export function parseEnvParams(search: string): ParsedEnvParams {
+export function parseEnvParams(search: string, pathname = ''): ParsedEnvParams {
   const p = new URLSearchParams(search);
   const fastMode = p.get('fast') === '1';
   const rawLang = p.get('lang');
   const rawTheme = p.get('theme');
   const rawTab = p.get('tab');
+  const pathMatch = PATH_INCIDENT_RE.exec(pathname);
+  const queryIncident = p.get('incident') ?? p.get('incident_id');
   return {
     fastMode,
     cancelWindowS: fastMode ? 1 : 15,
     embedMode: p.get('embed') === '1',
-    deepLinkIncident: p.get('incident'),
+    deepLinkIncident: queryIncident ?? pathMatch?.[1] ?? null,
     deepLinkLang: LANGS.includes(rawLang as Lang) ? (rawLang as Lang) : null,
     deepLinkTheme: THEMES.includes(rawTheme as ThemeId) ? (rawTheme as ThemeId) : null,
     deepLinkTab: TABS.includes(rawTab as TabId) ? (rawTab as TabId) : null,
@@ -43,7 +46,10 @@ export function resolveInitialTab(parsed: Pick<ParsedEnvParams, 'deepLinkTab' | 
   return parsed.deepLinkIncident && UUID_RE.test(parsed.deepLinkIncident) ? 'coach' : 'sos';
 }
 
-const parsed = parseEnvParams(typeof location !== 'undefined' ? location.search : '');
+const parsed = parseEnvParams(
+  typeof location !== 'undefined' ? location.search : '',
+  typeof location !== 'undefined' ? location.pathname : '',
+);
 
 /** ?fast=1 shortens the 15 s cancel window to 1 s (judge demo / e2e test hook). */
 export const FAST_MODE = parsed.fastMode;

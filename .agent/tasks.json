@@ -151,7 +151,7 @@
     "title": "Implement 4-Point IPM Homography Delta-v Kinematics & PP-OCRv4 ANPR",
     "passes": true,
     "status": "done",
-    "notes": "IPM homography Δv; template OCR on synthetic plates (PP-OCRv4 pluggable, not bundled)."
+    "notes": "IPM homography \u0394v; template OCR on synthetic plates (PP-OCRv4 pluggable, not bundled)."
   },
   {
     "id": "TASK-15",
@@ -437,7 +437,7 @@
     "title": "Deploy Cloud Parity Stack to Google Cloud asia-south1 (Mumbai) via Terraform & Cloud Run",
     "passes": false,
     "status": "not_done",
-    "notes": "Terraform validates; NOT applied — needs the team's GCP project, billing and WIF credentials."
+    "notes": "Terraform validates; NOT applied \u2014 needs the team's GCP project, billing and WIF credentials."
   },
   {
     "id": "TASK-41",
@@ -621,7 +621,7 @@
     "category": "web-shell",
     "feature": "P0-05+P1-05+SEC-09",
     "owner": "tokens-shell",
-    "title": "Copy Next.js Standalone public/ Assets, Add Security Headers & Build ⌘J JudgeVerifyModal",
+    "title": "Copy Next.js Standalone public/ Assets, Add Security Headers & Build \u2318J JudgeVerifyModal",
     "passes": true,
     "status": "done",
     "notes": "JudgeVerifyModal accessible from TopBar pill and Ctrl+J / Cmd+J across all 8 routes."
@@ -643,7 +643,7 @@
     "category": "web-mesh",
     "feature": "P1-01+F-02+F-06",
     "owner": "mesh-console",
-    "title": "Add 1-Click AIS-140 $EPB Injector (µs Readout), Persistent Re-Solve TPL & Deep Links on Live Mesh",
+    "title": "Add 1-Click AIS-140 $EPB Injector (\u00b5s Readout), Persistent Re-Solve TPL & Deep Links on Live Mesh",
     "passes": true,
     "status": "done",
     "notes": "Exposes Rust hot-path AIS-140 parsing directly from main NH-16 mesh console."
@@ -867,5 +867,159 @@
     "passes": true,
     "status": "done",
     "notes": "Caught and verified pre-Docker fixes for TopBar compositor-only transition and 980px capsule internal fit."
+  },
+  {
+    "id": "TASK-80",
+    "priority": 80,
+    "category": "hardware-pdfs",
+    "feature": "F-16+UNSTOP-PDFS",
+    "owner": "kavach-pdf",
+    "title": "Build C++17 Kavach-Tag Firmware & Pure-Python PDF 1.4 Card 01 / Card 04 Generators",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-81",
+    "priority": 81,
+    "category": "web-shell",
+    "feature": "SHELL+100PT-RUBRIC",
+    "owner": "tokens-shell",
+    "title": "Variable Fonts, WCAG Skip-Link, 100-Pt JudgeVerifyModal & Omnibox Intents",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-82",
+    "priority": 82,
+    "category": "web-landing-hero",
+    "feature": "HERO+ORBITAL-3D",
+    "owner": "landing-hero-3d",
+    "title": "Unblinking Golden-Hour Hero, Elliptical Vortex Mask & 3D Orbital HUD Polish",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-83",
+    "priority": 83,
+    "category": "web-landing-gov",
+    "feature": "PULSE+ODISHA-SEALS",
+    "owner": "landing-meaning-gov",
+    "title": "LiveCorridorPulseBar 4-Lang ATLS Voice & Odisha Gazette 7662 Live Probe",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-84",
+    "priority": 84,
+    "category": "web-landing-ml",
+    "feature": "SURFACES+SLIDER",
+    "owner": "landing-ml-surfaces",
+    "title": "4-Surface Accordion Previews, 01..06 OOF Slider & Monumental Wordmark Footer",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-85",
+    "priority": 85,
+    "category": "web-mesh",
+    "feature": "CONSOLE+DPI-DRAWER",
+    "owner": "mesh-console",
+    "title": "CorridorDpiActionsDrawer (API-06 Rakshak, API-15 300m ATCS/VEERA, API-16 Sanjaya)",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-86",
+    "priority": 86,
+    "category": "web-vision",
+    "feature": "VISION+KAVACH-DRAWER",
+    "owner": "vision-lab-ui",
+    "title": "KavachHardwareDrawer \u20b9690 BOM + CHK1 API-03 + API-04 ATLS Red-Team Bench",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-87",
+    "priority": 87,
+    "category": "web-clinical-legal",
+    "feature": "ER-UHI+SHO-CLOCK+RAHVEER",
+    "owner": "clinical-legal",
+    "title": "BloodUhiDrawer API-09, 08:00 CHC Hold, StatutoryClockControl & RahVeerLiveSimulator",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-88",
+    "priority": 88,
+    "category": "web-sim-bench",
+    "feature": "SIM+BENCH+BYSTANDER",
+    "owner": "sim-bench",
+    "title": "Structured Chaos Replay, Overall 47.1% OOF Benchmarks & Persistent Bystander Stage",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-89",
+    "priority": 89,
+    "category": "pwa-rakshak",
+    "feature": "ODIA-WAV+CHK1+ECC-H",
+    "owner": "rakshak-pwa",
+    "title": "Anatomical Odia Jaw-Thrust WAV, CHK1 2G Gateway Tester & ECC-H Rah-Veer QR",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-90",
+    "priority": 90,
+    "category": "python-vision",
+    "feature": "VISION-MOI-DPDP",
+    "owner": "vision-moi",
+    "title": "In-RAM DPDP Face/Plate Redaction, 5-Fold OOF Kinematics & M-03 Physics Gate",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-91",
+    "priority": 91,
+    "category": "python-orchestrator",
+    "feature": "ADK+LANGGRAPH+M09-M10",
+    "owner": "ml-orchestrator",
+    "title": "R-01 Clinical Safety, S.O. 2489(E) PII Guards, M-09/M-10 Fixes & 41-Route OpenAPI",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-92",
+    "priority": 92,
+    "category": "rust-infra-docs",
+    "feature": "RUST+SQL+UNSTOP-PACK",
+    "owner": "rust-infra-docs",
+    "title": "RFC 6962 Consistency Proof, Real-Root BSA Sec 63 PDF, VEERA Co-Dispatch & Packager",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
+  },
+  {
+    "id": "TASK-93",
+    "priority": 93,
+    "category": "qa-release",
+    "feature": "CHAMPIONSHIP-SEAL",
+    "owner": "seal-final",
+    "title": "7/7 Docker Healthy, 18/18 Contract, 24/24 WCAG 2.2 AA, 7 Proof PNGs & Unstop Bundle",
+    "passes": true,
+    "status": "done",
+    "notes": "Verified in Wave 2\u20133 Championship Seal."
   }
 ]

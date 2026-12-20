@@ -1,6 +1,6 @@
 import { BatteryFull, HeartPulse, ShieldCheck, Signal, Siren, Wifi } from 'lucide-react';
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import type { Lang } from './clinical/atls_offline';
+import { LANGS, type Lang } from './clinical/atls_offline';
 import type { Keypair } from './crypto/handshake';
 import {
   DEEP_LINK_INCIDENT,
@@ -19,6 +19,7 @@ import { CrashPanel } from './ui/CrashPanel';
 import { Header, LangBar } from './ui/Header';
 import { Button } from './ui/primitives';
 import { RahVeerPanel } from './ui/RahVeerPanel';
+import { t } from './ui/strings';
 import { useCrashFlow } from './ui/useCrashFlow';
 
 const TAB_ORDER: readonly TabId[] = ['sos', 'coach', 'rahveer'];
@@ -136,10 +137,21 @@ export function App() {
     const onMessage = (e: MessageEvent) => {
       if (!allowed.has(e.origin)) return;
       if (window.parent && e.source !== window.parent) return;
-      const data = e.data as { type?: string; theme?: string } | null;
+      const data = e.data as { type?: string; theme?: string; tab?: string; lang?: string } | null;
       if (!data || typeof data !== 'object') return;
-      if (data.type === 'chakadola:theme' && (data.theme === 'day-civic' || data.theme === 'night-command')) {
+      if (
+        (data.type === 'chakadola:theme' || data.type === 'chakadola:navigate') &&
+        (data.theme === 'day-civic' || data.theme === 'night-command')
+      ) {
         setNight(data.theme === 'night-command');
+      }
+      if (data.type === 'chakadola:navigate') {
+        if (typeof data.tab === 'string' && TAB_ORDER.includes(data.tab as TabId)) {
+          setTab(data.tab as TabId);
+        }
+        if (typeof data.lang === 'string' && LANGS.includes(data.lang as Lang)) {
+          setLang(data.lang as Lang);
+        }
       }
     };
     window.addEventListener('message', onMessage);
@@ -182,7 +194,7 @@ export function App() {
         <div className="phone-glass">
           {!EMBED_MODE && <PhoneStatusBar online={online} />}
           <div className="phone-screen">
-            <div className="phone-viewport">
+            <div className="phone-viewport" inert={flow.phase === 'countdown' || undefined}>
               <div className="shell">
                 <Header
                   online={online}
@@ -202,7 +214,16 @@ export function App() {
                     data-testid="tab-sos"
                     icon={<Siren size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
-                    Crash SOS
+                    {lang === 'en' ? (
+                      'Crash SOS'
+                    ) : (
+                      <span className="tab-copy">
+                        <span className="tab-primary" lang={lang}>
+                          {t('tabSos', lang)}
+                        </span>
+                        <span className="tab-en">Crash SOS</span>
+                      </span>
+                    )}
                   </Button>
                   <Button
                     id="tab-btn-coach"
@@ -214,7 +235,16 @@ export function App() {
                     data-testid="tab-coach"
                     icon={<HeartPulse size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
-                    Coach
+                    {lang === 'en' ? (
+                      'Coach'
+                    ) : (
+                      <span className="tab-copy">
+                        <span className="tab-primary" lang={lang}>
+                          {t('tabCoach', lang)}
+                        </span>
+                        <span className="tab-en">Coach</span>
+                      </span>
+                    )}
                   </Button>
                   <Button
                     id="tab-btn-rahveer"
@@ -226,14 +256,27 @@ export function App() {
                     data-testid="tab-rahveer"
                     icon={<ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
-                    Rah-Veer
+                    {lang === 'en' ? (
+                      'Rah-Veer'
+                    ) : (
+                      <span className="tab-copy">
+                        <span className="tab-primary" lang={lang}>
+                          {t('tabRahveer', lang)}
+                        </span>
+                        <span className="tab-en">Rah-Veer</span>
+                      </span>
+                    )}
                   </Button>
                 </div>
 
                 <main id="tabpanel-main" role="tabpanel" aria-labelledby={`tab-btn-${tab}`}>
-                  {tab === 'sos' && <CrashPanel flow={flow} />}
+                  {tab === 'sos' && (
+                    <CrashPanel flow={flow} lang={lang} online={online} kp={kp} onIncident={onIncident} />
+                  )}
                   {tab === 'coach' && <CoachPanel lang={lang} online={online} incidentId={incident.server ? incident.id : null} />}
-                  {tab === 'rahveer' && <RahVeerPanel kp={kp} setKp={setKp} incidentId={incident.id} online={online} />}
+                  {tab === 'rahveer' && (
+                    <RahVeerPanel kp={kp} setKp={setKp} incidentId={incident.id} online={online} lang={lang} />
+                  )}
                 </main>
 
                 <footer className="app-footer">

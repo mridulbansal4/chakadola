@@ -1,29 +1,77 @@
 import { describe, expect, it } from "vitest";
+import { hexToBytes } from "@/lib/merkle";
 import {
   flipFirstHexNibble,
   generateEphemeralEd25519,
-  merkleNodeSigMessage,
   verifyEd25519Hex,
 } from "./ed25519";
+import { decodeEdDsaSettlementJwt } from "./RahVeerLiveSimulator";
 
-describe("Web Crypto Ed25519 & Zero-PII helpers", () => {
-  it("generates a non-exportable 32-byte Ed25519 keypair, computes SHA-256(pk_B), verifies authentic signatures, and rejects tampering", async () => {
-    const id = await generateEphemeralEd25519();
-    expect(id.publicKeyHex).toHaveLength(64);
-    expect(id.publicKeyHashHex).toHaveLength(64);
-    expect(id.privateKeyExtractable).toBe(false);
+function base64UrlEncodeUtf8(str: string): string {
+  return Buffer.from(str, "utf-8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
 
-    const msg = merkleNodeSigMessage(
-      "00000000-0000-4000-8000-000000000001",
-      0,
-      "aa".repeat(32),
-      "bb".repeat(32),
+function base64UrlEncodeBytes(bytes: Uint8Array): string {
+  return Buffer.from(bytes)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+describe("Zero-PII Rah-Veer Ed25519 & RFC 8037 EdDSA settlement JWT", () => {
+  it("locks sk_B as non-exportable in Web Crypto RAM and verifies RFC 8037 EdDSA settlement_jwt", async () => {
+    const bystander = await generateEphemeralEd25519();
+    expect(bystander.privateKeyExtractable).toBe(false);
+    expect(bystander.publicKeyHex).toHaveLength(64);
+    expect(bystander.publicKeyHashHex).toHaveLength(64);
+
+    // Simulate node key signing an RFC 8037 EdDSA PFMS settlement JWT
+    const node = await generateEphemeralEd25519();
+    const headerSeg = base64UrlEncodeUtf8(
+      JSON.stringify({ alg: "EdDSA", typ: "JWT", kid: node.publicKeyHex.slice(0, 16) }),
     );
-    const sig = await id.signUtf8(msg);
-    expect(sig).toHaveLength(128);
+    const payloadSeg = base64UrlEncodeUtf8(
+      JSON.stringify({
+        iss: "chakadola-node",
+        aud: "pfms-dbt-rah-veer",
+        sub: bystander.publicKeyHashHex,
+        poa_token_id: "00000000-0000-4000-8000-000000000108",
+        incident_id: "00000000-0000-4000-8000-000000000999",
+        reward_amount_inr: 25000,
+        scheme: "MoRTH Rah-Veer (Good Samaritan)",
+        iat: 1766220000,
+        exp: 1766220900,
+        jti: "00000000-0000-4000-8000-000000000777",
+      }),
+    );
+    const signingInput = `${headerSeg}.${payloadSeg}`;
+    const sigHex = await node.signUtf8(signingInput);
+    const jwt = `${signingInput}.${base64UrlEncodeBytes(hexToBytes(sigHex))}`;
 
-    expect(await verifyEd25519Hex(id.publicKeyHex, msg, sig)).toBe("verified");
-    expect(await verifyEd25519Hex(id.publicKeyHex, `${msg}!`, sig)).toBe("failed");
-    expect(await verifyEd25519Hex(id.publicKeyHex, msg, flipFirstHexNibble(sig))).toBe("failed");
+    const decoded = decodeEdDsaSettlementJwt(jwt);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.header.alg).toBe("EdDSA");
+    expect(decoded?.claims.sub).toBe(bystander.publicKeyHashHex);
+    expect(decoded?.claims.reward_amount_inr).toBe(25000);
+
+    const status = await verifyEd25519Hex(
+      node.publicKeyHex,
+      decoded!.signingInput,
+      decoded!.signatureHex,
+    );
+    expect(status).toBe("verified");
+
+    // 1-nibble tamper must fail Ed25519 verification
+    const tamperedStatus = await verifyEd25519Hex(
+      node.publicKeyHex,
+      decoded!.signingInput,
+      flipFirstHexNibble(decoded!.signatureHex),
+    );
+    expect(tamperedStatus).toBe("failed");
   });
 });

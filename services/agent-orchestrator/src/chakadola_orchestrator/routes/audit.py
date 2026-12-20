@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
 from ..downstream import DownstreamDown
@@ -52,12 +52,13 @@ async def bsa63_pdf(incident_id: str, request: Request) -> Response:
 @router.get("/api/v1/merkle/leaves")
 async def merkle_leaves(request: Request, incident_id: str | None = None) -> Response:
     ctx = get_ctx(request)
-    params = {"incident_id": incident_id} if incident_id else None
+    iid = require_uuid(incident_id) if incident_id else None
+    params = {"incident_id": iid} if iid else None
     try:
         data = await ctx.ds.json("router", "GET", "/internal/merkle/leaves", params=params)
         return JSONResponse(data, headers={"X-Chakadola-Source": "chakadola_router"})
     except (DownstreamDown, ValueError):
-        leaves = [x for x in ctx.repo.local_leaves if not incident_id or x["incident_id"] == incident_id]
+        leaves = [x for x in ctx.repo.local_leaves if not iid or x["incident_id"] == iid]
         return JSONResponse(leaves, headers={"X-Chakadola-Source": "local_fallback_unsigned",
                                              "X-Chakadola-Degraded": "router-unreachable"})
 
@@ -80,13 +81,46 @@ async def corridor_preempt(request: Request) -> Response:
     return passthrough(resp)
 
 
+def _parse_utc(ts: Any) -> datetime:
+    if isinstance(ts, str) and ts:
+        try:
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+        except ValueError:
+            pass
+    return datetime.min.replace(tzinfo=UTC)
+
+
+def _hazard_hypothesis(moi: dict[str, Any], chainage: str) -> str:
+    if moi.get("rollover_flag"):
+        return "MEDIAN_DROP_OR_UNPROTECTED_EMBANKMENT"
+    if moi.get("ejection_flag") or moi.get("rider_ejection_flag"):
+        return "UNLIT_MEDIAN_CUT_OR_REAR_UNDERRIDE"
+    if moi.get("entrapment_flag"):
+        return "HEAVY_AXLE_UNDERRIDE_NO_REAR_GUARD"
+    if "Bypass" in chainage or "Bridge" in chainage:
+        return "HIGH_SPEED_MERGE_HYDROPLANING_BLACKSPOT"
+    return "CORRIDOR_SPEED_DIFFERENTIAL_CONFLICT"
+
+
 @router.get("/api/v1/export/sanjaya-geojson")
-async def sanjaya_geojson(request: Request, corridor: str = "NH-16", days: int = 30) -> Response:
+async def sanjaya_geojson(
+    request: Request,
+    corridor: str = "NH-16",
+    days: int = Query(default=30, ge=1, le=3650),
+) -> Response:
     ctx = get_ctx(request)
-    cutoff = ctx.clock.now() - timedelta(days=max(1, days))
+    cutoff = ctx.clock.now() - timedelta(days=days)
+    ordered = sorted(
+        ctx.repo.incidents.values(),
+        key=lambda i: _parse_utc(i.get("detected_at_utc")),
+        reverse=True,
+    )
     feats: list[dict[str, Any]] = []
-    for inc in ctx.repo.incidents.values():
-        if datetime.fromisoformat(inc["detected_at_utc"].replace("Z", "+00:00")) < cutoff:
+    lons: list[float] = []
+    lats: list[float] = []
+    for inc in ordered:
+        if _parse_utc(inc.get("detected_at_utc")) < cutoff:
             continue
         if corridor and corridor.replace("-", "").upper() not in inc["chainage_nh"].replace("-", "").upper():
             continue
@@ -94,23 +128,49 @@ async def sanjaya_geojson(request: Request, corridor: str = "NH-16", days: int =
         tri = (ctx.repo.triage.get(iid) or [None])[-1]
         rt = (ctx.repo.routes.get(iid) or [None])[-1]
         case = ctx.repo.case_for_incident(iid)
+        lon_r = round(float(inc["lon"]), 4)
+        lat_r = round(float(inc["lat"]), 4)
+        lons.append(lon_r)
+        lats.append(lat_r)
+        moi = inc.get("moi_vector") or {}
+        surv_gain = (
+            round(float(rt["survival_prob_chakadola"]) - float(rt["survival_prob_euclidean"]), 4)
+            if rt and rt.get("survival_prob_chakadola") is not None and rt.get("survival_prob_euclidean") is not None
+            else None
+        )
         feats.append({"type": "Feature", "id": iid,
-                      "geometry": {"type": "Point", "coordinates": [inc["lon"], inc["lat"]]},
+                      "geometry": {"type": "Point", "coordinates": [lon_r, lat_r]},
                       "properties": {
                           "incident_id": iid, "detected_at_utc": inc["detected_at_utc"],
                           "chainage_nh": inc["chainage_nh"],
                           "predicted_iss_tier": inc["predicted_iss_tier"], "status": inc["status"],
-                          "trigger_sources": inc["trigger_sources"], "moi": inc.get("moi_vector") or {},
+                          "trigger_sources": inc["trigger_sources"], "moi": moi,
                           "syndromic_vector": tri["syndromic_vector"] if tri else None,
                           "selected_optimal_hfr": rt["selected_optimal_hfr"] if rt else None,
                           "euclidean_nearest_hfr": rt["euclidean_nearest_hfr"] if rt else None,
+                          "stabilize_pitstop_hfr": rt.get("stabilize_pitstop_hfr") if rt else None,
+                          "veera_unit_id": rt.get("veera_unit_id") if rt else None,
+                          "bypass_reasons": rt.get("bypass_reasons", []) if rt else [],
                           "survival_prob_euclidean": rt["survival_prob_euclidean"] if rt else None,
                           "survival_prob_chakadola": rt["survival_prob_chakadola"] if rt else None,
+                          "survival_gain_vs_euclidean": surv_gain,
+                          "roadside_hazard_hypothesis": _hazard_hypothesis(moi, inc["chainage_nh"]),
                           "pm_rahat_case_status": case["case_status"] if case else None,
                           "outcome": inc["status"]}})
-    fc = {"type": "FeatureCollection", "features": feats,
-          "metadata": {"corridor": corridor, "days": days, "generator": "CHAKADOLA agent-orchestrator",
-                       "compatible_with": ["CoERS Sanjaya", "Odisha RATH"], "crs": "EPSG:4326"}}
+    fc: dict[str, Any] = {
+        "type": "FeatureCollection",
+        "features": feats,
+        "metadata": {
+            "schema": "COERS_SANJAYA_RATH_MOI_V1",
+            "corridor": corridor,
+            "days": days,
+            "coordinate_precision_m": 11,
+            "generator": "CHAKADOLA agent-orchestrator",
+            "compatible_with": ["CoERS Sanjaya", "Odisha RATH"],
+        },
+    }
+    if feats:
+        fc["bbox"] = [min(lons), min(lats), max(lons), max(lats)]
     return JSONResponse(fc, media_type="application/geo+json")
 
 

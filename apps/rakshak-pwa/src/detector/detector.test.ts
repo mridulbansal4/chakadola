@@ -36,7 +36,7 @@ describe('crash detector (physics gate, same path as live sensors)', () => {
     expect(a?.features.peakG).toBe(b?.features.peakG);
   });
 
-  it('with a TCN, requires P(crash) >= 0.82 AND velocity collapse', async () => {
+  it('with a TCN, requires P(crash) >= 0.82 AND pre-impact ride harmonics + velocity/gyro collapse', async () => {
     const fake = (p: number): Classifier => ({
       backend: 'fake-tcn',
       classify: async () => ({ pCrash: p, probs: { CRASH: p } }),
@@ -45,6 +45,10 @@ describe('crash detector (physics gate, same path as live sensors)', () => {
     expect((await runTrace(new CrashDetector(fake(0.5)), syntheticTrace('crash')))?.isCrash).toBe(false);
     // pothole keeps riding -> no collapse -> never a crash even if the model is over-confident
     expect((await runTrace(new CrashDetector(fake(0.99)), syntheticTrace('pothole')))?.isCrash).toBe(false);
+    // stationary phone drop has no pre-impact ride harmonics -> rejected even with over-confident TCN
+    const dropTcn = await runTrace(new CrashDetector(fake(0.99)), syntheticTrace('phone_drop'));
+    expect(dropTcn?.isCrash).toBe(false);
+    expect(dropTcn?.label).toBe('PHONE_DROP');
   });
 });
 

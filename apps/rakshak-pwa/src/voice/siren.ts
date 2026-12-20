@@ -1,6 +1,8 @@
-/** Loud two-tone WebAudio siren + vibration for the crash cancel window. */
+/** Loud two-tone WebAudio siren + full-15s haptic pulse pattern for the R-08 crash cancel window. */
 let ctx: AudioContext | null = null;
 let stopFn: (() => void) | null = null;
+/** 19 × 600ms pulses + 18 × 200ms gaps = 15,000ms continuous field haptic alert (cancelled on stopSiren). */
+const FULL_WINDOW_VIBRATE_MS = Array.from({ length: 37 }, (_, i) => (i % 2 === 0 ? 600 : 200));
 
 export function startSiren(): void {
   stopSiren();
@@ -28,7 +30,7 @@ export function startSiren(): void {
   } catch {
     /* audio blocked until user gesture */
   }
-  if ('vibrate' in navigator) navigator.vibrate([600, 200, 600, 200, 600, 200, 600, 200, 600]);
+  if ('vibrate' in navigator) navigator.vibrate(FULL_WINDOW_VIBRATE_MS);
 }
 
 export function stopSiren(): void {

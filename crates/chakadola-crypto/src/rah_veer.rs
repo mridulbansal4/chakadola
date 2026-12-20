@@ -113,24 +113,13 @@ pub enum PoaError {
     BadEmtSig,
 }
 
-/// Verify both signatures and mint a token (API-12).
+/// Verify both signatures and mint a token against the deterministic sandbox EMT key registry (API-12).
 pub fn mint(
     req: &HandshakeRequest,
     node: &NodeKey,
     now_rfc3339: &str,
 ) -> Result<PoaToken, PoaError> {
-    let ts = req.handover_timestamp_utc.clone().unwrap_or_default();
-    if !ts.is_empty() && chrono::DateTime::parse_from_rfc3339(&ts).is_err() {
-        return Err(PoaError::Invalid(
-            "handover_timestamp_utc must be valid RFC 3339".into(),
-        ));
-    }
     let expected_emt_pk = hex::encode(demo_emt_key(&req.emt_unit_id).verifying_key().to_bytes());
-    if let Some(ref supplied) = req.emt_ed25519_pubkey_hex
-        && supplied.trim().to_lowercase() != expected_emt_pk
-    {
-        return Err(PoaError::BadEmtSig);
-    }
     mint_with_emt_pubkey(req, &expected_emt_pk, node, now_rfc3339)
 }
 
@@ -148,18 +137,35 @@ pub fn mint_with_emt_pubkey(
             "handover_geohash7 must be a 7-char geohash".into(),
         ));
     }
-    if req.emt_unit_id.trim().is_empty() || req.emt_unit_id.len() > 64 {
-        return Err(PoaError::Invalid("emt_unit_id must be 1..64 chars".into()));
+    if req.emt_unit_id.trim().is_empty()
+        || req.emt_unit_id.len() > 64
+        || req.emt_unit_id.contains('|')
+        || req.emt_unit_id.chars().any(char::is_control)
+    {
+        return Err(PoaError::Invalid(
+            "emt_unit_id must be 1..64 printable chars without '|'".into(),
+        ));
     }
     let ts = req.handover_timestamp_utc.clone().unwrap_or_default();
-    if !ts.is_empty() && chrono::DateTime::parse_from_rfc3339(&ts).is_err() {
+    if !ts.is_empty() && (ts.contains('|') || chrono::DateTime::parse_from_rfc3339(&ts).is_err()) {
         return Err(PoaError::Invalid(
             "handover_timestamp_utc must be valid RFC 3339".into(),
         ));
     }
     let pk_b = req.bystander_ephemeral_pubkey_hex.to_lowercase();
     let qr = match req.bystander_nonce.as_deref() {
-        Some(n) => pwa_bystander_message(&req.incident_id, n),
+        Some(n) => {
+            if n.trim().is_empty()
+                || n.len() > 256
+                || n.contains('|')
+                || n.chars().any(char::is_control)
+            {
+                return Err(PoaError::Invalid(
+                    "bystander_nonce must be 1..256 printable chars without '|'".into(),
+                ));
+            }
+            pwa_bystander_message(&req.incident_id, n)
+        }
         None => qr_message(&req.incident_id, &pk_b, &req.handover_geohash7, &ts),
     };
     if !verify_hex(&pk_b, qr.as_bytes(), &req.bystander_ed25519_sig) {
@@ -275,20 +281,59 @@ pub fn verify_claim(token: &PoaToken, req: &ClaimRequest) -> ClaimOutcome {
     }
 }
 
+/// Like [`verify_claim`], additionally verifying the node countersignature on `token`.
+#[must_use]
+pub fn verify_claim_with_node(
+    token: &PoaToken,
+    req: &ClaimRequest,
+    node: &NodeKey,
+) -> ClaimOutcome {
+    let ts = token.handover_timestamp_utc.clone().unwrap_or_default();
+    let emt_msg = emt_message(
+        &token.incident_id,
+        &token.ephemeral_pubkey_hash,
+        &token.emt_unit_id,
+        &token.handover_geohash7,
+        &ts,
+    );
+    let node_msg = format!("CHK-RAHVEER-NODE-v1|{}|{emt_msg}", token.poa_token_id);
+    if !verify_hex(
+        &node.pubkey_hex(),
+        node_msg.as_bytes(),
+        &token.node_ed25519_sig,
+    ) {
+        return ClaimOutcome {
+            verified: false,
+            eligible: false,
+            reason: "NODE_SIGNATURE_INVALID",
+        };
+    }
+    verify_claim(token, req)
+}
+
 /// Compact EdDSA JWT (RFC 8037) attesting a PFMS settlement, signed by the node key.
 #[must_use]
 pub fn settlement_jwt(node: &NodeKey, token: &PoaToken, iat: i64) -> String {
     use base64::Engine;
     let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
-    let header = b64.encode(br#"{"alg":"EdDSA","typ":"JWT"}"#);
+    let pk = node.pubkey_hex();
+    let kid = &pk[..16.min(pk.len())];
+    let header_json = serde_json::json!({
+        "alg": "EdDSA",
+        "typ": "JWT",
+        "kid": kid,
+    });
+    let header = b64.encode(header_json.to_string().as_bytes());
     let claims = serde_json::json!({
         "iss": "chakadola-node",
+        "aud": "pfms-dbt-rah-veer",
         "sub": token.ephemeral_pubkey_hash,
         "poa_token_id": token.poa_token_id,
         "incident_id": token.incident_id,
         "reward_amount_inr": REWARD_INR,
         "scheme": "MoRTH Rah-Veer (Good Samaritan)",
         "iat": iat,
+        "nbf": iat,
         "exp": iat.saturating_add(900),
         "jti": Uuid::new_v4(),
     });
@@ -296,4 +341,57 @@ pub fn settlement_jwt(node: &NodeKey, token: &PoaToken, iat: i64) -> String {
     let signing_input = format!("{header}.{body}");
     let sig = b64.encode(node.sign(signing_input.as_bytes()).to_bytes());
     format!("{signing_input}.{sig}")
+}
+
+/// Verify an EdDSA `settlement_jwt` against `node_pubkey_hex` and time window `now_ts`.
+pub fn verify_settlement_jwt(
+    jwt: &str,
+    node_pubkey_hex: &str,
+    now_ts: i64,
+) -> Result<serde_json::Value, String> {
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let parts: Vec<&str> = jwt.split('.').collect();
+    if parts.len() != 3 {
+        return Err("compact JWT must have 3 dot-separated segments".into());
+    }
+    let signing_input = format!("{}.{}", parts[0], parts[1]);
+    let sig_bytes = b64
+        .decode(parts[2])
+        .map_err(|e| format!("invalid JWT signature base64url: {e}"))?;
+    if !verify_hex(
+        node_pubkey_hex,
+        signing_input.as_bytes(),
+        &hex::encode(sig_bytes),
+    ) {
+        return Err("EdDSA signature verification failed".into());
+    }
+    let hdr_bytes = b64
+        .decode(parts[0])
+        .map_err(|e| format!("invalid JWT header base64url: {e}"))?;
+    let hdr: serde_json::Value =
+        serde_json::from_slice(&hdr_bytes).map_err(|e| format!("invalid JWT header JSON: {e}"))?;
+    if hdr.get("alg").and_then(serde_json::Value::as_str) != Some("EdDSA") {
+        return Err("JWT alg must be EdDSA".into());
+    }
+    let body_bytes = b64
+        .decode(parts[1])
+        .map_err(|e| format!("invalid JWT claims base64url: {e}"))?;
+    let claims: serde_json::Value =
+        serde_json::from_slice(&body_bytes).map_err(|e| format!("invalid JWT claims JSON: {e}"))?;
+    if claims.get("aud").and_then(serde_json::Value::as_str) != Some("pfms-dbt-rah-veer") {
+        return Err("JWT aud mismatch".into());
+    }
+    let exp = claims
+        .get("exp")
+        .and_then(serde_json::Value::as_i64)
+        .ok_or_else(|| "missing exp claim".to_string())?;
+    let nbf = claims
+        .get("nbf")
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(0);
+    if now_ts > exp || now_ts < nbf {
+        return Err("JWT outside validity window".into());
+    }
+    Ok(claims)
 }

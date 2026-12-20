@@ -223,6 +223,18 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
       expect(internalNormalized.has(requiredRoute), `Missing workstation href: ${requiredRoute}`).toBe(true);
     }
 
+    // Verify zero raw ASCII code operators (->, >=, <=, !=) leak into proportional card/surface copy
+    const proportionalCopy = [
+      ...OPERATIONAL_SURFACES.flatMap((s) => [s.title, s.summary, ...s.highlights]),
+      ...TRAINING_EVOLUTION_CARDS.flatMap((c) => [c.title, c.metricCallout, c.whatChanged, c.conclusion]),
+    ];
+    for (const text of proportionalCopy) {
+      expect(text).not.toContain("->");
+      expect(text).not.toContain(">=");
+      expect(text).not.toContain("<=");
+      expect(text).not.toContain("!=");
+    }
+
     expect(LAUNCH_BANNER_ACTIONS.judgeEvent).toBe("chakadola:open-judge-verify");
   });
 
@@ -247,15 +259,18 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     (globalThis as Record<string, unknown>).React = React;
     const surfacesHtml = renderToStaticMarkup(React.createElement(FeatureExplorerSection));
     expect(surfacesHtml).toContain('id="surfaces"');
+    expect(surfacesHtml).toContain('aria-controls="surface-disclosure-console"');
     expect(surfacesHtml).toContain("Command dashboard");
     expect(surfacesHtml).toContain("Vision &amp; ML studio");
     expect(surfacesHtml).toContain("ER &amp; SHO statutory desks");
     expect(surfacesHtml).toContain("Offline Rakshak field PWA");
     expect(surfacesHtml).toContain("AIIMS");
+    expect(surfacesHtml).toContain("Kavach-Tag");
+    expect(surfacesHtml).toContain("/simulator?clip=B&amp;run=1");
 
     const trainingHtml = renderToStaticMarkup(React.createElement(TrainingEvolutionSlider));
     expect(trainingHtml).toContain('id="training"');
-    expect(trainingHtml).toContain("0.0% stub -&gt; 47.1% 5-fold OOF ONNX");
+    expect(trainingHtml).toContain("0.0% stub → 47.1% 5-fold OOF ONNX");
     expect(trainingHtml).toContain("0 / 47 STRIDE FPR");
     expect(trainingHtml).toContain("translate3d(-0px, 0, 0)");
 
@@ -265,10 +280,13 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
       }),
     );
     expect(footerHtml).toContain("vortex-bg-slot");
+    expect(footerHtml).toContain('viewBox="-4 -18 788 128"');
     expect(footerHtml).toContain("Experience unblinking golden-hour command");
     expect(footerHtml).toContain("Go to command dashboard");
     expect(footerHtml).toContain("Launch vision &amp; ML studio");
     expect(footerHtml).toContain("Run 8-point jury checklist (⌘J)");
+    expect(footerHtml).toContain("Sanjaya/RATH GeoJSON (API-16)");
+    expect(footerHtml).toContain("Odisha Gazette 7662");
     expect(footerHtml).toContain("Every highway, unblinking");
     expect(footerHtml).toContain("ଚକାଡୋଳା");
     expect(footerHtml).toContain("Unstop #1849206");

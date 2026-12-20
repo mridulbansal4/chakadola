@@ -94,8 +94,9 @@ class BhashiniClient:
     async def transcribe(self, audio: bytes, lang: str) -> str | None:
         if not self.configured:
             return None
+        fmt = "ogg" if audio.startswith((b"OggS", b"Opus")) else "wav"
         body = {"pipelineTasks": [{"taskType": "asr", "config": {"language": {"sourceLanguage": lang},
-                                                                  "audioFormat": "wav", "samplingRate": 16000}}],
+                                                                  "audioFormat": fmt, "samplingRate": 16000}}],
                 "inputData": {"audio": [{"audioContent": base64.b64encode(audio).decode()}]}}
         try:
             r = await self.client.post(self.url, json=body, headers={"Authorization": str(self.key)})
@@ -160,3 +161,7 @@ class VoiceStack:
                 "tier2_sarvam_configured": self.sarvam.configured,
                 "tier2_bhashini_configured": self.bhashini.configured,
                 "tier3_sherpa_onnx_bundled": self.sherpa.bundled}
+
+    async def aclose(self) -> None:
+        await self.sarvam.client.aclose()
+        await self.bhashini.client.aclose()

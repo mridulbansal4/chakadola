@@ -1,4 +1,4 @@
-//! Spatio-temporal incident fusion: triggers within 150 m and 30 s of an existing
+//! Spatio-temporal incident fusion: triggers within 150 m and 90 s of an existing
 //! incident's latest trigger are merged into it (multi-sensor quorum, R-05).
 
 use crate::geo::haversine_m;
@@ -6,13 +6,14 @@ use serde::Serialize;
 use uuid::Uuid;
 
 pub const DEDUP_RADIUS_M: f64 = 150.0;
-pub const DEDUP_WINDOW_MS: i64 = 30_000;
+pub const DEDUP_WINDOW_MS: i64 = 90_000;
 /// Incidents idle longer than this are evicted from the hot index.
 pub const RETENTION_MS: i64 = 10 * 60_000;
 /// Hard upper bound on in-memory hot incidents (`SEC-06`).
 pub const MAX_INCIDENTS: usize = 4_096;
-/// Maximum allowed clock skew ahead of server wall clock before clamping (`±300s`).
+/// Maximum allowed clock skew ahead/behind active watermark before clamping (`±300s`).
 const MAX_FUTURE_SKEW_MS: i64 = 300_000;
+const MAX_PAST_SKEW_MS: i64 = 300_000;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct FusedIncident {
@@ -59,11 +60,18 @@ impl FusionIndex {
 
     fn normalise_ts(&mut self, ts_ms: i64) -> i64 {
         let wall_now = crate::bus::now_ms();
-        let bounded = if ts_ms > wall_now.saturating_add(MAX_FUTURE_SKEW_MS) {
+        let mut bounded = if ts_ms > wall_now.saturating_add(MAX_FUTURE_SKEW_MS) {
             wall_now
         } else {
             ts_ms
         };
+        if bounded < 0
+            || (!self.incidents.is_empty()
+                && self.watermark_ms > RETENTION_MS
+                && bounded < self.watermark_ms.saturating_sub(MAX_PAST_SKEW_MS))
+        {
+            bounded = self.watermark_ms.max(0);
+        }
         if self.incidents.is_empty() {
             self.watermark_ms = bounded;
         } else {
@@ -146,6 +154,38 @@ impl FusionIndex {
         self.incidents.push(inc);
         out
     }
+
+    /// Corroborate an already-active incident within 150 m / 90 s without opening a new one.
+    pub fn fuse_existing(
+        &mut self,
+        lat: f64,
+        lon: f64,
+        source: &str,
+        ts_ms: i64,
+    ) -> Option<FuseOutcome> {
+        let ts_ms = self.normalise_ts(ts_ms);
+        let window = DEDUP_WINDOW_MS.unsigned_abs();
+        let (_, inc) = self
+            .incidents
+            .iter_mut()
+            .filter(|i| ts_ms.abs_diff(i.last_ts_ms) <= window)
+            .map(|i| (haversine_m(lat, lon, i.lat, i.lon), i))
+            .filter(|(d, _)| *d <= DEDUP_RADIUS_M)
+            .min_by(|a, b| a.0.total_cmp(&b.0))?;
+        inc.last_ts_ms = inc.last_ts_ms.max(ts_ms);
+        inc.trigger_count += 1;
+        if !inc.trigger_sources.iter().any(|s| s == source) {
+            inc.trigger_sources.push(source.to_string());
+        }
+        Some(FuseOutcome {
+            incident_id: inc.incident_id,
+            fused: true,
+            trigger_quorum_count: inc.trigger_sources.len(),
+            trigger_sources: inc.trigger_sources.clone(),
+            lat: inc.lat,
+            lon: inc.lon,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -184,7 +224,7 @@ mod tests {
         let a = idx.fuse(20.0, 85.0, "AIS140_EPB", 0);
         let far = idx.fuse(20.002, 85.0, "AIS140_EPB", 1_000); // ~222 m
         assert!(!far.fused && far.incident_id != a.incident_id);
-        let late = idx.fuse(20.0, 85.0, "MOBILE_PWA_IMU", 31_001 + 1_000);
+        let late = idx.fuse(20.0, 85.0, "MOBILE_PWA_IMU", 91_001 + 1_000);
         assert!(!late.fused);
         let evict = idx.fuse(10.0, 10.0, "X", RETENTION_MS * 3);
         assert!(!evict.fused);

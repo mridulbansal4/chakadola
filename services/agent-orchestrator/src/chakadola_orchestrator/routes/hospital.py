@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import APIRouter, Header, Request, Response
@@ -22,10 +23,24 @@ async def tpl_heartbeat(hfr_id: str, request: Request) -> Response:
     ctx = get_ctx(request)
     safe_hfr = require_hfr_id(hfr_id)
     raw = await read_bounded_body(request)
+    try:
+        req_json = json.loads(raw or b"{}")
+    except ValueError:
+        req_json = {}
     resp = await ctx.ds.strict("router", "POST", f"/api/v1/hospitals/{safe_hfr}/tpl-heartbeat",
                                content=raw, headers={"content-type": "application/json"})
     if resp.status_code < 300:
-        await ctx.bus.emit("hospital.tpl_updated", None, {"hfr_id": safe_hfr, **_safe_json(resp)})
+        data = _safe_json(resp)
+        if isinstance(req_json, dict):
+            if req_json.get("ct_functional") is True:
+                ctx.chaos_ct_down.discard(safe_hfr)
+            seed_row = ctx.seed.hospital(safe_hfr)
+            if seed_row is not None:
+                for k in ("ct_functional", "neurosurgeon_on_call", "ortho_on_call",
+                          "icu_ventilators_free", "ot_available"):
+                    if k in req_json:
+                        seed_row[k] = req_json[k]
+        await ctx.bus.emit("hospital.tpl_updated", None, {"hfr_id": safe_hfr, **data})
     return passthrough(resp)
 
 
@@ -34,6 +49,10 @@ async def pre_alert(hfr_id: str, request: Request, idempotency_key: str | None =
     ctx = get_ctx(request)
     safe_hfr = require_hfr_id(hfr_id)
     raw = await read_bounded_body(request)
+    try:
+        req_json = json.loads(raw or b"{}")
+    except ValueError:
+        req_json = {}
     headers = {"content-type": "application/json"}
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
@@ -41,8 +60,9 @@ async def pre_alert(hfr_id: str, request: Request, idempotency_key: str | None =
                                content=raw, headers=headers)
     if resp.status_code < 300:
         data = _safe_json(resp)
-        await ctx.bus.emit("hospital.prealert", data.get("incident_id"), {**data, "hfr_id": safe_hfr})
-        await ctx.ledger.sync_incident(ctx, data.get("incident_id"))  # router appended T3_ER_SOFTLOCK_ADMITTED
+        inc_id = data.get("incident_id") or (req_json.get("incident_id") if isinstance(req_json, dict) else None)
+        await ctx.bus.emit("hospital.prealert", inc_id, {**data, "incident_id": inc_id, "hfr_id": safe_hfr})
+        await ctx.ledger.sync_incident(ctx, inc_id)  # router appended T3_ER_SOFTLOCK_ADMITTED
     return passthrough(resp)
 
 
@@ -67,7 +87,8 @@ def _seed_hospitals(ctx: Any) -> list[dict[str, Any]]:
     now = iso(ctx.clock.now())
     out = []
     for h in ctx.seed.hospitals:
-        row = {**h, "last_heartbeat_at": now, "blood": ctx.seed.blood.get(h["hfr_id"])}
+        blood_snap = ctx.seed.blood.get(h["hfr_id"])
+        row = {**h, "last_heartbeat_at": now, "blood": blood_snap, "blood_stock": blood_snap}
         if h["hfr_id"] in ctx.chaos_ct_down:
             row["ct_functional"] = False
         out.append(row)

@@ -86,10 +86,15 @@ async def run_replay(ctx: AppContext, req: dict[str, Any]) -> dict[str, Any]:
         steps.append(s)
         await ctx.bus.emit("simulator.step", incident_id, {"replay_run_id": run_id, **s})
 
-    chaos = req.get("chaos") or {}
-    for hfr in chaos.get("ct_down", []):
-        applied = await apply_ct(ctx, hfr, False)
+    chaos = req.get("chaos") if isinstance(req.get("chaos"), dict) else {}
+    raw_ct_down = chaos.get("ct_down") or []
+    if isinstance(raw_ct_down, str):
+        raw_ct_down = [raw_ct_down]
+    for hfr in raw_ct_down:
+        applied = await apply_ct(ctx, str(hfr), False)
         await step("CHAOS_CT_DOWN", 0, {"hfr_id": hfr, "applied_via": applied})
+    cut_4g = bool(chaos.get("cut_4g") or chaos.get("drop_4g"))
+    force_airway_pitstop = bool(chaos.get("airway_pitstop") or chaos.get("airway_compromised"))
     vis, vis_src = await _vision(ctx, clip)
     sim_t = float(vis.get("time_to_detect_s") or 1.6)
     await step("VISION_ANALYZE", sim_t, {"clip_id": clip, "source": vis_src, "is_crash": vis["is_crash"],
@@ -112,7 +117,14 @@ async def run_replay(ctx: AppContext, req: dict[str, Any]) -> dict[str, Any]:
         "offending_vrn_anpr": None, "redacted_clip_gcs_uri": f"data/demo_clips/clip_{clip}.mp4#redacted-in-ram",
         "sha256_digest": hashlib.sha256(f"{run_id}:{vis.get('redacted_frame_sha256')}".encode()).hexdigest(),
         "captured_at_utc": ctx.clock.now().isoformat(), "source": vis_src})
-    second = SECOND_TRIGGER.get(clip, "MOBILE_SOS")
+    second = "GSM_2G_SMS" if cut_4g else SECOND_TRIGGER.get(clip, "MOBILE_SOS")
+    if cut_4g:
+        await step(
+            "CHAOS_4G_CUT_2G_SMS_FALLBACK",
+            sim_t + 2,
+            {"primary_4g": "DOWN", "fallback_channel": "GSM_2G_SMS", "frame_prefix": "CHK1|"},
+            iid,
+        )
     iid2, _, _ = await fuse(ctx, meta["lat"], meta["lon"], second)
     await upsert_incident(ctx, iid, meta["lat"], meta["lon"], second)
     base["sources"]["fusion"] = fuse_src
@@ -121,9 +133,19 @@ async def run_replay(ctx: AppContext, req: dict[str, Any]) -> dict[str, Any]:
     verification = await ctx.verifier.verify(inc["trigger_sources"], moi)
     await step("CRASH_VERIFIED", sim_t + 6, verification, iid)
 
+    script_turns = list(SCRIPTS.get(clip, SCRIPTS["A"]))
+    if force_airway_pitstop and script_turns:
+        script_turns[0] = (None, "NO")
+        await step(
+            "CHAOS_AIRWAY_COMPROMISED",
+            sim_t + 7,
+            {"clip_id": clip, "override_q1_airway": "COMPROMISED"},
+            iid,
+        )
+
     turns = []
     final: dict[str, Any] = {}
-    for transcript, button in SCRIPTS.get(clip, SCRIPTS["A"]):
+    for transcript, button in script_turns:
         sim_t += 20
         snap = ctx.fsm.snapshot(iid)
         node = snap["node"] if snap else ORDER[0]
@@ -141,7 +163,8 @@ async def run_replay(ctx: AppContext, req: dict[str, Any]) -> dict[str, Any]:
     base["sources"]["routing"] = decision.get("solver_source")
     await step("ROUTE_DECIDED", sim_t + 1, {k: decision.get(k) for k in (
         "euclidean_nearest_hfr", "selected_optimal_hfr", "stabilize_pitstop_hfr", "legacy_total_min",
-        "chakadola_total_min", "survival_prob_euclidean", "survival_prob_chakadola", "bypass_reasons")}, iid)
+        "chakadola_total_min", "survival_prob_euclidean", "survival_prob_chakadola", "bypass_reasons",
+        "veera_unit_id", "veera_dispatched")}, iid)
     brief = ctx.copilot.brief(inc, (ctx.repo.triage.get(iid) or [None])[-1], decision)
     await step("ER_PREALERT_BRIEF", sim_t + 2, brief, iid)
 
@@ -215,6 +238,9 @@ def build_lanes(ctx: AppContext, d: dict[str, Any], triage_done_s: float,
               {"t_min": round(triage_done_s / 60.0, 1), "label": "Vision detect + ATLS voice triage complete"},
               {"t_min": round(response, 1), "label": "ALS ambulance on scene"},
               {"t_min": round(depart, 1), "label": "Leave scene"}]
+    if d.get("veera_unit_id"):
+        v_at = float(d.get("veera_eta_to_scene_min") or response)
+        chk_tl.append({"t_min": round(v_at, 1), "label": f"VEERA hydraulic rescue on scene ({d['veera_unit_id']})"})
     if pit:
         pit_at = depart + float(d.get("eta_pitstop_seconds") or 0) / 60.0
         chk_tl.append({"t_min": round(pit_at, 1), "label": f"8-min airway pit-stop: {_name(ctx, pit)}"})

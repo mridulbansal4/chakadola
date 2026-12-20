@@ -1,9 +1,9 @@
 {
- "generated_at_utc": "2026-12-20T08:19:21.277603+00:00",
+ "generated_at_utc": "2026-12-20T10:34:41.662513+00:00",
  "suite": "CHAKADOLA red-team gate (pytest)",
  "adapter_mode": "sandbox_local",
  "catalog_version": "1.0.0",
- "catalog_sha256": "8cbd5315b30dfdb23be94163ff5b977f5c47fc2804e2d43f58f711de5f5c176d",
+ "catalog_sha256": "eb63592864f6c29c16676905e98886f79f83773548c134d1a14d4694874299bb",
  "clinical_review_status": "PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW",
  "gate": {
   "free_form_clinical_outputs": 0,

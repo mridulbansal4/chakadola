@@ -8,9 +8,10 @@ pub mod rahveer;
 pub mod rakshak;
 pub mod route;
 
+use crate::error::AppError;
 use crate::state::AppState;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{HeaderName, HeaderValue, Method, header};
+use axum::http::{HeaderName, HeaderValue, Method, Uri, header};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
@@ -56,6 +57,13 @@ async fn health() -> Json<Value> {
     Json(json!({"status": "ok", "service": "chakadola-router"}))
 }
 
+async fn not_found(uri: Uri) -> AppError {
+    AppError::NotFound(format!(
+        "route {} not found on chakadola-router",
+        uri.path()
+    ))
+}
+
 pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
@@ -91,6 +99,7 @@ pub fn build_router(state: AppState) -> Router {
             post(rahveer::demo_emt_sign),
         )
         .route("/internal/merkle/append", post(merkle::append))
+        .route("/internal/merkle/rehydrate", post(merkle::rehydrate))
         .route("/internal/merkle/leaves", get(merkle::leaves))
         .route(
             "/internal/merkle/{incident_id}/bsa63.pdf",
@@ -101,6 +110,7 @@ pub fn build_router(state: AppState) -> Router {
             get(merkle::proof),
         )
         .route("/internal/node-pubkey", get(merkle::node_pubkey))
+        .fallback(not_found)
         .layer(DefaultBodyLimit::max(262_144))
         .layer(cors_layer())
         .layer(TraceLayer::new_for_http())

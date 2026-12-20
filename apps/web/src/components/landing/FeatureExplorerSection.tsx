@@ -49,15 +49,15 @@ export const OPERATIONAL_SURFACES: readonly OperationalSurface[] = [
     title: "Command dashboard",
     routeBadge: "/console · /simulator",
     summary:
-      "Live 96 km Odisha NH-16 trauma mesh uniting 4-microsecond Rust AIS-140 $EPB telemetry, capacitated M-08 hospital routing, two-tier 8-minute airway pit-stops, and M-10 Hawkes ambulance staging.",
+      "Live 96 km Odisha NH-16 trauma mesh uniting 4-microsecond Rust AIS-140 $EPB telemetry, ≤1.5 km Rakshak R-tree dispatch, capacitated M-08 hospital routing, 300 m ATCS green-waves, and Sanjaya/RATH GeoJSON export.",
     highlights: [
-      "AIIMS Bhubaneswar Ps 89% vs 31% Euclidean clinic transfer",
-      "Tangi CHC 8-min airway pit-stop (R-02) with ALS hold",
-      "M-10 Hawkes corridor staging & AIS-140 $EPB 4 µs parse",
+      "AIIMS Bhubaneswar M-09 60-min Ps 89% vs 31% Euclidean clinic transfer",
+      "Tangi CHC 8-min airway pit-stop (R-02) & ≤1.5 km 3-Rakshak dispatch (F-04)",
+      "300 m ATCS preemption + VEERA extrication (F-12) & Sanjaya GeoJSON (F-15)",
     ],
     ctas: [
       { label: "Go to command dashboard", href: "/console", primary: true },
-      { label: "Replay S1 vs legacy", href: "/simulator" },
+      { label: "Run live Tangi 2W replay", href: "/simulator?clip=B&run=1" },
     ],
   },
   {
@@ -66,11 +66,11 @@ export const OPERATIONAL_SURFACES: readonly OperationalSurface[] = [
     title: "Vision & ML studio",
     routeBadge: "/vision",
     summary:
-      "Interactive ONNX laboratory running YOLO11n detection, M-02b DashcamCrashNet optical-flow shockwave curves, 50 Hz 7-channel 1D-TCN oscilloscopes, and in-RAM DPDP Sec 7(f) Gaussian redaction.",
+      "Interactive ONNX laboratory running YOLO11n detection, M-02b DashcamCrashNet optical-flow shockwave curves, 50 Hz 7-channel 1D-TCN oscilloscopes, ₹690 Kavach-Tag hardware specs, and in-RAM DPDP Sec 7(f) redaction.",
     highlights: [
-      "YOLO11n (10.72 MB) + M-02b DashcamCrashNet (350.8 KB ONNX)",
-      "50 Hz 1D-TCN 7-ch IMU + audio waveform (0/47 STRIDE FPR)",
-      "DPDP Sec 7(f) in-RAM face & plate blur (0 /tmp disk spills)",
+      "YOLO11n (10.72 MB) + M-02b DashcamCrashNet (350.8 KB 5-fold OOF ONNX)",
+      "50 Hz 1D-TCN 7-ch IMU + ₹690 Kavach-Tag 865 MHz LoRa (0/47 STRIDE FPR, F-16)",
+      "DPDP Sec 7(f) in-RAM Gaussian face & plate blur (0 /tmp disk spills)",
     ],
     ctas: [
       { label: "Launch vision & ML studio", href: "/vision", primary: true },
@@ -101,10 +101,10 @@ export const OPERATIONAL_SURFACES: readonly OperationalSurface[] = [
     title: "Offline Rakshak field PWA",
     routeBadge: ":3001 · /bystander",
     summary:
-      "Zero-install Workbox field companion engineered for ₹8,000 highway phones: 5.67 MB offline precache, 64 deterministic Indic ATLS voice WAVs, 160-byte 2G SMS cascade, and Zero-PII Rah-Veer handshakes.",
+      "Zero-install Workbox field companion engineered for ₹8,000 highway phones: 5.67 MB offline precache, 64 deterministic Indic ATLS voice WAVs, 160-byte 2G SMS + Kavach-Tag LoRa cascade, and Zero-PII Rah-Veer handshakes.",
     highlights: [
       "5.67 MB / 12.00 MB precache with 64 Odia/Tamil/Hindi/English WAVs",
-      "0% LLM hallucination lock (R-01) + 160B CHK1 2G sms:112 fallback",
+      "0% LLM hallucination lock (R-01) + 160B CHK1 2G SMS & ₹690 Kavach-Tag LoRa",
       "Non-exportable Ed25519 Rah-Veer (₹25,000) QR · SHA-256(pk_B) only",
     ],
     ctas: [
@@ -184,7 +184,9 @@ function CommandDashboardStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
           <EyeEmblem active={true} size={28} />
           <div className="min-w-0">
             <p className="truncate text-[14.5px] font-medium text-ink">NH-16 Tangi–Bhubaneswar–Cuttack survival mesh</p>
-            <p className="font-mono tabular text-xs text-ink-muted">96 km corridor · 18 HFR trauma bays · live SSE</p>
+            <p className="font-mono tabular text-xs text-ink-muted">
+              96 km corridor · 18 HFR bays · ATCS + VEERA + Rakshak ≤1.5 km
+            </p>
           </div>
         </div>
         <span className="inline-flex items-center gap-2 font-mono tabular text-xs font-medium text-p3">
@@ -193,22 +195,22 @@ function CommandDashboardStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
         </span>
       </div>
 
-      {/* Unboxed schematic NH-16 survival trajectory miniature */}
+      {/* Unboxed schematic NH-16 survival trajectory miniature (>=14px SVG user-unit labels) */}
       <div className="tactical-grid border-b border-border-subtle py-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-          <span className="font-mono tabular">Incident S1 · Km 364+200 LHS (Tangi)</span>
-          <span className="font-mono tabular text-ink-2">M-08 solve 12 µs · +58 pts vs legacy</span>
+          <span className="font-mono tabular">M-09 60-min S(t) &amp; Tangi Km 364+200 pit-stop</span>
+          <span className="font-mono tabular text-ink-2">M-08 solve 12 µs · Sanjaya GeoJSON sink</span>
         </div>
 
         <svg
-          viewBox="0 0 560 156"
+          viewBox="0 0 560 168"
           role="img"
-          aria-label="NH-16 trajectory comparing legacy 58-minute double-transfer with CHAKADOLA 8-minute Tangi CHC airway pit-stop to AIIMS Bhubaneswar at 89 percent survival"
+          aria-label="NH-16 trajectory comparing legacy double-transfer at 31 percent modeled 60-minute survival with CHAKADOLA 8-minute Tangi CHC airway pit-stop to AIIMS Bhubaneswar at 89 percent modeled 60-minute survival"
           className="mt-2 block h-auto w-full"
         >
           {/* Legacy rejected Euclidean transfer path */}
           <path
-            d="M 48 98 Q 178 134 294 122 T 504 118"
+            d="M 48 104 Q 178 138 294 126 T 508 122"
             fill="none"
             stroke="var(--state-p1-critical)"
             strokeWidth="1.75"
@@ -217,39 +219,39 @@ function CommandDashboardStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
           />
           {/* CHAKADOLA M-08 8-min airway pit-stop -> Level-1 trauma bay */}
           <path
-            d="M 48 98 C 122 68, 176 58, 224 58 C 314 58, 404 42, 504 38"
+            d="M 48 104 C 122 72, 176 62, 224 62 C 314 62, 404 46, 508 42"
             fill="none"
             stroke="var(--state-p3-ready)"
             strokeWidth="3"
             strokeLinecap="round"
           />
           {/* Hawkes M-10 staging halo */}
-          <circle cx="152" cy="66" r="14" fill="var(--accent-gemini-sky)" opacity="0.22" />
-          <circle cx="152" cy="66" r="4" fill="var(--vortex-cobalt)" />
+          <circle cx="148" cy="70" r="14" fill="var(--accent-gemini-sky)" opacity="0.22" />
+          <circle cx="148" cy="70" r="4" fill="var(--vortex-cobalt)" />
 
           {/* Crash origin */}
-          <circle cx="48" cy="98" r="7.5" fill="var(--brand-vermilion)" />
-          <circle cx="48" cy="98" r="3.2" fill="var(--logo-sclera-hi)" />
+          <circle cx="48" cy="104" r="7.5" fill="var(--brand-vermilion)" />
+          <circle cx="48" cy="104" r="3.2" fill="var(--logo-sclera-hi)" />
 
           {/* Tangi CHC 8-min Airway Pit-Stop */}
-          <circle cx="224" cy="58" r="7.5" fill="var(--brand-gold)" />
-          <circle cx="224" cy="58" r="3.2" fill="var(--logo-sclera-hi)" />
+          <circle cx="224" cy="62" r="7.5" fill="var(--brand-gold)" />
+          <circle cx="224" cy="62" r="3.2" fill="var(--logo-sclera-hi)" />
 
           {/* AIIMS Bhubaneswar Level-1 Bay */}
-          <circle cx="504" cy="38" r="8.5" fill="var(--state-p3-ready)" />
-          <circle cx="504" cy="38" r="3.5" fill="var(--logo-sclera-hi)" />
+          <circle cx="508" cy="42" r="8.5" fill="var(--state-p3-ready)" />
+          <circle cx="508" cy="42" r="3.5" fill="var(--logo-sclera-hi)" />
 
-          <text x="28" y="122" style={{ fill: "var(--ink-primary)", fontSize: "11px", fontWeight: 500 }}>
+          <text x="16" y="132" style={{ fill: "var(--ink-primary)", fontSize: "14px", fontWeight: 500 }}>
             P1 crash (T0)
           </text>
-          <text x="160" y="38" style={{ fill: "var(--ink-primary)", fontSize: "11px", fontWeight: 500 }}>
-            Tangi CHC · 8-min airway pit-stop
+          <text x="136" y="42" style={{ fill: "var(--ink-primary)", fontSize: "14px", fontWeight: 500 }}>
+            Tangi CHC · 8-min pit-stop
           </text>
-          <text x="348" y="24" style={{ fill: "var(--state-p3-ready)", fontSize: "11.5px", fontWeight: 600 }}>
+          <text x="316" y="24" style={{ fill: "var(--state-p3-ready)", fontSize: "14px", fontWeight: 600 }}>
             AIIMS Bhubaneswar · Ps 89%
           </text>
-          <text x="242" y="144" style={{ fill: "var(--ink-muted)", fontSize: "10.5px" }}>
-            Bypassed unequipped clinic · Legacy 58 min double-transfer (Ps 31%)
+          <text x="172" y="156" style={{ fill: "var(--ink-muted)", fontSize: "14px" }}>
+            Legacy clinic double-transfer · Ps 31% (60-min M-09)
           </text>
         </svg>
       </div>
@@ -257,7 +259,7 @@ function CommandDashboardStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
       {/* 4 hairline corridor telemetry cells */}
       <dl className="grid grid-cols-2 divide-y divide-border-subtle border-b border-border-subtle sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="py-3.5 pr-3 sm:py-4">
-          <dt className="text-xs text-ink-muted">Optimal Level-1 bay</dt>
+          <dt className="text-xs text-ink-muted">M-09 60-min bay</dt>
           <dd className="mt-1 font-mono tabular text-[13.5px] font-medium text-p3">AIIMS · Ps 89%</dd>
         </div>
         <div className="py-3.5 sm:px-3.5 sm:py-4">
@@ -285,7 +287,7 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
   return (
     <div
       data-testid="surface-stage-vision"
-      className="relative overflow-clip rounded-[28px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-6 text-[var(--stage-obsidian-ink)] shadow-[var(--shadow-card)] sm:rounded-[32px] sm:p-8"
+      className="relative overflow-clip rounded-[28px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-6 text-[var(--stage-obsidian-ink)] shadow-[var(--shadow-card)] [--ring-focus:var(--accent-gemini-sky)] sm:rounded-[32px] sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--stage-obsidian-border)] pb-4">
         <div className="flex items-center gap-2.5">
@@ -300,7 +302,7 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
         </span>
       </div>
 
-      {/* Unboxed ONNX bounding box + optical flow viewport */}
+      {/* Unboxed ONNX bounding box + optical flow viewport (>=14px SVG user-unit labels) */}
       <div className="border-b border-[var(--stage-obsidian-border)] py-5">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono tabular text-xs text-[var(--stage-obsidian-muted)]">
           <span>Clip A · NH-16 Km 388+400 · 640×360 ONNX tensor</span>
@@ -308,78 +310,78 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
         </div>
 
         <svg
-          viewBox="0 0 560 168"
+          viewBox="0 0 560 176"
           role="img"
           aria-label="YOLO11n ONNX vehicle bounding boxes with in-RAM Gaussian license plate and face redaction and optical flow velocity vectors"
           className="mt-3 block h-auto w-full"
         >
-          <line x1="250" y1="22" x2="54" y2="160" stroke="var(--stage-obsidian-border)" strokeWidth="1.5" />
-          <line x1="310" y1="22" x2="506" y2="160" stroke="var(--stage-obsidian-border)" strokeWidth="1.5" />
+          <line x1="250" y1="26" x2="50" y2="168" stroke="var(--stage-obsidian-border)" strokeWidth="1.5" />
+          <line x1="310" y1="26" x2="510" y2="168" stroke="var(--stage-obsidian-border)" strokeWidth="1.5" />
           <line
             x1="280"
-            y1="26"
+            y1="30"
             x2="280"
-            y2="160"
+            y2="168"
             stroke="var(--stage-obsidian-border)"
             strokeWidth="1.5"
             strokeDasharray="7 7"
           />
 
           <rect
-            x="166"
-            y="46"
-            width="136"
-            height="82"
+            x="148"
+            y="50"
+            width="156"
+            height="88"
             rx="6"
             fill="none"
             stroke="var(--logo-vermilion-hi)"
             strokeWidth="1.75"
           />
-          <text x="172" y="40" style={{ fill: "var(--logo-vermilion-hi)", fontSize: "11px", fontWeight: 500 }}>
+          <text x="148" y="42" style={{ fill: "var(--logo-vermilion-hi)", fontSize: "14px", fontWeight: 500 }}>
             YOLO11n car 0.92 · Δv 46.2 km/h
           </text>
 
           <rect
-            x="336"
-            y="62"
-            width="92"
-            height="74"
+            x="338"
+            y="66"
+            width="112"
+            height="80"
             rx="6"
             fill="none"
             stroke="var(--accent-gemini-sky)"
             strokeWidth="1.5"
           />
-          <text x="338" y="55" style={{ fill: "var(--accent-gemini-sky)", fontSize: "10.5px", fontWeight: 500 }}>
+          <text x="338" y="58" style={{ fill: "var(--accent-gemini-sky)", fontSize: "14px", fontWeight: 500 }}>
             2W rider 0.89 · Track 07
           </text>
 
-          <line x1="234" y1="86" x2="292" y2="72" stroke="var(--logo-gold-hi)" strokeWidth="2" />
-          <circle cx="292" cy="72" r="2.8" fill="var(--logo-gold-hi)" />
+          <line x1="234" y1="90" x2="296" y2="76" stroke="var(--logo-gold-hi)" strokeWidth="2" />
+          <circle cx="296" cy="76" r="2.8" fill="var(--logo-gold-hi)" />
 
           <rect
-            x="206"
-            y="102"
-            width="56"
-            height="16"
-            rx="4"
+            x="178"
+            y="108"
+            width="86"
+            height="22"
+            rx="5"
             fill="var(--stage-obsidian-elevated)"
             stroke="var(--stage-obsidian-border)"
             strokeWidth="1"
           />
-          <text x="212" y="113" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "9.5px", fontWeight: 500 }}>
+          <text x="188" y="124" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "14px", fontWeight: 500 }}>
             VRN blur
           </text>
           <rect
-            x="366"
-            y="70"
-            width="32"
-            height="18"
+            x="360"
+            y="74"
+            width="58"
+            height="22"
             rx="9"
             fill="var(--stage-obsidian-elevated)"
             stroke="var(--stage-obsidian-border)"
             strokeWidth="1"
           />
-          <text x="371" y="82" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "9px", fontWeight: 500 }}>
+          <text x="371" y="90" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "14px", fontWeight: 500 }}>
             Face
           </text>
         </svg>
@@ -417,8 +419,8 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
 
         <div className="py-4 sm:pl-5">
           <div className="flex items-center justify-between gap-2 font-mono tabular text-xs">
-            <span className="text-[var(--stage-obsidian-ink)]">50 Hz 1D-TCN (7-ch IMU)</span>
-            <span className="text-[var(--stage-obsidian-muted)]">22.6 KB INT8</span>
+            <span className="text-[var(--stage-obsidian-ink)]">50 Hz 1D-TCN · Kavach-Tag</span>
+            <span className="text-[var(--stage-obsidian-muted)]">22.6 KB · ₹690</span>
           </div>
           <svg viewBox="0 0 240 52" aria-hidden="true" className="mt-2 block h-auto w-full">
             <path
@@ -430,7 +432,7 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
             />
           </svg>
           <p className="mt-1 font-mono tabular text-[11.5px] text-[var(--stage-obsidian-muted)]">
-            4-stage stillness gate · 0 / 47 STRIDE pothole FPR
+            0 / 47 STRIDE pothole FPR · 865 MHz LoRa (F-16)
           </p>
         </div>
       </div>
@@ -505,7 +507,7 @@ function StatutoryDesksStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
             <div>
               <p className="text-[14.5px] font-medium text-ink">RFC 6962 Merkle chain &amp; BSA 2023 Sec 63 PDF 1.4</p>
               <p className="mt-0.5 font-mono tabular text-xs text-ink-muted">
-                T0 Crash -&gt; T4 eDAR seal · zero-dependency Rust generator (&lt;1 ms / 114 µs)
+                T0 Crash → T4 eDAR seal · zero-dependency Rust generator (&lt;1 ms / 114 µs)
               </p>
             </div>
           </div>
@@ -573,15 +575,15 @@ function OfflinePwaStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
                   </p>
                 </div>
 
-                <div className="py-2.5 font-mono tabular text-[10.5px] text-ink-muted">
-                  160B 2G SMS · CHK1|20.091|85.512|19.6|93|2B|04A9
+                <div className="py-2.5 font-mono tabular text-[11px] text-ink-muted">
+                  160B CHK1 2G SMS + 865 MHz LoRa
                 </div>
 
                 <div className="flex items-center gap-2.5 py-3">
                   <QrCode size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-ink">Rah-Veer ₹25,000 PoA</p>
-                    <p className="truncate font-mono text-[10.5px] text-ink-muted">Ed25519 · SHA-256(pk_B)</p>
+                    <p className="truncate font-mono text-[11px] text-ink-muted">Ed25519 · SHA-256(pk_B)</p>
                   </div>
                 </div>
               </div>
@@ -599,9 +601,9 @@ function OfflinePwaStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
             <div className="flex items-start gap-3 pb-4">
               <Cpu size={18} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-icon" />
               <div>
-                <p className="text-[14.5px] font-medium text-ink">5.67 MB / 12.00 MB Workbox offline bundle</p>
+                <p className="text-[14.5px] font-medium text-ink">5.67 MB Workbox + ₹690 Kavach-Tag (F-16)</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                  Includes 22.6 KB INT8 1D-TCN crash gate and 4.70 MB 4-language ATLS voice bank with 64×64 px bloody-hand controls.
+                  22.6 KB INT8 1D-TCN crash gate, 4.70 MB 4-language ATLS voice bank (64×64 px controls), and optional ESP32-C3 + SX1262 LoRa beacon
                 </p>
               </div>
             </div>
@@ -611,7 +613,7 @@ function OfflinePwaStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
               <div>
                 <p className="text-[14.5px] font-medium text-ink">Zero-PII Ed25519 Rah-Veer (₹25,000) QR</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                  Per-incident non-exportable WebCrypto keypair co-signed by arriving 108 EMT — zero name, phone, or address sent to police eDAR.
+                  Per-incident non-exportable WebCrypto keypair co-signed by arriving 108 EMT — zero name, phone, or address sent to police eDAR
                 </p>
               </div>
             </div>
@@ -680,7 +682,7 @@ export function FeatureExplorerSection() {
           </h2>
           <p className="mt-4 text-[16px] leading-[1.6] text-ink-2 sm:text-[17px]">
             Switch across every live workstation in the repository — from the 96 km NH-16 survival console and ONNX
-            vision studio to statutory hospital-police desks and the offline field PWA.
+            vision studio to statutory hospital-police desks and the offline field PWA
           </p>
         </div>
 
@@ -700,7 +702,7 @@ export function FeatureExplorerSection() {
                         id={`surface-tab-${surface.id}`}
                         type="button"
                         aria-expanded={selected}
-                        aria-controls={`surface-panel-${surface.id}`}
+                        aria-controls={`surface-disclosure-${surface.id}`}
                         onClick={() => setActiveId(surface.id)}
                         onKeyDown={(e) => onTriggerKeyDown(e, idx)}
                         className="press flex w-full items-center justify-between gap-3 px-3 py-4 text-left transition-colors duration-150 hover:bg-surface-subtle/60"
@@ -713,12 +715,17 @@ export function FeatureExplorerSection() {
                             }`}
                           />
                           <span className="font-mono tabular text-xs text-ink-muted">{surface.index}</span>
-                          <span
-                            className={`truncate text-[19px] leading-[1.24] tracking-[-0.015em] transition-colors duration-150 sm:text-[21px] ${
-                              selected ? "font-medium text-ink-black" : "font-[380] text-ink-muted hover:text-ink"
-                            }`}
-                          >
-                            {surface.title}
+                          <span className="min-w-0">
+                            <span
+                              className={`block truncate text-[19px] leading-[1.24] tracking-[-0.015em] transition-colors duration-150 sm:text-[21px] ${
+                                selected ? "font-medium text-ink-black" : "font-[380] text-ink-muted hover:text-ink"
+                              }`}
+                            >
+                              {surface.title}
+                            </span>
+                            <span className="mt-0.5 block font-mono tabular text-xs text-ink-muted sm:hidden">
+                              {surface.routeBadge}
+                            </span>
                           </span>
                         </span>
 
@@ -729,10 +736,11 @@ export function FeatureExplorerSection() {
                       </button>
                     </h3>
 
-                    {/* Smooth CSS Grid 0fr <-> 1fr compression/extension disclosure */}
+                    {/* Smooth CSS Grid 0fr <-> 1fr compression/extension disclosure (unconditional mount + inert prevents frame-0 snap) */}
                     <div
                       id={`surface-disclosure-${surface.id}`}
                       aria-hidden={!selected}
+                      inert={!selected || undefined}
                       style={{
                         display: "grid",
                         gridTemplateRows: selected ? "1fr" : "0fr",
@@ -756,7 +764,7 @@ export function FeatureExplorerSection() {
                               </li>
                             ))}
                           </ul>
-                          {selected ? <SurfaceActionLinks ctas={surface.ctas} compact={true} /> : null}
+                          <SurfaceActionLinks ctas={surface.ctas} compact={true} />
                         </div>
                       </div>
                     </div>

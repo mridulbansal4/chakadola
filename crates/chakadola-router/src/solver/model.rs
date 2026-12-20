@@ -5,9 +5,9 @@
 //! ```text
 //! logit P = 0.11·(40 − ISS)                     baseline (ISS 29 → ~0.77 at t=0)
 //!         − λ·t_def                             λ = 0.003·(1 + 1.5·p_tbi + 1.5·p_hem + 0.5·p_spine + 0.3·entrapped) /min
-//!         − λ_crit·t_stab                       λ_crit = 0.008·airway + 0.006·[p_hem ≥ 0.8] /min until first stabilisation
+//!         − λ_crit·t_stab                       λ_crit = 0.008·airway + 0.012·[p_hem ≥ 0.8] /min until first stabilisation
 //!         − 0.6·[secondary transfer]            capability mismatch → referral (+11 min ER assess +27 min referral lag)
-//!         − 0.2·[TPL heartbeat stale > 8 h]
+//! P_final = σ(logit P) · (0.75 if TPL heartbeat stale > 8 h else 1.0)   (R-03)
 //! ```
 
 use serde::{Deserialize, Serialize};
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 pub const ER_ASSESS_MIN: f64 = 11.0;
 pub const REFERRAL_LAG_MIN: f64 = 27.0;
 pub const TRANSFER_LOGIT_PENALTY: f64 = 0.6;
-pub const STALE_LOGIT_PENALTY: f64 = 0.2;
+pub const STALE_SURVIVAL_FACTOR: f64 = 0.75;
 pub const SCENE_TIME_MIN: f64 = 8.0;
 pub const EXTRICATION_EXTRA_MIN: f64 = 12.0;
 /// If no capable facility exists in the corridor, assume a long out-of-corridor transfer.
@@ -83,11 +83,11 @@ impl Severity {
             ("p_hemorrhage", self.p_hemorrhage),
             ("p_spine", self.p_spine),
         ] {
-            if !(0.0..=1.0).contains(&v) {
+            if !v.is_finite() || !(0.0..=1.0).contains(&v) {
                 return Err(format!("{k} must be within 0..1"));
             }
         }
-        if !(0.0..=75.0).contains(&self.iss_hat) {
+        if !self.iss_hat.is_finite() || !(0.0..=75.0).contains(&self.iss_hat) {
             return Err("iss_hat must be within 0..75".into());
         }
         Ok(())
@@ -102,6 +102,7 @@ pub struct HospitalView {
     pub tier: String,
     pub lat: f64,
     pub lon: f64,
+    pub pm_rahat_empanelled: bool,
     pub ct_functional: bool,
     pub neurosurgeon_on_call: bool,
     pub ortho_on_call: bool,
@@ -170,10 +171,11 @@ pub fn lambda_def(s: &Severity) -> f64 {
 #[must_use]
 pub fn lambda_crit(s: &Severity) -> f64 {
     (if s.airway_compromised { 0.008 } else { 0.0 })
-        + if s.severe_hemorrhage() { 0.006 } else { 0.0 }
+        + if s.severe_hemorrhage() { 0.012 } else { 0.0 }
 }
 
 /// Survival probability given minutes-from-dispatch to definitive care and to stabilisation.
+/// Applies exact `0.75x` multiplier when TPL shift heartbeat is >8 h stale (`R-03`).
 #[must_use]
 pub fn survival(
     s: &Severity,
@@ -189,9 +191,9 @@ pub fn survival(
             TRANSFER_LOGIT_PENALTY
         } else {
             0.0
-        }
-        - if stale { STALE_LOGIT_PENALTY } else { 0.0 };
-    sigmoid(logit)
+        };
+    let p = sigmoid(logit);
+    if stale { p * STALE_SURVIVAL_FACTOR } else { p }
 }
 
 #[cfg(test)]
@@ -217,6 +219,9 @@ mod tests {
         assert!(survival(&s, 30.0, 30.0, false, false) > survival(&s, 30.0, 30.0, true, false));
         let p = survival(&s, 0.0, 0.0, false, false);
         assert!((0.7..0.85).contains(&p));
+        let p_stale = survival(&s, 20.0, 20.0, false, true);
+        let p_fresh = survival(&s, 20.0, 20.0, false, false);
+        assert!((p_stale - 0.75 * p_fresh).abs() < 1e-12);
     }
 
     #[test]
@@ -227,6 +232,7 @@ mod tests {
             tier: "LEVEL_3".into(),
             lat: 0.0,
             lon: 0.0,
+            pm_rahat_empanelled: true,
             ct_functional: false,
             neurosurgeon_on_call: false,
             ortho_on_call: false,

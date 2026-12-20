@@ -18,7 +18,13 @@ type FeedCategory = "all" | "clinical" | "routing" | "crypto";
 
 function categoryOf(type: string): FeedCategory {
   if (type.startsWith("merkle.") || type.startsWith("pmrahat.") || type.startsWith("poa.")) return "crypto";
-  if (type.startsWith("route.") || type.startsWith("corridor.") || type.startsWith("hospital.") || type.startsWith("ais140.")) {
+  if (
+    type.startsWith("route.") ||
+    type.startsWith("corridor.") ||
+    type.startsWith("hospital.") ||
+    type.startsWith("ais140.") ||
+    type.startsWith("rakshak.")
+  ) {
     return "routing";
   }
   return "clinical";
@@ -69,10 +75,10 @@ function cryptoTag(ev: SseEnvelope): string | null {
 function EventIcon({ type }: { type: string }) {
   const cat = categoryOf(type);
   const cls = "shrink-0 text-ink-icon";
+  if (type.startsWith("pmrahat.")) return <ShieldCheck size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
   if (cat === "crypto") return <Lock size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
   if (type.startsWith("corridor.")) return <Radio size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
   if (cat === "routing") return <Navigation size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
-  if (type.startsWith("pmrahat.")) return <ShieldCheck size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
   return <Activity size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
 }
 

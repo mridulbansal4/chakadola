@@ -8,8 +8,14 @@ import { PageHeading } from "@/components/ui/Card";
 import { PillLink } from "@/components/ui/Pill";
 import { AtlsVoiceAuditionStrip } from "./AtlsVoiceAuditionStrip";
 import { ImuOscilloscopeTab } from "./ImuOscilloscopeTab";
+import { KavachHardwareDrawer } from "./KavachHardwareDrawer";
 import { SurvivalStagingTab } from "./SurvivalStagingTab";
-import { type ClipId, VISION_CLIPS, type VisionTabId } from "./vision-types";
+import {
+  type ClipId,
+  VISION_CLIPS,
+  type VisionInspectionResponse,
+  type VisionTabId,
+} from "./vision-types";
 import { YoloStudioTab } from "./YoloStudioTab";
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
@@ -22,24 +28,41 @@ const TABS: ReadonlyArray<{ id: VisionTabId; label: string; icon: ReactNode }> =
 
 export function VisionLabView() {
   const [activeTab, setActiveTab] = useState<VisionTabId>("yolo");
+  const [visitedTabs, setVisitedTabs] = useState<Record<VisionTabId, boolean>>({
+    yolo: true,
+    imu: false,
+    survival: false,
+  });
   const [initialClip, setInitialClip] = useState<ClipId>("A");
+  const [latestInspection, setLatestInspection] = useState<VisionInspectionResponse | null>(null);
+  const [activeIncidentId, setActiveIncidentId] = useState<string | null>(null);
+
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const reducedMotion = useReducedMotion();
+
+  const selectTab = (tabId: VisionTabId) => {
+    setActiveTab(tabId);
+    setVisitedTabs((prev) => (prev[tabId] ? prev : { ...prev, [tabId]: true }));
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     const t = sp.get("tab")?.toLowerCase();
     if (t === "yolo" || t === "imu" || t === "survival") {
-      setActiveTab(t);
+      selectTab(t);
     } else if (t === "staging") {
-      setActiveTab("survival");
+      selectTab("survival");
     }
     const clipParam = sp.get("clip")?.toUpperCase();
     if (clipParam && VISION_CLIPS.some((c) => c.id === clipParam)) {
       setInitialClip(clipParam as ClipId);
     }
-  }, []);
+    if (window.location.hash === "#kavach") {
+      const el = document.getElementById("kavach");
+      el?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    }
+  }, [reducedMotion]);
 
   const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     let nextIdx = -1;
@@ -51,7 +74,7 @@ export function VisionLabView() {
     if (nextIdx >= 0) {
       e.preventDefault();
       const target = TABS[nextIdx]!;
-      setActiveTab(target.id);
+      selectTab(target.id);
       tabRefs.current[nextIdx]?.focus();
     }
   };
@@ -67,11 +90,11 @@ export function VisionLabView() {
         </PillLink>
       </PageHeading>
 
-      {/* 3-Tab Segmented Pill Bar (0px hover movement, calm tonal surface highlight) */}
+      {/* 3-Tab Segmented Pill Bar (single-row scroll on 390px mobile, 0px hover movement) */}
       <div
         role="tablist"
         aria-label="Vision and machine learning workbenches"
-        className="mb-6 inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-pill bg-chip p-1"
+        className="mb-6 flex w-full max-w-full items-center gap-1 overflow-x-auto overscroll-contain rounded-pill bg-chip p-1 sm:inline-flex sm:w-fit"
       >
         {TABS.map((tab, idx) => {
           const selected = activeTab === tab.id;
@@ -87,9 +110,9 @@ export function VisionLabView() {
               aria-selected={selected}
               aria-controls={`vision-panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`press inline-flex h-10 cursor-pointer items-center gap-2 rounded-pill px-4 text-sm whitespace-nowrap ${
+              className={`press inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-pill px-4 text-sm whitespace-nowrap ${
                 selected
                   ? "bg-surface font-[540] text-ink shadow-card"
                   : "bg-transparent font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink"
@@ -102,24 +125,44 @@ export function VisionLabView() {
         })}
       </div>
 
-      {/* Single Active Workbench Panel (critically damped cross-fade, zero vertical crowding) */}
-      <motion.div
-        key={activeTab}
-        id={`vision-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`vision-tab-${activeTab}`}
-        initial={reducedMotion ? false : { opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={reducedMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.32 }}
-        className="min-w-0"
-      >
-        {activeTab === "yolo" ? <YoloStudioTab initialClipId={initialClip} /> : null}
-        {activeTab === "imu" ? <ImuOscilloscopeTab /> : null}
-        {activeTab === "survival" ? <SurvivalStagingTab /> : null}
-      </motion.div>
+      {/* Persistent Visited Workbench Panels (preserves uploaded .mp4 & timeline across tab switches) */}
+      {TABS.map((tab) => {
+        const isSelected = activeTab === tab.id;
+        if (!visitedTabs[tab.id]) return null;
+        return (
+          <motion.div
+            key={tab.id}
+            id={`vision-panel-${tab.id}`}
+            role="tabpanel"
+            aria-labelledby={`vision-tab-${tab.id}`}
+            hidden={!isSelected}
+            initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+            animate={isSelected ? { opacity: 1, y: 0 } : { opacity: 0, y: 0 }}
+            transition={reducedMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.32 }}
+            className={isSelected ? "min-w-0" : "hidden"}
+          >
+            {tab.id === "yolo" ? (
+              <YoloStudioTab
+                initialClipId={initialClip}
+                isVisible={isSelected}
+                onInspectionChange={setLatestInspection}
+                onIncidentDispatched={setActiveIncidentId}
+              />
+            ) : null}
+            {tab.id === "imu" ? <ImuOscilloscopeTab /> : null}
+            {tab.id === "survival" ? <SurvivalStagingTab inspectedMoi={latestInspection} /> : null}
+          </motion.div>
+        );
+      })}
 
-      {/* Tier-1 Offline 4-Language ATLS Voice Bank Audition Strip */}
-      <AtlsVoiceAuditionStrip />
+      {/* F-16 ₹690 Kavach-Tag & ₹1,450 Rakshak-Box Open-Hardware BOM & Live CHK1 2G Wire Inspector */}
+      <KavachHardwareDrawer />
+
+      {/* Tier-1 Offline 4-Language ATLS Voice Bank Audition + Live API-04 Red-Team Bench */}
+      <AtlsVoiceAuditionStrip
+        activeIncidentId={activeIncidentId}
+        onIncidentEnsured={setActiveIncidentId}
+      />
     </div>
   );
 }

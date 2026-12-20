@@ -14,7 +14,8 @@ RUN uv sync --frozen --no-dev --no-install-project ${UV_EXTRAS}
 COPY services/agent-orchestrator/src ./src
 RUN uv sync --frozen --no-dev ${UV_EXTRAS}
 
-# Locked clinical catalog, shared seed and Tier-1 audio bank.
+# Locked clinical catalog, OpenAPI 3.1 contract, shared seed and Tier-1 audio bank.
+COPY api /app/api
 COPY ai/prompts /app/ai/prompts
 COPY data/seed /app/data/seed
 COPY data/audio_bank /app/data/audio_bank

@@ -48,7 +48,7 @@ class SurvivalCurveRequest(BaseModel):
     rakshak_response_min: float = Field(default=4.5, ge=0.5, le=60.0)
     euclidean_eta_min: float = Field(default=14.0, ge=1.0, le=120.0)
     secondary_transfer_min: float = Field(default=44.0, ge=5.0, le=180.0)
-    pitstop_eta_min: float = Field(default=9.0, ge=1.0, le=60.0)
+    pitstop_eta_min: float | None = Field(default=9.0, ge=1.0, le=60.0)
     chakadola_eta_min: float = Field(default=22.0, ge=1.0, le=120.0)
 
 
@@ -152,10 +152,11 @@ class CompetingRisksTraumaHazardEngine:
 
         # Pathway clinical intervention milestones (extrapolating hydraulic extrication delay when entrapped)
         extrication_delay = 5.0 if entrap else 0.0
+        pitstop_eta = float(req.pitstop_eta_min) if req.pitstop_eta_min is not None else 9.0
         t_rakshak = float(req.rakshak_response_min)
         t_euc_phc = float(req.euclidean_eta_min) + extrication_delay
         t_euc_ot = t_euc_phc + float(req.secondary_transfer_min)
-        t_pitstop = float(req.pitstop_eta_min) + (0.6 * extrication_delay)
+        t_pitstop = pitstop_eta + extrication_delay
         t_chak_ot = float(req.chakadola_eta_min) + extrication_delay
         t_pit_ot = max(t_chak_ot, t_pitstop) + self.PITSTOP_DWELL_MIN
 
@@ -203,63 +204,25 @@ class CompetingRisksTraumaHazardEngine:
             return m_air * h_airway_base(tau) + m_bleed * h_bleed_base(tau) + m_tbi * h_tbi_base(tau)
 
         def hazard_direct_tpl(tau: float) -> float:
-            # Airway: attenuated 65% (multiplier 0.35) at t_rakshak (jaw-thrust), 96% at Level-1 TPL OT/ICU
-            if tau < t_rakshak:
-                m_air = 1.0
-            elif tau < t_chak_ot:
-                m_air = 0.35
+            # Evaluate strongest active clinical stage first so hospital OT is never masked when t_rakshak > t_chak_ot
+            if tau >= t_chak_ot:
+                m_air, m_bleed, m_tbi = 0.04, 0.08, 0.08
+            elif tau >= t_rakshak:
+                m_air, m_bleed, m_tbi = 0.35, 0.68, 0.84
             else:
-                m_air = 0.04
-
-            # Hemorrhage: Rakshak direct arterial pressure (-32%), definitive MTP + Trauma OT at t_chak_ot (-92%)
-            if tau < t_rakshak:
-                m_bleed = 1.0
-            elif tau < t_chak_ot:
-                m_bleed = 0.68
-            else:
-                m_bleed = 0.08
-
-            # TBI: cervical neutral alignment at t_rakshak, pre-alerted CT + neurosurgery at t_chak_ot
-            if tau < t_rakshak:
-                m_tbi = 1.0
-            elif tau < t_chak_ot:
-                m_tbi = 0.84
-            else:
-                m_tbi = 0.08
-
+                m_air, m_bleed, m_tbi = 1.0, 1.0, 1.0
             return m_air * h_airway_base(tau) + m_bleed * h_bleed_base(tau) + m_tbi * h_tbi_base(tau)
 
         def hazard_pitstop_8m(tau: float) -> float:
-            # Airway: attenuated 65% at t_rakshak, 92% (multiplier 0.08) at t_pitstop (8-min CHC airway bay)
-            if tau < t_rakshak:
-                m_air = 1.0
-            elif tau < t_pitstop:
-                m_air = 0.35
-            elif tau < t_pit_ot:
-                m_air = 0.08
+            # Strongest active stage wins: Level-1 OT (t_pit_ot) > 8-min CHC airway bay (t_pitstop) > Rakshak
+            if tau >= t_pit_ot:
+                m_air, m_bleed, m_tbi = 0.04, 0.08, 0.08
+            elif tau >= t_pitstop:
+                m_air, m_bleed, m_tbi = 0.08, 0.58, 0.78
+            elif tau >= t_rakshak:
+                m_air, m_bleed, m_tbi = 0.35, 0.68, 0.84
             else:
-                m_air = 0.04
-
-            # Hemorrhage: Rakshak direct pressure, CHC TXA/compression, definitive O-Neg PRBC + OT at t_pit_ot
-            if tau < t_rakshak:
-                m_bleed = 1.0
-            elif tau < t_pitstop:
-                m_bleed = 0.68
-            elif tau < t_pit_ot:
-                m_bleed = 0.58
-            else:
-                m_bleed = 0.08
-
-            # TBI: protected from airway hypoxia after t_pitstop, definitive CT decompression at t_pit_ot
-            if tau < t_rakshak:
-                m_tbi = 1.0
-            elif tau < t_pitstop:
-                m_tbi = 0.84
-            elif tau < t_pit_ot:
-                m_tbi = 0.78
-            else:
-                m_tbi = 0.08
-
+                m_air, m_bleed, m_tbi = 1.0, 1.0, 1.0
             return m_air * h_airway_base(tau) + m_bleed * h_bleed_base(tau) + m_tbi * h_tbi_base(tau)
 
         minutes = list(range(0, 61, 2))
@@ -496,15 +459,23 @@ class HawkesCorridorStagingEngine:
                 )
             )
 
-        # Staged ALS coverage across the 96 km corridor
-        staged_als_coords = [
-            {"lat": row["to_lat"], "lon": row["to_lon"]}
+        # Staged ALS coverage across the 96 km corridor (honoring stationary depot vs hot-standby turnout)
+        staged_als_units = [
+            {
+                "lat": row["to_lat"],
+                "lon": row["to_lon"],
+                "turnout_min": (
+                    self.HOT_STANDBY_TURNOUT_MIN
+                    if haversine_km(row["from_lat"], row["from_lon"], row["to_lat"], row["to_lon"]) >= 0.4
+                    else self.DEPOT_TURNOUT_MIN
+                ),
+            }
             for row in staging_plan
             if row["unit_class"] == "ALS"
         ]
-        if staged_als_coords:
+        if staged_als_units:
             staged_station_etas = [
-                self._nearest_eta(p["lat"], p["lon"], staged_als_coords, speed_kmh, self.HOT_STANDBY_TURNOUT_MIN)
+                self._nearest_staged_eta(p["lat"], p["lon"], staged_als_units, speed_kmh)
                 for p in profile
             ]
             plat10_staged = sum(w for w, eta in zip(norm_w, staged_station_etas, strict=True) if eta <= 10.0)
@@ -545,7 +516,7 @@ class HawkesCorridorStagingEngine:
                 "units_repositioned": len(moved),
                 "mean_eta_saved_min": round(mean_saved, 1),
                 "platinum_10_coverage_baseline": round(_clamp(plat10_base, 0.0, 1.0), 3),
-                "platinum_10_coverage_staged": round(_clamp(max(plat10_staged, plat10_base), 0.0, 1.0), 3),
+                "platinum_10_coverage_staged": round(_clamp(plat10_staged, 0.0, 1.0), 3),
             },
         }
 
@@ -720,6 +691,16 @@ class HawkesCorridorStagingEngine:
             self._drive_min(float(u["lat"]), float(u["lon"]), lat, lon, speed_kmh) for u in units
         )
 
+    def _nearest_staged_eta(
+        self, lat: float, lon: float, staged_units: list[dict[str, Any]], speed_kmh: float
+    ) -> float:
+        if not staged_units:
+            return 60.0
+        return min(
+            float(u["turnout_min"]) + self._drive_min(float(u["lat"]), float(u["lon"]), lat, lon, speed_kmh)
+            for u in staged_units
+        )
+
     def _stage_fleet_class(
         self,
         units: list[dict[str, Any]],
@@ -795,37 +776,38 @@ class HawkesCorridorStagingEngine:
             b = a - 1
         sectors.reverse()
 
-        # Baseline fleet ETAs for this class across stations
-        base_class_etas = [
-            self._nearest_eta(s["lat"], s["lon"], units, speed_kmh, self.DEPOT_TURNOUT_MIN) for s in stations
-        ]
-
+        # Decide each unit's staged position (keep depot if depot turnout+drive already beats medoid hot-standby)
         plan: list[dict[str, Any]] = []
         for u, (a, b_idx, cand_idx) in zip(units[:k_units], sectors, strict=True):
             cand = candidates[cand_idx]
             sec_w_sum = sum(weights[j] for j in range(a, b_idx + 1)) or 1.0
-            base_eta = sum(weights[j] * base_class_etas[j] for j in range(a, b_idx + 1)) / sec_w_sum
-            staged_eta = sum(weights[j] * t_mat[cand_idx][j] for j in range(a, b_idx + 1)) / sec_w_sum
-
-            # If unit is already better positioned for its sector than the medoid, keep its current station
-            own_eta = sum(
+            cand_sec_eta = sum(weights[j] * t_mat[cand_idx][j] for j in range(a, b_idx + 1)) / sec_w_sum
+            depot_sec_eta = sum(
                 weights[j]
                 * (
-                    self.HOT_STANDBY_TURNOUT_MIN
+                    self.DEPOT_TURNOUT_MIN
                     + self._drive_min(
                         float(u["lat"]), float(u["lon"]), stations[j]["lat"], stations[j]["lon"], speed_kmh
                     )
                 )
                 for j in range(a, b_idx + 1)
             ) / sec_w_sum
-            if staged_eta > own_eta:
-                to_lat, to_lon = round(float(u["lat"]), 6), round(float(u["lon"]), 6)
-                staged_eta = own_eta
-            else:
+            move_km = haversine_km(float(u["lat"]), float(u["lon"]), float(cand["lat"]), float(cand["lon"]))
+            if cand_sec_eta < depot_sec_eta and move_km >= 0.4:
                 to_lat, to_lon = round(float(cand["lat"]), 6), round(float(cand["lon"]), 6)
+                staged_sec_eta = cand_sec_eta
+                sector_label = str(cand["sector_label"])
+            else:
+                to_lat, to_lon = round(float(u["lat"]), 6), round(float(u["lon"]), 6)
+                staged_sec_eta = depot_sec_eta
+                nearest_st = min(
+                    stations, key=lambda s: haversine_km(float(u["lat"]), float(u["lon"]), s["lat"], s["lon"])
+                )
+                short_st = str(nearest_st["chainage_label"]).split("·")[-1].strip()
+                sector_label = f"{short_st} Depot (Km {nearest_st['km']})"
 
-            b_round = round(base_eta, 1)
-            s_round = round(min(staged_eta, base_eta), 1)
+            b_round = round(depot_sec_eta, 1)
+            s_round = round(staged_sec_eta, 1)
             plan.append(
                 {
                     "unit_id": str(u["unit_id"]),
@@ -834,7 +816,7 @@ class HawkesCorridorStagingEngine:
                     "from_lon": round(float(u["lon"]), 6),
                     "to_lat": to_lat,
                     "to_lon": to_lon,
-                    "target_sector": str(cand["sector_label"]),
+                    "target_sector": sector_label,
                     "baseline_eta_min": b_round,
                     "staged_eta_min": s_round,
                     "eta_saved_min": round(max(0.0, b_round - s_round), 1),

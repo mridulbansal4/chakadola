@@ -21,10 +21,14 @@ const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 export function ApproveForm({
   c,
   quorumMet = true,
+  deadlineLapsed = false,
+  dcEscalated = false,
   onApproved,
 }: {
   c: PMRahatPreAuthCase;
   quorumMet?: boolean;
+  deadlineLapsed?: boolean;
+  dcEscalated?: boolean;
   onApproved: (next: PMRahatPreAuthCase) => void;
 }) {
   const [officer, setOfficer] = useState("");
@@ -126,7 +130,7 @@ export function ApproveForm({
         <button
           ref={submitBtnRef}
           type="submit"
-          disabled={status === "approving" || !officer.trim() || !edar.trim() || !quorumMet}
+          disabled={status === "approving" || !officer.trim() || !edar.trim() || !quorumMet || (deadlineLapsed && !dcEscalated)}
           aria-busy={status === "approving"}
           className={SKY_SUBMIT_PILL}
         >
@@ -157,7 +161,15 @@ export function ApproveForm({
 
       {!quorumMet ? (
         <p className="text-xs font-medium text-p2">
-          Held under R-05: requires at least 2 orthogonal physical crash sources before 1-tap approval.
+          Held under R-05: requires at least 2 orthogonal physical crash sources before 1-tap approval
+        </p>
+      ) : deadlineLapsed && dcEscalated ? (
+        <p className="text-xs font-medium text-p2">
+          Clause 7.9 District Collector escalation active — condoned post-window SHO eDAR sign-off remains unlocked
+        </p>
+      ) : deadlineLapsed ? (
+        <p className="text-xs font-medium text-p1">
+          Statutory window lapsed without Collector condonation
         </p>
       ) : null}
 

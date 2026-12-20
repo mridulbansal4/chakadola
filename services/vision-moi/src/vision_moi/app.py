@@ -1,13 +1,15 @@
-"""CHAKADOLA vision-moi FastAPI service (:8083). Contract: .agent/CONTRACTS.md "Vision (:8083)"."""
+"""CHAKADOLA vision-moi FastAPI service (:8083). Public gateway contract: api/openapi.yaml."""
 
 from __future__ import annotations
 
+import copy
 import email.policy
 import json
 import math
 import re
 import time
 from email.parser import BytesHeaderParser
+from functools import lru_cache
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -17,11 +19,12 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import config, imu
 from . import eval as strat_eval
+from .anpr import OCR_ENGINE
 from .dashcam_flow import dashcam_metrics, dashcam_model_ready
 from .detector import make_detector, yolo_available
 from .imu_synth import HZ, TRIG, crash, phone_drop, pothole
 from .pipeline import analyze, analyze_clip, inspect_clip, inspect_frames
-from .privacy import DPDP_LOG
+from .privacy import get_dpdp_records
 from .video_io import clip_path, decode_bytes
 
 app = FastAPI(
@@ -160,6 +163,7 @@ def health() -> dict:
         service="vision-moi",
         port=8083,
         detector_backends=dict(classical=True, yolo=yolo_available()),
+        anpr_engine=OCR_ENGINE,
         dashcam_model=dashcam_model_ready(),
         imu_model=config.IMU_MODEL_PATH.exists(),
         demo_clips=sorted(c for c in "ABCDEF" if clip_path(c).exists()),
@@ -254,7 +258,7 @@ async def analyze_endpoint(request: Request) -> dict:
             del data  # raw bytes dropped as soon as frames are in RAM
         if len(frames) < 10:
             raise HTTPException(422, "could not decode >= 10 frames from upload")
-        out = await run_in_threadpool(analyze, frames, fps, None, fields.get("condition"))
+        out = await run_in_threadpool(analyze, frames, fps, None, fields.get("condition"), None, fields.get("detector"))
         out["decode_mode"] = how
     else:
         raw_json = await read_bounded_body(request, MAX_JSON_BODY)
@@ -266,7 +270,7 @@ async def analyze_endpoint(request: Request) -> dict:
         if not re.fullmatch(r"[A-F]", cid):
             raise HTTPException(422, "clip_id must be one of A..F")
         if not clip_path(cid).exists():
-            raise HTTPException(404, f"clip {cid} missing - run scripts/gen_demo_clips.py")
+            raise HTTPException(404, f"clip {cid} missing - run scripts/fetch_real_vision_data.py --transcode-demo")
         out = await run_in_threadpool(analyze_clip, cid, body.get("detector"))
     out["request_latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     return out
@@ -364,6 +368,7 @@ def _fallback_imu_presets() -> list[dict]:
     return out
 
 
+@lru_cache(maxsize=1)
 def _build_imu_lab() -> dict:
     imu_metrics = {}
     if config.IMU_METRICS_PATH.is_file():
@@ -414,7 +419,7 @@ def _build_imu_lab() -> dict:
 @app.get("/imu/lab")
 async def imu_lab_endpoint() -> dict:
     t0 = time.perf_counter()
-    res = await run_in_threadpool(_build_imu_lab)
+    res = copy.deepcopy(await run_in_threadpool(_build_imu_lab))
     res["request_latency_ms"] = round((time.perf_counter() - t0) * 1000, 2)
     return res
 
@@ -430,4 +435,5 @@ async def eval_stratified() -> dict:
 
 @app.get("/privacy/dpdp-log")
 def dpdp_log() -> dict:
-    return dict(records=DPDP_LOG[-50:], count=len(DPDP_LOG))
+    records, count = get_dpdp_records(50)
+    return dict(records=records, count=count)

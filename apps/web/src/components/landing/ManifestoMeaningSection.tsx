@@ -5,6 +5,8 @@ import {
   Ambulance,
   ArrowUpRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Droplets,
   Eye,
@@ -27,7 +29,8 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EyeEmblem } from "@/components/shell/EyeEmblem";
 import { PillLink } from "@/components/ui/Pill";
 
@@ -48,18 +51,51 @@ export interface GoldenHourOrgan {
   id: string;
   code: string;
   label: string;
+  detail: string;
+  href: string;
+  ctaLabel: string;
   icon: LucideIcon;
   visibilityClass: string;
 }
 
 export const GOLDEN_HOUR_ORGANS: readonly GoldenHourOrgan[] = [
-  { id: "core", code: "T0", label: "Unblinking Chakadola core", icon: Eye, visibilityClass: "inline-flex" },
-  { id: "rtsp", code: "F-01", label: "Roadside RTSP vision kinematics", icon: Video, visibilityClass: "inline-flex" },
-  { id: "ais140", code: "F-02", label: "AIS-140 $EPB and 865 MHz LoRa", icon: Radio, visibilityClass: "inline-flex" },
+  {
+    id: "core",
+    code: "T0",
+    label: "Unblinking Chakadola core",
+    detail: "Sub-second sensor fusion across 96 km NH-16 Balugaon–Cuttack mesh",
+    href: "/console",
+    ctaLabel: "Open live NH-16 mesh",
+    icon: Eye,
+    visibilityClass: "inline-flex",
+  },
+  {
+    id: "rtsp",
+    code: "F-01",
+    label: "Roadside RTSP vision kinematics",
+    detail: "YOLO11n + M-02b 5-fold OOF crash detector (47.1% recall, 8/17)",
+    href: "/vision",
+    ctaLabel: "Open Vision & ML studio",
+    icon: Video,
+    visibilityClass: "hidden sm:inline-flex",
+  },
+  {
+    id: "ais140",
+    code: "F-02",
+    label: "AIS-140 $EPB & 865 MHz LoRa",
+    detail: "Rust TCP :9140 XOR-verified collision frames parsed in <1.8 ms",
+    href: "/console",
+    ctaLabel: "Inject AIS-140 $EPB",
+    icon: Radio,
+    visibilityClass: "inline-flex",
+  },
   {
     id: "mobile",
     code: "F-03",
     label: "Offline 22.6 KB 1D-TCN crash gate",
+    detail: "50 Hz IMU + acoustic gate with 0 / 47 real STRIDE pothole false alarms",
+    href: "/bystander",
+    ctaLabel: "Test offline 1D-TCN gate",
     icon: Smartphone,
     visibilityClass: "hidden sm:inline-flex",
   },
@@ -67,23 +103,59 @@ export const GOLDEN_HOUR_ORGANS: readonly GoldenHourOrgan[] = [
     id: "voice",
     code: "F-05",
     label: "64-WAV Odia, Tamil, Hindi ATLS voice",
+    detail: "Deterministic R-01 locked audio prompts with 0% LLM hallucination",
+    href: "/vision",
+    ctaLabel: "Audition 64-WAV bank",
     icon: Volume2,
+    visibilityClass: "inline-flex",
+  },
+  {
+    id: "triage",
+    code: "E-04",
+    label: "Deterministic ATLS clinical state",
+    detail: "4-turn Platinum-10 airway, hemorrhage, consciousness & entrapment FSM",
+    href: "/bystander",
+    ctaLabel: "Open Rakshak ATLS coach",
+    icon: Activity,
+    visibilityClass: "hidden lg:inline-flex",
+  },
+  {
+    id: "emas",
+    code: "F-06",
+    label: "108 EMAS survival dispatch",
+    detail: "Routes ALS/BLS units with 8-min CHC airway pit-stop when airway ≠ PATENT",
+    href: "/simulator?clip=B&run=1",
+    ctaLabel: "Run live Tangi 2W replay",
+    icon: Ambulance,
+    visibilityClass: "inline-flex",
+  },
+  {
+    id: "tpl",
+    code: "E-05",
+    label: "Live CoERS TPL trauma bay",
+    detail: "18 real NH-16 ABDM HFR hospitals with shift-verified CT, Neuro & OT",
+    href: "/er",
+    ctaLabel: "Open ER trauma bay desk",
+    icon: Hospital,
     visibilityClass: "hidden sm:inline-flex",
   },
-  { id: "triage", code: "E-04", label: "Deterministic ATLS clinical state", icon: Activity, visibilityClass: "inline-flex" },
-  { id: "emas", code: "F-06", label: "108 EMAS survival dispatch", icon: Ambulance, visibilityClass: "inline-flex" },
-  { id: "tpl", code: "E-05", label: "Live CoERS TPL trauma bay", icon: Hospital, visibilityClass: "inline-flex" },
   {
     id: "blood",
     code: "E-06",
     label: "e-RaktKosh O-Neg blood reserve",
+    detail: "ABDM UHI nic2008:86906 live O-Negative & PRBC 30-min soft-lock",
+    href: "/er",
+    ctaLabel: "Check e-RaktKosh stock",
     icon: Droplets,
-    visibilityClass: "hidden sm:inline-flex",
+    visibilityClass: "inline-flex",
   },
   {
     id: "dpdp",
     code: "F-14",
-    label: "DPDP Sec 7(f) in-RAM face and plate guard",
+    label: "DPDP Sec 7(f) RAM privacy guard",
+    detail: "In-RAM Gaussian face and license-plate blur with 0 /tmp disk spills",
+    href: "/vision",
+    ctaLabel: "Inspect DPDP Sec 7(f) log",
     icon: ShieldCheck,
     visibilityClass: "hidden lg:inline-flex",
   },
@@ -91,6 +163,9 @@ export const GOLDEN_HOUR_ORGANS: readonly GoldenHourOrgan[] = [
     id: "rahveer",
     code: "F-08",
     label: "Zero-PII Ed25519 Rah-Veer token",
+    detail: "₹25,000 Good Samaritan DBT with SHA-256(pk_B) and 0 bytes PII in eDAR",
+    href: "/audit",
+    ctaLabel: "Verify Zero-PII PoA claim",
     icon: KeyRound,
     visibilityClass: "hidden sm:inline-flex",
   },
@@ -98,20 +173,29 @@ export const GOLDEN_HOUR_ORGANS: readonly GoldenHourOrgan[] = [
     id: "pmrahat",
     code: "F-07",
     label: "Sub-5-min PM-RAHAT cashless pre-auth",
+    detail: "1-tap Police SHO eDAR Victim ID sign-off unlocking ₹1.5L NHA TMS 2.0 care",
+    href: "/sho",
+    ctaLabel: "Open Police SHO eDAR desk",
     icon: FileCheck2,
-    visibilityClass: "hidden lg:inline-flex",
+    visibilityClass: "inline-flex",
   },
   {
     id: "solver",
     code: "M-08",
     label: "Sub-4 ms Rust survival solver",
+    detail: "Constrained non-linear survival maximizer + M-09 hazard & M-10 staging",
+    href: "/benchmarks",
+    ctaLabel: "Inspect <4 ms SLA gates",
     icon: Cpu,
     visibilityClass: "hidden lg:inline-flex",
   },
   {
     id: "merkle",
     code: "F-09",
-    label: "RFC 6962 Merkle and BSA Sec 63 PDF",
+    label: "RFC 6962 Merkle & BSA Sec 63 PDF",
+    detail: "Tamper-evident T0–T4 hash chain + <1 ms in-process PDF 1.4 certificate",
+    href: "/audit",
+    ctaLabel: "Inspect BSA Sec 63 PDF",
     icon: GitBranch,
     visibilityClass: "hidden lg:inline-flex",
   },
@@ -165,7 +249,7 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
     headline: "506 deaths/day",
     submetric: "1,84,769 road deaths · 5,03,945 crashes",
     explanation:
-      "National severity climbed from 21.6 in 2005 to 36.7 deaths per 100 crashes in 2025.",
+      "National severity climbed from 21.6 in 2005 to 36.7 deaths per 100 crashes in 2025 (~50% dying in the Platinum 10 Minutes)",
     citation: "MoRTH Road Accidents in India 2025",
   },
   {
@@ -174,21 +258,21 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
     figure: "50.7",
     unit: "deaths / 100 crashes",
     headline: "50.7 severity in Odisha",
-    submetric: "6,483 deaths · >1 life lost per 2 crashes",
+    submetric: "49.6 (2024) → 50.7 (2025) vs 36.7 national",
     explanation:
-      "More than one life is lost for every two reported crashes; 66.1% are working-age adults aged 18–45.",
+      "38% higher crash lethality than national average — 6,483 deaths in 2025 (>1 life lost per 2 crashes; 66.1% aged 18–45)",
     citation: "MoRTH 2025 · Host state of PanIIT Summit 2027",
   },
   {
     id: "corridor-clinics",
-    label: "Corridor trauma gap",
+    label: "Corridor & bystander gap",
     figure: "98.1%",
     unit: "clinics unready",
     headline: "98.1% corridor clinics",
-    submetric: "58-min double-transfer · 27-min Odisha lag",
+    submetric: "58-min double-transfer · 33% PII bystander fear",
     explanation:
-      "Lack full CT + Neuro + O-Neg readiness, turning Euclidean nearest-PHC routing into fatal secondary transfers.",
-    citation: "19-Corridor Audit (Injury Prevention) & CoERS TPL",
+      "Lack full CT + Neuro + O-Neg (27-min Odisha lag), while Rah-Veer ₹25k Clause 7.1 letterhead PII deters 33% of witnesses",
+    citation: "19-Corridor Audit, CoERS TPL & Rah-Veer 2025",
   },
   {
     id: "pmrahat-cliff",
@@ -196,9 +280,9 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
     figure: "19.3%",
     unit: "claims stripped",
     headline: "19.3% PM-RAHAT loss",
-    submetric: "4,332 / 22,481 victims stripped of ₹1.5L",
+    submetric: "4,332 / 22,481 stripped of ₹1.5L · Oct 2026 order",
     explanation:
-      "Overloaded Police SHOs miss the 24h eDAR verification deadline, cancelling NHA TMS 2.0 cashless cover.",
+      "24h police eDAR timeouts cancel NHA TMS 2.0 cover — prompting Odisha's Oct 2026 DC → DGP emergency directive",
     citation: "Lok Sabha Unstarred Reply AU3077 (31 Jul 2026)",
   },
 ] as const;
@@ -206,7 +290,7 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
 const VGHDTA_CONDITIONS = [
   {
     code: "01 · Temporal",
-    formula: "t_definitive - t_crash <= 60 min",
+    formula: "t_definitive − t_crash ≤ 60 min",
     detail: "Severe trauma patient crosses a definitive surgical bay within 60 minutes of T0",
   },
   {
@@ -230,21 +314,25 @@ function SineWaveOrb({
   organ,
   index,
   total,
+  selected,
+  onSelect,
   progress,
   reducedMotion,
 }: {
   organ: GoldenHourOrgan;
   index: number;
   total: number;
+  selected: boolean;
+  onSelect: () => void;
   progress: MotionValue<number>;
   reducedMotion: boolean;
 }) {
   const Icon = organ.icon;
   const unit = sineUnit(index, total);
   const yCompressedIn = Math.round(unit * 6);
-  const yExtendedMid = Math.round(unit * 20);
+  const yExtendedMid = Math.round(unit * 18);
   const yCompressedOut = Math.round(unit * -10);
-  const yStatic = Math.round(unit * 14);
+  const yStatic = Math.round(unit * 12);
 
   const y = useTransform(
     progress,
@@ -253,21 +341,28 @@ function SineWaveOrb({
   );
 
   return (
-    <motion.div
-      title={`${organ.code} · ${organ.label}`}
+    <motion.button
+      type="button"
       style={{ y }}
-      className={`${organ.visibilityClass} size-12 shrink-0 items-center justify-center rounded-pill border border-border-subtle bg-surface text-ink-icon shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-chip hover:text-ink-black sm:size-14`}
+      aria-pressed={selected}
+      aria-label={`${organ.code}: ${organ.label}`}
+      onClick={onSelect}
+      className={`press ${organ.visibilityClass} size-10 shrink-0 items-center justify-center rounded-pill border shadow-[var(--shadow-card)] focus-visible:z-10 focus-visible:-outline-offset-2 sm:size-11 md:size-12 xl:size-14 ${
+        selected
+          ? "border-ink bg-chip text-ink-black"
+          : "border-hairline bg-surface text-ink-icon hover:bg-chip hover:text-ink-black"
+      }`}
     >
       <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-    </motion.div>
+    </motion.button>
   );
 }
 
 function statCellBorderClass(idx: number): string {
   if (idx === 0) return "";
-  if (idx === 1) return "border-t border-border-subtle sm:border-t-0 sm:border-l";
-  if (idx === 2) return "border-t border-border-subtle lg:border-t-0 lg:border-l";
-  return "border-t border-border-subtle sm:border-l lg:border-t-0";
+  if (idx === 1) return "border-t border-hairline sm:border-t-0 sm:border-l";
+  if (idx === 2) return "border-t border-hairline lg:border-t-0 lg:border-l";
+  return "border-t border-hairline sm:border-l lg:border-t-0";
 }
 
 function renderTypedManifestoSlice(step: number) {
@@ -309,9 +404,16 @@ export function ManifestoMeaningSection() {
     mass: 0.8,
   });
 
+  const [selectedOrganIdx, setSelectedOrganIdx] = useState<number>(0);
   const [typedStep, setTypedStep] = useState<number>(TOTAL_TYPING_STEPS);
   const [formulaExpanded, setFormulaExpanded] = useState<boolean>(false);
   const hasPlayedRef = useRef(false);
+
+  const stepOrgan = useCallback((delta: number) => {
+    setSelectedOrganIdx(
+      (prev) => (prev + delta + GOLDEN_HOUR_ORGANS.length) % GOLDEN_HOUR_ORGANS.length,
+    );
+  }, []);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -320,6 +422,13 @@ export function ManifestoMeaningSection() {
     }
     const target = manifestoRef.current;
     if (!target || typeof IntersectionObserver === "undefined") return;
+
+    // Guard against flash-erase if already in viewport on initial mount / deep-link (#meaning)
+    const initialRect = target.getBoundingClientRect();
+    if (initialRect.top < window.innerHeight * 0.92 && initialRect.bottom > 0) {
+      hasPlayedRef.current = true;
+      return;
+    }
 
     let rafId = 0;
     const io = new IntersectionObserver(
@@ -357,6 +466,8 @@ export function ManifestoMeaningSection() {
   }, [reducedMotion]);
 
   const isTypingComplete = typedStep >= TOTAL_TYPING_STEPS;
+  const activeOrgan = GOLDEN_HOUR_ORGANS[selectedOrganIdx] ?? GOLDEN_HOUR_ORGANS[0]!;
+  const organPositionText = `${String(selectedOrganIdx + 1).padStart(2, "0")} / ${String(GOLDEN_HOUR_ORGANS.length).padStart(2, "0")}`;
 
   return (
     <section
@@ -366,27 +477,74 @@ export function ManifestoMeaningSection() {
       className="relative scroll-mt-20 overflow-x-clip py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1400px] px-6 sm:px-8 lg:px-12">
-        {/* Scroll-Scrubbed Sine-Wave Compression/Extension Ribbon (zero idle looping animation) */}
-        <div
-          aria-hidden="true"
-          className="overflow-clip py-8"
-          data-testid="meaning-sine-ribbon"
-        >
-          <div className="flex items-center justify-between gap-3 sm:gap-4">
-            {GOLDEN_HOUR_ORGANS.map((organ, idx) => (
-              <SineWaveOrb
-                key={organ.id}
-                organ={organ}
-                index={idx}
-                total={GOLDEN_HOUR_ORGANS.length}
-                progress={smoothScroll}
-                reducedMotion={reducedMotion}
-              />
-            ))}
+        {/* Interactive Scroll-Scrubbed Sine-Wave Organ Ribbon + Hairline Readout */}
+        <div data-testid="meaning-sine-ribbon">
+          <div className="overflow-clip py-7">
+            <div
+              role="group"
+              aria-label="Golden-hour trauma mesh organs"
+              className="flex items-center justify-between gap-2 md:gap-2.5 lg:gap-3"
+            >
+              {GOLDEN_HOUR_ORGANS.map((organ, idx) => (
+                <SineWaveOrb
+                  key={organ.id}
+                  organ={organ}
+                  index={idx}
+                  total={GOLDEN_HOUR_ORGANS.length}
+                  selected={idx === selectedOrganIdx}
+                  onSelect={() => setSelectedOrganIdx(idx)}
+                  progress={smoothScroll}
+                  reducedMotion={reducedMotion}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Compact Hairline Organ Readout + 14/14 Mobile/Keyboard Stepper + 1-Click Route */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-hairline py-3">
+            <div className="flex min-w-0 items-center gap-2.5 text-[13px] leading-5">
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => stepOrgan(-1)}
+                  aria-label="Previous golden-hour organ"
+                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                >
+                  <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+                <span className="font-mono tabular text-xs text-ink-muted">{organPositionText}</span>
+                <button
+                  type="button"
+                  onClick={() => stepOrgan(1)}
+                  aria-label="Next golden-hour organ"
+                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                >
+                  <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+              <span aria-hidden="true" className="text-ink-muted">
+                ·
+              </span>
+              <p className="min-w-0 text-ink-2">
+                <span className="font-mono tabular text-xs font-medium text-ink">
+                  {activeOrgan.code}
+                </span>{" "}
+                <span className="font-[500] text-ink-black">{activeOrgan.label}</span>
+                <span className="hidden text-ink-muted md:inline"> — {activeOrgan.detail}</span>
+              </p>
+            </div>
+
+            <Link
+              href={activeOrgan.href}
+              className="press inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-medium text-link hover:bg-tint-sky"
+            >
+              <span>{activeOrgan.ctaLabel}</span>
+              <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
           </div>
         </div>
 
-        {/* Antigravity Typed Manifesto with Settling Spectral Cursor */}
+        {/* Antigravity Typed Manifesto with Solid Hingula Vermilion Cursor */}
         <div className="mt-10 sm:mt-14">
           <h2
             id="meaning-manifesto-heading"
@@ -404,8 +562,8 @@ export function ManifestoMeaningSection() {
                 {renderTypedManifestoSlice(typedStep)}
                 <span
                   aria-hidden="true"
-                  className={`ml-2 inline-block h-[1.05em] w-[3px] translate-y-[0.1em] rounded-pill bg-vermilion bg-[image:var(--cursor-spectral)] align-baseline transition-opacity duration-300 ${
-                    isTypingComplete ? "opacity-65" : "opacity-100"
+                  className={`ml-2 inline-block h-[1.05em] w-[3px] translate-y-[0.1em] rounded-pill bg-vermilion align-baseline transition-opacity duration-500 ${
+                    isTypingComplete ? "opacity-0" : "opacity-100"
                   }`}
                 />
               </span>
@@ -416,9 +574,9 @@ export function ManifestoMeaningSection() {
         {/* Open 4-Column Hairline Empirical Stat Ledger (zero nested card-in-card boxes) */}
         <div
           data-testid="meaning-stat-ledger"
-          className="mt-14 overflow-clip rounded-[28px] border border-border-subtle bg-surface shadow-[var(--shadow-card)]"
+          className="mt-12 overflow-clip rounded-[28px] border border-hairline bg-surface shadow-[var(--shadow-card)]"
         >
-          <div className="flex flex-col justify-between gap-4 border-b border-border-subtle px-6 py-6 sm:flex-row sm:items-end sm:px-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-hairline px-6 py-6 lg:flex-row lg:items-end sm:px-8">
             <div className="min-w-0">
               <p className="font-mono tabular text-xs text-ink-muted">
                 Empirical baseline · 2025–2026 statutory record
@@ -428,18 +586,18 @@ export function ManifestoMeaningSection() {
               </h3>
               <p className="mt-1 max-w-2xl text-[14px] leading-6 text-ink-2">
                 India and IIT Madras CoERS built eDAR, TPL, 108 fleets, 30,000+ Odisha Rakshaks, and
-                NHA TMS 2.0—yet zero sub-second nervous system binds them between Minute 0 and Minute 60
+                NHA TMS 2.0—yet zero sub-second nervous system binds them between Minute 0 and Minute 60.
               </p>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <PillLink
-                href="/simulator"
+                href="/simulator?clip=B&run=1"
                 tone="chip"
                 size="sm"
                 icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               >
-                Replay 58-min vs 24-min save
+                Run live Tangi 2W replay
               </PillLink>
               <PillLink
                 href="/sho"
@@ -447,7 +605,15 @@ export function ManifestoMeaningSection() {
                 size="sm"
                 icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               >
-                Inspect SHO eDAR desk
+                SHO eDAR desk
+              </PillLink>
+              <PillLink
+                href="/audit"
+                tone="ghost"
+                size="sm"
+                icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
+              >
+                Zero-PII Rah-Veer
               </PillLink>
             </div>
           </div>
@@ -476,14 +642,14 @@ export function ManifestoMeaningSection() {
         </div>
 
         {/* Open Architectural Split: Sacred Etymology + Optical Anatomy Hairline Table */}
-        <div className="mt-12 grid grid-cols-1 gap-8 border-t border-border-subtle pt-10 lg:grid-cols-12 lg:gap-12">
+        <div className="mt-12 grid grid-cols-1 gap-8 border-t border-hairline pt-10 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Etymology & Compressible VGHDTA-C Invariant */}
           <div className="min-w-0 lg:col-span-5">
-            <p className="font-mono text-xs text-ink-muted">
-              <span lang="or" className="font-odia font-sans">
+            <p className="text-xs text-ink-muted">
+              <span lang="or" className="font-odia">
                 ଚକାଡୋଳା
               </span>{" "}
-              · Bada Danda to NH-16
+              <span className="font-mono">· Bada Danda to NH-16</span>
             </p>
 
             <h3 className="mt-2 text-[21px] leading-7 font-[500] tracking-[-0.015em] text-ink-black sm:text-[23px]">
@@ -497,7 +663,7 @@ export function ManifestoMeaningSection() {
               translates that covenant onto NH-16 as a deterministic trauma reflex arc.
             </p>
 
-            <div className="mt-6 border-t border-border-subtle pt-5">
+            <div className="mt-6 border-t border-hairline pt-5">
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-[14px] font-[500] text-ink">
                   <span aria-hidden="true" className="inline-block size-1.5 rounded-pill bg-sealed" />
@@ -510,7 +676,7 @@ export function ManifestoMeaningSection() {
                   aria-expanded={formulaExpanded}
                   aria-controls="vghdta-conditions-disclosure"
                   onClick={() => setFormulaExpanded((v) => !v)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98]"
+                  className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-3.5 text-xs font-medium text-ink-muted hover:bg-chip hover:text-ink-black"
                 >
                   <span>{formulaExpanded ? "Minimize terms" : "Inspect 3 terms"}</span>
                   <ChevronDown
@@ -523,7 +689,7 @@ export function ManifestoMeaningSection() {
               </div>
 
               <p className="mt-2 font-mono tabular text-xs leading-5 text-ink-2">
-                VGHDTA-C = I(t_definitive &lt;= 60 min) × I(CapMatch = 1) × I(PM-RAHAT ₹1.5L = 1)
+                VGHDTA-C = I(t_definitive ≤ 60 min) × I(CapMatch = 1) × I(PM-RAHAT ₹1.5L = 1)
               </p>
 
               {/* Smooth grid-template-rows compression / extension */}
@@ -535,7 +701,7 @@ export function ManifestoMeaningSection() {
                 }`}
               >
                 <div className="min-h-0 overflow-clip">
-                  <dl className="divide-y divide-border-subtle border-t border-border-subtle">
+                  <dl className="divide-y divide-hairline border-t border-hairline">
                     {VGHDTA_CONDITIONS.map((term) => (
                       <div key={term.code} className="py-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -569,7 +735,7 @@ export function ManifestoMeaningSection() {
               </div>
             </div>
 
-            <dl className="divide-y divide-border-subtle border-t border-b border-border-subtle">
+            <dl className="divide-y divide-hairline border-t border-b border-hairline">
               {EMBLEM_ANATOMY_CALLOUTS.map((item) => (
                 <div
                   key={item.index}

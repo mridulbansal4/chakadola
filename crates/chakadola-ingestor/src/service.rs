@@ -22,8 +22,8 @@ pub struct PacketLog {
     pub lat: f64,
     pub lon: f64,
     pub speed_kmh: f64,
-    pub cell_id: Option<u32>,
-    pub lac: Option<u32>,
+    pub cell_id: u32,
+    pub lac: u32,
     pub raw_frame_hash: String,
 }
 
@@ -93,6 +93,7 @@ pub fn fuse_with_mode(
             "trigger_quorum_count": outcome.trigger_quorum_count,
             "fused": outcome.fused,
             "status": "DETECTED",
+            "moi": extra.clone(),
             "detail": extra,
         });
         state.bus.publish(event, Some(outcome.incident_id), payload);
@@ -144,14 +145,17 @@ pub fn ingest_frame(
         lat: frame.lat,
         lon: frame.lon,
         speed_kmh: frame.speed_kmh,
-        cell_id: frame.cell_id,
-        lac: frame.lac,
+        cell_id: frame.cell_id.unwrap_or(0),
+        lac: frame.lac.unwrap_or(0),
         raw_frame_hash: raw_frame_hash.clone(),
     };
     let packet_id = state.packet_seq.fetch_add(1, Ordering::Relaxed);
+    let valid_fix = frame.gps_fix && !(frame.lat.abs() < 1e-6 && frame.lon.abs() < 1e-6);
     let crash = is_crash_alert(frame.alert_id);
+    let corroborating = matches!(frame.alert_id, 3 | 13);
+    let trigger_source = format!("AIS140_{}", frame.packet_type);
     let mut fused = None;
-    if crash {
+    if valid_fix && crash {
         let extra = json!({
             "ais140": {"imei": packet.imei, "vrn": packet.vrn, "alert_id": packet.alert_id,
                        "alert_label": alert_label(frame.alert_id), "speed_kmh": packet.speed_kmh,
@@ -161,11 +165,42 @@ pub fn ingest_frame(
             state,
             frame.lat,
             frame.lon,
-            "AIS140_EPB",
+            &trigger_source,
             now_ms(),
             extra,
             true,
         )?);
+    } else if valid_fix && corroborating {
+        let ts_ms = now_ms();
+        let existing = state
+            .fusion
+            .lock()
+            .map_err(|_| AppError::Internal("fusion index lock poisoned".into()))?
+            .fuse_existing(frame.lat, frame.lon, &trigger_source, ts_ms);
+        if let Some(outcome) = existing {
+            let extra = json!({
+                "ais140": {"imei": packet.imei, "vrn": packet.vrn, "alert_id": packet.alert_id,
+                           "alert_label": alert_label(frame.alert_id), "speed_kmh": packet.speed_kmh,
+                           "source_gateway": gateway, "raw_frame_hash": raw_frame_hash}
+            });
+            state.bus.publish(
+                "incident.updated",
+                Some(outcome.incident_id),
+                json!({
+                    "incident_id": outcome.incident_id,
+                    "lat": outcome.lat,
+                    "lon": outcome.lon,
+                    "trigger_source": trigger_source,
+                    "trigger_sources": outcome.trigger_sources,
+                    "trigger_quorum_count": outcome.trigger_quorum_count,
+                    "fused": true,
+                    "status": "DETECTED",
+                    "moi": extra.clone(),
+                    "detail": extra,
+                }),
+            );
+            fused = Some(outcome);
+        }
     }
     let resp = Ais140IngestResponse {
         packet_id,
@@ -183,8 +218,19 @@ pub fn ingest_frame(
     state.bus.publish(
         "ais140.packet",
         resp.fused_incident_id,
-        json!({"packet_id": packet_id, "source_gateway": gateway, "alert_label": resp.alert_label,
-               "checksum_valid": resp.checksum_valid, "packet": resp.packet}),
+        json!({
+            "packet_id": packet_id,
+            "source_gateway": gateway,
+            "vrn": resp.packet.vrn,
+            "lat": resp.packet.lat,
+            "lon": resp.packet.lon,
+            "speed_kmh": resp.packet.speed_kmh,
+            "alert_id": resp.alert_id,
+            "alert_label": resp.alert_label,
+            "gps_fix": frame.gps_fix,
+            "checksum_valid": resp.checksum_valid,
+            "packet": resp.packet,
+        }),
     );
     Ok(resp)
 }

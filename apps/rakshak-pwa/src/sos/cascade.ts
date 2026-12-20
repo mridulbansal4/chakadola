@@ -35,18 +35,18 @@ export function buildMobileSosBody(c: SosContext): MobileSosInput {
   return body;
 }
 
-export function flagsFor(c: SosContext): number {
+export function flagsFor(c: SosContext, offline = false): number {
   let f = 0;
-  if (c.cancelElapsed) f |= SOS_FLAGS.CANCEL_WINDOW_ELAPSED;
-  if (c.detection && c.detection.backend !== 'physics-gate') f |= SOS_FLAGS.TCN_MODEL;
-  if (c.detection?.features.velocityCollapse) f |= SOS_FLAGS.VELOCITY_COLLAPSE;
+  if (c.cancelElapsed || c.manual) f |= SOS_FLAGS.CANCEL_WINDOW_ELAPSED;
   if ((c.detection?.features.acousticCrashProb ?? 0) >= 0.5) f |= SOS_FLAGS.ACOUSTIC_CONFIRMED;
-  if (!c.geo.fix) f |= SOS_FLAGS.NO_GPS_FIX;
+  if (c.detection?.features.velocityCollapse) f |= SOS_FLAGS.ROLLOVER_OR_COLLAPSE;
+  if (c.manual && !c.detection) f |= SOS_FLAGS.BYSTANDER;
+  if (offline) f |= SOS_FLAGS.OFFLINE_QUEUED;
   if (c.manual) f |= SOS_FLAGS.MANUAL_TRIGGER;
   return f;
 }
 
-export function buildSms(c: SosContext, nowMs = Date.now()): { smsBody: string; uri: string } {
+export function buildSms(c: SosContext, nowMs = Date.now(), offline = false): { smsBody: string; uri: string } {
   const rawConf = c.detection ? c.detection.confidence : c.manual ? 1 : 0.85;
   const tcnPct = Math.round(Math.min(100, Math.max(0, rawConf * 100)));
   const smsBody = encodeSosSms({
@@ -54,7 +54,7 @@ export function buildSms(c: SosContext, nowMs = Date.now()): { smsBody: string; 
     lon: c.geo.lon,
     peakG: c.detection?.features.peakG ?? 0,
     tcnPct,
-    flags: flagsFor(c),
+    flags: flagsFor(c, offline),
     unixTs: Math.floor(nowMs / 1000),
   });
   return { smsBody, uri: smsUri(smsBody) };
@@ -67,8 +67,8 @@ export async function runSosCascade(c: SosContext, online = navigator.onLine): P
       const response = await postMobileSos(body, c.kp);
       return { channel: 'HTTPS_PWA', response, body };
     } catch (err) {
-      return { channel: 'GSM_2G_SMS', ...buildSms(c), reason: `HTTPS failed: ${(err as Error).message}` };
+      return { channel: 'GSM_2G_SMS', ...buildSms(c, Date.now(), true), reason: `HTTPS failed: ${(err as Error).message}` };
     }
   }
-  return { channel: 'GSM_2G_SMS', ...buildSms(c), reason: 'device offline' };
+  return { channel: 'GSM_2G_SMS', ...buildSms(c, Date.now(), true), reason: 'device offline' };
 }

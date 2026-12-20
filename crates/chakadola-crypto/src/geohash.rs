@@ -2,9 +2,19 @@
 
 const BASE32: &[u8; 32] = b"0123456789bcdefghjkmnpqrstuvwxyz";
 
-/// Encode lat/lon to a geohash of `precision` characters (clamped 1..=12).
+/// Encode lat/lon to a geohash of `precision` characters (clamped 1..=12; finite clamped coords).
 #[must_use]
 pub fn encode(lat: f64, lon: f64, precision: usize) -> String {
+    let lat = if lat.is_finite() {
+        lat.clamp(-90.0, 90.0)
+    } else {
+        0.0
+    };
+    let lon = if lon.is_finite() {
+        lon.clamp(-180.0, 180.0)
+    } else {
+        0.0
+    };
     let precision = precision.clamp(1, 12);
     let (mut lat_lo, mut lat_hi) = (-90.0f64, 90.0f64);
     let (mut lon_lo, mut lon_hi) = (-180.0f64, 180.0f64);
@@ -41,9 +51,25 @@ pub fn encode(lat: f64, lon: f64, precision: usize) -> String {
     out
 }
 
-/// Decode a geohash to its cell centre `(lat, lon)`; `None` on invalid characters.
+/// Checked geohash encoder returning `None` if `lat`/`lon` are non-finite or out of WGS84 bounds.
+#[must_use]
+pub fn try_encode(lat: f64, lon: f64, precision: usize) -> Option<String> {
+    if !lat.is_finite()
+        || !lon.is_finite()
+        || !(-90.0..=90.0).contains(&lat)
+        || !(-180.0..=180.0).contains(&lon)
+    {
+        return None;
+    }
+    Some(encode(lat, lon, precision))
+}
+
+/// Decode a geohash to its cell centre `(lat, lon)`; `None` on empty, >12 chars, or invalid chars.
 #[must_use]
 pub fn decode(hash: &str) -> Option<(f64, f64)> {
+    if hash.is_empty() || hash.len() > 12 {
+        return None;
+    }
     let (mut lat_lo, mut lat_hi) = (-90.0f64, 90.0f64);
     let (mut lon_lo, mut lon_hi) = (-180.0f64, 180.0f64);
     let mut even = true;
@@ -91,5 +117,8 @@ mod tests {
         let (lat, lon) = decode(&g).unwrap();
         assert!((lat - 20.048112).abs() < 0.001 && (lon - 85.471204).abs() < 0.001);
         assert!(decode("ail").is_none());
+        assert!(decode("").is_none());
+        assert!(try_encode(f64::NAN, 85.0, 7).is_none());
+        assert!(try_encode(95.0, 85.0, 7).is_none());
     }
 }

@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.0.0",
+  "kicad_compatibility": "KiCad 8.0 Eeschema / Pcbnew JSON Netlist Export",
+  "project": "CHAKADOLA (ଚକାଡୋଳା) — F-16 Open-Hardware Dead-Zone Pack",
+  "board": {
+    "id": "CHAKADOLA-KAVACH-TAG-REV-A",
+    "name": "Kavach-Tag Two-Wheeler Ditch Crash Beacon",
+    "bom_target_inr_incl_gst": 690.0,
+    "pcb_stackup": {
+      "layers": 2,
+      "substrate": "FR-4 TG150",
+      "thickness_mm": 1.6,
+      "copper_weight_oz": 1.0,
+      "dimensions_mm": [54.0, 32.0],
+      "rf_impedance_control": "50-ohm coplanar waveguide with ground (CPWG) on 865.4 MHz LoRa & LTE/GSM antenna feeds",
+      "conformal_coating": "Acrylic MIL-I-46058C + IP67 ePTFE acoustic vent over MK1 bottom port"
+    },
+    "esp32c3_flash_note": "ESP32-C3-MINI-1-N4 configured in DIO flash mode (board_build.flash_mode = dio), releasing GPIO12 (SIREN_STROBE_PWM) and GPIO13 (LORA_BUSY) from unused QSPI HD/WP lines."
+  },
+  "regulatory_locks": {
+    "wpc_india_lora_band_mhz": [865.0, 867.0],
+    "wpc_channels_hz": [865062500, 865402500, 865985000],
+    "wpc_max_tx_power_dbm": 20,
+    "wpc_duty_cycle_limit_pct": 0.4,
+    "bis_battery_standard": "IS 16046-2 / IEC 62133-2 (LiFePO4 3.2V olivine cathode, >270C thermal stability)",
+    "automotive_surge_standard": "ISO 7637-2 / AIS-004-3 standalone 2-wire fused battery tap (zero OEM CAN/ABS splicing)"
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "value": "ESP32-C3-MINI-1-N4",
+      "footprint": "RF_Module:ESP32-C3-MINI-1",
+      "description": "160 MHz 32-bit RISC-V MCU, 400 KB SRAM, 4 MB Flash, BLE 5.0 Coded PHY",
+      "pins": {
+        "1": "GND",
+        "2": "GND",
+        "3": "VDD_3V3_LOGIC",
+        "5": "IMU_INT1_WAKE",
+        "6": "LORA_DIO1",
+        "8": "CHIP_EN_RC",
+        "12": "I2S_LRCLK",
+        "13": "I2S_DIN",
+        "16": "I2S_BCLK",
+        "18": "SPI_SCK",
+        "19": "SPI_MISO",
+        "20": "SPI_MOSI",
+        "21": "LORA_NSS",
+        "22": "I2C_SDA",
+        "23": "I2C_SCL",
+        "24": "SIREN_STROBE_PWM",
+        "25": "LORA_BUSY",
+        "26": "CANCEL_BTN_N",
+        "27": "MODEM_PWRKEY",
+        "30": "UART_MODEM_RX",
+        "31": "UART_MODEM_TX"
+      }
+    },
+    {
+      "ref": "U2",
+      "value": "LSM6DS3TR-C",
+      "footprint": "Package_LGA:LGA-14_3x2.5mm_P0.5mm",
+      "i2c_address_7bit": "0x6A",
+      "description": "Genuine STMicroelectronics 6-axis IMU (+-16g XL, +-2000 dps gyro, 8 KB FIFO)",
+      "pins": {
+        "1": "GND",
+        "2": "GND",
+        "3": "GND",
+        "4": "IMU_INT1_WAKE",
+        "5": "VDD_3V3_LOGIC",
+        "6": "GND",
+        "7": "GND",
+        "8": "VDD_3V3_LOGIC",
+        "12": "VDD_3V3_LOGIC",
+        "13": "I2C_SCL",
+        "14": "I2C_SDA"
+      }
+    },
+    {
+      "ref": "MK1",
+      "value": "INMP441",
+      "footprint": "Sensor_Audio:Knowles_LGA-9_3.76x4.72mm_INMP441",
+      "description": "24-bit I2S digital MEMS microphone behind IP67 ePTFE vent (Left channel, L/R=GND)",
+      "pins": {
+        "1": "I2S_DIN",
+        "2": "GND",
+        "3": "GND",
+        "4": "GND",
+        "5": "I2S_BCLK",
+        "6": "I2S_LRCLK",
+        "7": "VDD_3V3_LOGIC",
+        "8": "GND",
+        "9": "GND"
+      }
+    },
+    {
+      "ref": "U3",
+      "value": "SIMCom_A7670C_LASS_L76K",
+      "footprint": "RF_GSM:SIMCom_A7670C_LGA",
+      "description": "4G LTE Cat-1 (Jio/Airtel/Vi/BSNL) + 900/1800 MHz 2G GSM SMS + NavIC/GPS L1",
+      "pins": {
+        "VBAT": "VBAT_3V6_MODEM",
+        "GND": "GND",
+        "PWRKEY": "MODEM_PWRKEY",
+        "RXD": "UART_MODEM_TX",
+        "TXD": "UART_MODEM_RX",
+        "MAIN_ANT": "RF_CELL_50R",
+        "GNSS_ANT": "RF_GNSS_50R"
+      }
+    },
+    {
+      "ref": "U4",
+      "value": "SX1262_865MHZ_STAMP",
+      "footprint": "RF_Module:NiceRF_LoRa1262_865MHz",
+      "description": "Semtech SX1262 sub-GHz LoRa transceiver locked to 865.0-867.0 MHz India ISM",
+      "pins": {
+        "VCC": "VDD_3V3_LOGIC",
+        "GND": "GND",
+        "SCK": "SPI_SCK",
+        "MOSI": "SPI_MOSI",
+        "MISO": "SPI_MISO",
+        "NSS": "LORA_NSS",
+        "DIO1": "LORA_DIO1",
+        "BUSY": "LORA_BUSY",
+        "NRST": "CHIP_EN_RC",
+        "ANT": "RF_LORA_865_50R"
+      }
+    },
+    {
+      "ref": "U5",
+      "value": "MP1584EN_BUCK_3V6",
+      "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm",
+      "description": "Automotive step-down buck converter regulated to 3.60V LiFePO4 float voltage",
+      "pins": {
+        "VIN": "VIN_12V_PROTECTED",
+        "SW": "BUCK_SW_NODE",
+        "GND": "GND",
+        "VOUT_SENSE": "VBAT_3V6_MODEM"
+      }
+    },
+    {
+      "ref": "U6",
+      "value": "HT7833_LDO_3V3",
+      "footprint": "Package_TO_SOT_SMD:SOT-89-3",
+      "description": "Low-dropout 500 mA 3.3V regulator (<8 uA Iq) isolating MCU/IMU/LoRa from GSM TX droop",
+      "pins": {
+        "VIN": "VBAT_3V6_MODEM",
+        "GND": "GND",
+        "VOUT": "VDD_3V3_LOGIC"
+      }
+    },
+    {
+      "ref": "BT1",
+      "value": "IFR14500_3V2_300MAH_LIFEPO4",
+      "footprint": "Battery:BatteryHolder_LiFePO4_14500_Potted",
+      "description": "3.2V 300 mAh LiFePO4 backup cell + 1S BMS + NTC 63C cutoff",
+      "pins": {
+        "POS": "VBAT_3V6_MODEM",
+        "NEG": "GND"
+      }
+    },
+    {
+      "ref": "D1",
+      "value": "SMBJ18A_TVS",
+      "footprint": "Diode_SMD:D_SMB",
+      "description": "600W bidirectional/unidirectional ISO 7637-2 automotive load-dump clamp",
+      "pins": {
+        "K": "VIN_12V_PROTECTED",
+        "A": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "value": "2200uF_6V3_LOW_ESR",
+      "footprint": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm",
+      "description": "GSM 2G 1.8A TDMA burst reservoir (<180 mV rail sag during 577 us TX slot)",
+      "pins": {
+        "1": "VBAT_3V6_MODEM",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "Q1",
+      "value": "AO3400A_NMOS",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "description": "Low-Rds(on) MOSFET driving 105 dB 4 kHz piezo siren (BZ1) & 3W vermilion strobe (D2)",
+      "pins": {
+        "G": "SIREN_STROBE_PWM",
+        "S": "GND",
+        "D": "SIREN_STROBE_SINK"
+      }
+    },
+    {
+      "ref": "SW1",
+      "value": "SW_PUSH_IP67_CANCEL",
+      "footprint": "Button_Switch_SMD:SW_SPST_IP67_Tactile",
+      "description": "Rider 15-second R-08 false-alarm cancel button (active-low with 10k pull-up + 100nF RC)",
+      "pins": {
+        "1": "CANCEL_BTN_N",
+        "2": "GND"
+      }
+    }
+  ],
+  "nets": [
+    {
+      "code": 1,
+      "name": "GND",
+      "signal_class": "POWER_GROUND",
+      "nodes": ["U1.1", "U1.2", "U2.1", "U2.6", "MK1.2", "MK1.4", "U3.GND", "U4.GND", "U5.GND", "U6.GND", "BT1.NEG", "D1.A", "C4.2", "Q1.S", "SW1.2"]
+    },
+    {
+      "code": 2,
+      "name": "VIN_12V_PROTECTED",
+      "signal_class": "AUTOMOTIVE_12V",
+      "nodes": ["F1.2", "D1.K", "U5.VIN"]
+    },
+    {
+      "code": 3,
+      "name": "VBAT_3V6_MODEM",
+      "signal_class": "POWER_HIGH_PULSE_2A",
+      "trace_width_mm": 1.5,
+      "nodes": ["U5.VOUT_SENSE", "BT1.POS", "C4.1", "U3.VBAT", "U6.VIN", "BZ1.POS", "D2.A"]
+    },
+    {
+      "code": 4,
+      "name": "VDD_3V3_LOGIC",
+      "signal_class": "POWER_3V3",
+      "trace_width_mm": 0.6,
+      "nodes": ["U6.VOUT", "U1.3", "U2.5", "U2.8", "U2.12", "MK1.7", "U4.VCC"]
+    },
+    {
+      "code": 5,
+      "name": "I2C_SDA",
+      "esp32c3_gpio": 8,
+      "protocol": "I2C 400 kHz (4.7k pull-up to VDD_3V3_LOGIC; satisfies GPIO8=1 boot strap)",
+      "nodes": ["U1.22", "U2.14"]
+    },
+    {
+      "code": 6,
+      "name": "I2C_SCL",
+      "esp32c3_gpio": 9,
+      "protocol": "I2C 400 kHz (4.7k pull-up to VDD_3V3_LOGIC; satisfies GPIO9=1 SPI boot strap)",
+      "nodes": ["U1.23", "U2.13"]
+    },
+    {
+      "code": 7,
+      "name": "IMU_INT1_WAKE",
+      "esp32c3_gpio": 2,
+      "protocol": "RTC GPIO deep-sleep wake interrupt (active-high, >0.3g motion / >6g shock)",
+      "nodes": ["U1.5", "U2.4"]
+    },
+    {
+      "code": 8,
+      "name": "I2S_BCLK",
+      "esp32c3_gpio": 10,
+      "protocol": "I2S bit clock (1.024 MHz for 16 kHz stereo/32-bit slot)",
+      "nodes": ["U1.16", "MK1.5"]
+    },
+    {
+      "code": 9,
+      "name": "I2S_LRCLK",
+      "esp32c3_gpio": 0,
+      "protocol": "I2S word select (16 kHz)",
+      "nodes": ["U1.12", "MK1.6"]
+    },
+    {
+      "code": 10,
+      "name": "I2S_DIN",
+      "esp32c3_gpio": 1,
+      "protocol": "I2S 24-bit PCM data from INMP441",
+      "nodes": ["U1.13", "MK1.1"]
+    },
+    {
+      "code": 11,
+      "name": "SPI_SCK",
+      "esp32c3_gpio": 4,
+      "protocol": "SPI Mode 0 clock (8 MHz) to SX1262",
+      "nodes": ["U1.18", "U4.SCK"]
+    },
+    {
+      "code": 12,
+      "name": "SPI_MISO",
+      "esp32c3_gpio": 5,
+      "protocol": "SPI Mode 0 MISO from SX1262",
+      "nodes": ["U1.19", "U4.MISO"]
+    },
+    {
+      "code": 13,
+      "name": "SPI_MOSI",
+      "esp32c3_gpio": 6,
+      "protocol": "SPI Mode 0 MOSI to SX1262",
+      "nodes": ["U1.20", "U4.MOSI"]
+    },
+    {
+      "code": 14,
+      "name": "LORA_NSS",
+      "esp32c3_gpio": 7,
+      "protocol": "SX1262 active-low chip select (10k pull-up)",
+      "nodes": ["U1.21", "U4.NSS"]
+    },
+    {
+      "code": 15,
+      "name": "LORA_DIO1",
+      "esp32c3_gpio": 3,
+      "protocol": "SX1262 TX_DONE / RX_DONE / TIMEOUT interrupt",
+      "nodes": ["U1.6", "U4.DIO1"]
+    },
+    {
+      "code": 16,
+      "name": "LORA_BUSY",
+      "esp32c3_gpio": 13,
+      "protocol": "SX1262 state-machine busy status input (freed via DIO flash mode)",
+      "nodes": ["U1.25", "U4.BUSY"]
+    },
+    {
+      "code": 17,
+      "name": "SIREN_STROBE_PWM",
+      "esp32c3_gpio": 12,
+      "protocol": "4 kHz PWM gate drive (100R series + 100k pull-down) for 105 dB piezo + 3W vermilion strobe",
+      "nodes": ["U1.24", "Q1.G"]
+    },
+    {
+      "code": 18,
+      "name": "CANCEL_BTN_N",
+      "esp32c3_gpio": 18,
+      "protocol": "Active-low R-08 15-second false-alarm cancel input (10k pull-up + 100nF hardware debounce)",
+      "nodes": ["U1.26", "SW1.1"]
+    },
+    {
+      "code": 19,
+      "name": "MODEM_PWRKEY",
+      "esp32c3_gpio": 19,
+      "protocol": "A7670C active-pulse power key driver",
+      "nodes": ["U1.27", "U3.PWRKEY"]
+    },
+    {
+      "code": 20,
+      "name": "UART_MODEM_RX",
+      "esp32c3_gpio": 20,
+      "protocol": "115200 8N1 UART RX from A7670C TXD (AT responses + L76K NavIC/GPS NMEA)",
+      "nodes": ["U1.30", "U3.TXD"]
+    },
+    {
+      "code": 21,
+      "name": "UART_MODEM_TX",
+      "esp32c3_gpio": 21,
+      "protocol": "115200 8N1 UART TX to A7670C RXD (AT+HTTPACTION / AT+CMGS=\"112\")",
+      "nodes": ["U1.31", "U3.RXD"]
+    }
+  ],
+  "companion_gateway_reference": {
+    "id": "CHAKADOLA-RAKSHAK-BOX-REV-A",
+    "name": "Rakshak-Box Solar LiFePO4 Dhaba LoRa-to-4G Trauma Pillar",
+    "bom_target_inr_incl_gst": 1450.0,
+    "mcu": "ESP32-S3-WROOM-1-N16R8",
+    "battery": "32650 LiFePO4 3.2V 6000 mAh (19.2 Wh) + CN3058E 3.60V Solar MPPT + 6V 5W Tempered-Glass Solar",
+    "pin_summary": {
+      "BTN_RED_CRASH_108": "GPIO4",
+      "BTN_AMBER_FIRE_VEERA": "GPIO5",
+      "BTN_GREEN_SPEAK_CANCEL": "GPIO6",
+      "SX1262_SPI": {
+        "NSS": "GPIO10",
+        "MOSI": "GPIO11",
+        "SCK": "GPIO12",
+        "MISO": "GPIO13",
+        "DIO1": "GPIO14",
+        "RST": "GPIO9"
+      },
+      "A7670C_UART1": {
+        "TX_TO_MODEM_RXD": "GPIO17",
+        "RX_FROM_MODEM_TXD": "GPIO18",
+        "PWRKEY": "GPIO8"
+      },
+      "MAX98357A_3W_SPEAKER_I2S0": {
+        "BCLK": "GPIO15",
+        "LRC": "GPIO16",
+        "DOUT": "GPIO7"
+      },
+      "INMP441_DHABA_MIC_I2S1": {
+        "SCK": "GPIO41",
+        "WS": "GPIO42",
+        "SD": "GPIO2"
+      }
+    }
+  }
+}

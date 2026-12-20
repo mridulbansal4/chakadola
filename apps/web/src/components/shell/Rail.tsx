@@ -3,10 +3,11 @@ import { ArrowUpRight, MapPin, PanelLeftClose, PanelLeftOpen, Smartphone, X } fr
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { pwaUrl } from "@/lib/config";
 import { ChakadolaWordmark, EyeEmblem } from "./EyeEmblem";
+import { trapModalTabKey } from "./focus-trap";
 import { NAV_ITEMS } from "./nav";
 
 export interface RailProps {
@@ -15,6 +16,7 @@ export interface RailProps {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
   mobileTriggerRef?: RefObject<HTMLButtonElement | null>;
+  modalOpen?: boolean;
 }
 
 function RailList({
@@ -113,15 +115,20 @@ function RailFooter({
   }
 
   return (
-    <div className="space-y-3.5 overflow-clip pt-4">
-      <div className="space-y-0.5 px-1.5">
-        <div className="flex items-center gap-1.5">
+    <div className="space-y-4 overflow-clip pt-4">
+      <div className="space-y-0.5 px-1">
+        <div className="flex items-center gap-2">
           <MapPin size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
-          <Link href="/console" onClick={onNavigate} className="corridor-link truncate text-[13px] leading-5 font-[370]">
+          <Link
+            href="/console"
+            onClick={onNavigate}
+            title="Balugaon–Tangi–Khordha–Bhubaneswar–Cuttack · 96 km"
+            className="corridor-link truncate text-[13px] leading-5 font-[370]"
+          >
             Odisha NH-16 · 96 km
           </Link>
         </div>
-        <p className="pl-[22px] text-xs leading-relaxed text-ink-muted whitespace-nowrap">
+        <p className="pl-6 text-xs leading-relaxed text-ink-muted whitespace-nowrap">
           NIC NTP synced · Zero-PII
         </p>
       </div>
@@ -148,35 +155,53 @@ export function Rail({
   mobileOpen = false,
   onCloseMobile,
   mobileTriggerRef,
+  modalOpen = false,
 }: RailProps) {
   const pathname = usePathname();
   const { active } = useLive();
   const reducedMotion = Boolean(useReducedMotion());
   const drawerRef = useRef<HTMLElement | null>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+
+  const closeMobileAndRestore = useCallback(() => {
+    onCloseMobile?.();
+    const target = mobileTriggerRef?.current ?? lastFocusedRef.current;
+    window.requestAnimationFrame(() => {
+      target?.focus({ preventScroll: true });
+    });
+  }, [onCloseMobile, mobileTriggerRef]);
 
   useEffect(() => {
     if (!mobileOpen) return;
-    drawerRef.current?.focus({ preventScroll: true });
+    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const raf = window.requestAnimationFrame(() => {
+      drawerRef.current?.focus({ preventScroll: true });
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onCloseMobile?.();
-        mobileTriggerRef?.current?.focus({ preventScroll: true });
+        closeMobileAndRestore();
+        return;
       }
+      trapModalTabKey(e, drawerRef.current);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen, onCloseMobile, mobileTriggerRef]);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen, closeMobileAndRestore]);
 
   return (
     <>
       <motion.nav
         aria-label="Primary"
+        inert={modalOpen || mobileOpen || undefined}
         initial={false}
         animate={{ width: collapsed ? 72 : 288 }}
         transition={reducedMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.3 }}
         className={`hidden h-dvh shrink-0 flex-col justify-between overflow-x-clip overflow-y-auto overscroll-contain border-r border-border-subtle bg-surface py-6 dark:border-hairline lg:flex ${
-          collapsed ? "px-2.5" : "px-4"
+          collapsed ? "px-3" : "px-4"
         }`}
       >
         <div>
@@ -184,7 +209,7 @@ export function Rail({
             <Link
               href="/"
               aria-label={collapsed ? "Chakadola overview home" : undefined}
-              className="press flex min-w-0 items-center gap-2.5 overflow-clip rounded-pill py-1"
+              className="press flex min-w-0 items-center gap-3 overflow-clip rounded-pill py-1"
             >
               <EyeEmblem active={active.length > 0} size={collapsed ? 34 : 38} />
               {!collapsed ? (
@@ -239,10 +264,7 @@ export function Rail({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.18 }}
-              onClick={() => {
-                onCloseMobile?.();
-                mobileTriggerRef?.current?.focus({ preventScroll: true });
-              }}
+              onClick={closeMobileAndRestore}
               onWheel={(e) => e.stopPropagation()}
               onTouchMove={(e) => e.stopPropagation()}
               aria-hidden="true"
@@ -254,6 +276,7 @@ export function Rail({
               role="dialog"
               aria-modal="true"
               aria-label="Primary navigation"
+              inert={modalOpen || undefined}
               tabIndex={-1}
               initial={reducedMotion ? { opacity: 0 } : { x: "-100%" }}
               animate={reducedMotion ? { opacity: 1 } : { x: 0 }}
@@ -266,7 +289,7 @@ export function Rail({
                   <Link
                     href="/"
                     onClick={onCloseMobile}
-                    className="press flex min-w-0 items-center gap-2.5 rounded-pill py-1"
+                    className="press flex min-w-0 items-center gap-3 rounded-pill py-1"
                   >
                     <EyeEmblem active={active.length > 0} size={38} />
                     <span className="min-w-0">
@@ -279,10 +302,7 @@ export function Rail({
                   </Link>
                   <button
                     type="button"
-                    onClick={() => {
-                      onCloseMobile?.();
-                      mobileTriggerRef?.current?.focus({ preventScroll: true });
-                    }}
+                    onClick={closeMobileAndRestore}
                     aria-label="Close navigation menu"
                     className="press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
                   >

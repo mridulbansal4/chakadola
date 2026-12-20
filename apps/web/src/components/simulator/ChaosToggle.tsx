@@ -117,7 +117,7 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
           className={pillClass(faults.airwayPitstop, "urgent")}
         >
           {faults.airwayPitstop ? <Check {...ICON} /> : <Stethoscope {...ICON} className="text-ink-icon" />}
-          <span>Airway -&gt; 8m pit-stop</span>
+          <span>Airway → 8m pit-stop</span>
         </button>
       </div>
 

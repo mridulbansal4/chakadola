@@ -50,9 +50,9 @@
 ```mermaid
 flowchart LR
     subgraph SENSE["1. Multi-Modal Trigger & Edge Privacy"]
-        CCTV["Roadside RTSP CCTV<br/>YOLO11s INT8 + Homography Δv<br/>In-RAM DPDP Face Blur"]
+        CCTV["Roadside RTSP / Dashcam<br/>YOLO11n ONNX + M-02b Optical Flow<br/>In-RAM DPDP Face/Plate Blur"]
         AIS["Commercial AIS-140<br/>$EPB Alert 10/19 TCP & 2G SMS"]
-        PWA["Rakshak / Victim Offline PWA<br/>85KB 1D-TCN IMU+Audio + 160B SMS"]
+        PWA["Rakshak / Victim Offline PWA<br/>22.6 KB INT8 1D-TCN + 160B CHK1 SMS"]
     end
 
     subgraph RUST["2. Rust Hot-Path Crates (Rustyard <5ms)"]
@@ -64,7 +64,7 @@ flowchart LR
     subgraph AI["3. Google ADK 2.17.1 + LangGraph 1.3.4 (:8080)"]
         ADK["Google ADK + Gemini 2.5 Flash<br/>Scene MOI Verifier & ER Copilot"]
         LGF["LangGraph Deterministic FSMs<br/>ATLS 4-Step Triage (0% Hallucination)<br/>& PM-RAHAT S.O. 2489(E) Clock"]
-        VOC["3-Tier Indic Voice (or/ta/hi/en)<br/><18ms Opus Bank + Sarvam + Bhashini"]
+        VOC["3-Tier Indic Voice (or/ta/hi/en)<br/><18ms 64-WAV Bank + Sarvam + Bhashini"]
     end
 
     subgraph DPI["4. National & Odisha DPI Actuation"]
@@ -92,11 +92,11 @@ Full architectural specifications: [`ARCHITECTURE.md`](./docs/03-engineering/ARC
 One command, zero API keys (`DPI_ADAPTER_MODE=sandbox_local`, **CoERS Rule 03**). Needs Docker only:
 
 ```bash
-docker compose up --build          # PostGIS + ingestor + router + vision + orchestrator + web + PWA
+docker compose up --build -d       # PostGIS + ingestor + router + vision + orchestrator + web + PWA
 python scripts/wait_for_stack.py   # waits until every service is healthy
 ```
 
-If port 5432 is already used by a local PostgreSQL, publish PostGIS elsewhere: `POSTGIS_HOST_PORT=55432 docker compose up --build`.
+If port 5432 is already used by a local PostgreSQL, publish PostGIS elsewhere: `POSTGIS_HOST_PORT=55432 docker compose up --build -d`.
 
 | Surface | URL |
 | :--- | :--- |
@@ -119,7 +119,8 @@ just evals       # clinical / statutory / PII red-team gate
 just bench       # oha load test of the ingestor
 pnpm --filter @chakadola/web test:a11y            # axe WCAG 2.2 AA (stack running)
 pnpm --filter @chakadola/rakshak-pwa test:e2e     # offline service-worker E2E
-python scripts/package_unstop_submission.py       # Unstop bundle in dist-submission/
+just package-submission                           # Unstop #1849206 bundle + PDFs + SHA256SUMS in dist-submission/
+just verify-submission                            # Verify zip exclusions, %PDF-1.4 headers & checksums
 ```
 
 `DPI_ADAPTER_MODE=hybrid_live_ai` enables Vertex AI (`asia-south1`), Sarvam and Bhashini when their credentials are set in
@@ -144,10 +145,10 @@ All datasets are public, open-access, and legally credited per **CoERS Rule 01 &
 | **`CarCrashDataset` (1,500 Crash + 3,000 Normal Clips)** | **MIT License** — [`Cogito2012/CarCrashDataset`](https://github.com/Cogito2012/CarCrashDataset) | Stratified Day / Night / Rain evaluation for **CoERS Rule 02**. |
 | **`UVH-26` (26,646 Indian 1080p CCTV Frames, 1.8M Boxes)** | CC-BY-4.0 — [AIM @ IISc Hugging Face](https://huggingface.co/datasets/iisc-aim/UVH-26) | 14-class Indian mixed-traffic vehicle (`2W`, `3W`, `Truck`, `Bus`) detector weights. |
 | **`MIVIA Road Audio Events` (32 kHz Crash & Skid WAVs)** | Academic — [Univ. of Salerno MIVIA](https://mivia.unisa.it/datasets/audio-analysis/mivia-road-audio-events-data-set/) | Acoustic impact + tire-skid spectrogram confirmation gate. |
-| **Kaggle Crash IMU + *Nature Sci. Data* South-Asian Potholes** | CC0 / CC-BY-4.0 — [Figshare `25460755`](https://doi.org/10.6084/m9.figshare.25460755) | Negative-mining `1D-TCN` (`85 KB`) so Indian potholes trigger `<0.1%` false alarms. |
+| **`STRIDE` South-Asian IMU + `warstad11/pothole`** | Open Research / CC BY-NC 4.0 — [Figshare `25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4) | Negative-mining `1D-TCN` (`22.6 KB` INT8 ONNX) to `0.0%` (`0/47`) held-out pothole FPR. |
 | **`PhysioNet MIMIC-IV-ED Demo v2.2`** | Open Access (ODC-By) — [PhysioNet](https://physionet.org/content/mimic-iv-ed-demo/2.2/ed/) | Calibrating Shock-Index & trauma acuity routing weights (`M-05`). |
-| **Geofabrik Odisha `OSM` + 18 Real NH-16 `ABDM HFR` Hospitals** | ODbL — OpenStreetMap / Public HFR Directory | Real `OSRM` NH-16 Bhubaneswar–Cuttack–Khordha routing graph. |
-| **Optional `Kavach-Tag` (`₹690`) & `Rakshak-Box` (`₹1,450`) Hardware** | Open Hardware CERN-OHL-P — [`HARDWARE.md`](./docs/03-engineering/HARDWARE.md) | Verified 2026 Indian BOM (`ESP32-C3 + LSM6DS3 + INMP441 + A7670C 4G/2G + SX1262 865MHz LoRa + LiFePO4`). |
+| **Geofabrik Odisha `OSM` + 18 NH-16 `HFR` Hospitals** | ODbL — OpenStreetMap / Public Hospital Directory | `96 km` seeded NH-16 Balugaon–Tangi–Khordha–Bhubaneswar–SCB Cuttack corridor. |
+| **Optional `Kavach-Tag` (`₹690`) & `Rakshak-Box` (`₹1,450`) Hardware** | Open Hardware CERN-OHL-P — [`HARDWARE.md`](./docs/03-engineering/HARDWARE.md) · [`hardware/kavach-tag/`](./hardware/kavach-tag/) | Verified Dec 2026 Indian BOM (`ESP32-C3 + LSM6DS3TR-C + INMP441 + A7670C 4G/2G + SX1262 865MHz LoRa + LiFePO4`), PlatformIO C++ firmware & KiCad netlist. |
 
 ---
 
@@ -172,7 +173,7 @@ All datasets are public, open-access, and legally credited per **CoERS Rule 01 &
 
 Source: [`data/models/stratified_eval.json`](./data/models/stratified_eval.json) & [`data/models/stratified_eval.md`](./data/models/stratified_eval.md) (all `9` missed crash clips and `5` false-alarm clips listed by filename). Unannotated `delta_v`, plate, and face-blur ground truth are left `null`. `rapidocr-onnxruntime==1.4.4` is wired as primary ANPR OCR with legacy template OCR fallback.
 
-### 6.2 `M-03` crash IMU+audio 1D-TCN (hybrid real STRIDE + synthetic, 22.1 KB INT8 ONNX)
+### 6.2 `M-03` crash IMU+audio 1D-TCN (hybrid real STRIDE + synthetic, 22.6 KB INT8 ONNX)
 
 Model: `22,604` B INT8 ONNX (`53,058` B FP32), exact parity in `data/models/` and `apps/rakshak-pwa/public/models/` (SHA-256 `c9053337640c6d7e4999ebae8a74f08fd2df3f652221fccd11e06a111996a7c5`).
 - **Held-out REAL STRIDE test (zero session overlap, `DOI: 10.6084/m9.figshare.25460755.v4`):**
@@ -212,7 +213,7 @@ scripted SHO tap.
 
 | Gate | Result |
 | :--- | :--- |
-| Rust `cargo fmt --check` + `clippy -D warnings` + `cargo test --workspace` | 76 tests pass (incl. proptest Merkle/Ed25519, AIS-140 TCP DoS & `CHK1` SMS guards) |
+| Rust `cargo fmt --check` + `clippy -D warnings` + `cargo test --workspace` | 80 tests pass (incl. RFC 6962 consistency proptests, Merkle restart rehydration, VEERA co-dispatch, AIS-140 TCP DoS & `CHK1` SMS guards) |
 | Orchestrator `ruff` + `pytest` | 124 pass, incl. 183-case red-team & fuzz guard: **0** free-form clinical outputs, **0** PII leaks, **100%** S.O. 2489(E) clause accuracy |
 | Vision `ruff` + `pytest` | 40 pass (crash A–D detected, E–F rejected, face/plate pixels redacted in RAM, zero `/tmp` disk spill) |
 | Web `tsc` + design lint + vitest + `next build` + `axe` a11y | 51 pass, **9 routes** (`/` Antigravity overview & 3D architecture, `/console` live NH-16 mesh, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks`), **24/24 WCAG 2.2 AA**, 0 raw hex / `transition: all` / gradients / hover jumps |
@@ -231,7 +232,14 @@ scripted SHO tap.
 - **hfr_id values are demo surrogates**, not verified ABDM HFR IDs; hospital capability, blood stock, responders and ATCS junctions are synthetic.
 - **No OSRM graph bundled**; routing uses a documented circuity model.
 - **GCP deployment not performed** (Terraform validates; needs the team's credentials/billing). **Demo video not recorded.**
-- BSA Sec 63 PDF 1.4 certificate is signed in-process with a sandbox seed in `sandbox_local` mode (and panics on startup if unset/zero in `production_nic`/`hybrid_live_ai`); production needs a KMS-held node key and verified `samay1.nic.in` NTP attestation.
+- BSA Sec 63 PDF 1.4 certificate is signed in-process with a deterministic sandbox seed in `sandbox_local` mode (and panics on startup if unset/zero in `production_nic`/`hybrid_live_ai`); production needs a KMS-held node key and verified `samay1.nic.in` NTP attestation.
+
+### 6.7 Post-Pilot Institutional Ownership & Day-1 Odisha Procurement (CoERS Rule 04)
+
+- **Zero-Capex Overlay Operators:** CHAKADOLA plugs into existing state infrastructure without new highway gantry capex, operated jointly by **Odisha Health & Family Welfare Dept / NHM (`108 EMAS`)**, **Odisha State Transport Authority (`AIS-140` VLTD + `12,865+` trained highway `Rakshaks`)**, and **Odisha Police (`eDAR`)**, with independent scientific stewardship from **IIT Madras CoERS (`TPL`, `VEERA`, `Sanjaya`, `RATH`)**.
+- **Day-1 Legal Sanction Path — [Odisha AI Procurement Gazette No. `7662` (12 March 2026)](https://egazette.odisha.gov.in/Archival_ControllerEW/download_gazette/7662):**
+  - **Section `8.3` Direct PoC Award (`Up to ₹10 Lakh`, 90 Days):** Enables `OCAC` (E&IT Dept) + `DHS Odisha` to sanction a **`₹9.80 Lakh` 90-day NH-16 pilot** (`96 km` seeded Balugaon–SCB Cuttack polyline within the `120 km` administrative corridor; `18` hospitals, `500` `Rakshaks`, `8` Police Stations) immediately post-finale without an 18-month L1 RFP.
+  - **Section `8.4` Post-Pilot Scale (`Up to ₹50 Lakh`) & Clause `7.3.4` (`100%` IP Retention):** Unlocks expedited statewide scale upon verified 90-day KPIs while preserving **100% startup ownership of core source code & trained weights** (granting Odisha a perpetual royalty-free pilot license) at **`₹18,000/km/yr`** (`<₹0.80` variable compute/SMS cost per incident; full legal dossier in [`PROCUREMENT.md`](./docs/07-business/PROCUREMENT.md)).
 
 ## 7. Demo Video, Pitch Deck & Navigation Index (CoERS README Section 07)
 

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Crosshair,
   Eye,
+  FileCheck2,
   Film,
   FlaskConical,
   Gauge,
@@ -23,16 +24,18 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle, Divider } from "@/components/ui/Card";
 import { Pill, PillLink } from "@/components/ui/Pill";
 import { LoadingState, OfflineState } from "@/components/ui/States";
-import { apiPost, describeError } from "@/lib/api";
+import { apiGet, apiPost, describeError } from "@/lib/api";
 import { formatPct, shortHash } from "@/lib/format";
 import {
   buildRtspMoiPayload,
   type ClipId,
   computeTrackVectors,
+  type DpdpLogRecord,
   fetchSampleClipMp4File,
   findNearestFrameIndex,
   inspectClip,
   inspectUploadedMp4,
+  normalizeDpdpLog,
   type RtspMoiDispatchResponse,
   VISION_CLIPS,
   type VisionInspectionResponse,
@@ -41,50 +44,58 @@ import {
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 interface CanvasPalette {
-  bg: string;
+  stageBg: string;
+  hudBg: string;
   grid: string;
   ink: string;
   muted: string;
   sky: string;
   gold: string;
-  sealed: string;
   critical: string;
   ready: string;
+  vermilionBg: string;
 }
 
+/**
+ * Reads constant high-contrast dark-stage tokens from :root (`tokens.css`) so canvas HUD overlays
+ * maintain >= 6.5:1 to 19:1 WCAG AAA contrast in BOTH Day Civic and Night Command with zero raw literals.
+ */
 function readCanvasPalette(): CanvasPalette {
-  if (typeof window === "undefined") {
+  if (typeof document === "undefined") {
     return {
-      bg: "rgb(17, 22, 33)",
-      grid: "rgba(157, 210, 255, 0.08)",
-      ink: "rgb(245, 247, 250)",
-      muted: "rgb(150, 162, 184)",
-      sky: "rgb(157, 210, 255)",
-      gold: "rgb(224, 159, 31)",
-      sealed: "rgb(45, 212, 191)",
-      critical: "rgb(248, 113, 113)",
-      ready: "rgb(74, 222, 128)",
+      stageBg: "Canvas",
+      hudBg: "Canvas",
+      grid: "GrayText",
+      ink: "CanvasText",
+      muted: "GrayText",
+      sky: "Highlight",
+      gold: "Highlight",
+      critical: "Mark",
+      ready: "Highlight",
+      vermilionBg: "Mark",
     };
   }
   const cs = window.getComputedStyle(document.documentElement);
-  const pick = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
+  const pick = (name: string, fbVar: string) =>
+    cs.getPropertyValue(name).trim() || cs.getPropertyValue(fbVar).trim() || "CanvasText";
   return {
-    bg: pick("--bg-canvas-warm", "rgb(17, 22, 33)"),
-    grid: pick("--grid-tactical-line", "rgba(157, 210, 255, 0.08)"),
-    ink: "rgb(245, 247, 250)",
-    muted: pick("--ink-muted", "rgb(150, 162, 184)"),
-    sky: pick("--accent-gemini-sky", "rgb(157, 210, 255)"),
-    gold: pick("--brand-gold", "rgb(224, 159, 31)"),
-    sealed: pick("--state-rahat-sealed", "rgb(45, 212, 191)"),
-    critical: pick("--state-p1-critical", "rgb(248, 113, 113)"),
-    ready: pick("--state-p3-ready", "rgb(74, 222, 128)"),
+    stageBg: pick("--stage-obsidian", "--phone-chassis"),
+    hudBg: pick("--stage-obsidian-elevated", "--stage-obsidian"),
+    grid: pick("--stage-obsidian-border", "--border-hairline"),
+    ink: pick("--stage-obsidian-ink", "--logo-sclera-hi"),
+    muted: pick("--stage-obsidian-muted", "--ink-icon"),
+    sky: pick("--accent-gemini-sky", "--stage-obsidian-ink"),
+    gold: pick("--logo-gold-hi", "--brand-gold"),
+    critical: pick("--logo-vermilion-hi", "--brand-vermilion"),
+    ready: pick("--accent-gemini-glow", "--accent-gemini-sky"),
+    vermilionBg: pick("--logo-vermilion-lo", "--brand-vermilion"),
   };
 }
 
 function classStroke(cls: string, pal: CanvasPalette): string {
   const lower = cls.toLowerCase();
   if (lower.includes("person") || lower.includes("pedestrian") || lower.includes("rider")) return pal.critical;
-  if (lower.includes("motor") || lower.includes("bike") || lower.includes("bicycle")) return pal.sealed;
+  if (lower.includes("motor") || lower.includes("bike") || lower.includes("bicycle")) return pal.ready;
   if (lower.includes("truck") || lower.includes("bus")) return pal.gold;
   return pal.sky;
 }
@@ -101,7 +112,7 @@ function drawCornerBrackets(
   const len = Math.max(5, Math.min(13, w * 0.28, h * 0.28));
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.globalAlpha = 0.25;
+  ctx.globalAlpha = 0.28;
   ctx.lineWidth = 1;
   if (dashed) ctx.setLineDash([4, 3]);
   ctx.strokeRect(x, y, w, h);
@@ -129,14 +140,28 @@ function drawCornerBrackets(
   ctx.restore();
 }
 
-export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId }) {
+export interface YoloStudioTabProps {
+  initialClipId?: ClipId;
+  isVisible?: boolean;
+  onInspectionChange?: (res: VisionInspectionResponse) => void;
+  onIncidentDispatched?: (incidentId: string) => void;
+}
+
+export function YoloStudioTab({
+  initialClipId = "A",
+  isVisible = true,
+  onInspectionChange,
+  onIncidentDispatched,
+}: YoloStudioTabProps) {
   const fileInputId = useId();
   const scrubberId = useId();
   const keyframesPanelId = useId();
+  const dpdpLogPanelId = useId();
   const reducedMotion = useReducedMotion();
 
   const [selectedClip, setSelectedClip] = useState<ClipId | null>(initialClipId);
   const [uploadedName, setUploadedName] = useState<string | null>(null);
+  const [customUploadFrames, setCustomUploadFrames] = useState<number | null>(null);
   const [inspection, setInspection] = useState<VisionInspectionResponse | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -150,6 +175,11 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
   const [dragActive, setDragActive] = useState(false);
   const [theaterMode, setTheaterMode] = useState(false);
   const [keyframesOpen, setKeyframesOpen] = useState(true);
+
+  const [dpdpLogOpen, setDpdpLogOpen] = useState(false);
+  const [dpdpLogRecords, setDpdpLogRecords] = useState<DpdpLogRecord[]>([]);
+  const [dpdpLogCount, setDpdpLogCount] = useState<number | null>(null);
+  const [dpdpLogLoading, setDpdpLogLoading] = useState(false);
 
   const [dispatchState, setDispatchState] = useState<
     | { kind: "idle" }
@@ -176,6 +206,8 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
   const abortRef = useRef<AbortController | null>(null);
   const isIntersectingRef = useRef(true);
   const reducedMotionRef = useRef(false);
+  const onInspectionRef = useRef(onInspectionChange);
+  onInspectionRef.current = onInspectionChange;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -203,12 +235,34 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     return () => io.disconnect();
   }, []);
 
+  const fetchDpdpAuditLog = useCallback(async () => {
+    setDpdpLogLoading(true);
+    try {
+      const raw = await apiGet<unknown>("/api/v1/vision/dpdp-log", undefined, 8_000);
+      const parsed = normalizeDpdpLog(raw);
+      setDpdpLogRecords(parsed.records);
+      setDpdpLogCount(parsed.count);
+    } catch {
+      setDpdpLogRecords([]);
+      setDpdpLogCount(0);
+    } finally {
+      setDpdpLogLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (dpdpLogOpen) {
+      void fetchDpdpAuditLog();
+    }
+  }, [dpdpLogOpen, fetchDpdpAuditLog, inspection?.redacted_frame_sha256]);
+
   const runClipInspection = useCallback(async (clipId: ClipId) => {
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setSelectedClip(clipId);
     setUploadedName(null);
+    setCustomUploadFrames(null);
     setStatus("loading");
     setErrorMsg(null);
     setDispatchState({ kind: "idle" });
@@ -218,6 +272,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
       const res = await inspectClip(clipId, ctrl.signal, 30_000);
       if (ctrl.signal.aborted) return;
       setInspection(res);
+      onInspectionRef.current?.(res);
       setFrameIdx(0);
       setStatus("ok");
       if (!reducedMotionRef.current && res.timeline.length > 1) {
@@ -236,6 +291,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     abortRef.current = ctrl;
     setSelectedClip(null);
     setUploadedName(file.name);
+    setCustomUploadFrames(null);
     setStatus("loading");
     setErrorMsg(null);
     setDispatchState({ kind: "idle" });
@@ -245,9 +301,10 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
       const res = await inspectUploadedMp4(file, ctrl.signal, 30_000);
       if (ctrl.signal.aborted) return;
       setInspection(res);
+      onInspectionRef.current?.(res);
+      setCustomUploadFrames(res.timeline.length);
       setFrameIdx(0);
       setStatus("ok");
-      setSelfTestState({ kind: "verified", frames: res.timeline.length, clipId: "C" });
       if (!reducedMotionRef.current && res.timeline.length > 1) {
         setPlaying(true);
       }
@@ -266,6 +323,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     abortRef.current = ctrl;
     const targetClip: ClipId = selectedClip ?? "C";
     setSelfTestState({ kind: "busy" });
+    setCustomUploadFrames(null);
     setStatus("loading");
     setErrorMsg(null);
     setDispatchState({ kind: "idle" });
@@ -278,6 +336,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
       const res = await inspectUploadedMp4(file, ctrl.signal, 30_000);
       if (ctrl.signal.aborted) return;
       setInspection(res);
+      onInspectionRef.current?.(res);
       setFrameIdx(0);
       setStatus("ok");
       setSelfTestState({ kind: "verified", frames: res.timeline.length, clipId: targetClip });
@@ -295,10 +354,22 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     }
   }, [selectedClip]);
 
+  const lastInitialClipRef = useRef<ClipId | null>(null);
+
   useEffect(() => {
-    void runClipInspection(initialClipId);
-    return () => abortRef.current?.abort();
+    let target: ClipId = initialClipId;
+    if (typeof window !== "undefined") {
+      const urlClip = new URLSearchParams(window.location.search).get("clip")?.toUpperCase();
+      if (urlClip && VISION_CLIPS.some((c) => c.id === urlClip)) {
+        target = urlClip as ClipId;
+      }
+    }
+    if (lastInitialClipRef.current === target) return;
+    lastInitialClipRef.current = target;
+    void runClipInspection(target);
   }, [initialClipId, runClipInspection]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     decodedFramesRef.current.clear();
@@ -322,7 +393,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
 
   useEffect(() => {
     const timeline = inspection?.timeline ?? [];
-    if (!playing || timeline.length <= 1) return;
+    if (!playing || !isVisible || timeline.length <= 1) return;
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -345,11 +416,16 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [playing, slowMo, inspection]);
+  }, [playing, isVisible, slowMo, inspection]);
 
   const timeline = inspection?.timeline ?? [];
   const safeIdx = timeline.length > 0 ? Math.min(frameIdx, timeline.length - 1) : 0;
   const currentFrame = timeline[safeIdx] ?? null;
+
+  const decodedCurrent = decodedFramesRef.current.get(safeIdx);
+  const isTinyPlaceholder = Boolean(
+    decodedCurrent && decodedCurrent.complete && decodedCurrent.naturalWidth > 0 && decodedCurrent.naturalWidth <= 4,
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -366,12 +442,17 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     ctx.clearRect(0, 0, W, H);
 
     const decoded = decodedFramesRef.current.get(safeIdx);
-    if (decoded && decoded.complete && decoded.naturalWidth > 0) {
+    const hasRealPixels = Boolean(
+      decoded && decoded.complete && decoded.naturalWidth > 4 && decoded.naturalHeight > 4,
+    );
+
+    if (hasRealPixels && decoded) {
       ctx.drawImage(decoded, 0, 0, W, H);
     } else {
-      ctx.fillStyle = "rgb(14, 18, 27)";
+      ctx.save();
+      ctx.fillStyle = pal.stageBg;
       ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = "rgba(157, 210, 255, 0.08)";
+      ctx.strokeStyle = pal.grid;
       ctx.lineWidth = 1;
       for (let gx = 32; gx < W; gx += 32) {
         ctx.beginPath();
@@ -385,7 +466,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
         ctx.lineTo(W, gy);
         ctx.stroke();
       }
-      ctx.fillStyle = "rgba(245, 247, 250, 0.78)";
+      ctx.fillStyle = pal.ink;
       ctx.font = '500 13px "JetBrains Mono", monospace';
       ctx.textAlign = "center";
       ctx.fillText(
@@ -393,11 +474,14 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
           ? "Running YOLO11n ONNX + in-RAM DPDP redaction…"
           : status === "error"
             ? "Vision gateway offline — start :8080 / :8083 for live video frames"
-            : "Decoding redacted dashcam frame…",
+            : decoded && decoded.naturalWidth <= 4
+              ? "Seed telemetry fallback — start :8083 vision-moi for decoded frames"
+              : "Decoding redacted dashcam frame…",
         W / 2,
         H / 2,
       );
       ctx.textAlign = "left";
+      ctx.restore();
     }
 
     if (!currentFrame) return;
@@ -407,14 +491,16 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
         const [rx, ry, rw, rh] = r.box;
         drawCornerBrackets(ctx, rx, ry, rw, rh, pal.ready, true);
         ctx.save();
-        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.font = '500 10.5px "JetBrains Mono", monospace';
         const tag = `DPDP ${r.kind}`;
-        const tw = ctx.measureText(tag).width + 10;
-        const ty = Math.max(14, ry - 4);
-        ctx.fillStyle = "rgba(9, 11, 16, 0.78)";
-        ctx.fillRect(rx, ty - 13, tw, 15);
+        const tw = ctx.measureText(tag).width + 12;
+        const ty = Math.max(16, ry - 4);
+        ctx.fillStyle = pal.stageBg;
+        ctx.globalAlpha = 0.88;
+        ctx.fillRect(rx, ty - 14, tw, 16);
+        ctx.globalAlpha = 1;
         ctx.fillStyle = pal.ready;
-        ctx.fillText(tag, rx + 5, ty - 2);
+        ctx.fillText(tag, rx + 6, ty - 2);
         ctx.restore();
       }
     }
@@ -455,16 +541,18 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
 
         const label = `${det.cls} ${Math.round(det.conf * 100)}% · T${det.track_id}`;
         ctx.save();
-        ctx.font = '500 10.5px "JetBrains Mono", monospace';
-        const lw = ctx.measureText(label).width + 12;
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        const lw = ctx.measureText(label).width + 14;
         const lx = Math.max(4, Math.min(W - lw - 4, x));
         const ly = y > 20 ? y - 18 : y + 4;
-        ctx.fillStyle = "rgba(9, 11, 16, 0.82)";
-        ctx.fillRect(lx, ly, lw, 16);
+        ctx.fillStyle = pal.stageBg;
+        ctx.globalAlpha = 0.9;
+        ctx.fillRect(lx, ly, lw, 17);
+        ctx.globalAlpha = 1;
         ctx.fillStyle = color;
-        ctx.fillRect(lx, ly, 2.5, 16);
+        ctx.fillRect(lx, ly, 3, 17);
         ctx.fillStyle = pal.ink;
-        ctx.fillText(label, lx + 6, ly + 11.5);
+        ctx.fillText(label, lx + 7, ly + 12);
         ctx.restore();
       }
     }
@@ -472,11 +560,13 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
     ctx.save();
     const hudText = `t = ${currentFrame.t_s.toFixed(2)}s · frame ${currentFrame.frame} · p(crash) ${(currentFrame.crash_prob * 100).toFixed(0)}%`;
     ctx.font = '500 11px "JetBrains Mono", monospace';
-    const hw = ctx.measureText(hudText).width + 18;
-    ctx.fillStyle = "rgba(9, 11, 16, 0.76)";
-    ctx.fillRect(10, 10, hw, 22);
+    const hw = ctx.measureText(hudText).width + 20;
+    ctx.fillStyle = pal.stageBg;
+    ctx.globalAlpha = 0.88;
+    ctx.fillRect(12, 12, hw, 24);
+    ctx.globalAlpha = 1;
     ctx.fillStyle = pal.ink;
-    ctx.fillText(hudText, 19, 25);
+    ctx.fillText(hudText, 22, 28);
 
     if (
       inspection?.impact_t_s !== null &&
@@ -484,11 +574,13 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
       Math.abs(currentFrame.t_s - inspection.impact_t_s) <= 0.45
     ) {
       const impactTag = `T0 impact (${inspection.impact_t_s.toFixed(2)}s)`;
-      const iw = ctx.measureText(impactTag).width + 18;
-      ctx.fillStyle = "rgba(200, 30, 30, 0.88)";
-      ctx.fillRect(W - iw - 10, 10, iw, 22);
-      ctx.fillStyle = "rgb(255, 255, 255)";
-      ctx.fillText(impactTag, W - iw - 1, 25);
+      const iw = ctx.measureText(impactTag).width + 20;
+      ctx.fillStyle = pal.vermilionBg;
+      ctx.globalAlpha = 0.94;
+      ctx.fillRect(W - iw - 12, 12, iw, 24);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = pal.ink;
+      ctx.fillText(impactTag, W - iw - 2, 28);
     }
     ctx.restore();
   }, [currentFrame, decodedTick, inspection, safeIdx, showBoxes, showDpdp, showVectors, status, timeline]);
@@ -501,6 +593,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
       const payload = buildRtspMoiPayload(inspection, selectedClip);
       const res = await apiPost<RtspMoiDispatchResponse>("/api/v1/ingest/rtsp-moi", payload, true, 12_000);
       setDispatchState({ kind: "done", res });
+      onIncidentDispatched?.(res.incident_id);
     } catch (err) {
       setDispatchState({ kind: "error", msg: describeError(err) });
     } finally {
@@ -513,7 +606,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
       const svg = chartSvgRef.current;
       if (!svg || timeline.length === 0) return;
       const rect = svg.getBoundingClientRect();
-      const padL = 36;
+      const padL = 40;
       const padR = 16;
       const plotW = Math.max(1, 640 - padL - padR);
       const svgX = ((clientX - rect.left) / Math.max(1, rect.width)) * 640;
@@ -527,12 +620,12 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
   );
 
   const chartGeom = useMemo(() => {
-    const padL = 36;
+    const padL = 40;
     const padR = 16;
-    const padT = 14;
+    const padT = 16;
     const padB = 24;
     const W = 640;
-    const H = 132;
+    const H = 136;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const maxT = Math.max(
@@ -568,6 +661,12 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
   }, [inspection?.duration_s, timeline]);
 
   const activeClipMeta = VISION_CLIPS.find((c) => c.id === selectedClip) ?? null;
+  const oofMissedCrash = Boolean(
+    inspection &&
+      inspection.oof_prob !== null &&
+      inspection.oof_prob < 0.5 &&
+      (activeClipMeta?.groundTruthCrash || inspection.is_crash),
+  );
 
   const springTransition = reducedMotion
     ? { duration: 0 }
@@ -611,7 +710,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
           <Pill
             size="sm"
             tone={uploadedName ? "sky" : "ghost"}
-            className="min-h-[36px]"
+            className="min-h-9"
             icon={<Upload {...ICON} className={uploadedName ? "text-on-sky" : "text-ink-icon"} />}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -620,7 +719,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
           <Pill
             size="sm"
             tone="chip"
-            className="min-h-[36px]"
+            className="min-h-9"
             data-testid="vision-mp4-selftest"
             busy={selfTestState.kind === "busy"}
             busyLabel="Testing .mp4 upload…"
@@ -636,6 +735,12 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
         <div role="status" className="flex flex-wrap items-center gap-2">
           <Badge tone="sealed" icon={<ShieldCheck {...ICON} />}>
             Multipart upload verified · DPDP RAM-redacted · {selfTestState.frames} frames
+          </Badge>
+        </div>
+      ) : customUploadFrames !== null ? (
+        <div role="status" className="flex flex-wrap items-center gap-2">
+          <Badge tone="sealed" icon={<ShieldCheck {...ICON} />}>
+            Custom .mp4 upload · DPDP RAM-redacted · {customUploadFrames} frames
           </Badge>
         </div>
       ) : selfTestState.kind === "error" ? (
@@ -673,6 +778,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   ) : inspection ? (
                     <span className="font-mono text-xs tabular text-ink-muted">
                       {inspection.width}×{inspection.height} · {timeline.length} redacted frames
+                      {inspection.is_seed_fallback || isTinyPlaceholder ? " · seed fallback" : ""}
                     </span>
                   ) : null}
 
@@ -682,17 +788,17 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                     aria-pressed={theaterMode}
                     title={theaterMode ? "Exit theater viewport" : "Maximize theater viewport"}
                     onClick={() => setTheaterMode((v) => !v)}
-                    className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill bg-chip px-3.5 text-[13px] font-medium text-ink hover:bg-surface-subtle"
+                    className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill bg-chip px-4 text-[13px] font-medium text-ink hover:bg-surface-subtle"
                   >
-                    <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                    <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
                       <Minimize2 {...ICON} />
                       Exit theater
                     </span>
-                    <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                    <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
                       <Maximize2 {...ICON} />
                       Theater view
                     </span>
-                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                    <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
                       {theaterMode ? (
                         <Minimize2 {...ICON} className="text-ink-icon" />
                       ) : (
@@ -755,15 +861,15 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   onClick={() => setPlaying((p) => !p)}
                   className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-[13px] font-medium text-on-action hover:opacity-92 disabled:cursor-default disabled:opacity-50"
                 >
-                  <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                  <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
                     <Pause {...ICON} />
                     Pause
                   </span>
-                  <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                  <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
                     <Play {...ICON} />
                     Play
                   </span>
-                  <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                  <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
                     {playing ? <Pause {...ICON} /> : <Play {...ICON} />}
                     {playing ? "Pause" : "Play"}
                   </span>
@@ -794,7 +900,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                 </Pill>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Canvas overlay layers">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Canvas overlay layers">
                 <Pill
                   size="sm"
                   tone={showBoxes ? "secondary" : "ghost"}
@@ -824,7 +930,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
               </div>
             </div>
 
-            {/* Accessible Frame Scrubber */}
+            {/* Accessible Frame Scrubber (>= 24px WCAG 2.5.8 target size) */}
             <div className="mt-3 flex items-center gap-3">
               <label htmlFor={scrubberId} className="font-mono text-xs tabular text-ink-muted">
                 {currentFrame ? `${currentFrame.t_s.toFixed(2)}s` : "0.00s"}
@@ -842,7 +948,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   setPlaying(false);
                   setFrameIdx(Number(e.target.value));
                 }}
-                className="h-2 flex-1 cursor-pointer accent-[var(--accent-link)] disabled:cursor-default disabled:opacity-50"
+                className="min-h-6 flex-1 cursor-pointer accent-[var(--accent-link)] disabled:cursor-default disabled:opacity-50"
               />
               <span className="font-mono text-xs tabular text-ink-muted">
                 {chartGeom.maxT.toFixed(1)}s · {safeIdx + 1}/{Math.max(1, timeline.length)}
@@ -856,7 +962,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                 <span className="font-medium text-ink">Synchronized crash probability &amp; optical-flow shockwave</span>
                 <div className="flex flex-wrap items-center gap-4 font-mono tabular">
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <span
                       className={`inline-block size-2 rounded-pill ${
                         inspection?.is_crash ? "bg-p1" : "bg-link"
@@ -865,7 +971,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                     />
                     Crash prob {currentFrame ? formatPct(currentFrame.crash_prob, 0) : "—"}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <span className="inline-block size-2 rounded-pill bg-ink-muted" aria-hidden="true" />
                     Flow / looming {currentFrame ? currentFrame.flow_shock.toFixed(2) : "—"}
                   </span>
@@ -886,7 +992,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   if (e.buttons !== 1 || timeline.length === 0) return;
                   scrubChartFromClientX(e.clientX);
                 }}
-                className="h-32 w-full cursor-crosshair select-none rounded-2xl bg-surface-subtle"
+                className="h-36 w-full cursor-crosshair touch-none select-none rounded-2xl bg-surface-subtle"
               >
                 {[0, 0.5, 1].map((tick) => {
                   const y = chartGeom.yOf(tick);
@@ -902,10 +1008,10 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                       />
                       <text
                         x={chartGeom.padL - 6}
-                        y={y + 3.5}
+                        y={y + 4}
                         textAnchor="end"
                         fill="var(--ink-muted)"
-                        fontSize="9.5"
+                        fontSize="11"
                         fontFamily="var(--font-mono)"
                       >
                         {Math.round(tick * 100)}%
@@ -957,9 +1063,9 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                     />
                     <text
                       x={chartGeom.xOf(inspection.impact_t_s) + 4}
-                      y={chartGeom.padT + 10}
+                      y={chartGeom.padT + 11}
                       fill="var(--state-p1-critical)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontFamily="var(--font-mono)"
                     >
                       T0 {inspection.impact_t_s.toFixed(1)}s
@@ -997,7 +1103,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                       y={chartGeom.H - 6}
                       textAnchor={frac === 0 ? "start" : frac === 1 ? "end" : "middle"}
                       fill="var(--ink-muted)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontFamily="var(--font-mono)"
                     >
                       {t.toFixed(1)}s
@@ -1029,12 +1135,44 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
               Forensic MOI &amp; DPDP dossier
             </CardTitle>
 
-            {/* Quiet model provenance hairline row (zero colored pill confetti) */}
+            {/* Quiet model provenance hairline row */}
             <p className="border-b border-border-subtle pb-3 font-mono text-xs leading-relaxed text-ink-muted">
               {inspection?.detector_backend ?? "yolo11-onnx:yolo11n.onnx"} ·{" "}
               {inspection?.temporal_model ?? "M-02b DashcamCrashNet"} ·{" "}
               {inspection?.kinematic_mode === "calibrated_homography" ? "calibrated IPM" : "flow & looming proxy"}
             </p>
+
+            {/* CoERS Rule 02: Held-out OOF fold vs 5-fold ensemble comparison */}
+            {inspection && (inspection.oof_prob !== null || inspection.ens_prob !== null) ? (
+              <div className="border-b border-border-subtle py-3">
+                <div className="grid grid-cols-2 divide-x divide-border-subtle text-xs">
+                  <div className="pr-3">
+                    <span className="text-ink-muted">
+                      Held-out OOF{inspection.oof_fold !== null ? ` (fold ${inspection.oof_fold})` : ""}
+                    </span>
+                    <p
+                      className={`mt-1 font-mono text-base font-semibold tabular ${
+                        oofMissedCrash ? "text-p2" : "text-ink"
+                      }`}
+                    >
+                      {inspection.oof_prob !== null ? formatPct(inspection.oof_prob, 1) : "Unseen upload"}
+                    </p>
+                  </div>
+                  <div className="pl-3">
+                    <span className="text-ink-muted">5-fold ensemble</span>
+                    <p className="mt-1 font-mono text-base font-semibold tabular text-ink">
+                      {formatPct(inspection.ens_prob ?? inspection.confidence, 1)}
+                    </p>
+                  </div>
+                </div>
+                {oofMissedCrash ? (
+                  <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                    Rule 02 honesty: strictly held-out fold {inspection.oof_fold} scored below 50% on this non-ego
+                    dashcam angle — proving why R-04 / R-05 fuse AIS-140 &amp; 1D-TCN IMU alongside vision
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             {/* 3 Hairline-Divided Telemetry Figures (zero nested bordered boxes) */}
             <div className="grid grid-cols-3 divide-x divide-border-subtle border-b border-border-subtle py-4">
@@ -1063,20 +1201,24 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
               </div>
             </div>
 
-            {/* Quiet MOI Hazard Flags Hairline Row */}
+            {/* Quiet MOI Hazard Flags Hairline Row (incl. E-02 entrapment_flag / VEERA trigger) */}
             {inspection ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border-subtle py-3 font-mono text-xs tabular text-ink-muted">
-                <span className={inspection.rollover_flag ? "inline-flex items-center gap-1.5 font-medium text-p1" : ""}>
-                  {inspection.rollover_flag ? <span className="inline-block size-1.5 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                <span className={inspection.rollover_flag ? "inline-flex items-center gap-2 font-medium text-p1" : ""}>
+                  {inspection.rollover_flag ? <span className="inline-block size-2 rounded-pill bg-p1" aria-hidden="true" /> : null}
                   Rollover: {inspection.rollover_flag ? "yes" : "no"}
                 </span>
-                <span className={inspection.rider_ejection_flag ? "inline-flex items-center gap-1.5 font-medium text-p1" : ""}>
-                  {inspection.rider_ejection_flag ? <span className="inline-block size-1.5 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                <span className={inspection.rider_ejection_flag ? "inline-flex items-center gap-2 font-medium text-p1" : ""}>
+                  {inspection.rider_ejection_flag ? <span className="inline-block size-2 rounded-pill bg-p1" aria-hidden="true" /> : null}
                   Ejection: {inspection.rider_ejection_flag ? "yes" : "no"}
                 </span>
-                <span className={inspection.fire_smoke_flag ? "inline-flex items-center gap-1.5 font-medium text-p1" : ""}>
-                  {inspection.fire_smoke_flag ? <span className="inline-block size-1.5 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                <span className={inspection.fire_smoke_flag ? "inline-flex items-center gap-2 font-medium text-p1" : ""}>
+                  {inspection.fire_smoke_flag ? <span className="inline-block size-2 rounded-pill bg-p1" aria-hidden="true" /> : null}
                   Fire/smoke: {inspection.fire_smoke_flag ? "yes" : "no"}
+                </span>
+                <span className={inspection.entrapment_flag ? "inline-flex items-center gap-2 font-medium text-p1" : ""}>
+                  {inspection.entrapment_flag ? <span className="inline-block size-2 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                  Entrapment: {inspection.entrapment_flag ? "yes (VEERA)" : "no"}
                 </span>
                 {inspection.offending_vrn_anpr ? (
                   <span className="font-medium text-p2">ANPR: {inspection.offending_vrn_anpr}</span>
@@ -1084,7 +1226,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
               </div>
             ) : null}
 
-            {/* DPDP Sec 7(f) In-RAM Redaction Proof (architectural hairline section) */}
+            {/* DPDP Sec 7(f) In-RAM Redaction Proof + Collapsible E-13 Audit Log */}
             <div className="border-b border-border-subtle py-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-xs font-medium text-ink">
@@ -1093,7 +1235,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                 </span>
                 <Badge tone="sealed">DPDP verified</Badge>
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+              <dl className="mt-3 grid grid-cols-2 gap-y-2 gap-x-4 text-xs">
                 <div className="flex items-baseline justify-between gap-2">
                   <dt className="text-ink-muted">Faces blurred</dt>
                   <dd className="font-mono font-medium tabular text-ink">
@@ -1106,33 +1248,95 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                     {inspection ? inspection.plates_blurred : "—"}
                   </dd>
                 </div>
-                <div className="col-span-2 flex items-baseline justify-between gap-2 pt-0.5">
+                <div className="col-span-2 flex items-baseline justify-between gap-2 pt-1">
                   <dt className="text-ink-muted">SHA-256 digest</dt>
                   <dd className="font-mono text-[11.5px] tabular text-ink-2">
                     {inspection ? shortHash(inspection.redacted_frame_sha256, 10, 8) : "—"}
                   </dd>
                 </div>
               </dl>
+
+              {/* Collapsible E-13 DPDPEmergencyLog reader */}
+              <div className="mt-3 border-t border-border-subtle pt-2">
+                <button
+                  type="button"
+                  data-testid="vision-dpdp-log-toggle"
+                  aria-expanded={dpdpLogOpen}
+                  aria-controls={dpdpLogPanelId}
+                  onClick={() => setDpdpLogOpen((v) => !v)}
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:text-ink"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <FileCheck2 {...ICON} className="text-ink-icon" />
+                    E-13 DPDP Sec 7(f) audit log
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular text-ink-muted">
+                    <span>{dpdpLogCount !== null ? `${dpdpLogCount} entries` : "Inspect"}</span>
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className={`text-ink-icon transition-transform duration-200 ${
+                        dpdpLogOpen ? "rotate-180" : "rotate-0"
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                <div
+                  id={dpdpLogPanelId}
+                  inert={!dpdpLogOpen || undefined}
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    dpdpLogOpen ? "mt-2 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="min-h-0 overflow-clip">
+                    {dpdpLogLoading ? (
+                      <p className="font-mono text-[11px] text-ink-muted">Loading GET /api/v1/vision/dpdp-log…</p>
+                    ) : dpdpLogRecords.length > 0 ? (
+                      <ul className="divide-y divide-border-subtle font-mono text-[11px] tabular text-ink-2">
+                        {dpdpLogRecords.slice(0, 3).map((rec) => (
+                          <li key={rec.log_id} className="py-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-ink">{rec.legal_basis_code}</span>
+                              <span className="text-ink-muted">
+                                {rec.faces_blurred}F · {rec.plates_blurred}P
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-ink-muted">
+                              Purge: {rec.auto_purge_scheduled_at.slice(0, 19)}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        DPDP_SEC_7F_MEDICAL_EMERGENCY active · auto-purge scheduled +30d
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Collapsible 2x2 Forensic Keyframe Strip (smooth grid-template-rows compression/extension) */}
-            <div className="border-b border-border-subtle py-3.5">
+            <div className="border-b border-border-subtle py-3">
               <button
                 type="button"
                 data-testid="vision-keyframes-toggle"
                 aria-expanded={keyframesOpen}
                 aria-controls={keyframesPanelId}
                 onClick={() => setKeyframesOpen((v) => !v)}
-                className="flex min-h-[32px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
+                className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
               >
                 <span className="inline-flex items-center gap-2">
                   <Film {...ICON} className="text-ink-icon" />
                   Forensic keyframe strip (click frame to seek)
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular text-ink-muted">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] tabular text-ink-muted">
                   <span>{inspection?.keyframes.length ?? 0} frames</span>
                   <ChevronDown
-                    size={15}
+                    size={16}
                     strokeWidth={1.5}
                     aria-hidden="true"
                     className={`text-ink-icon transition-transform duration-200 ${
@@ -1146,12 +1350,12 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                 id={keyframesPanelId}
                 inert={!keyframesOpen || undefined}
                 className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                  keyframesOpen ? "mt-2.5 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
+                  keyframesOpen ? "mt-3 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
                 }`}
               >
                 <div className="min-h-0 overflow-clip">
                   {inspection && inspection.keyframes.length > 0 ? (
-                    <div className={theaterMode ? "grid grid-cols-2 gap-3 sm:grid-cols-4" : "grid grid-cols-2 gap-2.5"}>
+                    <div className={theaterMode ? "grid grid-cols-2 gap-3 sm:grid-cols-4" : "grid grid-cols-2 gap-3"}>
                       {inspection.keyframes.slice(0, 4).map((kf) => {
                         const targetIdx = findNearestFrameIndex(timeline, kf.t_s);
                         const isCurrent = timeline.length > 0 && Math.abs(targetIdx - safeIdx) <= 1;
@@ -1180,7 +1384,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                                 />
                               ) : null}
                             </div>
-                            <div className="flex items-center justify-between gap-1 px-2.5 py-1.5 font-mono text-[11px] tabular">
+                            <div className="flex items-center justify-between gap-1 px-3 py-2 font-mono text-[11px] tabular">
                               <span className="font-medium text-ink">{kf.label}</span>
                               <span className="text-ink-muted">{shortHash(kf.sha256, 4, 4)}</span>
                             </div>
@@ -1189,7 +1393,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                       })}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-3">
                       {["T-2.0s", "T0", "T+1.5s", "T+5.0s"].map((slot) => (
                         <div key={slot} className="rounded-xl bg-surface-subtle p-3 font-mono text-xs tabular text-ink-muted">
                           {slot} · awaiting clip
@@ -1227,7 +1431,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   role="status"
                   className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs text-sealed"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-mono tabular">
+                  <span className="inline-flex items-center gap-2 font-mono tabular">
                     <CheckCircle2 {...ICON} />
                     Incident {shortHash(dispatchState.res.incident_id, 8, 4)} · leaf {dispatchState.res.merkle_leaf_index}
                   </span>
@@ -1236,7 +1440,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   </PillLink>
                 </div>
               ) : dispatchState.kind === "error" ? (
-                <p role="alert" className="mt-2.5 rounded-xl bg-tint-p1 p-3 text-xs text-p1">
+                <p role="alert" className="mt-3 rounded-xl bg-tint-p1 p-3 text-xs text-p1">
                   {dispatchState.msg}
                 </p>
               ) : null}

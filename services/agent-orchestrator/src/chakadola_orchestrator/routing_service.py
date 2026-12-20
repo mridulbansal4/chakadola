@@ -7,7 +7,7 @@ from typing import Any
 from .acuity import compute_acuity
 from .context import AppContext
 from .downstream import DownstreamDown
-from .fallback_router import solve
+from .fallback_router import drive_min, solve
 from .incidents import set_status
 from .merkle_local import merkle_append
 
@@ -56,31 +56,76 @@ async def compute_route(ctx: AppContext, incident_id: str, ambulance_unit_id: st
         decision = None
     if decision is None:
         amb = ctx.seed.ambulances.get(ambulance_unit_id or "")
+        if amb and amb.get("unit_class") == "VEERA":
+            amb = None
         decision = solve(ctx.seed, inc["lat"], inc["lon"], sev, incident_id, ctx.clock.now(), amb,
                          ctx.chaos_ct_down, iterations)
     decision["severity_used"] = sev
-    decision.setdefault("ambulance_unit_id", ambulance_unit_id)
+    if not decision.get("ambulance_unit_id"):
+        if ambulance_unit_id:
+            decision["ambulance_unit_id"] = ambulance_unit_id
+        else:
+            auto_amb = (
+                ctx.seed.nearest_ambulance(inc["lat"], inc["lon"], "ALS")
+                or ctx.seed.nearest_ambulance(inc["lat"], inc["lon"], "BLS")
+            )
+            decision["ambulance_unit_id"] = auto_amb["unit_id"] if auto_amb else None
+
+    moi = inc.get("moi_vector") or {}
+    needs_veera = bool(sev.get("entrapped") or moi.get("entrapment_flag") or moi.get("fire_smoke_flag"))
+    if needs_veera:
+        if not decision.get("veera_unit_id"):
+            veera = ctx.seed.nearest_ambulance(inc["lat"], inc["lon"], "VEERA")
+            if veera:
+                decision["veera_unit_id"] = veera["unit_id"]
+                decision["veera_dispatched"] = True
+                decision["veera_eta_to_scene_min"] = round(
+                    drive_min(veera["lat"], veera["lon"], inc["lat"], inc["lon"]), 1
+                )
+            else:
+                decision.setdefault("veera_unit_id", None)
+                decision["veera_dispatched"] = False
+        else:
+            decision["veera_dispatched"] = True
+    else:
+        decision.setdefault("veera_unit_id", None)
+        decision.setdefault("veera_dispatched", bool(decision.get("veera_unit_id")))
+
     if persist:
         await ctx.repo.add_route(decision)
+        chosen_amb_id = decision.get("ambulance_unit_id") or ambulance_unit_id
         leaf = await merkle_append(ctx.ds, ctx.repo, incident_id, "T2_108_DISPATCHED", {
-            "decision_id": decision["decision_id"], "ambulance_unit_id": ambulance_unit_id,
+            "decision_id": decision["decision_id"], "ambulance_unit_id": chosen_amb_id,
             "selected_optimal_hfr": decision["selected_optimal_hfr"],
-            "stabilize_pitstop_hfr": decision.get("stabilize_pitstop_hfr")})
+            "stabilize_pitstop_hfr": decision.get("stabilize_pitstop_hfr"),
+            "veera_unit_id": decision.get("veera_unit_id")})
         inc["merkle_root_hash"] = leaf["new_root_hash"]
         await ctx.bus.emit("merkle.appended", incident_id, {k: leaf.get(k) for k in (
             "leaf_index", "event_type", "payload_sha256", "new_root_hash", "source")})
         release_ambulances(ctx, incident_id)
-        amb = ctx.seed.ambulances.get(ambulance_unit_id or "")
+        amb = ctx.seed.ambulances.get(chosen_amb_id or "")
         if amb:
             amb.update(status="DISPATCHED", assigned_incident_id=incident_id,
                        target_hfr_id=decision["selected_optimal_hfr"],
                        pitstop_hfr_id=decision.get("stabilize_pitstop_hfr"),
                        eta_seconds=int(float(decision.get("chakadola_total_min") or 0) * 60) or None)
+        veera_id = decision.get("veera_unit_id")
+        if veera_id and veera_id != chosen_amb_id:
+            veera_amb = ctx.seed.ambulances.get(str(veera_id))
+            if veera_amb:
+                v_eta = decision.get("veera_eta_to_scene_min")
+                veera_amb.update(
+                    status="DISPATCHED",
+                    assigned_incident_id=incident_id,
+                    target_hfr_id=None,
+                    pitstop_hfr_id=None,
+                    eta_seconds=int(float(v_eta) * 60) if v_eta is not None else None,
+                )
         await set_status(ctx, inc, "AMBULANCE_EN_ROUTE", ("DETECTED", "RAKSHAK_MOBILIZED", "TRIAGED"))
         await ctx.bus.emit("route.decided", incident_id, {
             k: decision.get(k) for k in (*ROUTE_REQUIRED, "stabilize_pitstop_hfr", "legacy_total_min",
                                           "chakadola_total_min", "solver_source", "route_polyline",
-                                          "ambulance_unit_id")})
+                                          "ambulance_unit_id", "veera_unit_id", "veera_dispatched")})
     return decision
 
 

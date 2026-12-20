@@ -59,6 +59,21 @@ def _tokens(text: str) -> set[str]:
     return {t for t in _TOKEN_SPLIT.split(text) if t}
 
 
+_REPEAT_TOKENS = frozenset({
+    "repeat", "again", "dobara", "puni", "meendum", "फिर", "दोबारा", "ପୁଣି", "மீண்டும்",
+})
+_REPEAT_PHRASES = (
+    "phir se", "fir se", "ek baar aur", "au thare", "puni thare", "say again", "repeat please",
+    "ଆଉ ଥରେ", "ପୁଣି ଥରେ", "फिर से", "एक बार फिर", "மறுபடியும்",
+)
+_FIRE_NEGATIONS = (
+    "no fire", "not on fire", "no smoke", "not burning", "zero fire",
+    "aag nahi", "aag nahin", "dhuan nahi", "nian nahin", "niaan nahi", "neruppu illa", "neruppu illai",
+    "आग नहीं", "धुआं नहीं", "धुआँ नहीं", "ନିଆଁ ନାହିଁ", "ନିଆଁ ନାଇଁ", "ଧୂଆଁ ନାହିଁ",
+    "நெருப்பு இல்ல", "நெருப்பு இல்லை", "புகை இல்லை",
+)
+
+
 def answer_for_node(node: str, text: str) -> Answer | None:
     for answer, phrases in NODE_RULES.get(node, []):
         if any(_phrase_hit(text, p) for p in phrases):
@@ -69,15 +84,15 @@ def answer_for_node(node: str, text: str) -> Answer | None:
         return "YES"
     if no and not yes:
         return "NO"
-    if toks & {"repeat", "again", "dobara", "phir se", "puni", "meendum", "फिर", "दोबारा", "ପୁଣି", "மீண்டும்"}:
+    if (toks & _REPEAT_TOKENS) or any(_phrase_hit(text, p) for p in _REPEAT_PHRASES):
         return "REPEAT"
     return None
 
 
 def detect_guards(text: str) -> list[str]:
     found: list[str] = []
-    negated = bool(_tokens(text) & NO_TOKENS) or "no fire" in text or "not on fire" in text
-    if not negated and any(_phrase_hit(text, p) for p in GUARD_LEXICON["FIRE"]):
+    fire_negated = any(_phrase_hit(text, p) for p in _FIRE_NEGATIONS)
+    if not fire_negated and any(_phrase_hit(text, p) for p in GUARD_LEXICON["FIRE"]):
         found.append("FIRE")
     for key in ("REMOVE_HELMET", "GIVE_WATER_OR_PAINKILLER", "MOVE_OR_YANK"):
         if any(_phrase_hit(text, p) for p in GUARD_LEXICON[key]):

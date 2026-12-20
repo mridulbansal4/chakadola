@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { formatFailureBreakdown } from "@/components/benchmarks/BenchmarksView";
 import { isTrustedPwaMessage, resolvePwaOrigin } from "@/components/bystander/BystanderView";
 import { ApiError, describeError } from "@/lib/api";
+import { normalizeEval } from "@/lib/evals";
 import { SCB_HFR } from "./ChaosToggle";
 import { normalizeInspectKeyframes } from "./ForensicKeyframesBar";
 import { formatBypassReasons } from "./LanePanel";
+import { PREVIEW_BY_CLIP } from "./SimulatorView";
 import { humanizeStepLabel } from "./Timeline";
-import { DEFAULT_CHAOS_FAULTS } from "./use-replay";
+import { buildReplayPayload, DEFAULT_CHAOS_FAULTS } from "./use-replay";
 
-describe("simulator chaos defaults, bypass formatting, forensic keyframes & replay timeout errors", () => {
+describe("simulator chaos defaults, bypass formatting, forensic keyframes, Rule 02 evals & bystander security", () => {
   it("starts with all three chaos fault injections inactive", () => {
     expect(DEFAULT_CHAOS_FAULTS).toEqual({
       ctDown: false,
@@ -18,6 +21,34 @@ describe("simulator chaos defaults, bypass formatting, forensic keyframes & repl
 
   it("targets SCB Medical College Cuttack HFR ID for CT outage injection", () => {
     expect(SCB_HFR).toBe("IN0410000001");
+  });
+
+  it("passes structured chaos flags without hijacking clip_id when airwayPitstop is toggled", () => {
+    const payload = buildReplayPayload(
+      { clip_id: "A", scenario: "rear_end" },
+      { ctDown: true, cut4g: true, airwayPitstop: true },
+      "or",
+    );
+    expect(payload.clip_id).toBe("A");
+    expect(payload.cadp_clip_id).toBe("A");
+    expect(payload.chaos).toEqual({
+      ct_down: [SCB_HFR],
+      cut_4g: true,
+      airway_pitstop: true,
+    });
+  });
+
+  it("keeps every pre-run preview timeline strictly ascending in t_min (T+02:48 before T+10:00+)", () => {
+    for (const [clipId, baseline] of Object.entries(PREVIEW_BY_CLIP)) {
+      for (const lane of [baseline.legacy, baseline.chakadola]) {
+        for (let i = 1; i < lane.timeline.length; i++) {
+          expect(
+            lane.timeline[i]!.t_min,
+            `Clip ${clipId} timeline step ${i} must not jump backwards`,
+          ).toBeGreaterThanOrEqual(lane.timeline[i - 1]!.t_min);
+        }
+      }
+    }
   });
 
   it("distinguishes a 504 request timeout from an unreachable gateway", () => {
@@ -48,6 +79,7 @@ describe("simulator chaos defaults, bypass formatting, forensic keyframes & repl
     expect(humanizeStepLabel("Atls Turn")).toBe("ATLS turn");
     expect(humanizeStepLabel("Crash Verified")).toBe("Crash verified");
     expect(humanizeStepLabel("Pm Rahat Dossier")).toBe("PM-RAHAT dossier drafted");
+    expect(humanizeStepLabel("Chaos Cut 4G")).toBe("Chaos fault: 4G cut → CHK1 2G SMS fallback");
     expect(humanizeStepLabel("Definitive care: AIIMS Bhubaneswar")).toBe("Definitive care: AIIMS Bhubaneswar");
   });
 
@@ -76,6 +108,51 @@ describe("simulator chaos defaults, bypass formatting, forensic keyframes & repl
     expect(parsed.keyframes).toHaveLength(2);
     expect(parsed.keyframes[0]?.imageSrc).toBe("data:image/jpeg;base64,/9j/4AAQ");
     expect(parsed.keyframes[1]?.imageSrc).toBe("data:image/jpeg;base64,/9j/4AAQ");
+  });
+
+  it("parses overall_vision_oof, evaluation_protocol, and missed vs false-alarm breakdowns accurately", () => {
+    const table = normalizeEval({
+      synthetic: false,
+      dataset: "qutegocentric/Australian_Roads_Dashcam_Driving",
+      license: "CC BY-NC 4.0",
+      method: {
+        evaluation_protocol: "Strict 5-Fold Stratified Out-of-Fold CV (zero clip overlap per fold)",
+      },
+      overall_vision_oof: {
+        n_clips: 58,
+        n_crash: 17,
+        n_non_crash: 41,
+        tp: 8,
+        fn: 9,
+        fp: 5,
+        tn: 36,
+        recall: 0.471,
+        precision: 0.615,
+        fpr: 0.122,
+        roc_auc: 0.6671,
+        failures: ["Crash/a.mp4: missed crash", "Normal/b.mp4: false alarm"],
+      },
+      strata: {
+        DENSE_FOG: {
+          n_clips: 0,
+          status: "N/A — no fog-labeled clips available",
+        },
+      },
+    });
+    expect(table.evaluation_protocol).toContain("5-Fold Stratified Out-of-Fold");
+    expect(table.overall_vision_oof?.n_clips).toBe(58);
+    expect(table.overall_vision_oof?.recall).toBe(0.471);
+    expect(table.overall_vision_oof?.roc_auc).toBe(0.6671);
+    expect(table.rows.find((r) => r.condition === "FOG")?.notes).toMatch(/no fog-labeled clips/);
+
+    const dayFailures = [
+      ...Array.from({ length: 6 }, (_, i) => `Crash/${i}.mp4: missed crash`),
+      ...Array.from({ length: 5 }, (_, i) => `Near Crash/${i}.mp4: false alarm`),
+    ];
+    expect(formatFailureBreakdown(dayFailures, 6, 5)).toBe("6 missed · 5 false alarms");
+    expect(formatFailureBreakdown(["Crash/1.mp4: missed crash", "Crash/2.mp4: missed crash"], 2, 0)).toBe(
+      "2 missed crashes",
+    );
   });
 
   it("enforces SEC-09 strict postMessage origin and source window locking on /bystander", () => {

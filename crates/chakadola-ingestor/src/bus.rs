@@ -2,11 +2,13 @@
 //! Envelope: `{"event_id", "type", "incident_id", "ts_ms", "payload"}` (CONTRACTS.md).
 
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
 pub const BUS_CAPACITY: usize = 4096;
+pub const REPLAY_CAPACITY: usize = 512;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Envelope {
@@ -21,6 +23,7 @@ pub struct Envelope {
 #[derive(Debug, Clone)]
 pub struct EventBus {
     tx: broadcast::Sender<Arc<Envelope>>,
+    recent: Arc<Mutex<VecDeque<Arc<Envelope>>>>,
 }
 
 impl Default for EventBus {
@@ -38,7 +41,10 @@ impl EventBus {
     #[must_use]
     pub fn new() -> Self {
         let (tx, _) = broadcast::channel(BUS_CAPACITY);
-        Self { tx }
+        Self {
+            tx,
+            recent: Arc::new(Mutex::new(VecDeque::with_capacity(REPLAY_CAPACITY))),
+        }
     }
 
     /// Publish; returns the envelope (send errors just mean "no subscribers").
@@ -55,8 +61,27 @@ impl EventBus {
             ts_ms: now_ms(),
             payload,
         });
+        if let Ok(mut ring) = self.recent.lock() {
+            if ring.len() >= REPLAY_CAPACITY {
+                ring.pop_front();
+            }
+            ring.push_back(Arc::clone(&env));
+        }
         let _ = self.tx.send(Arc::clone(&env));
         env
+    }
+
+    /// Replay envelopes published strictly after `last_event_id` if still in the hot ring.
+    #[must_use]
+    pub fn replay_after(&self, last_event_id: Uuid) -> Vec<Arc<Envelope>> {
+        let Ok(ring) = self.recent.lock() else {
+            return Vec::new();
+        };
+        if let Some(pos) = ring.iter().position(|e| e.event_id == last_event_id) {
+            ring.iter().skip(pos + 1).cloned().collect()
+        } else {
+            Vec::new()
+        }
     }
 
     #[must_use]

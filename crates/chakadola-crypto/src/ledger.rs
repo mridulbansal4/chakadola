@@ -7,8 +7,8 @@
 //! `CHAKADOLA-MERKLE-v1|{incident_id}|{leaf_index}|{payload_sha256}|{new_root_hash}`
 
 use crate::event_type::LedgerEventType;
-use crate::merkle::{Hash, MerkleTree, sha256, verify_inclusion};
-use crate::node_key::NodeKey;
+use crate::merkle::{Hash, MerkleTree, sha256, verify_consistency, verify_inclusion};
+use crate::node_key::{NodeKey, verify_hex};
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -37,6 +37,17 @@ pub struct InclusionProof {
     pub leaf_hash: String,
     pub audit_path: Vec<String>,
     pub root_hash: String,
+    pub verified: bool,
+}
+
+/// RFC 6962 / RFC 9162 consistency proof between two tree sizes of an incident ledger.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ConsistencyProof {
+    pub from_tree_size: u64,
+    pub to_tree_size: u64,
+    pub from_root_hash: String,
+    pub to_root_hash: String,
+    pub consistency_path: Vec<String>,
     pub verified: bool,
 }
 
@@ -120,6 +131,59 @@ impl Ledger {
         rec
     }
 
+    /// Rehydrate a persisted leaf from its pre-computed `payload_sha256` hex digest without
+    /// double-hashing, preserving exact `new_root_hash` and `created_at_utc` across restarts.
+    pub fn append_prehashed(
+        &mut self,
+        node: &NodeKey,
+        incident_id: Uuid,
+        event_type: LedgerEventType,
+        payload_sha256_hex: &str,
+        created_at_utc: String,
+        existing_sig: Option<&str>,
+    ) -> Result<LeafRecord, String> {
+        let p_hash = payload_sha256_hex.trim().to_lowercase();
+        let raw = hex::decode(&p_hash)
+            .map_err(|e| format!("payload_sha256 must be valid 64-char hex: {e}"))?;
+        if raw.len() != 32 {
+            return Err("payload_sha256 must decode to 32 bytes (64 hex chars)".into());
+        }
+        let created = if chrono::DateTime::parse_from_rfc3339(created_at_utc.trim()).is_ok() {
+            created_at_utc.trim().to_string()
+        } else {
+            Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
+        };
+        let inc = self.incidents.entry(incident_id).or_default();
+        let prev_root = hex::encode(inc.tree.root());
+        let leaf_index = inc.tree.len() as u64;
+        inc.tree.push_data(&raw);
+        let leaf_hash = inc
+            .tree
+            .leaf(inc.tree.len() - 1)
+            .map(hex::encode)
+            .unwrap_or_default();
+        let new_root = hex::encode(inc.tree.root());
+        let msg = node_sig_message(&incident_id, leaf_index, &p_hash, &new_root);
+        let sig = match existing_sig.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(s) if verify_hex(&node.pubkey_hex(), msg.as_bytes(), s) => s.to_lowercase(),
+            _ => node.sign_hex(msg.as_bytes()),
+        };
+        let rec = LeafRecord {
+            leaf_index,
+            incident_id,
+            event_type,
+            payload_sha256: p_hash,
+            prev_root_hash: prev_root,
+            new_root_hash: new_root,
+            ed25519_node_sig: sig,
+            leaf_hash,
+            bsa_sec63_cert_uri: None,
+            created_at_utc: created,
+        };
+        inc.leaves.push(rec.clone());
+        Ok(rec)
+    }
+
     #[must_use]
     pub fn leaves(&self, incident_id: &Uuid) -> Vec<LeafRecord> {
         self.incidents
@@ -171,6 +235,28 @@ impl Ledger {
             })
             .collect()
     }
+
+    /// Consistency proof from `first_size` leaves to `second_size` leaves for `incident_id`.
+    #[must_use]
+    pub fn consistency_proof(
+        &self,
+        incident_id: &Uuid,
+        first_size: usize,
+        second_size: usize,
+    ) -> Option<ConsistencyProof> {
+        let inc = self.incidents.get(incident_id)?;
+        let path = inc.tree.consistency_proof(first_size, second_size)?;
+        let r1 = inc.tree.root_at(first_size);
+        let r2 = inc.tree.root_at(second_size);
+        Some(ConsistencyProof {
+            from_tree_size: first_size as u64,
+            to_tree_size: second_size as u64,
+            from_root_hash: hex::encode(r1),
+            to_root_hash: hex::encode(r2),
+            verified: verify_consistency(first_size, second_size, &r1, &r2, &path),
+            consistency_path: path.iter().map(hex::encode).collect(),
+        })
+    }
 }
 
 /// Verify a hex-encoded inclusion proof (for clients / tests).
@@ -195,7 +281,6 @@ pub fn verify_hex_proof(p: &InclusionProof) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::node_key::verify_hex;
 
     #[test]
     fn append_chains_roots_and_signs() {
@@ -254,5 +339,43 @@ mod tests {
         bytes[0] ^= 1;
         p.leaf_hash = hex::encode(bytes);
         assert!(!verify_hex_proof(&p));
+    }
+
+    #[test]
+    fn append_prehashed_restores_exact_roots_and_consistency() {
+        let node = NodeKey::from_seed([9u8; 32]);
+        let mut orig = Ledger::new();
+        let id = Uuid::new_v4();
+        let t0 = orig.append(
+            &node,
+            id,
+            LedgerEventType::T0CrashDetected,
+            &serde_json::json!({"lat": 19.904}),
+            Utc::now(),
+        );
+        let t1 = orig.append(
+            &node,
+            id,
+            LedgerEventType::T2AmbulanceDispatched,
+            &serde_json::json!({"unit": "OD-108-ALS-001"}),
+            Utc::now(),
+        );
+        let mut rehydrated = Ledger::new();
+        for leaf in [&t0, &t1] {
+            let got = rehydrated
+                .append_prehashed(
+                    &node,
+                    id,
+                    leaf.event_type,
+                    &leaf.payload_sha256,
+                    leaf.created_at_utc.clone(),
+                    Some(&leaf.ed25519_node_sig),
+                )
+                .unwrap();
+            assert_eq!(got, *leaf);
+        }
+        assert_eq!(rehydrated.root_hex(&id), orig.root_hex(&id));
+        let cp = rehydrated.consistency_proof(&id, 1, 2).unwrap();
+        assert!(cp.verified);
     }
 }

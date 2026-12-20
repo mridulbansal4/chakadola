@@ -10,23 +10,30 @@ export interface ChainageMarker extends LatLon {
   labelSide: "left" | "right";
 }
 
-/** Verified NH-16 96 km corridor chainage milestones (Balugaon km 0 -> SCB Cuttack km 96). */
+/** Verified NH-16 96 km corridor chainage milestones (Balugaon km 0 → SCB Cuttack km 96). */
 export const NH16_CHAINAGE_MARKERS: readonly ChainageMarker[] = [
   { id: "balugaon", km: 0, lat: 19.7475, lon: 85.2098, shortLabel: "Balugaon km 0", corridorNote: "Chilika south gate", labelSide: "right" },
   { id: "tangi", km: 26, lat: 19.9218, lon: 85.3941, shortLabel: "Tangi km 26", corridorNote: "8-min CHC airway bay", labelSide: "right" },
   { id: "khordha", km: 54, lat: 20.1868, lon: 85.6223, shortLabel: "Khordha km 54", corridorNote: "Bypass & PS node", labelSide: "left" },
   { id: "aiims", km: 68, lat: 20.2314, lon: 85.7751, shortLabel: "AIIMS BBSR km 68", corridorNote: "Level 1 apex trauma", labelSide: "left" },
-  { id: "capital", km: 78, lat: 20.2982, lon: 85.8641, shortLabel: "Capital km 78", corridorNote: "Rasulgarh ATCS", labelSide: "right" },
+  { id: "rasulgarh", km: 78, lat: 20.2982, lon: 85.8641, shortLabel: "Rasulgarh km 78", corridorNote: "BSCL ATCS & Hi-Tech bay", labelSide: "right" },
   { id: "phulnakhara", km: 86, lat: 20.3695, lon: 85.8852, shortLabel: "Phulnakhara km 86", corridorNote: "8-min CHC pit-stop", labelSide: "right" },
   { id: "scb", km: 96, lat: 20.4716, lon: 85.8879, shortLabel: "SCB Cuttack km 96", corridorNote: "Level 1 apex trauma", labelSide: "left" },
 ];
 
-/** Canonical NH-16 urban ATCS junctions for 300m green-corridor signal wave preemption. */
+/**
+ * Canonical 8 NH-16 ATCS junctions synced 1:1 with `crates/chakadola-router/src/corridor.rs` (`JUNCTIONS`)
+ * so every `API-15` preemption and SSE `corridor.preempted` lease plots without registry misses.
+ */
 export const ATCS_JUNCTIONS: Readonly<Record<string, LatLon & { name: string }>> = {
-  "BBSR-ATCS-KHANDAGIRI-J04": { lat: 20.2568, lon: 85.7792, name: "Khandagiri square J04" },
-  "BBSR-ATCS-JAYDEV-J08": { lat: 20.2961, lon: 85.8245, name: "Jaydev Vihar J08" },
-  "BBSR-ATCS-RASULGARH-J12": { lat: 20.2982, lon: 85.8641, name: "Rasulgarh junction J12" },
-  "CTC-ATCS-OMP-J19": { lat: 20.4534, lon: 85.8832, name: "OMP square Cuttack J19" },
+  "KHD-ATCS-KHORDHA-BYPASS-J01": { lat: 20.19, lon: 85.63, name: "Khordha bypass J01" },
+  "KHD-ATCS-JATNI-LINK-J02": { lat: 20.2157, lon: 85.6929, name: "Jatni link road J02" },
+  "BBSR-ATCS-BARAMUNDA-J03": { lat: 20.2469, lon: 85.7591, name: "Baramunda J03" },
+  "BBSR-ATCS-KHANDAGIRI-J04": { lat: 20.2585, lon: 85.779, name: "Khandagiri square J04" },
+  "BBSR-ATCS-JAYDEV-VIHAR-J05": { lat: 20.2785, lon: 85.8212, name: "Jaydev Vihar J05" },
+  "BBSR-ATCS-RASULGARH-J06": { lat: 20.298, lon: 85.864, name: "Rasulgarh junction J06" },
+  "BBSR-ATCS-PAHALA-J07": { lat: 20.3339, lon: 85.8747, name: "Pahala J07" },
+  "CTC-ATCS-TRISULIA-J08": { lat: 20.4048, lon: 85.8826, name: "Trisulia Cuttack J08" },
 };
 
 const EARTH_RADIUS_M = 6_371_000;

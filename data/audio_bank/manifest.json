@@ -1,7 +1,7 @@
 {
- "generated_at_utc": "2026-12-19T17:34:14.364147+00:00",
+ "generated_at_utc": "2026-12-20T10:04:09.544646+00:00",
  "catalog_version": "1.0.0",
- "catalog_sha256": "8cbd5315b30dfdb23be94163ff5b977f5c47fc2804e2d43f58f711de5f5c176d",
+ "catalog_sha256": "eb63592864f6c29c16676905e98886f79f83773548c134d1a14d4694874299bb",
  "clinical_review_status": "PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW",
  "generator": "scripts/build_audio_bank.py (edge-tts en/hi/ta + facebook/mms-tts-ory for or, ffmpeg pcm_u8 8kHz mono)",
  "format": {
@@ -13,9 +13,9 @@
  },
  "total_files": 64,
  "total_expected": 64,
- "total_bytes": 4896576,
- "total_mb": 4.67,
- "total_duration_sec": 611.45,
+ "total_bytes": 4891200,
+ "total_mb": 4.665,
+ "total_duration_sec": 610.78,
  "voices_used": {
   "en": "en-IN-NeerjaNeural",
   "hi": "hi-IN-SwaraNeural",
@@ -529,15 +529,15 @@
   {
    "protocol_id": "ATLS_ACT_JAW_THRUST",
    "lang": "or",
-   "text_sha256": "de53c85d206f4a5dd4673c849cf70d201099aaeb411ad34734eeaf3e938adeea",
+   "text_sha256": "603f2e8e64c21cae051c42fae2efb0034f40b6a98fa426a2b5bb2df93c4459df",
    "audio": "or/ATLS_ACT_JAW_THRUST.wav",
    "voice": "facebook/mms-tts-ory",
    "engine": "transformers/VitsModel",
-   "bytes": 98638,
-   "duration_sec": 12.32,
+   "bytes": 93262,
+   "duration_sec": 11.648,
    "sample_rate_hz": 8000,
    "channels": 1,
-   "sha256": "d27a2a485bf89d6489cfc025f24be09ca2c0420fad21c549bcaad3d442aa714e",
+   "sha256": "4968755f8b5b5d3b259776a72598184b6dec0cb9c47ffcba56b059263a0fd1e5",
    "fallback": null
   },
   {

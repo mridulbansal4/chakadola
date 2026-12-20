@@ -167,7 +167,7 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
           href={`/vision?clip=${clipId}`}
           className="corridor-link hidden h-8 shrink-0 items-center px-1.5 text-xs font-medium transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:inline-flex"
         >
-          Open in Vision lab -&gt;
+          Open in Vision lab →
         </Link>
       </div>
 
@@ -240,7 +240,7 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
                       href={`/vision?clip=${clipId}`}
                       className="corridor-link inline-flex min-h-7 items-center font-medium transition-colors duration-150 hover:text-ink-black sm:hidden"
                     >
-                      Open in Vision lab -&gt;
+                      Open in Vision lab →
                     </Link>
                   </div>
                 </div>

@@ -19,5 +19,5 @@ pub mod pii;
 pub mod rah_veer;
 
 pub use event_type::LedgerEventType;
-pub use ledger::{InclusionProof, LeafRecord, Ledger};
+pub use ledger::{ConsistencyProof, InclusionProof, LeafRecord, Ledger};
 pub use node_key::NodeKey;

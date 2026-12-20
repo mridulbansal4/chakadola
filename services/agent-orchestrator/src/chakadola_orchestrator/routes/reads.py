@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
+from ..clock import iso
 from ..incidents import incident_detail, public_incident
 from ..problem import not_found
 from .common import get_ctx, require_uuid
 
 router = APIRouter()
+
+
+def _parse_detected_utc(ts: Any) -> datetime:
+    if isinstance(ts, str) and ts:
+        try:
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+        except ValueError:
+            pass
+    return datetime.min.replace(tzinfo=UTC)
 
 
 @router.get("/health")
@@ -20,6 +32,7 @@ async def health(request: Request) -> dict[str, Any]:
     return {
         "status": "ok", "service": "chakadola-agent-orchestrator",
         "dpi_adapter_mode": ctx.settings.dpi_adapter_mode, "adapter_mode_serving": ctx.mode_served,
+        "simulated_now_utc": iso(ctx.clock.now()),
         "live_ai": {"credentials_present": ctx.live.credentials_present(), "enabled": ctx.live.enabled(),
                     "adk_agents_built": ctx.adk_agents is not None, "degraded": bool(ctx.live.last_error)},
         "live_ai_degraded": bool(ctx.live.last_error),
@@ -35,9 +48,17 @@ async def health(request: Request) -> dict[str, Any]:
 
 
 @router.get("/api/v1/incidents")
-async def list_incidents(request: Request, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+async def list_incidents(
+    request: Request,
+    status: str | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[dict[str, Any]]:
     ctx = get_ctx(request)
-    incs = sorted(ctx.repo.incidents.values(), key=lambda i: i["detected_at_utc"], reverse=True)
+    incs = sorted(
+        ctx.repo.incidents.values(),
+        key=lambda i: _parse_detected_utc(i.get("detected_at_utc")),
+        reverse=True,
+    )
     out = []
     for inc in incs:
         if status and inc["status"] != status:
@@ -51,7 +72,7 @@ async def list_incidents(request: Request, status: str | None = None, limit: int
                     "selected_optimal_hfr": rt["selected_optimal_hfr"] if rt else None,
                     "stabilize_pitstop_hfr": rt.get("stabilize_pitstop_hfr") if rt else None,
                     "pm_rahat_case_status": case["case_status"] if case else None})
-        if len(out) >= max(1, min(limit, 500)):
+        if len(out) >= limit:
             break
     return out
 

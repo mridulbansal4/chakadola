@@ -104,7 +104,9 @@ def clip_path(clip_id: str) -> Path:
 def load_clip(clip_id: str) -> tuple[list[np.ndarray], float, np.ndarray | None]:
     p = clip_path(clip_id)
     if not p.exists():
-        raise FileNotFoundError(f"demo clip {clip_id} not found at {p} - run scripts/gen_demo_clips.py")
+        raise FileNotFoundError(
+            f"demo clip {clip_id} not found at {p} - run scripts/fetch_real_vision_data.py --transcode-demo"
+        )
     frames, fps = _read_all(cv2.VideoCapture(str(p)))
     plate_p = CLIPS_DIR / f"clip_{clip_id}_bgplate.png"
     plate = cv2.imread(str(plate_p)) if plate_p.exists() else None

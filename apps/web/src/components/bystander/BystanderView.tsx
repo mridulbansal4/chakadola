@@ -2,20 +2,25 @@
 import {
   ArrowLeft,
   BatteryFull,
+  ChevronDown,
   Cpu,
   ExternalLink,
   Languages,
   MessageSquareCode,
   QrCode,
+  Radio,
   RefreshCw,
+  ShieldCheck,
   Signal,
   Square,
   Volume2,
   Wifi,
   Zap,
 } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { PageHeading } from "@/components/ui/Card";
 import { Pill, PillLink } from "@/components/ui/Pill";
@@ -40,7 +45,7 @@ const LANGS: Array<{ code: PwaLang; label: string }> = [
   { code: "or", label: "ଓଡ଼ିଆ" },
   { code: "ta", label: "தமிழ்" },
   { code: "hi", label: "हिन्दी" },
-  { code: "en", label: "EN" },
+  { code: "en", label: "English" },
 ];
 
 const ATLS_SAMPLE_PROMPT_ID = "ATLS_ACT_DO_NOT_REMOVE_HELMET";
@@ -51,6 +56,14 @@ const ATLS_SAMPLE_TRANSCRIPTS: Record<PwaLang, string> = {
   hi: "हेलमेट बिल्कुल न उतारें। गर्दन को न हिलाएँ, न मोड़ें। एम्बुलेंस टीम आने तक सिर को शरीर की सीध में स्थिर पकड़े रखें।",
   en: "Do not remove the helmet. Do not move or bend the neck. Hold the head still, in line with the body, until the ambulance team arrives.",
 };
+
+interface FrameBootState {
+  incident: string | null;
+  fast: boolean;
+  theme: Theme;
+  tab: PwaTab;
+  lang: PwaLang;
+}
 
 /** Derives strict origin for cross-frame postMessage (SEC-09 — never "*"). */
 export function resolvePwaOrigin(rawUrl: string, fallbackBase = "http://localhost:3000"): string {
@@ -79,6 +92,7 @@ function readDomTheme(): Theme {
 }
 
 export function BystanderView() {
+  const transcriptPanelId = useId();
   const params = useSearchParams();
   const initialIncident = params.get("incident");
   const { active } = useLive();
@@ -89,14 +103,24 @@ export function BystanderView() {
   const [fastDemo, setFastDemo] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [status, setStatus] = useState<PwaStatus>("checking");
-  const [initialTheme, setInitialTheme] = useState<Theme>("day-civic");
+  const [currentTheme, setCurrentTheme] = useState<Theme>("day-civic");
+  const [frameBoot, setFrameBoot] = useState<FrameBootState>({
+    incident: initialIncident,
+    fast: true,
+    theme: "day-civic",
+    tab: "sos",
+    lang: "or",
+  });
   const [mounted, setMounted] = useState(false);
   const [playingVoice, setPlayingVoice] = useState(false);
-  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [voiceErrorNote, setVoiceErrorNote] = useState<string | null>(null);
+  const [transcriptOpen, setTranscriptOpen] = useState(true);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const probeLockRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const tabBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const langBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const pwaOrigin = useMemo(() => resolvePwaOrigin(PWA_URL), []);
 
@@ -115,16 +139,30 @@ export function BystanderView() {
   }, []);
 
   useEffect(() => {
-    setInitialTheme(readDomTheme());
+    const domTheme = readDomTheme();
+    setCurrentTheme(domTheme);
+    setFrameBoot({
+      incident: initialIncident,
+      fast: true,
+      theme: domTheme,
+      tab: "sos",
+      lang: "or",
+    });
     setMounted(true);
     void probePwa();
-  }, [probePwa]);
+  }, [initialIncident, probePwa]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (!isTrustedPwaMessage(e, pwaOrigin, iframeRef.current?.contentWindow)) return;
       const data = e.data as { type?: string } | null;
-      if (data?.type === "chakadola:pwa-ready") setStatus("online");
+      if (data?.type === "chakadola:pwa-ready") {
+        setStatus("online");
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: "chakadola:theme", theme: readDomTheme() },
+          pwaOrigin,
+        );
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -134,6 +172,7 @@ export function BystanderView() {
     const root = document.documentElement;
     const syncTheme = () => {
       const theme = readDomTheme();
+      setCurrentTheme(theme);
       iframeRef.current?.contentWindow?.postMessage({ type: "chakadola:theme", theme }, pwaOrigin);
     };
     const obs = new MutationObserver(syncTheme);
@@ -150,6 +189,33 @@ export function BystanderView() {
     };
   }, []);
 
+  const playLangPrompt = useCallback((lang: PwaLang) => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    const wavUrl = apiUrl(`/api/v1/audio/${lang}/${ATLS_SAMPLE_PROMPT_ID}`);
+    const audio = new Audio(wavUrl);
+    audioRef.current = audio;
+    setPlayingVoice(true);
+    setVoiceErrorNote(null);
+    setTranscriptOpen(true);
+    audio.onended = () => {
+      setPlayingVoice(false);
+      audioRef.current = null;
+    };
+    audio.onerror = () => {
+      setPlayingVoice(false);
+      setVoiceErrorNote(`Audio bank offline at :8080 — showing verified ${lang} catalog script`);
+      audioRef.current = null;
+    };
+    void audio.play().catch(() => {
+      setPlayingVoice(false);
+      setVoiceErrorNote(`Playback blocked or offline — showing verified ${lang} catalog script`);
+      audioRef.current = null;
+    });
+  }, []);
+
   const toggleVoiceAudition = useCallback(() => {
     if (playingVoice && audioRef.current) {
       audioRef.current.pause();
@@ -157,56 +223,142 @@ export function BystanderView() {
       setPlayingVoice(false);
       return;
     }
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-    const wavUrl = apiUrl(`/api/v1/audio/${activeLang}/${ATLS_SAMPLE_PROMPT_ID}`);
-    const audio = new Audio(wavUrl);
-    audioRef.current = audio;
-    setPlayingVoice(true);
-    setVoiceNote(`Tier-1 WAV (${activeLang}) · ${ATLS_SAMPLE_PROMPT_ID}`);
-    audio.onended = () => {
-      setPlayingVoice(false);
-      audioRef.current = null;
-    };
-    audio.onerror = () => {
-      setPlayingVoice(false);
-      setVoiceNote(`Audio bank offline at :8080 — showing verified ${activeLang} catalog text`);
-      audioRef.current = null;
-    };
-    void audio.play().catch(() => {
-      setPlayingVoice(false);
-      setVoiceNote(`Playback blocked or offline — showing verified ${activeLang} catalog text`);
-      audioRef.current = null;
+    playLangPrompt(activeLang);
+  }, [activeLang, playLangPrompt, playingVoice]);
+
+  /**
+   * Switching tab or language never remounts `<iframe>` (preventing Night Command white flashes
+   * and preserving active SOS countdown & minted Ed25519 Rah-Veer keys); sends postMessage sync instead.
+   */
+  const selectTab = useCallback(
+    (nextTab: PwaTab) => {
+      setActiveTab(nextTab);
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: "chakadola:navigate", tab: nextTab, lang: activeLang, theme: currentTheme },
+        pwaOrigin,
+      );
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: "chakadola:theme", theme: currentTheme },
+        pwaOrigin,
+      );
+    },
+    [activeLang, currentTheme, pwaOrigin],
+  );
+
+  const selectLang = useCallback(
+    (nextLang: PwaLang) => {
+      setActiveLang(nextLang);
+      setVoiceErrorNote(null);
+      if (playingVoice) {
+        playLangPrompt(nextLang);
+      }
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: "chakadola:navigate", tab: activeTab, lang: nextLang, theme: currentTheme },
+        pwaOrigin,
+      );
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: "chakadola:theme", theme: currentTheme },
+        pwaOrigin,
+      );
+    },
+    [activeTab, currentTheme, playLangPrompt, playingVoice, pwaOrigin],
+  );
+
+  const toggleFastCountdown = () => {
+    const nextFast = !fastDemo;
+    setFastDemo(nextFast);
+    setFrameBoot({
+      incident: boundIncident,
+      fast: nextFast,
+      theme: currentTheme,
+      tab: activeTab,
+      lang: activeLang,
     });
-  }, [activeLang, playingVoice]);
+  };
+
+  const bindLiveIncident = (incidentId: string) => {
+    setBoundIncident(incidentId);
+    setFrameBoot({
+      incident: incidentId,
+      fast: fastDemo,
+      theme: currentTheme,
+      tab: activeTab,
+      lang: activeLang,
+    });
+  };
+
+  const reloadPhone = () => {
+    setFrameBoot({
+      incident: boundIncident,
+      fast: fastDemo,
+      theme: currentTheme,
+      tab: activeTab,
+      lang: activeLang,
+    });
+    setReloadKey((k) => k + 1);
+    void probePwa();
+  };
+
+  const handleTabGroupKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = TABS.findIndex((t) => t.id === activeTab);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % TABS.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = TABS.length - 1;
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const target = TABS[nextIdx]!;
+      selectTab(target.id);
+      tabBtnRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  const handleLangGroupKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = LANGS.findIndex((l) => l.code === activeLang);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % LANGS.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + LANGS.length) % LANGS.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = LANGS.length - 1;
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const target = LANGS[nextIdx]!;
+      selectLang(target.code);
+      langBtnRefs.current[nextIdx]?.focus();
+    }
+  };
 
   const embedSrc = useMemo(
     () =>
       pwaUrl({
         embed: true,
-        incident: boundIncident,
-        fast: fastDemo,
-        theme: initialTheme,
-        tab: activeTab,
-        lang: activeLang,
+        incident: frameBoot.incident,
+        fast: frameBoot.fast,
+        theme: frameBoot.theme,
+        tab: frameBoot.tab,
+        lang: frameBoot.lang,
       }),
-    [boundIncident, fastDemo, initialTheme, activeTab, activeLang],
+    [frameBoot],
   );
 
   const standaloneHref = useMemo(
-    () => pwaUrl({ incident: boundIncident, fast: fastDemo, tab: activeTab, lang: activeLang }),
-    [boundIncident, fastDemo, activeTab, activeLang],
+    () =>
+      pwaUrl({
+        incident: boundIncident,
+        fast: fastDemo,
+        theme: currentTheme,
+        tab: activeTab,
+        lang: activeLang,
+      }),
+    [boundIncident, fastDemo, currentTheme, activeTab, activeLang],
   );
 
+  const auditHref = boundIncident ? `/audit?incident=${encodeURIComponent(boundIncident)}` : "/audit";
   const liveTop = active[0] ?? null;
   const canSyncLive = Boolean(liveTop && liveTop.incident_id !== boundIncident);
-
-  const reloadPhone = () => {
-    setReloadKey((k) => k + 1);
-    void probePwa();
-  };
 
   const capabilities = [
     {
@@ -217,7 +369,7 @@ export function BystanderView() {
     {
       icon: <Languages size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />,
       title: "Odia, Tamil, Hindi & English ATLS",
-      body: "Plays <18 ms verified Tier-1 prompts paired with 64×64 px bloody-hand buttons and zero free-form LLM advice.",
+      body: "Plays <18 ms verified Tier-1 64-WAV prompts paired with 64×64 px bloody-hand buttons and zero free-form LLM advice.",
     },
     {
       icon: <MessageSquareCode size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />,
@@ -231,12 +383,12 @@ export function BystanderView() {
     },
   ];
 
-  const voiceOpen = Boolean(voiceNote);
+  const voiceHeaderLabel = voiceErrorNote ?? `Tier-1 WAV (${activeLang}) · ${ATLS_SAMPLE_PROMPT_ID}`;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1180px] items-center gap-10 lg:grid-cols-12 lg:gap-12">
-      {/* Left 7 columns: clean editorial heading, architectural 2x2 hairline capability matrix, and deep-link controls */}
-      <div className="flex min-w-0 flex-col gap-7 lg:col-span-7">
+    <div className="mx-auto grid w-full max-w-[1180px] items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+      {/* Left 7 columns: editorial heading, 2x2 hairline capability matrix, F-16 Kavach-Tag spec, and controls */}
+      <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
         <PageHeading
           title="Rakshak bystander stage"
           lede="Zero-install offline PWA for ₹8,000 highway phones: crash gate, deterministic Indic ATLS, and Zero-PII Rah-Veer QR"
@@ -252,24 +404,45 @@ export function BystanderView() {
           </span>
         </PageHeading>
 
-        {/* Architectural 2x2 hairline capability grid (zero rainbow icon boxes, zero nested rounded cards) */}
-        <div className="grid border-y border-hairline sm:grid-cols-2">
-          {capabilities.map((cap, idx) => {
-            const rightBorder = idx % 2 === 0 ? "sm:border-r sm:border-hairline sm:pr-7" : "sm:pl-7";
-            const bottomBorder = idx < 2 ? "border-b border-hairline" : "border-b border-hairline sm:border-b-0";
-            return (
-              <div
-                key={cap.title}
-                className={`flex flex-col gap-2 py-5 last:border-b-0 ${rightBorder} ${bottomBorder}`.trim()}
-              >
-                <div className="flex items-center gap-2.5">
-                  {cap.icon}
-                  <h2 className="text-[15px] font-medium leading-snug text-ink">{cap.title}</h2>
+        {/* Architectural 2x2 hairline capability grid + F-16 ₹690 Kavach-Tag hardware row */}
+        <div className="border-y border-hairline">
+          <div className="grid sm:grid-cols-2">
+            {capabilities.map((cap, idx) => {
+              const rightBorder = idx % 2 === 0 ? "sm:border-r sm:border-hairline sm:pr-7" : "sm:pl-7";
+              const bottomBorder = idx < 2 ? "border-b border-hairline" : "border-b border-hairline sm:border-b-0";
+              return (
+                <div
+                  key={cap.title}
+                  className={`flex flex-col gap-1.5 py-4 last:border-b-0 ${rightBorder} ${bottomBorder}`.trim()}
+                >
+                  <div className="flex items-center gap-2.5">
+                    {cap.icon}
+                    <h2 className="text-[15px] font-medium leading-snug text-ink">{cap.title}</h2>
+                  </div>
+                  <p className="text-sm leading-relaxed text-ink-2">{cap.body}</p>
                 </div>
-                <p className="text-sm leading-relaxed text-ink-2">{cap.body}</p>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {/* F-16 ₹690 Kavach-Tag companion edge hardware spec row */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-hairline py-3.5 text-xs">
+            <div className="flex min-w-0 items-center gap-2 text-ink-2">
+              <Radio size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
+              <span>
+                <strong className="font-medium text-ink">F-16 · ₹690 Kavach-Tag</strong> companion beacon:{" "}
+                <span className="font-mono text-ink-muted">
+                  ESP32-C3 + LSM6DS3 6-axis IMU + A7670C LTE/2G + SX1262 865 MHz LoRa
+                </span>
+              </span>
+            </div>
+            <Link
+              href="/vision#kavach"
+              className="corridor-link inline-flex min-h-7 shrink-0 items-center font-medium transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+            >
+              Hardware schematic →
+            </Link>
+          </div>
         </div>
 
         {/* Clean deep-link, 4-language ATLS voice audition & hardware stage controls */}
@@ -278,17 +451,22 @@ export function BystanderView() {
             <div
               role="radiogroup"
               aria-label="Rakshak PWA screen deep-link"
+              onKeyDown={handleTabGroupKeyDown}
               className="inline-flex flex-wrap items-center gap-0.5 rounded-pill bg-chip p-1"
             >
-              {TABS.map((t) => {
+              {TABS.map((t, idx) => {
                 const selected = activeTab === t.id;
                 return (
                   <button
                     key={t.id}
+                    ref={(el) => {
+                      tabBtnRefs.current[idx] = el;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    onClick={() => setActiveTab(t.id)}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => selectTab(t.id)}
                     className={`press inline-flex h-8 cursor-pointer items-center rounded-pill px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                       selected ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                     }`}
@@ -302,22 +480,27 @@ export function BystanderView() {
             <div
               role="radiogroup"
               aria-label="Rakshak PWA language deep-link"
+              onKeyDown={handleLangGroupKeyDown}
               className="inline-flex flex-wrap items-center gap-0.5 rounded-pill bg-chip p-1"
             >
-              {LANGS.map((l) => {
+              {LANGS.map((l, idx) => {
                 const selected = activeLang === l.code;
                 return (
                   <button
                     key={l.code}
+                    ref={(el) => {
+                      langBtnRefs.current[idx] = el;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    onClick={() => setActiveLang(l.code)}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => selectLang(l.code)}
                     className={`press inline-flex h-8 cursor-pointer items-center rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                       selected ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                     }`}
                   >
-                    <span>{l.label}</span>
+                    <span className={l.code === "or" ? "font-odia" : undefined}>{l.label}</span>
                   </button>
                 );
               })}
@@ -328,7 +511,7 @@ export function BystanderView() {
             <button
               type="button"
               aria-pressed={fastDemo}
-              onClick={() => setFastDemo((v) => !v)}
+              onClick={toggleFastCountdown}
               data-testid="toggle-fast-demo"
               className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                 fastDemo
@@ -383,6 +566,10 @@ export function BystanderView() {
               Open standalone :3001
             </PillLink>
 
+            <PillLink href={auditHref} icon={<ShieldCheck {...ICON} className="text-ink-icon" />}>
+              Rah-Veer audit
+            </PillLink>
+
             <PillLink href="/console" icon={<ArrowLeft {...ICON} className="text-ink-icon" />}>
               Live mesh
             </PillLink>
@@ -390,7 +577,7 @@ export function BystanderView() {
             {canSyncLive && liveTop ? (
               <Pill
                 tone="primary"
-                onClick={() => setBoundIncident(liveTop.incident_id)}
+                onClick={() => bindLiveIncident(liveTop.incident_id)}
                 data-testid="sync-live-incident"
               >
                 Bind incident {shortHash(liveTop.incident_id, 6, 4)}
@@ -398,25 +585,44 @@ export function BystanderView() {
             ) : null}
           </div>
 
-          {/* Smooth grid-template-rows compression/extension for verified ATLS catalog script */}
-          <div
-            data-open={voiceOpen}
-            inert={!voiceOpen}
-            style={{
-              transition: voiceOpen
-                ? "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0ms linear 0ms"
-                : "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0ms linear 280ms",
-            }}
-            className={`grid motion-reduce:!transition-none ${
-              voiceOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
-            }`}
-          >
-            <div className="min-h-0 overflow-clip">
-              <div className="border-l-2 border-hairline pl-3.5 py-0.5 text-xs">
-                <p className="font-mono text-ink-muted">
-                  {voiceNote ?? `Tier-1 WAV (${activeLang})`} · 0% free-form LLM advice (R-01)
-                </p>
-                <p lang={activeLang} className="mt-1 text-sm text-ink">
+          {/* Default-open locked C-spine ATLS script (font-odia on Odia) with smooth grid-template-rows compression */}
+          <div className="border-l-2 border-hairline pl-3.5 text-xs">
+            <button
+              type="button"
+              aria-expanded={transcriptOpen}
+              aria-controls={transcriptPanelId}
+              onClick={() => setTranscriptOpen((v) => !v)}
+              className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 font-mono text-ink-muted transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+            >
+              <span>{voiceHeaderLabel} · 0% free-form LLM advice (R-01)</span>
+              <ChevronDown
+                size={14}
+                strokeWidth={1.5}
+                aria-hidden="true"
+                className={`text-ink-icon transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                  transcriptOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            <div
+              id={transcriptPanelId}
+              data-open={transcriptOpen}
+              inert={!transcriptOpen}
+              style={{
+                transition: transcriptOpen
+                  ? "grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0ms linear 0ms"
+                  : "grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0ms linear 260ms",
+              }}
+              className={`grid motion-reduce:!transition-none ${
+                transcriptOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="min-h-0 overflow-clip">
+                <p
+                  lang={activeLang}
+                  className={`mt-1 text-sm text-ink ${activeLang === "or" ? "font-odia" : ""}`.trim()}
+                >
                   {ATLS_SAMPLE_TRANSCRIPTS[activeLang]}
                 </p>
               </div>
@@ -433,7 +639,7 @@ export function BystanderView() {
         </div>
       </div>
 
-      {/* Right 5 columns: centered matte-obsidian smartphone chassis with generous breathing room */}
+      {/* Right 5 columns: centered matte-obsidian smartphone chassis with persistent non-remounting iframe */}
       <section aria-label="Rakshak live smartphone hardware stage" className="flex flex-col items-center justify-center lg:col-span-5">
         <div className="phone-chassis-wrap w-full">
           <div className="phone-chassis" style={{ height: "min(740px, calc(100dvh - 150px))" }}>
@@ -476,9 +682,15 @@ export function BystanderView() {
                   </div>
                 ) : (
                   <iframe
-                    key={`${embedSrc}-${reloadKey}`}
+                    key={`pwa-${reloadKey}`}
                     ref={iframeRef}
                     src={embedSrc}
+                    onLoad={() => {
+                      iframeRef.current?.contentWindow?.postMessage(
+                        { type: "chakadola:theme", theme: readDomTheme() },
+                        pwaOrigin,
+                      );
+                    }}
                     title="Chakadola Rakshak mobile screen"
                     allow="microphone; geolocation"
                     data-testid="bystander-phone-iframe"

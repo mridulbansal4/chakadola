@@ -60,6 +60,7 @@ const SOURCES = [
   "rejected-route",
   "routes",
   "pitstops",
+  "optimal-target",
   "hospitals",
   "rakshaks",
   "ambulances",
@@ -85,6 +86,23 @@ function ringsFC(centers: MapPoint[], radiusMeters: number): PolyFC {
       id: idx,
       properties: { id: c.id, label: c.label },
       geometry: { type: "Polygon", coordinates: [geodesicRing(c, radiusMeters, 48)] },
+    })),
+  };
+}
+
+function incidentsPointsFC(items: MapPoint[], selectedIncidentId: string | null): FC {
+  return {
+    type: "FeatureCollection",
+    features: items.map((p, idx) => ({
+      type: "Feature",
+      id: idx,
+      properties: {
+        id: p.id,
+        label: p.label,
+        detail: p.detail ?? "",
+        selected: p.id === selectedIncidentId,
+      },
+      geometry: { type: "Point", coordinates: [p.lon, p.lat] },
     })),
   };
 }
@@ -168,13 +186,13 @@ function addLayers(map: MLMap) {
     id: "atcs-ring-fill",
     type: "fill",
     source: "atcs-rings",
-    paint: { "fill-opacity": 0.18 },
+    paint: { "fill-opacity": 0.2 },
   });
   map.addLayer({
     id: "atcs-ring-stroke",
     type: "line",
     source: "atcs-rings",
-    paint: { "line-width": 1.75, "line-dasharray": [2, 2] },
+    paint: { "line-width": 2, "line-dasharray": [2, 2] },
   });
 
   map.addLayer({
@@ -215,6 +233,13 @@ function addLayers(map: MLMap) {
   });
 
   map.addLayer({
+    id: "optimal-target",
+    type: "circle",
+    source: "optimal-target",
+    paint: { "circle-radius": 14, "circle-opacity": 0, "circle-stroke-width": 2 },
+  });
+
+  map.addLayer({
     id: "rakshaks",
     type: "circle",
     source: "rakshaks",
@@ -240,6 +265,12 @@ function addLayers(map: MLMap) {
   });
 
   map.addLayer({
+    id: "leases-halo",
+    type: "circle",
+    source: "leases",
+    paint: { "circle-radius": 14, "circle-opacity": 0.22 },
+  });
+  map.addLayer({
     id: "leases",
     type: "circle",
     source: "leases",
@@ -250,13 +281,19 @@ function addLayers(map: MLMap) {
     id: "incidents-halo",
     type: "circle",
     source: "incidents",
-    paint: { "circle-radius": 19, "circle-opacity": 0.24 },
+    paint: {
+      "circle-radius": ["case", ["boolean", ["get", "selected"], false], 20, 12],
+      "circle-opacity": ["case", ["boolean", ["get", "selected"], false], 0.28, 0.14],
+    },
   });
   map.addLayer({
     id: "incidents",
     type: "circle",
     source: "incidents",
-    paint: { "circle-radius": 9, "circle-stroke-width": 2.5 },
+    paint: {
+      "circle-radius": ["case", ["boolean", ["get", "selected"], false], 9.5, 7.5],
+      "circle-stroke-width": 2.5,
+    },
   });
 }
 
@@ -279,6 +316,9 @@ export function MeshMap({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
+  const popupRef = useRef<{ remove: () => void } | null>(null);
+  const prevSelectedRef = useRef<string | null>(null);
+  const initialMountRef = useRef(true);
   const selectRef = useRef(onSelectIncident);
   selectRef.current = onSelectIncident;
   const [ready, setReady] = useState(false);
@@ -317,7 +357,8 @@ export function MeshMap({
             if (!f || !map) return;
             const p = f.properties as Record<string, string>;
             if (id === "incidents" && p.id) selectRef.current?.(p.id);
-            new ml.Popup({ closeButton: true, maxWidth: "280px" })
+            popupRef.current?.remove();
+            popupRef.current = new ml.Popup({ closeButton: true, maxWidth: "280px" })
               .setLngLat(e.lngLat)
               .setDOMContent(popupNode(p.label ?? "", p.detail ?? ""))
               .addTo(map);
@@ -331,19 +372,24 @@ export function MeshMap({
     })();
     return () => {
       cancelled = true;
+      popupRef.current?.remove();
+      popupRef.current = null;
       map?.remove();
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Theme-driven paint resolved exclusively from CSS custom properties.
+  // Theme-driven paint resolved exclusively from CSS custom properties (all 4 OSM raster props synced).
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !c) return;
     const night = document.documentElement.getAttribute("data-theme") === "night-command";
     map.setPaintProperty("bg", "background-color", c["--bg-canvas-warm"]);
+    map.setPaintProperty("osm", "raster-saturation", night ? -0.85 : -0.62);
     map.setPaintProperty("osm", "raster-brightness-max", night ? 0.38 : 1);
+    map.setPaintProperty("osm", "raster-contrast", night ? 0.14 : 0);
+    map.setPaintProperty("osm", "raster-opacity", night ? 1 : 0.86);
     map.setPaintProperty("nh16-casing", "line-color", c["--border-hairline"]);
     map.setPaintProperty("nh16", "line-color", c["--ink-muted"]);
     map.setPaintProperty("staging-hotspot-fill", "fill-color", c["--state-p2-urgent"]);
@@ -364,11 +410,13 @@ export function MeshMap({
     map.setPaintProperty("chainage", "circle-stroke-color", c["--ink-secondary"]);
     map.setPaintProperty("pitstops", "circle-color", c["--state-p2-urgent"]);
     map.setPaintProperty("pitstops", "circle-stroke-color", c["--state-p2-urgent"]);
+    map.setPaintProperty("optimal-target", "circle-stroke-color", c["--accent-indigo"]);
     map.setPaintProperty("hospitals", "circle-stroke-color", c["--bg-surface"]);
     map.setPaintProperty("rakshaks", "circle-color", c["--state-rahat-sealed"]);
     map.setPaintProperty("rakshaks", "circle-stroke-color", c["--bg-surface"]);
     map.setPaintProperty("ambulances", "circle-color", c["--accent-link"]);
     map.setPaintProperty("ambulances", "circle-stroke-color", c["--bg-surface"]);
+    map.setPaintProperty("leases-halo", "circle-color", c["--brand-gold"]);
     map.setPaintProperty("leases", "circle-color", c["--brand-gold"]);
     map.setPaintProperty("leases", "circle-stroke-color", c["--action-primary"]);
     map.setPaintProperty("incidents-halo", "circle-color", c["--state-p1-critical"]);
@@ -393,6 +441,34 @@ export function MeshMap({
       { padding: 28, duration: reduced ? 0 : 420 },
     );
   }, [ready, fitTrigger]);
+
+  // Smooth sector framing when an active incident is newly selected or simulated
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
+      prevSelectedRef.current = selectedIncidentId;
+      return;
+    }
+    if (!selectedIncidentId || selectedIncidentId === prevSelectedRef.current) {
+      prevSelectedRef.current = selectedIncidentId;
+      return;
+    }
+    prevSelectedRef.current = selectedIncidentId;
+    if (!vectors) return;
+    const sectorPts =
+      vectors.optimalLine.length >= 2 ? vectors.optimalLine : [vectors.incidentPos];
+    const b = boundsOf(sectorPts, 0.025);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.fitBounds(
+      [
+        [b.minLon, b.minLat],
+        [b.maxLon, b.maxLat],
+      ],
+      { padding: 56, maxZoom: 13.2, duration: reduced ? 0 : 420 },
+    );
+  }, [ready, selectedIncidentId, vectors]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -455,7 +531,7 @@ export function MeshMap({
               id: `tgt-${mv.unit_id}`,
               lat: mv.to_lat,
               lon: mv.to_lon,
-              label: `${mv.unit_id} -> ${mv.target_sector}`,
+              label: `${mv.unit_id} → ${mv.target_sector}`,
               detail: `Staged ETA ${mv.staged_eta_min.toFixed(1)}m (-${mv.eta_saved_min.toFixed(1)}m vs baseline)`,
             }))
           : [],
@@ -502,11 +578,28 @@ export function MeshMap({
       ),
     );
 
+    set(
+      "optimal-target",
+      pointsFC(
+        vectors?.optimalHospital
+          ? [
+              {
+                id: vectors.optimalHospital.hfr_id,
+                lat: vectors.optimalHospital.lat,
+                lon: vectors.optimalHospital.lon,
+                label: `Optimal bay: ${vectors.optimalHospital.name}`,
+                detail: "CoERS TPL definitive target",
+              },
+            ]
+          : [],
+      ),
+    );
+
     set("hospitals", hospitalFC(layers.hospitals, c));
     set("rakshaks", pointsFC(layers.rakshaks));
     set("ambulances", pointsFC(layers.ambulances));
     set("leases", pointsFC(layers.leases));
-    set("incidents", pointsFC(layers.incidents));
+    set("incidents", incidentsPointsFC(layers.incidents, selectedIncidentId));
   }, [ready, c, layers, vectors, staging, selectedIncidentId]);
 
   if (failed) {
@@ -525,7 +618,7 @@ export function MeshMap({
   return (
     <div
       ref={el}
-      role="application"
+      role="region"
       aria-label="NH-16 trauma mesh map. Hospital, incident and fleet details are also listed beside the map."
       className="h-full w-full"
     />

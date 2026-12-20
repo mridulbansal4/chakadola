@@ -23,7 +23,12 @@ pub enum AppError {
     #[error("{detail}")]
     Forbidden { code: &'static str, detail: String },
     #[error("{detail}")]
-    Rejection { status: StatusCode, detail: String },
+    Rejection {
+        status: StatusCode,
+        title: &'static str,
+        code: &'static str,
+        detail: String,
+    },
 }
 
 impl AppError {
@@ -75,9 +80,12 @@ impl AppError {
             Self::Conflict { code, .. } => (StatusCode::CONFLICT, "Conflict", code),
             Self::Unauthorized { code, .. } => (StatusCode::UNAUTHORIZED, "Unauthorized", code),
             Self::Forbidden { code, .. } => (StatusCode::FORBIDDEN, "Forbidden", code),
-            Self::Rejection { status, .. } => {
-                (*status, "Invalid Request Body", "INVALID_REQUEST_BODY")
-            }
+            Self::Rejection {
+                status,
+                title,
+                code,
+                ..
+            } => (*status, title, code),
         }
     }
 }
@@ -106,8 +114,16 @@ impl IntoResponse for AppError {
 
 impl From<JsonRejection> for AppError {
     fn from(r: JsonRejection) -> Self {
+        let status = r.status();
+        let (title, code) = if status == StatusCode::PAYLOAD_TOO_LARGE {
+            ("Payload Too Large", "PAYLOAD_TOO_LARGE")
+        } else {
+            ("Invalid Request Body", "INVALID_REQUEST_BODY")
+        };
         Self::Rejection {
-            status: r.status(),
+            status,
+            title,
+            code,
             detail: r.body_text(),
         }
     }
@@ -117,6 +133,8 @@ impl From<axum::extract::rejection::PathRejection> for AppError {
     fn from(r: axum::extract::rejection::PathRejection) -> Self {
         Self::Rejection {
             status: r.status(),
+            title: "Invalid Path Parameter",
+            code: "INVALID_PATH_PARAM",
             detail: r.body_text(),
         }
     }
@@ -131,6 +149,8 @@ impl From<QueryRejection> for AppError {
     fn from(r: QueryRejection) -> Self {
         Self::Rejection {
             status: r.status(),
+            title: "Invalid Query Parameters",
+            code: "INVALID_QUERY_PARAMS",
             detail: r.body_text(),
         }
     }

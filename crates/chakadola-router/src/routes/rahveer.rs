@@ -88,7 +88,7 @@ pub async fn verify_claim(
     let token = tokens
         .get_mut(&req.poa_token_id)
         .ok_or_else(|| AppError::NotFound(format!("PoA token {} not found", req.poa_token_id)))?;
-    let outcome = rah_veer::verify_claim(token, &req);
+    let outcome = rah_veer::verify_claim_with_node(token, &req, &state.node);
     let jwt = if outcome.eligible {
         token.claimed_via_pfms = true;
         rah_veer::settlement_jwt(&state.node, token, Utc::now().timestamp())

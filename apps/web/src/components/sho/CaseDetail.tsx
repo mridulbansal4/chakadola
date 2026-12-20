@@ -22,9 +22,24 @@ import {
   buildEntropyChecklist,
   deriveJurisdictionDefaults,
   describeMvafBucket,
+  resolveCaseEffectiveNowMs,
 } from "./sho-helpers";
 
 type Obj = Record<string, unknown>;
+
+interface EscalationItem {
+  level: string;
+  fired_at_utc?: string;
+  elapsed_h?: number;
+}
+
+interface InterPsTransferInfo {
+  from_ps_code: string;
+  to_ps_code: string;
+  inter_district?: boolean;
+  handoff_lock_until_utc?: string;
+}
+
 type CaseX = PMRahatPreAuthCase & {
   trigger_sources?: string[];
   merkle_root_hash?: string;
@@ -37,17 +52,33 @@ type CaseX = PMRahatPreAuthCase & {
   dc_escalation_due_utc?: string;
   clauses_applied?: string[];
   approved_by_sho?: string;
+  vrn?: string | null;
+  offending_vrn_anpr?: string | null;
+  vahan_result?: string | null;
+  escalations?: EscalationItem[];
+  inter_ps_transfer?: InterPsTransferInfo | null;
+  deadline_lapsed?: boolean;
+  elapsed_unverified_hours?: number;
+  edar_bystander_pii_bytes?: number;
 };
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
+const ESCALATION_LABEL: Record<string, string> = {
+  T2H_SHO_REMINDER: "T+2h SHO",
+  T12H_SDPO_ESCALATION: "T+12h SDPO",
+  DC_ESCALATED_T18H_CLAUSE_7_9: "T+18h Collector (Cl. 7.9)",
+};
+
 export function CaseDetail({
   c,
   now,
+  clockOffsetHours = 0,
   onApproved,
 }: {
   c: CaseX;
   now: number;
+  clockOffsetHours?: number;
   onApproved: (n: PMRahatPreAuthCase) => void;
 }) {
   const inc = useApi<Obj>(`/api/v1/incidents/${encodeURIComponent(c.incident_id)}`);
@@ -61,15 +92,46 @@ export function CaseDetail({
 
   const verified = Boolean(c.police_verified_at) || c.case_status === "POLICE_VERIFIED_ACTIVE";
   const dcEscalated = c.case_status === "DC_ESCALATED_T18H";
+  const effectiveNowMs = resolveCaseEffectiveNowMs(
+    c as unknown as Obj,
+    now || Date.now(),
+    clockOffsetHours,
+  );
   const cd = rahatCountdown(
     c.deadline_24h_48h_utc,
-    now || Date.now(),
+    effectiveNowMs,
     c.crash_detected_at_utc ?? c.created_at_utc,
   );
 
   const mvaf = describeMvafBucket(c.mvaf_account_bucket, c.vahan_insurer_code);
   const psMeta = deriveJurisdictionDefaults(c);
   const entropy = buildEntropyChecklist(triggers, incData, c as unknown as Obj);
+
+  const evList = Array.isArray(incData?.evidence) ? (incData.evidence as Obj[]) : [];
+  const capturedVrn =
+    (typeof c.vrn === "string" && c.vrn) ||
+    (typeof c.offending_vrn_anpr === "string" && c.offending_vrn_anpr) ||
+    (typeof evList[0]?.offending_vrn_anpr === "string" ? String(evList[0].offending_vrn_anpr) : null);
+
+  const dpdpLog =
+    incData?.dpdp_log && typeof incData.dpdp_log === "object"
+      ? (incData.dpdp_log as Obj)
+      : null;
+  const dpdpBasis =
+    typeof dpdpLog?.legal_basis_code === "string"
+      ? dpdpLog.legal_basis_code
+      : typeof dpdpLog?.legal_basis === "string"
+        ? dpdpLog.legal_basis
+        : "DPDP_SEC_7F_MEDICAL_EMERGENCY";
+  const dpdpPurge =
+    typeof dpdpLog?.auto_purge_scheduled_at === "string"
+      ? dpdpLog.auto_purge_scheduled_at.slice(0, 10)
+      : "T0 + 30d";
+  const piiBytes = typeof c.edar_bystander_pii_bytes === "number" ? c.edar_bystander_pii_bytes : 0;
+
+  const clauses = Array.isArray(c.clauses_applied) && c.clauses_applied.length > 0 ? c.clauses_applied : ["6.3"];
+  const escalations = Array.isArray(c.escalations) ? c.escalations : [];
+  const deadlineLapsed = Boolean(c.deadline_lapsed || cd.tone === "expired");
 
   const rawStatus = (c.case_status ?? "PROVISIONAL_STABILIZATION").replace(/_/g, " ").toLowerCase();
   const statusLabel = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
@@ -92,7 +154,7 @@ export function CaseDetail({
     <Card aria-labelledby="case-title" className="p-6">
       <CardTitle
         id="case-title"
-        subtitle="Gazette S.O. 2489(E) · Clauses 6.3, 6.8 & 7.9"
+        subtitle={`Gazette S.O. 2489(E) · Clauses ${clauses.join(", ")} active`}
         aside={
           <span className={`inline-flex items-center gap-1.5 text-xs ${statusTextCls}`}>
             <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-pill ${statusDot}`} />
@@ -135,11 +197,13 @@ export function CaseDetail({
                 </span>
               )}
             </dd>
-            <dd className="mt-0.5 text-xs text-ink-2">{mvaf.detail}</dd>
+            <dd className="mt-0.5 truncate font-mono tabular text-xs text-ink-2">
+              {capturedVrn ? `ANPR ${capturedVrn} · ${mvaf.detail}` : `No VRN · ${mvaf.detail}`}
+            </dd>
           </div>
 
           <div className="min-w-0 py-3 last:pb-0 sm:px-5 sm:py-1 sm:last:pr-0">
-            <dt className="text-xs text-ink-2">Jurisdiction & TMS</dt>
+            <dt className="text-xs text-ink-2">Jurisdiction &amp; TMS</dt>
             <dd className="mt-1 truncate text-sm font-semibold text-ink">{psMeta.stationLabel}</dd>
             <dd className="mt-0.5 truncate font-mono tabular text-xs text-ink-2">
               {c.tms_patient_reg_id}
@@ -148,8 +212,27 @@ export function CaseDetail({
         </dl>
       </div>
 
+      {/* Live Watchdog Escalations & Inter-PS Handoff Strip (rendered when escalations or transfer lock exist) */}
+      {(escalations.length > 0 || c.inter_ps_transfer) ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+          {escalations.length > 0 ? (
+            <span className="font-mono tabular text-ink-2">
+              Watchdog trail:{" "}
+              <strong className={dcEscalated ? "font-medium text-p1" : "font-medium text-p2"}>
+                {escalations.map((e) => ESCALATION_LABEL[e.level] ?? e.level).join(" → ")}
+              </strong>
+            </span>
+          ) : null}
+          {c.inter_ps_transfer ? (
+            <span className="font-mono tabular text-ink-muted">
+              3h inter-PS lock: {c.inter_ps_transfer.from_ps_code} → {c.inter_ps_transfer.to_ps_code}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Hairline-Divided 2x2 Physical Entropy Proof Grid (Zero Nested Rounded Boxes) */}
-      <div className="mt-6 border-t border-border-subtle pt-5">
+      <div className="mt-5 border-t border-border-subtle pt-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium text-ink">
             Physical entropy proofs (R-05 anti-fraud)
@@ -183,11 +266,14 @@ export function CaseDetail({
           ))}
         </ul>
 
-        {/* Calm 1-Line Redacted DPDP Sec 7(f) + Merkle Root Strip */}
+        {/* Calm E-13 DPDP Sec 7(f) + Zero-PII + Merkle Root Strip */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-2">
             <EyeOff {...ICON} className="shrink-0 text-ink-icon" />
-            DPDP Sec 7(f) in-RAM face/plate blur · 0 bystander PII in eDAR
+            <span>
+              <code className="font-mono text-sealed">{dpdpBasis}</code> · purge {dpdpPurge} ·{" "}
+              <strong className="font-mono tabular font-medium text-ink">{piiBytes} B</strong> bystander PII in eDAR
+            </span>
           </span>
           <Link
             href={`/audit?incident=${encodeURIComponent(c.incident_id)}`}
@@ -229,7 +315,13 @@ export function CaseDetail({
             </PillLink>
           </div>
         ) : (
-          <ApproveForm c={c} quorumMet={entropy.quorumMet} onApproved={onApproved} />
+          <ApproveForm
+            c={c}
+            quorumMet={entropy.quorumMet}
+            deadlineLapsed={deadlineLapsed}
+            dcEscalated={dcEscalated}
+            onApproved={onApproved}
+          />
         )}
       </div>
     </Card>

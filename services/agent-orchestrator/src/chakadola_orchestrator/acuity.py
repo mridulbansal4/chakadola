@@ -18,13 +18,15 @@ def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 def compute_acuity(state: dict[str, Any], moi: dict[str, Any] | None) -> dict[str, Any]:
     moi = moi or {}
     dv = float(moi.get("delta_v_kmh") or 0.0)
+    pg = float(moi.get("peak_g") or 0.0)
+    fire = bool(moi.get("fire_smoke_flag"))
     ejection = bool(moi.get("ejection_flag") or moi.get("rider_ejection_flag"))
     rollover = bool(moi.get("rollover_flag"))
-    airway_bad = state.get("airway_status") == "COMPROMISED"
+    airway_bad = state.get("airway_status") in ("COMPROMISED", "OBSTRUCTED")
     bleed = bool(state.get("hemorrhage_severe"))
     unconscious = bool(state.get("gcs_proxy_unconscious"))
     entrapped = bool(state.get("entrapped")) or bool(moi.get("entrapment_flag"))
-    energy = _clamp(dv / 90.0)
+    energy = _clamp(max(dv / 90.0, pg / 22.0) + (0.10 if fire else 0.0))
 
     p_airway = _clamp(0.08 + 0.72 * airway_bad + 0.12 * unconscious + 0.05 * energy)
     p_hem = _clamp(0.10 + 0.62 * bleed + 0.15 * energy + 0.06 * entrapped)

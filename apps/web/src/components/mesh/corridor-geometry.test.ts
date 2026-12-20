@@ -3,6 +3,7 @@ import type { LiveIncident, LiveRoute } from "@/lib/live-state";
 import { SEED_HOSPITALS } from "@/lib/seed";
 import {
   ais140XorChecksum,
+  ATCS_JUNCTIONS,
   buildAis140EpbFrame,
   geodesicRing,
   haversineKm,
@@ -67,8 +68,20 @@ describe("corridor-geometry tactical helpers", () => {
     expect(vec?.optimalLine).toHaveLength(3);
     expect(vec?.rejectedLine).toHaveLength(2);
 
-    const junc = nearestAtcsJunction({ lat: 20.256, lon: 85.77 });
+    const junc = nearestAtcsJunction({ lat: 20.258, lon: 85.779 });
     expect(junc.id).toBe("BBSR-ATCS-KHANDAGIRI-J04");
+    expect(Object.keys(ATCS_JUNCTIONS)).toEqual([
+      "KHD-ATCS-KHORDHA-BYPASS-J01",
+      "KHD-ATCS-JATNI-LINK-J02",
+      "BBSR-ATCS-BARAMUNDA-J03",
+      "BBSR-ATCS-KHANDAGIRI-J04",
+      "BBSR-ATCS-JAYDEV-VIHAR-J05",
+      "BBSR-ATCS-RASULGARH-J06",
+      "BBSR-ATCS-PAHALA-J07",
+      "CTC-ATCS-TRISULIA-J08",
+    ]);
+    expect(NH16_CHAINAGE_MARKERS.some((m) => m.shortLabel === "Rasulgarh km 78")).toBe(true);
+    expect(NH16_CHAINAGE_MARKERS.some((m) => m.shortLabel.includes("Capital"))).toBe(false);
   });
 
   it("computes and normalizes M-10 Hawkes corridor staging plans with positive ETA savings", () => {

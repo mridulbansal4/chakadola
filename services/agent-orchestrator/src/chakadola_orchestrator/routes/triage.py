@@ -25,8 +25,9 @@ async def voice_triage(incident_id: str, body: VoiceTriageTurnRequest, request: 
 
 
 @router.post("/api/v1/incidents/{incident_id}/route")
-async def route_incident(incident_id: str, body: RouteRequest, request: Request) -> Response:
+async def route_incident(incident_id: str, request: Request, body: RouteRequest | None = None) -> Response:
     ctx = get_ctx(request)
+    body = body or RouteRequest()
     iid = require_uuid(incident_id)
     if iid not in ctx.repo.incidents:
         raise not_found("incident", iid)
@@ -74,8 +75,9 @@ async def rakshak_dispatch(incident_id: str, request: Request, body: RakshakDisp
         responders, source = _local_rakshaks(ctx, inc["lat"], inc["lon"], body), "orchestrator_fallback_seed"
     for r in responders:
         r.pop("contact_cipher_aes256", None)  # never expose dispatch endpoints
+    pref_lang = body.preferred_languages[0] if body.preferred_languages else "or"
     resp = {"incident_id": iid, "mobilized_count": len(responders), "responders": responders,
-            "zero_login_pwa_url": f"{ctx.settings.pwa_url}/r/{iid}", "source": source}
+            "zero_login_pwa_url": f"{ctx.settings.pwa_url}/r/{iid}?incident={iid}&lang={pref_lang}", "source": source}
     if responders:
         await set_status(ctx, inc, "RAKSHAK_MOBILIZED", ("DETECTED",))
     await ctx.bus.emit("rakshak.dispatched", iid, {"mobilized_count": len(responders),

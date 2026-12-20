@@ -57,7 +57,14 @@ def preprocess(accel, gyro, audio_rms, sample_hz: float) -> np.ndarray:
         aud = np.zeros(len(t_dst))
     x = np.concatenate([a50, g50, aud[:, None]], 1)
     trig = int(np.argmax(np.linalg.norm(a50, axis=1)))
-    idx = np.clip(np.arange(trig - TRIG, trig - TRIG + N), 0, len(x) - 1)
+    raw_idx = np.arange(trig - TRIG, trig - TRIG + N)
+    if len(x) > 1:
+        # Symmetric reflection folding preserves pre-impact vibration & post-event variance on short/edge buffers
+        period = 2 * (len(x) - 1)
+        folded = np.mod(raw_idx, period)
+        idx = np.where(folded < len(x), folded, period - folded)
+    else:
+        idx = np.zeros(N, dtype=int)
     return x[idx].T.astype(np.float32)
 
 
@@ -89,6 +96,7 @@ def _session():
         return None
     so = ort.SessionOptions()
     so.intra_op_num_threads = 1
+    so.inter_op_num_threads = 1
     return ort.InferenceSession(str(IMU_MODEL_PATH), so, providers=["CPUExecutionProvider"])
 
 

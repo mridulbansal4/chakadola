@@ -27,10 +27,12 @@ PII_VALUES = (
     re.compile(r"(?<![0-9a-fA-F])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?![0-9a-fA-F])"),
     re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", re.IGNORECASE),
     re.compile(r"(?<![0-9a-fA-F])\d{4}[\s-]?\d{4}[\s-]?\d{4}(?![0-9a-fA-F])"),
+    re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}\d{4}[A-Za-z](?![A-Za-z0-9])"),
     re.compile(
         r"\b(my name is|mera naam|s/o|d/o|w/o|house no|h\.no|flat no|village|ward|po:|ps:|dist:)\b",
         re.IGNORECASE,
     ),
+    re.compile(r"(ମୋ ନାଁ|ମୋ ନାମ|मेरा नाम|என் பெயர்)"),
 )
 _SAFE_TOKEN = re.compile(
     r"^(?:[0-9a-fA-F]{32,}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|PFMS-[0-9a-fA-F]{16,})$"
@@ -88,12 +90,19 @@ async def _rahveer_proxy(request: Request, path: str, idempotency_key: str | Non
         payload = json.loads(raw or b"{}")
     except ValueError as exc:
         raise ProblemError(400, "MALFORMED_JSON", "Malformed JSON", "Body is not valid JSON") from exc
+    if not isinstance(payload, dict):
+        raise ProblemError(422, "INVALID_PAYLOAD", "Invalid JSON payload", "Request body must be a JSON object.")
     hits = find_pii(payload)
     if hits:
         raise ProblemError(422, "RAHVEER_PII_FORBIDDEN", "Bystander PII is forbidden (MV Act Sec 134A)",
                            "Rah-Veer requests must be Zero-PII: only Ed25519 public keys/signatures are accepted.",
                            pii_fields=hits)
     _validate_handover_timestamp(payload)
+    res_scope_id = str(payload.get("incident_id") or "")
+    if path.endswith("poa-handshake") and (
+        hit := idem_lookup(ctx, "api12", idempotency_key, res_scope_id, payload)
+    ) is not None:
+        return hit
     headers = {"content-type": "application/json"}
     for h in ("Idempotency-Key", "X-Ed25519-Signature", "X-Ed25519-Pubkey"):
         if request.headers.get(h):
@@ -102,20 +111,27 @@ async def _rahveer_proxy(request: Request, path: str, idempotency_key: str | Non
     if resp.status_code < 300 and path.endswith("poa-handshake"):
         try:
             tok = resp.json()
+            if isinstance(tok, dict) and tok.get("poa_token_id"):
+                ctx.repo.poa_tokens[str(tok["poa_token_id"])] = tok
             await ctx.bus.emit("poa.minted", tok.get("incident_id"), {
                 k: tok.get(k) for k in ("poa_token_id", "ephemeral_pubkey_hash", "emt_unit_id", "rah_veer_eligible")})
             if ctx.repo.pg is not None and ctx.repo.pg.ok:
                 await insert_poa(ctx.repo.pg, tok)
                 await ctx.ledger.sync_incident(ctx, tok.get("incident_id"))
+            idem_store(ctx, "api12", idempotency_key, resp.status_code, tok, res_scope_id, payload)
         except ValueError:
             pass
-    if resp.status_code < 300 and path.endswith("verify-claim") and ctx.repo.pg is not None and ctx.repo.pg.ok:
+    if resp.status_code < 300 and path.endswith("verify-claim"):
         try:
             out = resp.json()
         except ValueError:
             out = {}
         if out.get("eligible", out.get("rah_veer_eligible")) is True and payload.get("poa_token_id"):
-            await mark_claimed(ctx.repo.pg, str(payload["poa_token_id"]))
+            pid = str(payload["poa_token_id"])
+            if pid in ctx.repo.poa_tokens:
+                ctx.repo.poa_tokens[pid]["claimed"] = True
+            if ctx.repo.pg is not None and ctx.repo.pg.ok:
+                await mark_claimed(ctx.repo.pg, pid)
     return passthrough(resp)
 
 
@@ -143,6 +159,12 @@ async def preauth(body: PreAuthRequest, request: Request,
     ctx = get_ctx(request)
     iid = require_uuid(body.incident_id)
     req_payload = body.model_dump()
+    if pii_hits := find_pii(req_payload):
+        raise ProblemError(
+            422, "EDAR_BYSTANDER_PII_FORBIDDEN", "PII is forbidden in PM-RAHAT / eDAR identifiers",
+            "S.O. 2489(E) & MV Act Sec 134A forbid raw Aadhaar, phone, PAN, or personal names in TMS/eDAR metadata.",
+            pii_fields=pii_hits,
+        )
     if (hit := idem_lookup(ctx, "api10", idempotency_key, iid, req_payload)) is not None:
         return hit
     out = jsonable_encoder(await create_case(ctx, req_payload))
@@ -156,6 +178,12 @@ async def police_approve(case_id: str, body: PoliceApproveRequest, request: Requ
     ctx = get_ctx(request)
     cid = require_uuid(case_id, "case_id")
     req_payload = body.model_dump()
+    if pii_hits := find_pii(req_payload):
+        raise ProblemError(
+            422, "EDAR_BYSTANDER_PII_FORBIDDEN", "PII is forbidden in PM-RAHAT / eDAR verification",
+            "S.O. 2489(E) & MV Act Sec 134A forbid raw Aadhaar, phone, PAN, or personal names in eDAR verification.",
+            pii_fields=pii_hits,
+        )
     if (hit := idem_lookup(ctx, "api11", idempotency_key, cid, req_payload)) is not None:
         return hit
     out = jsonable_encoder(await approve_case(ctx, cid, req_payload))
@@ -176,5 +204,22 @@ async def clock_advance(body: ClockAdvance, request: Request) -> dict[str, Any]:
         raise ProblemError(403, "SANDBOX_ONLY", "Clock control disabled", "Only available in sandbox_local mode")
     now = ctx.clock.advance(hours=body.hours, minutes=body.minutes)
     cases_after = await list_cases(ctx)
-    return {"now_utc": iso(now), "offset_hours": round(ctx.clock.offset_hours, 3),
-            "cases": [{"case_id": c["case_id"], "case_status": c["case_status"]} for c in cases_after]}
+    return {
+        "now_utc": iso(now),
+        "offset_hours": round(ctx.clock.offset_hours, 3),
+        "cases": [
+            {
+                "case_id": c["case_id"],
+                "incident_id": c["incident_id"],
+                "case_status": c["case_status"],
+                "window_hours": c.get("window_hours"),
+                "elapsed_unverified_hours": c.get("elapsed_unverified_hours"),
+                "deadline_24h_48h_utc": c.get("deadline_24h_48h_utc"),
+                "dc_escalation_due_utc": c.get("dc_escalation_due_utc"),
+                "deadline_lapsed": c.get("deadline_lapsed", False),
+                "escalations": c.get("escalations", []),
+                "clauses_applied": c.get("clauses_applied", []),
+            }
+            for c in cases_after
+        ],
+    }

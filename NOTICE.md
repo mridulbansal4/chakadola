@@ -19,7 +19,7 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 ### 1.2 `STRIDE` — Sensor Technologies for Road Insights and Driving Evaluation (South-Asian Smartphone IMU)
 - **Source & DOI:** Figshare / *Nature Scientific Data* — [`https://doi.org/10.6084/m9.figshare.25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4)
 - **Attribution:** STRIDE Dataset Authors (*Sensor Technologies for Road Insights and Driving Evaluation*, Figshare `25460755.v4`).
-- **License:** Open-access academic research release (`CC BY 4.0` / public research deposit; raw archive kept in gitignored `ai/datasets/imu_raw/`, zero raw citizen PII).
+- **License:** Open-access academic deposit on Figshare (Figshare API `license` metadata field is `null`; treated strictly as non-commercial academic evaluation in gitignored `ai/datasets/imu_raw/`, zero raw citizen PII).
 - **Usage in CHAKADOLA:** Real South-Asian smartphone accelerometer and gyroscope recordings (`POTHOLE_OR_SPEEDBUMP` and `NORMAL` / aggressive driving trips) used with strict zero-session-overlap train/val/test splits to train and benchmark `M-03` (`data/models/crash_imu_tcn.onnx`, `22,604 B` INT8; `data/models/crash_imu_tcn.metrics.json`).
 
 ### 1.3 `warstad11/pothole` — Real-World Pothole Smartphone Sensor Benchmark
@@ -48,7 +48,7 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 
 - **Assets:** `64` pre-rendered `8 kHz` mono PCM WAV files (`16` locked deterministic ATLS/START clinical protocol prompts × `4` languages: `or` Odia, `ta` Tamil, `hi` Hindi, `en` English; `4.70 MB` total) + `data/audio_bank/manifest.json`.
 - **Odia (`or`) Synthesis Model Attribution:** Generated offline using **Meta AI Massively Multilingual Speech (`facebook/mms-tts-ory`)** (Pratap et al., *"Scaling Speech Technology to 1,000+ Languages"*, *JMLR 2024*, [`https://huggingface.co/facebook/mms-tts-ory`](https://huggingface.co/facebook/mms-tts-ory)), licensed under **`CC BY-NC 4.0`**.
-- **English (`en`), Hindi (`hi`), and Tamil (`ta`) Demo Synthesis:** Generated for non-commercial hackathon demonstration (`en-IN-NeerjaNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`).
+- **English (`en`), Hindi (`hi`), and Tamil (`ta`) Demo Synthesis:** Pre-rendered offline at build time via `edge-tts` (`en-IN-NeerjaNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`) strictly for non-commercial hackathon demonstration (`0` runtime cloud TTS calls required in `sandbox_local` mode).
 - **Clinical & Licensing Governance Note:** All bundled WAVs are non-commercial hackathon demonstration prompts explicitly tagged `PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW`. Production highway deployment replaces synthetic demo WAVs with studio-recorded, trauma-surgeon-certified dual-signed Odia/Tamil/Hindi/English clinical voice recordings owned under `CC0` / `Apache-2.0`.
 
 ---
@@ -62,9 +62,9 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 - **Hackathon & Architectural Boundary Notice:** Included solely for non-commercial academic evaluation in the **IIT Madras CoERS Road Safety Hackathon 2027** per **Official FAQ #15**. `services/vision-moi` loads this `.onnx` weight artifact strictly via the `Apache-2.0` `onnxruntime` C-API inference session (`vision_moi/yolo_onnx.py`) with zero `ultralytics` Python package code linked into runtime containers, and automatically falls back to classical `OpenCV` MOG2 motion detection (`Apache-2.0`) if `yolo11n.onnx` is removed. For B2G / commercial production deployment, operators either replace `yolo11n.onnx` with an `Apache-2.0` `RT-DETR` / custom ONNX detector or procure an Ultralytics Enterprise license.
 
 ### 3.2 First-Party Trained ONNX Models (`Apache-2.0`, Trained by CHAKADOLA)
-- **`M-02b` `dashcam_crash_net.onnx` & `dashcam_crash_net_oof.onnx`:** First-party temporal kinematics & optical-flow crash classifier trained in this repository (`Apache-2.0` model architecture; non-commercial `CC BY-NC 4.0` training data note per §1.1).
-- **`M-03` `crash_imu_tcn.onnx` (`22,604 B` INT8) & `crash_imu_tcn_fp32.onnx`:** First-party dilated `1D-TCN` (`12,676` parameters) trained in `services/vision-moi` (`Apache-2.0`).
-- **RapidOCR (`rapidocr-onnxruntime`):** PP-OCRv4 ONNX inference wrapper licensed under **`Apache-2.0`** ([`RapidAI/RapidOCR`](https://github.com/RapidAI/RapidOCR)).
+- **`M-02b` `data/models/dashcam_crash_net.onnx` & `data/models/dashcam_crash_net_fold0..4.onnx`:** First-party temporal kinematics & ego-compensated optical-flow crash classifier trained in this repository (`Apache-2.0` model architecture; non-commercial `CC BY-NC 4.0` training data note per §1.1).
+- **`M-03` `data/models/crash_imu_tcn.onnx` (`22,604 B` INT8, mirrored to `apps/rakshak-pwa/public/models/crash_imu_tcn.onnx`) & `data/models/crash_imu_tcn_fp32.onnx` (`53,058 B` FP32):** First-party dilated `1D-TCN` (`12,676` parameters) trained in `services/vision-moi` (`Apache-2.0`).
+- **RapidOCR (`rapidocr-onnxruntime`, optional):** PP-OCRv4 ONNX inference wrapper licensed under **`Apache-2.0`** ([`RapidAI/RapidOCR`](https://github.com/RapidAI/RapidOCR)); when absent, `services/vision-moi` falls back automatically to first-party OpenCV contour/template ANPR (`Apache-2.0`).
 
 ---
 
@@ -83,11 +83,12 @@ CHAKADOLA builds upon the following open-source ecosystems (complete dependency 
   - `google-adk`, `google-genai` — `Apache-2.0`
   - `langgraph`, `langchain-core` — `MIT`
   - `onnxruntime`, `opencv-python-headless`, `rapidocr-onnxruntime` — `MIT` / `Apache-2.0`
-  - `numpy`, `psycopg` — `BSD-3-Clause` / `LGPL-3.0` (standard client driver unmodified)
+  - `numpy`, `psycopg`, `pynacl` — `BSD-3-Clause` / `LGPL-3.0` / `Apache-2.0` (standard client libraries unmodified)
 - **Web Console & Offline `Rakshak` PWA (`apps/web`, `apps/rakshak-pwa`):**
   - `next`, `react`, `react-dom`, `tailwindcss`, `lucide-react`, `motion` — `MIT` / `ISC`
   - `maplibre-gl` — `BSD-3-Clause`
   - `vite`, `vite-plugin-pwa`, `workbox-window` — `MIT`
   - `onnxruntime-web` — `MIT`
+  - `tweetnacl` (Bernstein et al. / Dmitry Chestnykh) — `Public Domain` / `Unlicense`
   - `@noble/ed25519`, `@noble/hashes` (Paul Miller) — `MIT`
   - Fonts (`Google Sans Flex`, `Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`, `Noto Sans Oriya`, `Noto Sans Tamil`, `Noto Sans Devanagari`) — **SIL Open Font License 1.1 (`OFL-1.1`)**

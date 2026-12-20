@@ -14,35 +14,58 @@ import { apiPost, asArray, describeError } from "@/lib/api";
 import { rahatCountdown } from "@/lib/countdown";
 import { formatCountdown, shortHash } from "@/lib/format";
 import { CaseDetail } from "./CaseDetail";
-import { deriveJurisdictionDefaults, describeMvafBucket } from "./sho-helpers";
+import { StatutoryClockControl } from "./StatutoryClockControl";
+import {
+  deriveJurisdictionDefaults,
+  describeMvafBucket,
+  resolveCaseEffectiveNowMs,
+} from "./sho-helpers";
 
 type FilterMode = "all" | "pending" | "verified";
+type DraftScenarioId = "insured" | "hit_and_run" | "uninsured";
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
-const DRAFT_SPOTS = [
+const DRAFT_SCENARIOS: Record<
+  DraftScenarioId,
   {
+    id: DraftScenarioId;
+    shortLabel: string;
+    lat: number;
+    lon: number;
+    chainage: string;
+    vrn: string | null;
+    cam: string;
+  }
+> = {
+  insured: {
+    id: "insured",
+    shortLabel: "Insured",
     lat: 20.0481,
     lon: 85.4712,
     chainage: "NH-16 Km 364+200 LHS (Tangi)",
-    vrn: "OD02BX4819" as string | null,
+    vrn: "OD02BX4819",
     cam: "NH16-OMC-TANGI-CAM04",
   },
-  {
+  hit_and_run: {
+    id: "hit_and_run",
+    shortLabel: "Hit-and-run",
     lat: 20.1864,
     lon: 85.6223,
     chainage: "NH-16 Km 388+450 RHS (Khordha Bypass)",
     vrn: null,
     cam: "NH16-OMC-KHD-CAM09",
   },
-  {
+  uninsured: {
+    id: "uninsured",
+    shortLabel: "Uninsured",
     lat: 20.3695,
     lon: 85.8802,
     chainage: "NH-16 Km 432+100 LHS (Phulnakhara)",
-    vrn: "OD33Q1234" as string | null,
+    vrn: "OD33Q1234",
     cam: "NH16-OMC-PHL-CAM12",
   },
-] as const;
+};
 
 function randomHex64(): string {
   const buf = new Uint8Array(32);
@@ -59,13 +82,21 @@ export function ShoView() {
   const reduceMotion = useReducedMotion();
   const { state } = useLive();
   const api = useApi<unknown>("/api/v1/pm-rahat/cases", 15000);
+  const healthApi = useApi<{ clock_offset_hours?: number }>("/health", 20000);
   const [selected, setSelected] = useState<string | null>(params.get("case"));
   const [filter, setFilter] = useState<FilterMode>("all");
+  const [draftScenario, setDraftScenario] = useState<DraftScenarioId>("insured");
+  const [window48h, setWindow48h] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, PMRahatPreAuthCase>>({});
   const [draftBusy, setDraftBusy] = useState(false);
   const [draftErr, setDraftErr] = useState<string | null>(null);
   const draftBusyRef = useRef(false);
   const draftSeqRef = useRef(0);
+
+  const clockOffsetHours =
+    typeof healthApi.data?.clock_offset_hours === "number"
+      ? healthApi.data.clock_offset_hours
+      : 0;
 
   const caseEvents = state.events.filter((e) => e.type === "pmrahat.case_updated").length;
 
@@ -77,7 +108,12 @@ export function ShoView() {
   const allCases = useMemo(() => {
     const serverRows = asArray<PMRahatPreAuthCase>(api.data, "cases")
       .filter((c) => Boolean(c?.case_id))
-      .map((c) => overrides[c.case_id] ?? c);
+      .map((c) => {
+        const local = overrides[c.case_id];
+        if (!local) return c;
+        // Prefer fresh server clock/escalation telemetry unless local holds an optimistic approval
+        return local.police_verified_at && !c.police_verified_at ? { ...c, ...local } : c;
+      });
     const seen = new Set(serverRows.map((c) => c.case_id));
     const localOnly = Object.values(overrides).filter((c) => Boolean(c?.case_id) && !seen.has(c.case_id));
     return [...localOnly.reverse(), ...serverRows];
@@ -106,7 +142,7 @@ export function ShoView() {
     allCases[0] ??
     null;
 
-  const draftPendingCase = async () => {
+  const draftPendingCase = async (scenarioOverride?: DraftScenarioId, force48h?: boolean) => {
     if (draftBusyRef.current) return;
     draftBusyRef.current = true;
     setDraftBusy(true);
@@ -114,7 +150,9 @@ export function ShoView() {
     try {
       const idx = draftSeqRef.current;
       draftSeqRef.current += 1;
-      const spot = DRAFT_SPOTS[idx % DRAFT_SPOTS.length]!;
+      const chosenId = scenarioOverride ?? draftScenario;
+      const use48h = force48h ?? window48h;
+      const spot = DRAFT_SCENARIOS[chosenId];
       // Step >200m per draft so each click mints a fresh incident while RTSP + Mobile SOS fuse together
       const lat = Number((spot.lat + ((idx % 17) + 1) * 0.0026 + Math.random() * 0.0006).toFixed(6));
       const lon = Number((spot.lon + ((idx % 11) + 1) * 0.0019).toFixed(6));
@@ -191,7 +229,7 @@ export function ShoView() {
             incident_id: incidentId,
             receiving_hfr_id: candidateHfr,
             tms_patient_reg_id: `TMS2-PMR-OD-${nonce}`,
-            life_threatening_48h_window: false,
+            life_threatening_48h_window: use48h,
           },
           true,
         );
@@ -202,7 +240,7 @@ export function ShoView() {
             incident_id: incidentId,
             receiving_hfr_id: "IN0410000009",
             tms_patient_reg_id: `TMS2-PMR-OD-${nonce}`,
-            life_threatening_48h_window: false,
+            life_threatening_48h_window: use48h,
           },
           true,
         );
@@ -226,16 +264,61 @@ export function ShoView() {
         title="SHO eDAR desk"
         lede="Gazette S.O. 2489(E) · Clauses 6.3–7.9 statutory verification unlocking ₹1,50,000 NHA TMS 2.0 cashless trauma cover"
       >
-        <Pill
-          tone="sky"
-          size="sm"
-          icon={<FilePlus2 {...ICON} />}
-          busy={draftBusy}
-          busyLabel="Drafting dossier…"
-          onClick={() => void draftPendingCase()}
-        >
-          Draft pending PM-RAHAT case
-        </Pill>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="MVAF statutory scenario preset" className="inline-flex items-center gap-1 rounded-pill bg-surface-subtle p-1">
+            {(["insured", "hit_and_run", "uninsured"] as const).map((scId) => {
+              const active = draftScenario === scId;
+              return (
+                <button
+                  key={scId}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setDraftScenario(scId)}
+                  className={`press h-7 cursor-pointer rounded-pill px-2.5 text-xs font-medium ${
+                    active ? "bg-action text-on-action" : "text-ink-2 hover:text-ink"
+                  }`}
+                >
+                  {DRAFT_SCENARIOS[scId].shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <div role="group" aria-label="Statutory verification window" className="inline-flex items-center gap-1 rounded-pill bg-surface-subtle p-1">
+            {(
+              [
+                { value: false, label: "24h" },
+                { value: true, label: "48h" },
+              ] as const
+            ).map((w) => {
+              const active = window48h === w.value;
+              return (
+                <button
+                  key={w.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setWindow48h(w.value)}
+                  className={`press h-7 cursor-pointer rounded-pill px-2.5 font-mono tabular text-xs font-medium ${
+                    active ? "bg-action text-on-action" : "text-ink-2 hover:text-ink"
+                  }`}
+                >
+                  {w.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <Pill
+            tone="sky"
+            size="sm"
+            icon={<FilePlus2 {...ICON} />}
+            busy={draftBusy}
+            busyLabel="Drafting dossier…"
+            onClick={() => void draftPendingCase()}
+          >
+            Draft pending PM-RAHAT case
+          </Pill>
+        </div>
       </PageHeading>
 
       {draftErr ? (
@@ -259,7 +342,7 @@ export function ShoView() {
             multi-sensor crash reaches pre-authorisation
           </EmptyState>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 text-xs text-ink-2">
-            <span>Draft a live unverified multi-sensor dossier right here to test 1-tap SHO eDAR sign-off and the 24h countdown ring</span>
+            <span>Draft a live unverified multi-sensor dossier right here to test 1-tap SHO eDAR sign-off and the 24h/48h countdown ring</span>
             <div className="flex flex-wrap items-center gap-2">
               <PillLink href="/simulator" tone="chip" size="sm">
                 Open simulator
@@ -281,7 +364,7 @@ export function ShoView() {
 
       {allCases.length > 0 ? (
         <div className="grid items-start gap-6 xl:grid-cols-12">
-          {/* 4 Cols: Hairline-Divided Jurisdiction Queue (Zero Nested Rounded Boxes) */}
+          {/* 4 Cols: Hairline-Divided Jurisdiction Queue */}
           <Card aria-labelledby="queue-title" className="min-w-0 p-6 xl:col-span-4">
             <CardTitle
               id="queue-title"
@@ -340,13 +423,15 @@ export function ShoView() {
             {filteredCases.length === 0 ? (
               <p className="border-t border-border-subtle py-4 text-xs text-ink-2">No dossiers match this filter</p>
             ) : (
-              <ul className="max-h-[580px] divide-y divide-border-subtle overflow-y-auto overscroll-contain border-t border-border-subtle pr-0.5">
+              <ul className="max-h-60 divide-y divide-border-subtle overflow-y-auto overscroll-contain border-t border-border-subtle pr-0.5 xl:max-h-[580px]">
                 {filteredCases.map((c) => {
+                  const rawObj = c as unknown as Record<string, unknown>;
                   const isVerified = Boolean(c.police_verified_at) || c.case_status === "POLICE_VERIFIED_ACTIVE";
-                  const startIso = (c as unknown as Record<string, unknown>).crash_detected_at_utc;
+                  const startIso = rawObj.crash_detected_at_utc;
+                  const effectiveNowMs = resolveCaseEffectiveNowMs(rawObj, now || Date.now(), clockOffsetHours);
                   const cd = rahatCountdown(
                     c.deadline_24h_48h_utc,
-                    now || Date.now(),
+                    effectiveNowMs,
                     typeof startIso === "string" ? startIso : null,
                   );
                   const active = current?.case_id === c.case_id;
@@ -358,7 +443,12 @@ export function ShoView() {
                       <button
                         type="button"
                         aria-current={active ? "true" : undefined}
-                        onClick={() => setSelected(c.case_id)}
+                        onClick={() => {
+                          setSelected(c.case_id);
+                          if (typeof window !== "undefined" && window.innerWidth < 1280) {
+                            document.getElementById("case-title")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                          }
+                        }}
                         className={`press relative flex w-full cursor-pointer flex-col gap-1.5 px-3.5 py-3.5 text-left ${
                           active
                             ? "bg-surface-subtle text-ink"
@@ -413,12 +503,22 @@ export function ShoView() {
               <CaseDetail
                 c={current}
                 now={now}
+                clockOffsetHours={clockOffsetHours}
                 onApproved={(next) => setOverrides((prev) => ({ ...prev, [next.case_id]: next }))}
               />
             </motion.div>
           ) : null}
         </div>
       ) : null}
+
+      {/* Gazette S.O. 2489(E) Sandbox Clock Fast-Forward & E-13 DPDP Sec 7(f) Inspector */}
+      <StatutoryClockControl
+        caseId={current?.case_id}
+        onUpdated={() => {
+          void api.reload();
+          void healthApi.reload();
+        }}
+      />
     </div>
   );
 }

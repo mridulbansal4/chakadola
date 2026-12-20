@@ -17,7 +17,12 @@ pub enum AppError {
     #[error("{0}")]
     Internal(String),
     #[error("{detail}")]
-    Rejection { status: StatusCode, detail: String },
+    Rejection {
+        status: StatusCode,
+        title: &'static str,
+        code: &'static str,
+        detail: String,
+    },
 }
 
 impl AppError {
@@ -34,6 +39,11 @@ impl AppError {
         }
     }
 
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        self.parts().2
+    }
+
     fn parts(&self) -> (StatusCode, &'static str, &'static str) {
         match self {
             Self::BadRequest { code, .. } => (StatusCode::BAD_REQUEST, "Bad Request", code),
@@ -48,9 +58,12 @@ impl AppError {
                 "Internal Server Error",
                 "INTERNAL",
             ),
-            Self::Rejection { status, .. } => {
-                (*status, "Invalid Request Body", "INVALID_REQUEST_BODY")
-            }
+            Self::Rejection {
+                status,
+                title,
+                code,
+                ..
+            } => (*status, title, code),
         }
     }
 }
@@ -79,8 +92,16 @@ impl IntoResponse for AppError {
 
 impl From<JsonRejection> for AppError {
     fn from(r: JsonRejection) -> Self {
+        let status = r.status();
+        let (title, code) = if status == StatusCode::PAYLOAD_TOO_LARGE {
+            ("Payload Too Large", "PAYLOAD_TOO_LARGE")
+        } else {
+            ("Invalid Request Body", "INVALID_REQUEST_BODY")
+        };
         Self::Rejection {
-            status: r.status(),
+            status,
+            title,
+            code,
             detail: r.body_text(),
         }
     }
@@ -90,6 +111,8 @@ impl From<QueryRejection> for AppError {
     fn from(r: QueryRejection) -> Self {
         Self::Rejection {
             status: r.status(),
+            title: "Invalid Query Parameters",
+            code: "INVALID_QUERY_PARAMS",
             detail: r.body_text(),
         }
     }

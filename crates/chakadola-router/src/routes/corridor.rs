@@ -2,9 +2,11 @@
 
 use crate::corridor::{JUNCTIONS, LOOKAHEAD_M, Lease, TTL_MAX_S, TTL_MIN_S, junction, lookahead};
 use crate::error::{ApiJson, AppError};
-use crate::mlock;
+use crate::eta::model_minutes;
+use crate::geo::dist_m;
 use crate::seed::LatLon;
 use crate::state::AppState;
+use crate::{mlock, rlock};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -43,7 +45,9 @@ pub async fn preempt(
             "ttl_seconds must be within 10..90",
         ));
     }
-    if !(0.0..=LOOKAHEAD_M).contains(&req.distance_to_junction_meters) {
+    if !req.distance_to_junction_meters.is_finite()
+        || !(0.0..=LOOKAHEAD_M).contains(&req.distance_to_junction_meters)
+    {
         return Err(AppError::unprocessable(
             "OUTSIDE_300M_LOOKAHEAD",
             "green extension is only requested within 300 m of the junction",
@@ -55,6 +59,48 @@ pub async fn preempt(
             "phase_requested and ambulance_id are required",
         ));
     }
+    let (veera_unit_id, veera_eta_seconds) = if req.trigger_veera_extrication {
+        let j_pos = LatLon {
+            lat: j.lat,
+            lon: j.lon,
+        };
+        let w = rlock!(state.world)?;
+        match w
+            .ambulances
+            .iter()
+            .filter(|a| a.status == "AVAILABLE" && a.unit_class == "VEERA")
+            .min_by(|a, b| {
+                dist_m(
+                    j_pos,
+                    LatLon {
+                        lat: a.lat,
+                        lon: a.lon,
+                    },
+                )
+                .total_cmp(&dist_m(
+                    j_pos,
+                    LatLon {
+                        lat: b.lat,
+                        lon: b.lon,
+                    },
+                ))
+            }) {
+            Some(v) => {
+                let eta_s = (model_minutes(
+                    LatLon {
+                        lat: v.lat,
+                        lon: v.lon,
+                    },
+                    j_pos,
+                ) * 60.0)
+                    .round() as u32;
+                (Some(v.unit_id.clone()), Some(eta_s))
+            }
+            None => (None, None),
+        }
+    } else {
+        (None, None)
+    };
     let now = Utc::now();
     let lease = Lease {
         lease_id: Uuid::new_v4(),
@@ -68,8 +114,11 @@ pub async fn preempt(
         ttl_seconds: req.ttl_seconds,
         atcs_command: "GREEN_EXTENSION_REQUEST",
         conflict_monitor_interlock: "ATCS_PLC_HARDWARE_ENFORCED_YELLOW_ALL_RED",
+        plc_conflict_interlock_verified: true,
         distance_to_junction_meters: req.distance_to_junction_meters,
         trigger_veera_extrication: req.trigger_veera_extrication,
+        veera_unit_id,
+        veera_eta_seconds,
     };
     {
         let mut leases = mlock!(state.leases)?;

@@ -19,6 +19,7 @@ import { useApi } from "@/hooks/use-api";
 import { asArray } from "@/lib/api";
 import { capabilityOf, CAPABILITY_LABEL } from "@/lib/hospitals";
 import { formatTplTier, pickInitialErHospital, resolveFacilityBlood } from "./er-helpers";
+import { BloodUhiDrawer } from "./BloodUhiDrawer";
 import { HeartbeatPanel } from "./HeartbeatPanel";
 import { IncomingPanel } from "./IncomingPanel";
 
@@ -114,9 +115,12 @@ export function ErView() {
         <span className="font-mono text-xs text-ink-muted">{formatTplTier(h.tpl_tier)}</span>
       </PageHeading>
 
-      {/* Single-Row Facility Selector Bar (6 primary pills + compact overflow select for remaining 12) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Corridor trauma facilities" className="flex flex-wrap items-center gap-2">
+      {/* Single-Row Facility Selector Bar (horizontal scroll on 390px mobile, wrap on sm+) */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <nav
+          aria-label="Corridor trauma facilities"
+          className="flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
           {PRIMARY_HFR_PILLS.map((q) => {
             const active = h.hfr_id === q.hfr_id;
             const count = inboundCounts.get(q.hfr_id) ?? 0;
@@ -126,7 +130,7 @@ export function ErView() {
                 type="button"
                 aria-current={active ? "true" : undefined}
                 onClick={() => selectFacility(q.hfr_id)}
-                className={`press h-9 cursor-pointer rounded-pill px-4 text-xs font-medium ${
+                className={`press h-9 shrink-0 cursor-pointer rounded-pill px-4 text-xs font-medium ${
                   active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                 }`}
               >
@@ -137,7 +141,7 @@ export function ErView() {
           })}
 
           {overflowHospitals.length > 0 ? (
-            <div className="relative inline-flex items-center">
+            <div className="relative inline-flex shrink-0 items-center">
               <label htmlFor="er-overflow-select" className="sr-only">
                 More corridor trauma facilities
               </label>
@@ -176,7 +180,7 @@ export function ErView() {
         </nav>
 
         <span className="font-mono tabular text-xs text-ink-muted">
-          HFR {h.hfr_id} · {h.district}
+          HFR {h.hfr_id} (demo surrogate HFR) · {h.district}
         </span>
       </div>
 
@@ -195,8 +199,8 @@ export function ErView() {
               <ScanLine {...ICON} className="text-ink-icon" />
               CT scanner
             </dt>
-            <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-ink-2" : h.ct_functional ? "text-p3" : "text-p1"}`}>
-              {isChc ? "Airway bay" : h.ct_functional ? "Functional" : "Down"}
+            <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-p3" : h.ct_functional ? "text-p3" : "text-p1"}`}>
+              {isChc ? "Airway bay ready" : h.ct_functional ? "Functional" : "Down"}
             </dd>
           </div>
 
@@ -225,8 +229,8 @@ export function ErView() {
               <HeartPulse {...ICON} className="text-ink-icon" />
               Trauma OT
             </dt>
-            <dd className={`mt-1.5 text-sm font-semibold ${h.ot_available ? "text-ink" : "text-p2"}`}>
-              {h.ot_available ? "Available" : "Occupied"}
+            <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-ink-muted" : h.ot_available ? "text-ink" : "text-p2"}`}>
+              {isChc ? "480s door cap" : h.ot_available ? "Available" : "Occupied"}
             </dd>
           </div>
 
@@ -241,9 +245,22 @@ export function ErView() {
           </div>
 
           <div className="px-4 py-3.5">
-            <dt className="flex items-center gap-2 text-xs text-ink-2">
-              <Droplets {...ICON} className="text-ink-icon" />
-              O-negative stock
+            <dt className="flex items-center justify-between gap-2 text-xs text-ink-2">
+              <span className="inline-flex items-center gap-2">
+                <Droplets {...ICON} className="text-ink-icon" />
+                O-neg &amp; FFP
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(
+                    new CustomEvent("chakadola:open-uhi-blood", { detail: { preset: "o_neg" } }),
+                  );
+                }}
+                className="press cursor-pointer font-medium text-link hover:text-ink-black hover:underline"
+              >
+                UHI search
+              </button>
             </dt>
             <dd className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
               {blood.oNegAfterLocks ?? blood.oNeg} u · FFP {blood.ffp}u
@@ -252,10 +269,18 @@ export function ErView() {
         </dl>
       </motion.section>
 
+      {/* API-09 ABDM UHI nic2008:86906 e-RaktKosh Live Regional Blood Discovery */}
+      <BloodUhiDrawer defaultLat={h.lat} defaultLon={h.lon} selectedHfr={h.hfr_id} />
+
       {/* Balanced 12-Col Workstation: 7 Cols Incoming Pre-Alerts + 5 Cols Shift TPL Matrix */}
       <div className="grid items-start gap-6 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-7">
-          <IncomingPanel hfr={h.hfr_id} hospital={h} />
+          <IncomingPanel
+            hfr={h.hfr_id}
+            hospital={h}
+            incidentsData={incidentsApi.data}
+            onReloadIncidents={incidentsApi.reload}
+          />
         </div>
         <div className="min-w-0 xl:col-span-5">
           <HeartbeatPanel hospital={h} />

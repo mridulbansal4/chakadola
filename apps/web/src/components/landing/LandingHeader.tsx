@@ -9,7 +9,14 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent as ReactFocusEvent,
+} from "react";
+import { useLive } from "@/components/live/LiveProvider";
 import { ChakadolaWordmark, EyeEmblem } from "@/components/shell/EyeEmblem";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
@@ -28,9 +35,20 @@ const LANDING_NAV_ITEMS: readonly NavItem[] = [
   { href: "#training", sectionId: "training", label: "ML & training" },
 ] as const;
 
+/** SSR-safe read so standalone server rendering works without <LiveProvider>. */
+function useOptionalActiveIncidentCount(): number {
+  try {
+    return useLive().active.length;
+  } catch {
+    return 0;
+  }
+}
+
 export function LandingHeader() {
   const reducedMotion = useReducedMotion();
+  const activeIncidentCount = useOptionalActiveIncidentCount();
   const headerRef = useRef<HTMLElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const [scrolled, setScrolled] = useState(false);
   const [activeHref, setActiveHref] = useState<string>("#stage-3d");
@@ -102,11 +120,21 @@ export function LandingHeader() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileMenuOpen(false);
+        window.requestAnimationFrame(() => {
+          menuTriggerRef.current?.focus();
+        });
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileMenuOpen]);
+
+  const handleNavBlur = useCallback((event: ReactFocusEvent<HTMLElement>) => {
+    const nextFocused = event.relatedTarget as Node | null;
+    if (!nextFocused || !event.currentTarget.contains(nextFocused)) {
+      setHoveredHref(null);
+    }
+  }, []);
 
   const highlightedHref = hoveredHref ?? activeHref;
   const isCompressed = scrolled && !mobileMenuOpen;
@@ -117,11 +145,11 @@ export function LandingHeader() {
       ref={headerRef}
       className={`sticky top-0 z-40 w-full transition-[background-color,border-color] duration-200 ${
         isCompressed
-          ? "border-b border-transparent bg-transparent px-3 sm:px-4"
+          ? "pointer-events-none border-b border-transparent bg-transparent px-3 sm:px-4"
           : "border-b border-border-subtle bg-[var(--bg-glass-chrome)] backdrop-blur-md"
       }`}
     >
-      {/* Dynamic-Island Capsule Wrapper: Maximized at top -> Frosted Capsule on scroll */}
+      {/* Dynamic-Island Capsule Wrapper: Zero CSS transform transition so Motion layout FLIP never jitters */}
       <motion.div
         layout={!reducedMotion}
         transition={
@@ -129,27 +157,28 @@ export function LandingHeader() {
             ? { duration: 0 }
             : { type: "spring", stiffness: 260, damping: 32, mass: 0.8 }
         }
-        className={`mx-auto flex w-full items-center justify-between gap-2 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`pointer-events-auto mx-auto flex w-full items-center justify-between gap-2 transition-[background-color,border-color,box-shadow] duration-200 ${
           isCompressed
-            ? "max-w-[980px] translate-y-2.5 rounded-pill border border-border-subtle bg-[var(--bg-glass-chrome)] px-4 py-1.5 shadow-[var(--shadow-card)] backdrop-blur-xl saturate-180"
+            ? "max-w-[980px] translate-y-2 rounded-pill border border-border-subtle bg-[var(--bg-glass-chrome)] px-3.5 py-1.5 shadow-[var(--shadow-card)] backdrop-blur-xl saturate-180"
             : "h-16 max-w-[1400px] translate-y-0 px-4 sm:px-6 lg:gap-3 lg:px-8"
         }`}
       >
-        {/* Left Sovereign Brand Lockup */}
+        {/* Left Sovereign Brand Lockup (Pulses strictly when LiveProvider has an active crash) */}
         <Link
           href="#top"
           onClick={() => setMobileMenuOpen(false)}
-          className="press inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-pill pr-2 text-ink whitespace-nowrap sm:gap-2.5"
+          className="press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-pill pr-1.5 text-ink whitespace-nowrap sm:gap-2.5 lg:min-h-[36px]"
         >
-          <EyeEmblem active={false} size={isCompressed ? 28 : 32} />
+          <EyeEmblem
+            active={activeIncidentCount > 0}
+            size={isCompressed ? 28 : 32}
+          />
           <span className="sr-only">Chakadola</span>
           <ChakadolaWordmark height={isCompressed ? 13 : 14} />
           <span
             aria-hidden="true"
             className={`text-[13px] text-ink-muted ${
-              isCompressed
-                ? "hidden"
-                : "hidden sm:inline lg:hidden xl:inline"
+              isCompressed ? "hidden" : "hidden sm:inline lg:hidden 2xl:inline"
             }`}
           >
             ·
@@ -157,9 +186,7 @@ export function LandingHeader() {
           <span
             lang="or"
             className={`font-odia text-[14px] font-medium text-ink-2 ${
-              isCompressed
-                ? "hidden"
-                : "hidden sm:inline lg:hidden xl:inline"
+              isCompressed ? "hidden" : "hidden sm:inline lg:hidden 2xl:inline"
             }`}
           >
             ଚକାଡୋଳା
@@ -170,7 +197,8 @@ export function LandingHeader() {
         <nav
           aria-label="Landing sections"
           onMouseLeave={() => setHoveredHref(null)}
-          className="hidden shrink-0 items-center gap-0.5 lg:flex"
+          onBlur={handleNavBlur}
+          className="hidden shrink-0 items-center lg:flex"
         >
           {LANDING_NAV_ITEMS.map((item) => {
             const isHighlighted = highlightedHref === item.href;
@@ -215,8 +243,8 @@ export function LandingHeader() {
         <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
           <Link
             href="/vision"
-            className={`press h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-3 text-[13.5px] leading-5 font-medium text-ink-2 whitespace-nowrap transition-colors duration-150 hover:bg-chip hover:text-ink-black ${
-              isCompressed ? "hidden" : "hidden 2xl:inline-flex"
+            className={`press h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-3 text-[13px] leading-5 font-medium text-ink-2 whitespace-nowrap transition-colors duration-150 hover:bg-chip hover:text-ink-black ${
+              isCompressed ? "hidden" : "hidden xl:inline-flex"
             }`}
           >
             <span>Launch ML studio</span>
@@ -244,10 +272,8 @@ export function LandingHeader() {
             type="button"
             onClick={openJudgeVerify}
             title="Judge ⌘J — open 8-point CoERS jury rubric checklist"
-            className={`press h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-3 text-[13px] leading-5 font-medium text-ink-2 whitespace-nowrap transition-colors duration-150 hover:bg-chip hover:text-ink-black ${
-              isCompressed
-                ? "hidden"
-                : "hidden md:inline-flex lg:hidden xl:inline-flex"
+            className={`press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill border border-border-subtle bg-chip leading-5 font-medium text-ink whitespace-nowrap transition-colors duration-150 hover:bg-surface md:inline-flex ${
+              isCompressed ? "px-2.5 text-[12.5px]" : "px-2.5 text-[13px] xl:px-3"
             }`}
           >
             <ClipboardCheck
@@ -256,7 +282,10 @@ export function LandingHeader() {
               aria-hidden="true"
               className="text-ink-icon"
             />
-            <span>Judge ⌘J</span>
+            <span className={isCompressed ? "hidden" : "hidden xl:inline"}>
+              Judge
+            </span>
+            <span className="font-mono text-[12px]">⌘J</span>
           </button>
 
           <div className="hidden shrink-0 sm:block">
@@ -264,6 +293,7 @@ export function LandingHeader() {
           </div>
 
           <button
+            ref={menuTriggerRef}
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
@@ -271,7 +301,7 @@ export function LandingHeader() {
             aria-label={
               mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
             }
-            className="press inline-flex size-9 min-h-[36px] min-w-[36px] items-center justify-center rounded-pill border border-hairline bg-surface text-ink transition-colors duration-150 hover:bg-chip lg:hidden"
+            className="press inline-flex size-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-pill border border-hairline bg-surface text-ink transition-colors duration-150 hover:bg-chip lg:hidden"
           >
             {mobileMenuOpen ? (
               <X
@@ -299,15 +329,18 @@ export function LandingHeader() {
           aria-label="Latest platform release"
           aria-hidden={!showAnnouncement}
           inert={!showAnnouncement ? true : undefined}
-          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-auto grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             showAnnouncement
               ? "grid-rows-[1fr] border-t border-border-subtle bg-surface-subtle/85 opacity-100"
               : "pointer-events-none grid-rows-[0fr] opacity-0"
           }`}
         >
           <div className="min-h-0 overflow-clip">
-            <div className="mx-auto flex h-9 w-full max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-              <span aria-hidden="true" className="hidden w-9 shrink-0 sm:block" />
+            <div className="mx-auto flex h-11 w-full max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6 md:h-9 lg:px-8">
+              <span
+                aria-hidden="true"
+                className="hidden w-9 shrink-0 md:block"
+              />
 
               <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-[12.5px] leading-5 sm:gap-2.5 sm:text-[13px]">
                 <span className="shrink-0 font-mono text-[12px] font-medium text-ink-black">
@@ -317,7 +350,18 @@ export function LandingHeader() {
                   ·
                 </span>
 
-                <p className="truncate text-ink-2">
+                {/* Interactive Link on <md so mobile release text navigates to /vision */}
+                <Link
+                  href="/vision"
+                  className="press inline-flex min-h-[44px] min-w-0 items-center truncate text-ink-2 underline-offset-4 transition-colors duration-150 hover:text-ink-black hover:underline md:hidden"
+                >
+                  <span className="truncate">
+                    5-fold OOF YOLO11n + DashcamCrashNet ONNX &amp; 64-WAV ATLS
+                    voice bank live
+                  </span>
+                </Link>
+
+                <p className="hidden truncate text-ink-2 md:block">
                   5-fold OOF YOLO11n + DashcamCrashNet ONNX &amp; 64-WAV
                   Odia/Tamil/Hindi ATLS voice bank live
                 </p>
@@ -347,7 +391,7 @@ export function LandingHeader() {
                 type="button"
                 onClick={() => setAnnouncementOpen(false)}
                 aria-label="Dismiss release announcement"
-                className="press inline-flex size-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black"
+                className="press inline-flex size-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black md:size-9 md:min-h-[36px] md:min-w-[36px]"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -356,7 +400,7 @@ export function LandingHeader() {
         </div>
       ) : null}
 
-      {/* Responsive Mobile Navigation Drawer (390x844 Safe) */}
+      {/* Responsive Mobile Navigation Drawer (390x844 Safe, Strict 44px 4px-Grid Controls) */}
       <AnimatePresence>
         {mobileMenuOpen ? (
           <motion.div
@@ -369,7 +413,7 @@ export function LandingHeader() {
                 ? { duration: 0 }
                 : { type: "spring", bounce: 0, duration: 0.32 }
             }
-            className="border-t border-hairline bg-surface px-4 py-4 shadow-[var(--shadow-card)] lg:hidden"
+            className="pointer-events-auto border-t border-hairline bg-surface px-4 py-4 shadow-[var(--shadow-card)] lg:hidden"
           >
             <nav
               aria-label="Mobile landing navigation"
@@ -383,7 +427,7 @@ export function LandingHeader() {
                     setActiveHref(item.href);
                     setMobileMenuOpen(false);
                   }}
-                  className={`press flex min-h-[40px] items-center justify-between rounded-pill px-4 text-[14px] leading-5 font-medium transition-colors duration-150 ${
+                  className={`press flex min-h-[44px] items-center justify-between rounded-pill px-4 text-[14px] leading-5 font-medium transition-colors duration-150 ${
                     activeHref === item.href
                       ? "bg-chip text-ink-black"
                       : "text-ink hover:bg-surface-subtle"
@@ -429,7 +473,7 @@ export function LandingHeader() {
               <button
                 type="button"
                 onClick={openJudgeVerify}
-                className="press inline-flex min-h-[38px] items-center gap-2 rounded-pill border border-hairline bg-chip px-3.5 text-[13px] leading-5 font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                className="press inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-hairline bg-chip px-4 text-[13px] leading-5 font-medium text-ink transition-colors duration-150 hover:bg-surface"
               >
                 <ClipboardCheck
                   size={16}

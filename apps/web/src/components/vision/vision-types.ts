@@ -129,6 +129,10 @@ export interface VisionInspectionResponse {
   kinematic_mode: string;
   is_crash: boolean;
   confidence: number;
+  oof_fold: number | null;
+  oof_prob: number | null;
+  ens_prob: number | null;
+  is_seed_fallback: boolean;
   impact_t_s: number | null;
   delta_v_kmh: number;
   peak_g: number;
@@ -149,6 +153,16 @@ export interface VisionInspectionResponse {
   keyframes: VisionKeyframe[];
   latency_ms: number;
 }
+
+/** Verbatim 5-fold OOF & deployed ensemble scores from data/models/dashcam_crash_net.metrics.json. */
+export const CLIP_OOF_META: Readonly<Record<ClipId, { fold: number; oofProb: number; ensProb: number }>> = {
+  A: { fold: 1, oofProb: 0.2996, ensProb: 0.9748 },
+  B: { fold: 3, oofProb: 0.5631, ensProb: 0.9674 },
+  C: { fold: 2, oofProb: 0.6212, ensProb: 0.9583 },
+  D: { fold: 3, oofProb: 0.3591, ensProb: 0.9702 },
+  E: { fold: 0, oofProb: 0.2353, ensProb: 0.082 },
+  F: { fold: 1, oofProb: 0.344, ensProb: 0.0801 },
+};
 
 export interface RtspMoiDispatchResponse {
   incident_id: string;
@@ -266,15 +280,41 @@ export function normalizeVisionInspect(raw: unknown, fallbackClipId?: string | n
     timeline.length > 1 && lastTs > 0 ? (timeline.length - 1) / lastTs : 3.0,
   );
 
+  const resolvedClipId = typeof o.clip_id === "string" ? o.clip_id : (fallbackClipId ?? null);
+  const oofKnown =
+    resolvedClipId && resolvedClipId in CLIP_OOF_META
+      ? CLIP_OOF_META[resolvedClipId as ClipId]
+      : null;
+  const conf = Math.max(0, Math.min(1, num(o.confidence, 0)));
+  const oofFold =
+    typeof o.oof_fold === "number" && Number.isFinite(o.oof_fold)
+      ? Math.round(o.oof_fold)
+      : (oofKnown?.fold ?? null);
+  const oofProb =
+    typeof o.oof_prob === "number" && Number.isFinite(o.oof_prob)
+      ? Math.max(0, Math.min(1, o.oof_prob))
+      : (oofKnown?.oofProb ?? null);
+  const ensProb =
+    typeof o.ens_prob === "number" && Number.isFinite(o.ens_prob)
+      ? Math.max(0, Math.min(1, o.ens_prob))
+      : conf > 0
+        ? conf
+        : (oofKnown?.ensProb ?? null);
+  const detBackend = str(o.detector_backend, "yolo11-onnx:yolo11n.onnx");
+
   return {
-    clip_id: typeof o.clip_id === "string" ? o.clip_id : (fallbackClipId ?? null),
+    clip_id: resolvedClipId,
     title: str(o.title, clipMeta?.fullTitle ?? "Uploaded dashcam sequence"),
     condition: str(o.condition, clipMeta?.condition ?? "DAY"),
-    detector_backend: str(o.detector_backend, "yolo11-onnx:yolo11n.onnx"),
+    detector_backend: detBackend,
     temporal_model: str(o.temporal_model, "M-02b DashcamCrashNet-ONNX"),
     kinematic_mode: str(o.kinematic_mode, "optical_flow_looming_proxy"),
     is_crash: bool(o.is_crash, clipMeta?.groundTruthCrash ?? false),
-    confidence: Math.max(0, Math.min(1, num(o.confidence, 0))),
+    confidence: conf,
+    oof_fold: oofFold,
+    oof_prob: oofProb,
+    ens_prob: ensProb,
+    is_seed_fallback: detBackend.includes("seed") || bool(o.degraded_fallback, false),
     impact_t_s: typeof o.impact_t_s === "number" && Number.isFinite(o.impact_t_s) ? o.impact_t_s : null,
     delta_v_kmh: Math.max(0, num(o.delta_v_kmh, 0)),
     peak_g: Math.max(0, num(o.peak_g, 0)),
@@ -1115,10 +1155,14 @@ export function normalizeImuLab(raw: unknown): {
  * ========================================================================== */
 
 export interface SurvivalParams {
-  delta_v_kmh: 30 | 50 | 70;
+  delta_v_kmh: number;
   airway_compromised: boolean;
   severe_hemorrhage: boolean;
   unconscious_tbi: boolean;
+  entrapped?: boolean;
+  rider_ejection?: boolean;
+  rollover?: boolean;
+  chakadola_eta_min?: number;
 }
 
 export interface SurvivalResponse {
@@ -1161,15 +1205,20 @@ export function computeFallbackSurvivalCurve(params: SurvivalParams): SurvivalRe
   const minutes: number[] = [];
   for (let m = 0; m <= 60; m += 2) minutes.push(m);
 
-  const dvFactor = (params.delta_v_kmh / 50) ** 1.65;
-  const peakG = Number((params.delta_v_kmh * 0.14).toFixed(1));
+  const entrapped = Boolean(params.entrapped);
+  const ejection = Boolean(params.rider_ejection);
+  const rollover = Boolean(params.rollover);
+  const extricationLag = entrapped ? 5.0 : 0.0;
+  const dvClamped = Math.max(15, Math.min(120, params.delta_v_kmh));
+  const dvFactor = (dvClamped / 50) ** 1.65 * (ejection ? 1.16 : 1) * (rollover ? 1.12 : 1);
+  const peakG = Number((dvClamped * 0.14 * (ejection ? 1.15 : 1)).toFixed(1));
   const rakshakMin = 4.5;
-  const pitstopMin = 9.0;
-  const pitstopDepartMin = 17.0;
-  const chakadolaOtMin = 26.0;
-  const chakadolaViaPitstopOtMin = 34.0;
-  const euclideanChCDropMin = 14.0;
-  const euclideanOtMin = 58.0;
+  const pitstopMin = 9.0 + extricationLag * 0.6;
+  const pitstopDepartMin = pitstopMin + 8.0;
+  const chakadolaOtMin = Math.max(12, Math.min(48, (params.chakadola_eta_min ?? 26.0) + extricationLag));
+  const chakadolaViaPitstopOtMin = chakadolaOtMin + 8.0;
+  const euclideanChCDropMin = 14.0 + extricationLag;
+  const euclideanOtMin = 58.0 + extricationLag;
 
   let cumEuc = 0;
   let cumDir = 0;
@@ -1240,18 +1289,40 @@ export function computeFallbackSurvivalCurve(params: SurvivalParams): SurvivalRe
   const bestChakadola = optimalPathway === "pitstop_8m" ? sPit : sDir;
 
   const shockIndex = Number(
-    Math.min(1.85, 0.68 + (params.severe_hemorrhage ? 0.44 : 0.08) + (params.delta_v_kmh - 30) * 0.0085).toFixed(2),
+    Math.min(
+      1.95,
+      0.68 +
+        (params.severe_hemorrhage ? 0.44 : 0.08) +
+        (entrapped ? 0.14 : 0) +
+        (ejection ? 0.1 : 0) +
+        (dvClamped - 30) * 0.0085,
+    ).toFixed(2),
   );
   const occultBleed = Number(
-    Math.min(0.96, (params.severe_hemorrhage ? 0.64 : 0.21) + (params.delta_v_kmh - 30) * 0.0065).toFixed(3),
+    Math.min(
+      0.97,
+      (params.severe_hemorrhage ? 0.64 : 0.21) +
+        (entrapped ? 0.11 : 0) +
+        (rollover ? 0.07 : 0) +
+        (dvClamped - 30) * 0.0065,
+    ).toFixed(3),
   );
   const evolvingTbi = Number(
-    Math.min(0.95, (params.unconscious_tbi ? 0.68 : 0.16) + (params.delta_v_kmh - 30) * 0.0055).toFixed(3),
+    Math.min(
+      0.96,
+      (params.unconscious_tbi ? 0.68 : 0.16) +
+        (ejection ? 0.14 : 0) +
+        (rollover ? 0.08 : 0) +
+        (dvClamped - 30) * 0.0055,
+    ).toFixed(3),
   );
   const airwayRisk = Number(
     Math.min(0.97, (params.airway_compromised ? 0.84 : 0.11) + (params.unconscious_tbi ? 0.09 : 0)).toFixed(3),
   );
   const activateMtp = params.severe_hemorrhage || shockIndex >= 1.1 || occultBleed >= 0.58;
+  const highTierMtp = activateMtp && (dvClamped >= 65 || (entrapped && params.severe_hemorrhage) || shockIndex >= 1.38);
+  const mtpUnits = !activateMtp ? 2 : highTierMtp ? 6 : 4;
+  const ffpUnits = !activateMtp ? 0 : highTierMtp ? 6 : 4;
 
   return {
     model_id: "M-09 CompetingRisksTraumaHazard-v1",
@@ -1271,10 +1342,12 @@ export function computeFallbackSurvivalCurve(params: SurvivalParams): SurvivalRe
     },
     mtp_protocol: {
       activate_mtp: activateMtp,
-      o_neg_prbc_units: activateMtp ? 4 : 2,
-      ffp_units: activateMtp ? 4 : 0,
+      o_neg_prbc_units: mtpUnits,
+      ffp_units: ffpUnits,
       rationale: activateMtp
-        ? `Shock index ${shockIndex.toFixed(2)} & kinetic energy (${params.delta_v_kmh} km/h, ${peakG} g) cross Massive Transfusion threshold; pre-crossmatch 4u O-neg PRBC + 4u FFP.`
+        ? `Shock index ${shockIndex.toFixed(2)} & kinetic energy (${Math.round(dvClamped)} km/h, ${peakG} g${
+            entrapped ? ", entrapped +5m VEERA" : ""
+          }) cross Massive Transfusion threshold; pre-crossmatch ${mtpUnits}u O-neg PRBC + ${ffpUnits}u FFP.`
         : `Shock index ${shockIndex.toFixed(2)} below MTP threshold; hold 2u type-O PRBC on standby.`,
     },
     milestones: {
@@ -1725,4 +1798,170 @@ export const ATLS_AUDITION_PROMPTS: readonly AtlsAuditionPrompt[] = [
 
 export function atlsAudioUrl(lang: AtlsVoiceLang, promptId: string): string {
   return apiUrl(`/api/v1/audio/${lang}/${promptId}`);
+}
+
+export interface DpdpLogRecord {
+  log_id: string;
+  legal_basis_code: string;
+  invoked_at: string;
+  auto_purge_scheduled_at: string;
+  faces_blurred: number;
+  plates_blurred: number;
+  sha256_digest: string;
+}
+
+export function normalizeDpdpLog(raw: unknown): { count: number; records: DpdpLogRecord[] } {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Obj;
+  const arr = Array.isArray(o.records)
+    ? o.records
+    : Array.isArray(o.entries)
+      ? o.entries
+      : Array.isArray(o.logs)
+        ? o.logs
+        : Array.isArray(raw)
+          ? raw
+          : [];
+  const records: DpdpLogRecord[] = arr
+    .filter((item): item is Obj => Boolean(item && typeof item === "object"))
+    .slice(-8)
+    .reverse()
+    .map((r, idx) => ({
+      log_id: str(r.log_id ?? r.id, `dpdp-${idx + 1}`),
+      legal_basis_code: str(r.legal_basis_code ?? r.legal_basis, "DPDP_SEC_7F_MEDICAL_EMERGENCY"),
+      invoked_at: str(r.invoked_at ?? r.ts_utc ?? r.timestamp, "NIC NTP synced"),
+      auto_purge_scheduled_at: str(r.auto_purge_scheduled_at, "+30d WORM retention"),
+      faces_blurred: Math.max(0, Math.round(num(r.faces_blurred, 0))),
+      plates_blurred: Math.max(0, Math.round(num(r.plates_blurred, 0))),
+      sha256_digest: str(r.sha256_digest ?? r.frame_sha256),
+    }));
+  return {
+    count: Math.max(records.length, Math.round(num(o.count, records.length))),
+    records,
+  };
+}
+
+export interface TriagePromptStep {
+  prompt_id: string;
+  language_code: AtlsVoiceLang;
+  text: string;
+  audio_url: string;
+}
+
+export interface TriageTurnView {
+  incident_id: string;
+  next_fsm_node: string;
+  transcript_redacted: string | null;
+  require_8min_airway_pitstop: boolean;
+  require_veera_extrication: boolean;
+  veera_unit_id: string | null;
+  predicted_iss_tier: string;
+  shock_index_est: number;
+  prompt_sequence: TriagePromptStep[];
+  source: "live" | "fallback";
+}
+
+export function redactTranscriptClient(text: string | null | undefined): string | null {
+  if (!text) return null;
+  return text
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[REDACTED_EMAIL]")
+    .replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, "[REDACTED_AADHAAR]")
+    .replace(/(?<!\w)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\w)/g, "[REDACTED_PHONE]")
+    .replace(/\d{6,}/g, "[REDACTED_NUM]")
+    .slice(0, 500);
+}
+
+export function normalizeTriageTurn(raw: unknown, fallbackLang: AtlsVoiceLang): TriageTurnView {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Obj;
+  const ext = (o.extracted_clinical_state && typeof o.extracted_clinical_state === "object"
+    ? o.extracted_clinical_state
+    : {}) as Obj;
+  const seqRaw = Array.isArray(o.prompt_sequence) ? o.prompt_sequence : [];
+  const prompt_sequence: TriagePromptStep[] = seqRaw
+    .filter((m): m is Obj => Boolean(m && typeof m === "object"))
+    .map((m) => {
+      const pid = str(m.prompt_id, "ATLS_START_SCENE_SAFETY");
+      const lcRaw = str(m.language_code, fallbackLang);
+      const lc: AtlsVoiceLang =
+        lcRaw === "or" || lcRaw === "ta" || lcRaw === "hi" || lcRaw === "en" ? lcRaw : fallbackLang;
+      return {
+        prompt_id: pid,
+        language_code: lc,
+        text: str(m.text, ATLS_AUDITION_PROMPTS[0]!.text[lc]),
+        audio_url: str(m.audio_url, atlsAudioUrl(lc, pid)),
+      };
+    });
+
+  if (prompt_sequence.length === 0) {
+    const pid = str(o.deterministic_opus_prompt_id, "ATLS_Q1_AIRWAY");
+    prompt_sequence.push({
+      prompt_id: pid,
+      language_code: fallbackLang,
+      text: str(o.deterministic_display_copy_local, ATLS_AUDITION_PROMPTS[1]!.text[fallbackLang]),
+      audio_url: atlsAudioUrl(fallbackLang, pid),
+    });
+  }
+
+  return {
+    incident_id: str(o.incident_id, "local-sandbox"),
+    next_fsm_node: str(o.next_fsm_node, "Q1_AIRWAY"),
+    transcript_redacted:
+      typeof o.transcript_redacted === "string" ? o.transcript_redacted : null,
+    require_8min_airway_pitstop: bool(ext.require_8min_airway_pitstop, false),
+    require_veera_extrication: bool(ext.require_veera_extrication, false),
+    veera_unit_id: typeof ext.veera_unit_id === "string" ? ext.veera_unit_id : null,
+    predicted_iss_tier: str(ext.predicted_iss_tier, "P1_CRITICAL"),
+    shock_index_est: num(ext.shock_index_est, 1.05),
+    prompt_sequence,
+    source: "live",
+  };
+}
+
+export function buildLocalTriageTurnFallback(
+  currentNode: string,
+  lang: AtlsVoiceLang,
+  buttonOverride: "YES" | "NO" | "REPEAT" | null,
+  transcript: string | null,
+): TriageTurnView {
+  const lower = (transcript ?? "").toLowerCase();
+  const redacted = redactTranscriptClient(transcript);
+  const helmetAdv = lower.includes("helmet") || lower.includes("water");
+  const trappedAdv = lower.includes("trapped") || lower.includes("pinned") || lower.includes("truck");
+  const airwayComp = buttonOverride === "NO" && currentNode === "Q1_AIRWAY" || lower.includes("not breathing");
+
+  const nextNode =
+    buttonOverride === "REPEAT"
+      ? currentNode
+      : currentNode === "Q1_AIRWAY"
+        ? "Q2_HEMORRHAGE"
+        : currentNode === "Q2_HEMORRHAGE"
+          ? "Q3_UNCONSCIOUS"
+          : currentNode === "Q3_UNCONSCIOUS"
+            ? "Q4_ENTRAPPED"
+            : "DONE";
+
+  const selectedPrompt = helmetAdv
+    ? ATLS_AUDITION_PROMPTS[3]!
+    : nextNode === "Q2_HEMORRHAGE" && buttonOverride === "YES"
+      ? ATLS_AUDITION_PROMPTS[2]!
+      : ATLS_AUDITION_PROMPTS[1]!;
+
+  return {
+    incident_id: "local-sandbox",
+    next_fsm_node: nextNode,
+    transcript_redacted: redacted,
+    require_8min_airway_pitstop: airwayComp,
+    require_veera_extrication: trappedAdv,
+    veera_unit_id: trappedAdv ? "OD-VEERA-010" : null,
+    predicted_iss_tier: "P1_CRITICAL",
+    shock_index_est: airwayComp || trappedAdv ? 1.24 : 0.98,
+    prompt_sequence: [
+      {
+        prompt_id: selectedPrompt.id,
+        language_code: lang,
+        text: selectedPrompt.text[lang],
+        audio_url: atlsAudioUrl(lang, selectedPrompt.id),
+      },
+    ],
+    source: "fallback",
+  };
 }

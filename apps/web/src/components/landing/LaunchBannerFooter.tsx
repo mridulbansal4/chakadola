@@ -3,7 +3,7 @@
 import { ArrowRight, ArrowUpRight, ClipboardCheck, ExternalLink } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
-import React, { type ReactNode, useRef } from "react";
+import React, { type ReactNode, useEffect, useRef } from "react";
 import { EyeEmblem } from "@/components/shell/EyeEmblem";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
 import { apiUrl, pwaUrl } from "@/lib/config";
@@ -47,12 +47,25 @@ export const FOOTER_LINK_GROUPS: readonly FooterLinkGroup[] = [
     ],
   },
   {
-    heading: "Statutory & rule locks",
+    heading: "Live proofs & procurement",
     links: [
-      { label: "CoERS Rule 02 honesty", href: "/benchmarks" },
-      { label: "DPDP Sec 7(f) RAM guard", href: "/vision" },
-      { label: "PM-RAHAT S.O. 2489(E)", href: "/sho" },
-      { label: "BSA 2023 Sec 63", href: "/audit" },
+      {
+        label: "Sanjaya/RATH GeoJSON (API-16)",
+        href: apiUrl("/api/v1/export/sanjaya-geojson"),
+        external: true,
+      },
+      {
+        label: "Rule 02 OOF JSON",
+        href: apiUrl("/api/v1/eval/stratified"),
+        external: true,
+      },
+      {
+        label: "System health (:8080/health)",
+        href: apiUrl("/health"),
+        external: true,
+      },
+      { label: "Kavach-Tag hardware (/vision#kavach)", href: "/vision#kavach" },
+      { label: "Odisha Gazette 7662 (/#odisha-dpi)", href: "/#odisha-dpi" },
     ],
   },
 ] as const;
@@ -128,24 +141,31 @@ const GIANT_WORDMARK_GLYPHS: readonly GiantWordmarkGlyph[] = [
   {
     id: "L",
     x: 626,
-    liftY: -9.2,
-    tiltDeg: -2.3,
+    liftY: -8.6,
+    tiltDeg: -2.1,
     cx: 28,
     d: "M0 0h16.8v85.2H56V100H0Z",
   },
   {
     id: "A-3",
-    x: 686.5,
-    liftY: -6.0,
-    tiltDeg: 2.7,
+    x: 694,
+    liftY: -5.8,
+    tiltDeg: 2.2,
     cx: 41,
     d: "M32.5 0h17L82 100H64.75L57.7 75.5H24.3L17.25 100H0ZM40 21L28.34 61.5h25.32L42 21Z",
   },
 ] as const;
 
+function formatGlyphTransform(glyph: GiantWordmarkGlyph, liftFactor: number): string {
+  const y = Number((glyph.liftY * liftFactor).toFixed(2));
+  const rot = Number((glyph.tiltDeg * liftFactor).toFixed(2));
+  return rot !== 0 ? `translate(${glyph.x}, ${y}) rotate(${rot} ${glyph.cx} 50)` : `translate(${glyph.x}, ${y})`;
+}
+
 export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: ReactNode }) {
   const bannerRef = useRef<HTMLDivElement | null>(null);
   const wordmarkRef = useRef<HTMLDivElement | null>(null);
+  const glyphRefs = useRef<Array<SVGGElement | null>>([]);
   const reducedMotion = useReducedMotion();
 
   const { scrollYProgress: bannerProgress } = useScroll({
@@ -169,6 +189,30 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
   const wordmarkY = useSpring(rawWordmarkY, { stiffness: 220, damping: 30, mass: 0.85 });
   const wordmarkScale = useSpring(rawWordmarkScale, { stiffness: 220, damping: 30, mass: 0.85 });
   const wordmarkOpacity = useSpring(rawWordmarkOpacity, { stiffness: 220, damping: 30, mass: 0.85 });
+  const wordmarkSettle = useSpring(wordmarkProgress, { stiffness: 220, damping: 30, mass: 0.85 });
+
+  useEffect(() => {
+    const applyGlyphFactor = (factor: number) => {
+      GIANT_WORDMARK_GLYPHS.forEach((glyph, idx) => {
+        const node = glyphRefs.current[idx];
+        if (node) {
+          node.setAttribute("transform", formatGlyphTransform(glyph, factor));
+        }
+      });
+    };
+
+    if (reducedMotion) {
+      applyGlyphFactor(0);
+      return;
+    }
+
+    applyGlyphFactor(Math.max(0, Math.min(1, 1 - wordmarkSettle.get())));
+    const unsub = wordmarkSettle.on("change", (latest) => {
+      const liftFactor = Math.max(0, Math.min(1, 1 - latest));
+      applyGlyphFactor(liftFactor);
+    });
+    return () => unsub();
+  }, [reducedMotion, wordmarkSettle]);
 
   const openJudgeChecklist = () => {
     if (typeof window !== "undefined") {
@@ -185,7 +229,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
             ref={bannerRef}
             data-testid="launch-obsidian-banner"
             style={reducedMotion ? { scale: 1, opacity: 1 } : { scale: bannerScale, opacity: bannerOpacity }}
-            className="relative flex min-h-[420px] items-center overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] will-change-transform sm:min-h-[490px] sm:rounded-[40px]"
+            className="relative flex min-h-[420px] items-center overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] will-change-transform [--ring-focus:var(--accent-gemini-sky)] sm:min-h-[490px] sm:rounded-[40px]"
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-clip">
               {backgroundCanvas ?? <div className="h-full w-full bg-[image:var(--aura-card-glow)] opacity-35" />}
@@ -201,7 +245,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                 </h2>
                 <p className="mt-4 max-w-[600px] text-[16px] leading-[1.6] text-[var(--stage-obsidian-muted)] sm:text-[17.5px]">
                   Step directly into the live Odisha NH-16 survival mesh, inspect real 5-fold OOF ONNX crash kinematics,
-                  or run the 8-point CoERS jury verification checklist in one click.
+                  or run the 8-point CoERS jury verification checklist in one click
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -214,10 +258,10 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                     <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
 
-                  {/* Translucent blurred obsidian pill */}
+                  {/* Opaque elevated obsidian pill (zero redundant backdrop-blur over 60fps canvas) */}
                   <Link
                     href={LAUNCH_BANNER_ACTIONS.visionHref}
-                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-6 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] backdrop-blur-md transition-opacity duration-150 hover:opacity-90"
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-6 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] transition-opacity duration-150 hover:opacity-90"
                   >
                     <span>Launch vision &amp; ML studio</span>
                     <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -296,7 +340,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
             </nav>
           </div>
 
-          {/* Centerpiece: Scroll-linked settling Monumental Levitating CHAKADOLA Wordmark */}
+          {/* Centerpiece: Scroll-settling Monumental CHAKADOLA Wordmark with canonical 4-layer Chakadola O iris */}
           <motion.div
             ref={wordmarkRef}
             style={
@@ -308,32 +352,28 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
           >
             <span className="sr-only">CHAKADOLA</span>
             <svg
-              viewBox="-4 -18 780 128"
+              viewBox="-4 -18 788 128"
               aria-hidden="true"
               data-testid="monumental-chakadola-wordmark"
               className="block h-auto w-full select-none"
             >
-              {GIANT_WORDMARK_GLYPHS.map((glyph) => {
-                const y = reducedMotion ? 0 : glyph.liftY;
-                const rot = reducedMotion ? 0 : glyph.tiltDeg;
-                const transform =
-                  rot !== 0
-                    ? `translate(${glyph.x}, ${y}) rotate(${rot} ${glyph.cx} 50)`
-                    : `translate(${glyph.x}, ${y})`;
-
+              {GIANT_WORDMARK_GLYPHS.map((glyph, idx) => {
+                const initialFactor = reducedMotion ? 0 : 1;
                 return (
-                  <g key={glyph.id} transform={transform}>
+                  <g
+                    key={glyph.id}
+                    ref={(el) => {
+                      glyphRefs.current[idx] = el;
+                    }}
+                    transform={formatGlyphTransform(glyph, initialFactor)}
+                  >
                     <path d={glyph.d} fillRule="evenodd" style={{ fill: "var(--ink-primary)" }} />
                     {glyph.isSacredO ? (
                       <g>
-                        <circle
-                          cx={43}
-                          cy={50}
-                          r={16.5}
-                          style={{ fill: "none", stroke: "var(--brand-gold)", strokeWidth: 2 }}
-                        />
-                        <circle cx={43} cy={50} r={11.5} style={{ fill: "var(--brand-vermilion)" }} />
-                        <circle cx={43} cy={50} r={4.2} style={{ fill: "var(--bg-canvas)" }} />
+                        <circle cx={43} cy={50} r={17.5} style={{ fill: "var(--brand-vermilion)" }} />
+                        <circle cx={43} cy={50} r={12.4} style={{ fill: "var(--logo-sclera-hi)" }} />
+                        <circle cx={43} cy={50} r={7.4} style={{ fill: "var(--logo-pupil-mid)" }} />
+                        <circle cx={43} cy={50} r={2.8} style={{ fill: "var(--brand-gold)" }} />
                       </g>
                     ) : null}
                   </g>

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -27,6 +28,13 @@ class KinematicMOIEvidenceInput(BaseModel):
     redacted_clip_gcs_uri: str
     sha256_digest: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-fA-F]{64}$")
 
+    @field_validator("captured_at_utc")
+    @classmethod
+    def _validate_captured_iso(cls, v: str) -> str:
+        s = v.strip()
+        datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return s
+
 
 class VoiceTriageTurnRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
@@ -49,7 +57,7 @@ class VoiceTriageTurnRequest(BaseModel):
 
 
 class RouteRequest(BaseModel):
-    ambulance_unit_id: str
+    ambulance_unit_id: str | None = None
     force_recompute: bool = False
 
 
@@ -62,14 +70,30 @@ class RakshakDispatchRequest(BaseModel):
 class PreAuthRequest(BaseModel):
     incident_id: str
     receiving_hfr_id: str
-    tms_patient_reg_id: str = Field(max_length=48)
+    tms_patient_reg_id: str = Field(min_length=1, max_length=48)
     life_threatening_48h_window: bool = True
+
+    @field_validator("tms_patient_reg_id")
+    @classmethod
+    def _strip_tms(cls, v: str) -> str:
+        s = v.strip()
+        if not s:
+            raise ValueError("tms_patient_reg_id must not be blank")
+        return s
 
 
 class PoliceApproveRequest(BaseModel):
-    sho_officer_id: str
-    edar_victim_id: str = Field(max_length=48)
-    verification_note: str | None = None
+    sho_officer_id: str = Field(min_length=3, max_length=48)
+    edar_victim_id: str = Field(min_length=1, max_length=48)
+    verification_note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("sho_officer_id", "edar_victim_id")
+    @classmethod
+    def _strip_nonblank(cls, v: str) -> str:
+        s = v.strip()
+        if not s:
+            raise ValueError("identifier must not be blank")
+        return s
 
 
 class ReplayRequest(BaseModel):
@@ -77,7 +101,7 @@ class ReplayRequest(BaseModel):
     cadp_clip_id: str = "B"
     clip_id: str | None = None  # additive: explicit A..F
     monte_carlo_iterations: int = Field(default=500, ge=1, le=2000)
-    chaos: dict[str, list[str]] | None = None  # additive: {"ct_down": ["IN0410000001"]}
+    chaos: dict[str, Any] | None = None  # additive: {"ct_down": [...], "cut_4g": true, "airway_pitstop": true}
     language_code: Lang = "or"
 
 

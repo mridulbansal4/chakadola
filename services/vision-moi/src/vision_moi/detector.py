@@ -138,7 +138,10 @@ class ClassicalDetector:
 def _onnx_session(weights_path: str):
     import onnxruntime as ort
 
-    return ort.InferenceSession(weights_path, providers=["CPUExecutionProvider"])
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = 1
+    so.inter_op_num_threads = 1
+    return ort.InferenceSession(weights_path, so, providers=["CPUExecutionProvider"])
 
 
 class YoloOnnxDetector:

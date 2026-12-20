@@ -90,7 +90,7 @@ export const TRAINING_METRICS_LOCK = {
 export const TRAINING_EVOLUTION_CARDS: readonly TrainingEvolutionCard[] = [
   {
     step: "01",
-    title: "01 · Vision upgrade: 0.0% stub -> 47.1% 5-fold OOF ONNX",
+    title: "01 · Vision upgrade: 0.0% stub → 47.1% 5-fold OOF ONNX",
     category: "M-01 YOLO11n + M-02b DashcamCrashNet",
     metricCallout: "8/17 real crashes · 1081.8 ms p50",
     whatChanged:
@@ -101,13 +101,13 @@ export const TRAINING_EVOLUTION_CARDS: readonly TrainingEvolutionCard[] = [
   },
   {
     step: "02",
-    title: "02 · Failure-mode honesty -> 4-sensor entropy quorum (R-05)",
+    title: "02 · Failure-mode honesty → 4-sensor entropy quorum (R-05)",
     category: "CoERS Rule 02 · Multi-modal fusion",
-    metricCallout: "52.9% subtle miss · >=2 sensor gate",
+    metricCallout: "52.9% subtle miss · ≥2 sensor gate",
     whatChanged:
       "Even after training M-02b out-of-fold, 52.9% (9/17) of subtle distant collisions are missed and daytime hard-braking produces 25.0% visual FPR (5/20), while Night Glare and Monsoon Rain hold 0.0% FPR.",
     conclusion:
-      "Architectural conclusion: single-camera vision must never fail silently or unlock cashless funds alone. CHAKADOLA enforces >=2 orthogonal physical sensors (RTSP Vision, AIS-140 $EPB, 1D-TCN IMU, 865 MHz LoRa) for auto-green pre-auth (R-05).",
+      "Architectural conclusion: single-camera vision must never fail silently or unlock cashless funds alone. CHAKADOLA enforces ≥2 orthogonal physical sensors (RTSP Vision, AIS-140 $EPB, 1D-TCN IMU, 865 MHz LoRa) for auto-green pre-auth (R-05).",
     links: [{ label: "Audit Rule 02 benchmarks", href: "/benchmarks" }],
   },
   {
@@ -123,14 +123,14 @@ export const TRAINING_EVOLUTION_CARDS: readonly TrainingEvolutionCard[] = [
   },
   {
     step: "04",
-    title: "04 · Routing math: Euclidean 58 min death -> 24 min M-08 + M-09 save",
+    title: "04 · Routing math: Euclidean 58 min death → 24 min M-08 + M-09 save",
     category: "Rust M-08 solver + M-09 hazard + M-10 Hawkes",
-    metricCallout: "31% -> 89% modeled TBI survival",
+    metricCallout: "31% → 89% 60-min M-09 TBI S(t)",
     whatChanged:
-      "Rejected shortest-distance 108 routing after corridor audits showed 98.1% of highway clinics lack full CT + Neuro + O-Neg readiness, turning nearest-PHC drop-offs into fatal 58-minute secondary transfers.",
+      "Rejected shortest-distance 108 routing after corridor audits showed 98.1% of highway clinics lack full CT + Neuro + O-Neg readiness, turning nearest-PHC drop-offs into fatal secondary transfers.",
     conclusion:
-      "Built the <4 ms Rust M-08 Capacitated Survival Solver (enforcing an 8-min CHC Airway Pit-Stop whenever airway != PATENT, R-02) + M-09 Competing-Risks Nelson-Aalen Hazard Engine + M-10 Hawkes Staging, raising modeled severe TBI survival from 31% to 89%.",
-    links: [{ label: "Replay Euclidean vs M-08", href: "/simulator" }],
+      "Built the <4 ms Rust M-08 Capacitated Survival Solver (enforcing an 8-min CHC Airway Pit-Stop at Tangi CHC whenever airway ≠ PATENT, R-02; saving 30 min on long-haul Clip B) + M-09 Hazard Engine + M-10 Hawkes Staging, raising 60-min peri-urban severe TBI survival from 31% to 89%.",
+    links: [{ label: "Run live Tangi 2W replay", href: "/simulator?clip=B&run=1" }],
   },
   {
     step: "05",
@@ -200,7 +200,7 @@ function CardVisualPlate({ step }: { step: string }) {
       <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
         <div className="flex items-center justify-between border-b border-[var(--stage-obsidian-border)] pb-2.5 font-mono tabular text-xs">
           <span className="text-[var(--stage-obsidian-muted)]">Orthogonal physical quorum (R-05)</span>
-          <span className="text-[var(--logo-gold-hi)]">&gt;= 2 sensors</span>
+          <span className="text-[var(--logo-gold-hi)]">≥ 2 sensors</span>
         </div>
         <div className="divide-y divide-[var(--stage-obsidian-border)] font-mono tabular text-xs">
           <div className="flex items-center justify-between py-1.5">
@@ -259,13 +259,13 @@ function CardVisualPlate({ step }: { step: string }) {
     return (
       <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
         <div className="flex items-center justify-between font-mono tabular text-xs text-ink-muted">
-          <span>Severe TBI golden-hour survival</span>
+          <span>M-09 60-min peri-urban TBI S(t)</span>
           <span className="text-ink">&lt;4 ms Rust solve</span>
         </div>
         <div className="mt-3.5 space-y-2.5">
           <div>
             <div className="flex justify-between font-mono tabular text-xs">
-              <span className="text-ink-muted">Euclidean nearest clinic (58 min)</span>
+              <span className="text-ink-muted">Euclidean double-transfer (58 min)</span>
               <span className="text-p1">Ps 31%</span>
             </div>
             <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
@@ -282,8 +282,8 @@ function CardVisualPlate({ step }: { step: string }) {
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-border-subtle pt-2 font-mono tabular text-[11px] text-ink-muted">
-            <span>98.1% rural clinics lack CT+Neuro</span>
-            <span>+58 pts gain</span>
+            <span>Long-haul Tangi Clip B: 8-min CHC pit-stop</span>
+            <span>-30 min ETA</span>
           </div>
         </div>
       </div>
@@ -350,7 +350,7 @@ export function TrainingEvolutionSlider() {
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const firstCardRef = useRef<HTMLElement | null>(null);
+  const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const animRef = useRef<AnimationPlaybackControls | null>(null);
   const activeIndexRef = useRef(0);
   const hasDraggedRef = useRef(false);
@@ -397,24 +397,31 @@ export function TrainingEvolutionSlider() {
   const readLayoutMetrics = useCallback(() => {
     const viewport = viewportRef.current;
     const track = trackRef.current;
-    const firstCard = firstCardRef.current;
+    const firstCard = cardRefs.current[0];
+    const secondCard = cardRefs.current[1];
     if (!viewport || !track || !firstCard) {
-      return { stride: 0, maxOffset: 0, viewportWidth: 0 };
+      return { stride: 0, stepSize: 0, maxOffset: 0, viewportWidth: 0 };
     }
-    const stride = firstCard.getBoundingClientRect().width;
+    const stride =
+      secondCard
+        ? Math.max(1, secondCard.getBoundingClientRect().left - firstCard.getBoundingClientRect().left)
+        : firstCard.getBoundingClientRect().width;
     const viewportWidth = viewport.clientWidth;
     const maxOffset = Math.max(0, track.scrollWidth - viewportWidth);
-    return { stride, maxOffset, viewportWidth };
-  }, []);
+    const stepSize = maxOffset > 0 ? Math.min(stride, maxOffset / Math.max(1, total - 1)) : stride;
+    return { stride, stepSize, maxOffset, viewportWidth };
+  }, [total]);
 
   const targetTrackXForIndex = useCallback(
     (index: number) => {
-      const { stride, maxOffset } = readLayoutMetrics();
-      if (stride <= 0) return 0;
-      const clampedOffset = Math.min(Math.max(0, index * stride), maxOffset);
+      const { stepSize, maxOffset } = readLayoutMetrics();
+      if (stepSize <= 0 || maxOffset <= 0) return 0;
+      if (index <= 0) return 0;
+      if (index >= total - 1) return -maxOffset;
+      const clampedOffset = Math.min(Math.max(0, index * stepSize), maxOffset);
       return -clampedOffset;
     },
-    [readLayoutMetrics],
+    [readLayoutMetrics, total],
   );
 
   const animateToIndex = useCallback(
@@ -450,7 +457,7 @@ export function TrainingEvolutionSlider() {
       x.set(targetTrackXForIndex(activeIndexRef.current));
     });
     obs.observe(viewport);
-    if (firstCardRef.current) obs.observe(firstCardRef.current);
+    if (cardRefs.current[0]) obs.observe(cardRefs.current[0]);
     return () => obs.disconnect();
   }, [targetTrackXForIndex, x]);
 
@@ -534,15 +541,18 @@ export function TrainingEvolutionSlider() {
       }
     }
 
-    const { stride } = readLayoutMetrics();
-    if (stride <= 0) {
+    const { stepSize, maxOffset } = readLayoutMetrics();
+    if (stepSize <= 0) {
       animateToIndex(activeIndexRef.current, 0);
       return;
     }
 
     const currentScroll = -x.get();
     const projectedScroll = currentScroll + appleProject(-velocityPxPerSec, 0.994);
-    const snappedIndex = Math.round(projectedScroll / stride);
+    const snappedIndex =
+      maxOffset > 0 && projectedScroll >= maxOffset - 0.25 * stepSize
+        ? total - 1
+        : Math.round(projectedScroll / stepSize);
     animateToIndex(snappedIndex, velocityPxPerSec);
   };
 
@@ -578,9 +588,8 @@ export function TrainingEvolutionSlider() {
       id="training"
       aria-labelledby="training-heading"
       aria-roledescription="carousel"
-      tabIndex={0}
       onKeyDown={onRegionKeyDown}
-      className="relative scroll-mt-20 overflow-x-clip border-t border-hairline py-20 outline-none focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--ring-focus)] sm:py-24"
+      className="relative scroll-mt-20 overflow-x-clip border-t border-hairline py-20 sm:py-24"
     >
       <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-10">
         {/* Top header + calm 01..06 step indicators + tactile < > control cluster */}
@@ -594,7 +603,7 @@ export function TrainingEvolutionSlider() {
             </h2>
             <p className="mt-4 text-[16px] leading-[1.6] text-ink-2 sm:text-[17px]">
               Six source-verified iterations under CoERS Rule 02 — every out-of-fold recall figure, missed-crash gap,
-              and pothole false-positive test below directly shaped CHAKADOLA&apos;s multi-sensor and statutory design.
+              and pothole false-positive test below directly shaped CHAKADOLA&apos;s multi-sensor and statutory design
             </p>
           </div>
 
@@ -650,7 +659,7 @@ export function TrainingEvolutionSlider() {
           </div>
         </div>
 
-        {/* 1:1 Pointer-draggable horizontal sliding track with rubber-band boundaries & velocity projection */}
+        {/* 1:1 Pointer-draggable horizontal sliding track with uniform border-box widths, mobile peek & velocity projection */}
         <div
           ref={viewportRef}
           onPointerDown={onPointerDown}
@@ -672,11 +681,16 @@ export function TrainingEvolutionSlider() {
               return (
                 <article
                   key={card.step}
-                  ref={idx === 0 ? firstCardRef : undefined}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
                   aria-label={card.title}
                   onClick={() => animateToIndex(idx)}
-                  className={`flex w-full shrink-0 flex-col justify-between transition-colors duration-150 md:w-1/2 xl:w-1/3 ${
-                    idx === 0 ? "pr-5 sm:pr-7" : "border-l border-hairline px-5 sm:px-7"
+                  onFocusCapture={() => {
+                    if (activeIndexRef.current !== idx) animateToIndex(idx);
+                  }}
+                  className={`mr-5 flex w-[88%] shrink-0 flex-col justify-between border-t-2 border-r border-r-hairline pt-4 pr-5 transition-colors duration-150 last:mr-0 last:border-r-0 sm:mr-7 sm:w-[74%] sm:pr-7 md:w-[46%] xl:w-[38%] ${
+                    isCurrent ? "border-t-vermilion" : "border-t-transparent"
                   }`}
                 >
                   <div>

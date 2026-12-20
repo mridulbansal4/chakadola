@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ChevronDown, Cpu, RotateCcw, Sliders, Volume2 } from "lucide-react";
+import { Activity, ArrowDown, ChevronDown, Cpu, RotateCcw, Sliders, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -217,12 +217,12 @@ export function ImuOscilloscopeTab() {
   ];
 
   const W = 680;
-  const padL = 52;
+  const padL = 68;
   const padR = 16;
-  const trackH = visibleTracks.length === 1 ? 210 : visibleTracks.length === 2 ? 120 : 78;
-  const gapY = 14;
-  const padT = 14;
-  const padB = 26;
+  const trackH = visibleTracks.length === 1 ? 212 : visibleTracks.length === 2 ? 124 : 84;
+  const gapY = 16;
+  const padT = 16;
+  const padB = 28;
   const H = padT + visibleTracks.length * trackH + Math.max(0, visibleTracks.length - 1) * gapY + padB;
   const plotW = W - padL - padR;
   const xOf = (idx: number) => padL + (idx / Math.max(1, scopeData.n - 1)) * plotW;
@@ -252,7 +252,7 @@ export function ImuOscilloscopeTab() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-pill bg-surface-subtle px-4 py-1.5">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-subtle px-4 py-2 sm:rounded-pill">
           <Sliders {...ICON} className="text-ink-icon" />
           <label htmlFor={sliderId} className="text-xs font-medium text-ink-2">
             Inject noise / scale g-force
@@ -265,7 +265,7 @@ export function ImuOscilloscopeTab() {
             step={0.05}
             value={scaleG}
             onChange={(e) => setScaleG(Number(e.target.value))}
-            className="h-2 w-28 cursor-pointer accent-[var(--accent-link)]"
+            className="min-h-6 w-28 cursor-pointer accent-[var(--accent-link)]"
           />
           <span className="w-12 font-mono text-xs font-medium tabular text-ink">
             {scaleG.toFixed(2)}x
@@ -274,10 +274,10 @@ export function ImuOscilloscopeTab() {
             <button
               type="button"
               onClick={() => setScaleG(1.0)}
-              aria-label="Reset g-force scale to 1.0x"
-              className="press inline-flex items-center gap-1 rounded-pill bg-chip px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface"
+              title="Reset g-force scale to 1.0x"
+              className="press inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill bg-chip px-3 py-1 text-xs font-medium text-ink hover:bg-surface"
             >
-              <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+              <RotateCcw {...ICON} className="text-ink-icon" />
               Reset
             </button>
           ) : null}
@@ -291,9 +291,9 @@ export function ImuOscilloscopeTab() {
           <CardTitle
             subtitle={`${activePreset.provenance} · 4.0 s window (${scopeData.n} samples @ 50 Hz)`}
             aside={
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular text-ink-muted">
+              <span className="inline-flex items-center gap-2 font-mono text-xs tabular text-ink-muted">
                 <span
-                  className={`inline-block size-1.5 rounded-pill ${
+                  className={`inline-block size-2 rounded-pill ${
                     sourceMode === "live" ? "bg-sealed" : "bg-ink-muted"
                   }`}
                   aria-hidden="true"
@@ -305,29 +305,54 @@ export function ImuOscilloscopeTab() {
             7-channel 50 Hz sensor &amp; acoustic oscilloscope
           </CardTitle>
 
-          {/* Channel group filter pills */}
-          <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Oscilloscope channel groups">
-            {CHANNEL_GROUPS.map((g) => {
-              const on = activeGroups[g.id];
-              return (
-                <Pill
-                  key={g.id}
-                  size="sm"
-                  tone={on ? "secondary" : "ghost"}
-                  aria-pressed={on}
-                  icon={
-                    g.id === "audio" ? (
-                      <Volume2 {...ICON} className="text-ink-icon" />
-                    ) : (
-                      <Activity {...ICON} className="text-ink-icon" />
-                    )
-                  }
-                  onClick={() => toggleGroup(g.id)}
-                >
-                  {g.label}
-                </Pill>
-              );
-            })}
+          {/* Channel group filter pills + 3-Axis Color Legend */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Oscilloscope channel groups">
+              {CHANNEL_GROUPS.map((g) => {
+                const on = activeGroups[g.id];
+                return (
+                  <Pill
+                    key={g.id}
+                    size="sm"
+                    tone={on ? "secondary" : "ghost"}
+                    aria-pressed={on}
+                    icon={
+                      g.id === "audio" ? (
+                        <Volume2 {...ICON} className="text-ink-icon" />
+                      ) : (
+                        <Activity {...ICON} className="text-ink-icon" />
+                      )
+                    }
+                    onClick={() => toggleGroup(g.id)}
+                  >
+                    {g.label}
+                  </Pill>
+                );
+              })}
+            </div>
+
+            {(activeGroups.accel || activeGroups.gyro) ? (
+              <div
+                className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular text-ink-muted"
+                aria-label="Three-axis channel color legend"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block h-0.5 w-3 bg-p1" aria-hidden="true" />
+                  <span className="inline-block h-0.5 w-2 bg-sealed" aria-hidden="true" />
+                  <span>X (ax/gx)</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block h-0.5 w-3 bg-p3" aria-hidden="true" />
+                  <span className="inline-block h-0.5 w-2 bg-p2" aria-hidden="true" />
+                  <span>Y (ay/gy)</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block h-0.5 w-3 bg-indigo" aria-hidden="true" />
+                  <span className="inline-block h-0.5 w-2 bg-ink-muted" aria-hidden="true" />
+                  <span>Z (az/gz)</span>
+                </span>
+              </div>
+            ) : null}
           </div>
 
           {/* Multi-Trace Synchronized SVG Oscilloscope */}
@@ -367,10 +392,10 @@ export function ImuOscilloscopeTab() {
                     />
                     <text
                       x={W - padR - 6}
-                      y={Math.max(top + 11, wakeY - 4)}
+                      y={Math.max(top + 13, wakeY - 4)}
                       textAnchor="end"
                       fill="var(--state-p2-urgent)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontFamily="var(--font-mono)"
                     >
                       Wake 2.4g
@@ -383,21 +408,21 @@ export function ImuOscilloscopeTab() {
                       strokeLinejoin="round"
                     />
                     <text
-                      x={padL - 7}
-                      y={top + 12}
+                      x={padL - 8}
+                      y={top + 14}
                       textAnchor="end"
                       fill="var(--ink-secondary)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontFamily="var(--font-mono)"
                     >
                       |a| g
                     </text>
                     <text
-                      x={padL - 7}
-                      y={bot - 3}
+                      x={padL - 8}
+                      y={bot - 4}
                       textAnchor="end"
                       fill="var(--ink-muted)"
-                      fontSize="9"
+                      fontSize="11"
                       fontFamily="var(--font-mono)"
                     >
                       0..{scopeData.maxRes.toFixed(1)}
@@ -415,10 +440,10 @@ export function ImuOscilloscopeTab() {
                     <path d={polyPath(scopeData.ax, xOf, yAcc)} fill="none" stroke="var(--state-p1-critical)" strokeWidth="1.4" />
                     <path d={polyPath(scopeData.ay, xOf, yAcc)} fill="none" stroke="var(--state-p3-ready)" strokeWidth="1.4" />
                     <path d={polyPath(scopeData.az, xOf, yAcc)} fill="none" stroke="var(--accent-indigo)" strokeWidth="1.4" />
-                    <text x={padL - 7} y={top + 12} textAnchor="end" fill="var(--ink-secondary)" fontSize="9.5" fontFamily="var(--font-mono)">
+                    <text x={padL - 8} y={top + 14} textAnchor="end" fill="var(--ink-secondary)" fontSize="11" fontFamily="var(--font-mono)">
                       ax/y/z
                     </text>
-                    <text x={padL - 7} y={bot - 3} textAnchor="end" fill="var(--ink-muted)" fontSize="9" fontFamily="var(--font-mono)">
+                    <text x={padL - 8} y={bot - 4} textAnchor="end" fill="var(--ink-muted)" fontSize="11" fontFamily="var(--font-mono)">
                       ±{scopeData.maxAcc.toFixed(1)}g
                     </text>
                   </g>
@@ -434,10 +459,10 @@ export function ImuOscilloscopeTab() {
                     <path d={polyPath(scopeData.gx, xOf, yGyr)} fill="none" stroke="var(--state-rahat-sealed)" strokeWidth="1.35" />
                     <path d={polyPath(scopeData.gy, xOf, yGyr)} fill="none" stroke="var(--state-p2-urgent)" strokeWidth="1.35" />
                     <path d={polyPath(scopeData.gz, xOf, yGyr)} fill="none" stroke="var(--ink-muted)" strokeWidth="1.35" />
-                    <text x={padL - 7} y={top + 12} textAnchor="end" fill="var(--ink-secondary)" fontSize="9.5" fontFamily="var(--font-mono)">
+                    <text x={padL - 8} y={top + 14} textAnchor="end" fill="var(--ink-secondary)" fontSize="11" fontFamily="var(--font-mono)">
                       gx/y/z
                     </text>
-                    <text x={padL - 7} y={bot - 3} textAnchor="end" fill="var(--ink-muted)" fontSize="9" fontFamily="var(--font-mono)">
+                    <text x={padL - 8} y={bot - 4} textAnchor="end" fill="var(--ink-muted)" fontSize="11" fontFamily="var(--font-mono)">
                       ±{scopeData.maxGyr.toFixed(1)}r/s
                     </text>
                   </g>
@@ -454,10 +479,10 @@ export function ImuOscilloscopeTab() {
                     stroke="var(--accent-indigo)"
                     strokeWidth="1.6"
                   />
-                  <text x={padL - 7} y={top + 12} textAnchor="end" fill="var(--ink-secondary)" fontSize="9.5" fontFamily="var(--font-mono)">
+                  <text x={padL - 8} y={top + 14} textAnchor="end" fill="var(--ink-secondary)" fontSize="11" fontFamily="var(--font-mono)">
                     Audio
                   </text>
-                  <text x={padL - 7} y={bot - 3} textAnchor="end" fill="var(--ink-muted)" fontSize="9" fontFamily="var(--font-mono)">
+                  <text x={padL - 8} y={bot - 4} textAnchor="end" fill="var(--ink-muted)" fontSize="11" fontFamily="var(--font-mono)">
                     RMS 0..1
                   </text>
                 </g>
@@ -475,10 +500,10 @@ export function ImuOscilloscopeTab() {
               strokeDasharray="4 3"
             />
             <text
-              x={xOf(trigIdx) + 5}
-              y={padT + 11}
+              x={xOf(trigIdx) + 6}
+              y={padT + 13}
               fill="var(--state-p1-critical)"
-              fontSize="9.5"
+              fontSize="11"
               fontFamily="var(--font-mono)"
             >
               Trigger t = 1.0s
@@ -491,10 +516,10 @@ export function ImuOscilloscopeTab() {
                 <text
                   key={sec}
                   x={xOf(idx)}
-                  y={H - 7}
+                  y={H - 8}
                   textAnchor={sec === 0 ? "start" : sec === 4 ? "end" : "middle"}
                   fill="var(--ink-muted)"
-                  fontSize="9.5"
+                  fontSize="11"
                   fontFamily="var(--font-mono)"
                 >
                   {sec.toFixed(1)}s
@@ -517,11 +542,11 @@ export function ImuOscilloscopeTab() {
               {gateTiles.map((g, i) => (
                 <div
                   key={g.title}
-                  className={`py-2.5 sm:py-1 ${
+                  className={`py-3 sm:py-1 ${
                     i === 0 ? "xl:pr-4" : i === gateTiles.length - 1 ? "xl:pl-4" : "xl:px-4"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-ink-2">{g.title}</span>
                     <span
                       className={`inline-block size-2 shrink-0 rounded-pill ${
@@ -531,10 +556,23 @@ export function ImuOscilloscopeTab() {
                     />
                     <span className="sr-only">{g.ok ? "Passed" : "Blocked"}</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-lg font-semibold leading-none tabular text-ink">{g.val}</p>
+                  <p className="mt-2 font-mono text-lg font-semibold leading-none tabular text-ink">{g.val}</p>
                   <span className="mt-1 block text-[11px] text-ink-muted">{g.rule}</span>
                 </div>
               ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+              <span className="text-ink-muted">
+                Identical 22.6 KB INT8 TCN + 4-stage gate runs in 14.2 ms on ESP32-C3 inside ₹690 Kavach-Tag
+              </span>
+              <a
+                href="#kavach"
+                className="inline-flex min-h-6 items-center gap-1 font-medium text-link hover:underline"
+              >
+                <span>Inspect F-16 Kavach-Tag &amp; CHK1 2G wire</span>
+                <ArrowDown {...ICON} className="text-link" />
+              </a>
             </div>
           </div>
         </Card>
@@ -569,7 +607,7 @@ export function ImuOscilloscopeTab() {
                     <span className={`font-mono ${isPred ? "font-semibold text-ink" : "text-ink-2"}`}>{cls}</span>
                     <span className="font-mono font-medium tabular text-ink">{formatPct(p, 1)}</span>
                   </div>
-                  <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                  <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
                     <div
                       style={{ transform: `scaleX(${p})` }}
                       className={`h-full w-full origin-left rounded-pill transition-transform duration-200 ease-out motion-reduce:transition-none ${barColor}`}
@@ -581,9 +619,9 @@ export function ImuOscilloscopeTab() {
           </div>
 
           {/* Quiet Quantization Hairline Row */}
-          <div className="mt-4 border-t border-border-subtle pt-3.5">
+          <div className="mt-4 border-t border-border-subtle pt-4">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              <span className="inline-flex items-center gap-2 font-medium text-ink">
                 <Cpu {...ICON} className="text-ink-icon" />
                 FP32 (53.1 KB) → INT8 (22.6 KB)
               </span>
@@ -663,27 +701,27 @@ export function ImuOscilloscopeTab() {
             <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink-muted">
               STRIDE DOI 10.6084/m9.figshare.25460755.v4 · zero session overlap
             </p>
+            <p data-testid="imu-honesty-note" className="mt-2 text-xs leading-relaxed text-ink-2">
+              {metrics.honestyNote}
+            </p>
           </div>
 
           {/* Collapsible 4x4 Confusion Matrix (smooth grid-template-rows compression/extension) */}
-          <div className="mt-4 border-t border-border-subtle pt-3.5">
+          <div className="mt-4 border-t border-border-subtle pt-4">
             <button
               type="button"
               aria-expanded={matrixOpen}
               aria-controls={matrixPanelId}
               onClick={() => setMatrixOpen((v) => !v)}
-              className="flex min-h-[30px] w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
+              className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
             >
-              <span>4×4 confusion matrix (true row → pred col)</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular text-ink-muted">
-                <span>n = 6,000</span>
-                <ChevronDown
-                  size={15}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                  className={`text-ink-icon transition-transform duration-200 ${matrixOpen ? "rotate-180" : "rotate-0"}`}
-                />
-              </span>
+              <span>Synthetic 4-class test matrix (n = 6,000; real crash recall unmeasured)</span>
+              <ChevronDown
+                {...ICON}
+                className={`shrink-0 text-ink-icon transition-transform duration-200 motion-reduce:transition-none ${
+                  matrixOpen ? "rotate-180" : "rotate-0"
+                }`}
+              />
             </button>
 
             <div
@@ -694,13 +732,18 @@ export function ImuOscilloscopeTab() {
               }`}
             >
               <div className="min-h-0 overflow-clip">
-                <div className="overflow-x-auto overscroll-contain">
+                <div
+                  className="overflow-x-auto overscroll-contain"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Synthetic 4-class IMU confusion matrix"
+                >
                   <table className="w-full table-fixed text-right font-mono text-xs tabular">
                     <thead className="text-[11px] text-ink-muted">
                       <tr className="border-b border-border-subtle">
-                        <th scope="col" className="pb-1.5 text-left font-sans font-medium">True \ Pred</th>
+                        <th scope="col" className="pb-2 text-left font-sans font-medium">True \ Pred</th>
                         {IMU_CLASSES.map((c) => (
-                          <th key={c} scope="col" className="pb-1.5 pl-2 font-sans font-medium">
+                          <th key={c} scope="col" className="pb-2 pl-2 font-sans font-medium">
                             {SHORT_CLASS_LABELS[c]}
                           </th>
                         ))}
@@ -711,7 +754,7 @@ export function ImuOscilloscopeTab() {
                         const rowCls = IMU_CLASSES[rIdx]!;
                         return (
                           <tr key={rowCls} className="border-b border-border-subtle last:border-0">
-                            <th scope="row" className="py-1.5 text-left font-sans font-medium text-ink-2">
+                            <th scope="row" className="py-2 text-left font-sans font-medium text-ink-2">
                               {SHORT_CLASS_LABELS[rowCls]}
                             </th>
                             {row.map((cell, cIdx) => {
@@ -720,7 +763,7 @@ export function ImuOscilloscopeTab() {
                               return (
                                 <td
                                   key={`${rowCls}-${IMU_CLASSES[cIdx]}`}
-                                  className={`py-1.5 pl-2 ${
+                                  className={`py-2 pl-2 ${
                                     isDiag
                                       ? "font-semibold text-ink"
                                       : isFalseCrash && cell === 0

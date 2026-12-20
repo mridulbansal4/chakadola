@@ -9,6 +9,7 @@ dependencies = [
     "opencv-python-headless>=4.10,<5",
     "numpy>=1.26",
     "onnxruntime>=1.20",
+    "rapidocr-onnxruntime>=1.4,<2",
     "python-multipart>=0.0.17",
     "pydantic>=2.10",
 ]
@@ -20,6 +21,7 @@ train = ["torch>=2.4", "onnx>=1.17"]
 
 [tool.uv]
 default-groups = ["dev"]
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }

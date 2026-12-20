@@ -1,7 +1,23 @@
-import { BadgeIndianRupee, ChevronDown, Copy, KeyRound, QrCode, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  Ambulance,
+  BadgeIndianRupee,
+  ChevronDown,
+  Copy,
+  KeyRound,
+  QrCode,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { postVerifyClaim, type VerifyClaimResponse } from '../api/client';
+import {
+  postDemoEmtSign,
+  postPoaHandshake,
+  postVerifyClaim,
+  type PoaTokenResponse,
+  type VerifyClaimResponse,
+} from '../api/client';
+import type { Lang } from '../clinical/atls_offline';
 import {
   buildClaimBodyAsync,
   buildPoaQr,
@@ -13,10 +29,15 @@ import {
 } from '../crypto/handshake';
 import { getOrCreateIdentity, loadIdentity, wipeIdentity } from '../crypto/keystore';
 import { Badge, Button, Card } from './primitives';
+import { t } from './strings';
+
+const DEMO_EMT_UNIT_ID = 'EMT-OD-108-04';
+const DEMO_HANDOVER_GEOHASH7 = 'tgs5y9r';
 
 function QrSvg({ text }: { text: string }) {
   const path = useMemo(() => {
-    const q = QRCode.create(text, { errorCorrectionLevel: 'M' });
+    // Reed-Solomon Level H (30% damage recovery) for cracked / wet roadside displays (ACCESSIBILITY.md)
+    const q = QRCode.create(text, { errorCorrectionLevel: 'H' });
     const n = q.modules.size;
     let d = '';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.modules.get(x, y)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
@@ -43,23 +64,29 @@ export function RahVeerPanel({
   setKp,
   incidentId,
   online,
+  lang,
 }: {
   kp: Keypair | null;
   setKp: (k: Keypair | null) => void;
   incidentId: string;
   online: boolean;
+  lang: Lang;
 }) {
   const [hash, setHash] = useState<string | null>(null);
   const [qr, setQr] = useState<PoaQrPayload | null>(null);
   const [token, setToken] = useState('');
   const [nonce, setNonce] = useState(() => randomNonceHex());
+  const [emtBusy, setEmtBusy] = useState(false);
+  const [emtHandshake, setEmtHandshake] = useState<{ ok: boolean; msg: string; tok?: PoaTokenResponse } | null>(null);
   const [claim, setClaim] = useState<{ ok: boolean; msg: string; res?: VerifyClaimResponse } | null>(null);
   const [busy, setBusy] = useState(false);
   const [minting, setMinting] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
+  const [copiedJwt, setCopiedJwt] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const claimLockRef = useRef(false);
   const mintLockRef = useRef(false);
+  const emtLockRef = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -75,6 +102,7 @@ export function RahVeerPanel({
     if (!kp) {
       setHash(null);
       setQr(null);
+      setEmtHandshake(null);
       return;
     }
     void sha256Hex(kp.publicKey).then(setHash);
@@ -94,15 +122,64 @@ export function RahVeerPanel({
     }
   };
 
+  const simulateEmtCountersign = async () => {
+    if (!kp || !qr || emtLockRef.current) return;
+    if (!online) {
+      setEmtHandshake({
+        ok: false,
+        msg: 'Offline — have the 108 EMT scan this QR locally, or reconnect to simulate sandbox API-12',
+      });
+      return;
+    }
+    emtLockRef.current = true;
+    setEmtBusy(true);
+    try {
+      const ts = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+      const emtSig = await postDemoEmtSign(
+        {
+          incident_id: qr.incident_id,
+          bystander_ephemeral_pubkey_hex: qr.pk_b,
+          emt_unit_id: DEMO_EMT_UNIT_ID,
+          handover_geohash7: DEMO_HANDOVER_GEOHASH7,
+          handover_timestamp_utc: ts,
+        },
+        kp,
+      );
+      const minted = await postPoaHandshake(
+        {
+          incident_id: qr.incident_id,
+          bystander_ephemeral_pubkey_hex: qr.pk_b,
+          emt_unit_id: DEMO_EMT_UNIT_ID,
+          handover_geohash7: DEMO_HANDOVER_GEOHASH7,
+          handover_timestamp_utc: ts,
+          bystander_ed25519_sig: qr.sig_b,
+          bystander_nonce: qr.nonce,
+          emt_ed25519_sig: emtSig.emt_ed25519_sig,
+          emt_ed25519_pubkey_hex: emtSig.emt_ed25519_pubkey_hex,
+        },
+        kp,
+      );
+      setToken(minted.poa_token_id);
+      setClaim(null);
+      setEmtHandshake({ ok: true, msg: '108 EMT countersigned · PoA minted', tok: minted });
+    } catch (e) {
+      setEmtHandshake({ ok: false, msg: `API-12 unavailable: ${(e as Error).message}` });
+    } finally {
+      setEmtBusy(false);
+      emtLockRef.current = false;
+    }
+  };
+
   const submitClaim = async () => {
     if (!kp || claimLockRef.current) return;
     const id = parsePoaToken(token);
     if (!id) {
-      setClaim({ ok: false, msg: 'Paste the EMT token (poa_token_id UUID or token JSON)' });
+      setClaim({ ok: false, msg: 'Paste or simulate the 108 EMT token (poa_token_id UUID)' });
       return;
     }
     claimLockRef.current = true;
     setBusy(true);
+    setCopiedJwt(false);
     try {
       const claimBody = await buildClaimBodyAsync(kp, id, nonce.trim());
       const res = await postVerifyClaim(claimBody, kp);
@@ -118,11 +195,15 @@ export function RahVeerPanel({
     }
   };
 
+  const jwt = claim?.res?.pfms_settlement_attestation_jwt ?? '';
+
   return (
     <div className="panel-stack">
       <Card tone="sealed">
         <Card.Header>
-          <Card.Title icon={<ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />}>Rah-Veer pass</Card.Title>
+          <Card.Title icon={<ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />}>
+            <span lang={lang}>{t('rahveerTitle', lang)}</span>
+          </Card.Title>
           <Badge variant="sealed">
             <span className="status-dot" aria-hidden="true" />
             0 PII sent to police eDAR
@@ -145,13 +226,14 @@ export function RahVeerPanel({
           </div>
 
           <Card.Description>
-            Per-incident Ed25519 keypair — logs only <strong>SHA-256(pk_B)</strong> with zero PII
+            <span lang={lang}>{t('rahveerDesc', lang)}</span>
           </Card.Description>
 
           {!kp ? (
             <Button
               variant="primary"
               size="field"
+              lang={lang}
               haptic
               busy={minting}
               busyLabel="Minting local key…"
@@ -159,7 +241,7 @@ export function RahVeerPanel({
               data-testid="gen-key"
               icon={<KeyRound size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
-              Create my anonymous key
+              {t('createAnonKey', lang)}
             </Button>
           ) : (
             <div className="hash-card">
@@ -196,12 +278,52 @@ export function RahVeerPanel({
       {qr && (
         <Card tone="showcase">
           <Card.Header>
-            <Card.Title icon={<QrCode size={18} strokeWidth={1.5} aria-hidden="true" />}>108 EMT handover pass</Card.Title>
-            <span className="meta-label mono">API-12</span>
+            <Card.Title icon={<QrCode size={18} strokeWidth={1.5} aria-hidden="true" />}>
+              <span lang={lang}>{t('emtPassTitle', lang)}</span>
+            </Card.Title>
+            <span className="meta-label mono">API-12 · ECC-H</span>
           </Card.Header>
           <Card.Body>
             <Card.Description>Show to the 108 EMT to countersign your assistance proof</Card.Description>
             <QrSvg text={JSON.stringify(qr)} />
+
+            <Button
+              variant="secondary"
+              size="field"
+              lang={lang}
+              haptic
+              busy={emtBusy}
+              busyLabel="Countersigning PoA…"
+              onClick={() => void simulateEmtCountersign()}
+              data-testid="sim-emt-handshake"
+              icon={<Ambulance size={18} strokeWidth={1.5} aria-hidden="true" />}
+            >
+              {t('simEmtSign', lang)}
+            </Button>
+
+            {emtHandshake && (
+              <dl className="kv" data-testid="emt-handshake-result">
+                <dt>Handshake</dt>
+                <dd>
+                  <span className={`badge ${emtHandshake.ok ? 'sealed' : 'offline'}`}>{emtHandshake.msg}</span>
+                </dd>
+                {emtHandshake.tok && (
+                  <>
+                    <dt>poa_token_id</dt>
+                    <dd className="mono">{emtHandshake.tok.poa_token_id}</dd>
+                    <dt>108 unit</dt>
+                    <dd className="mono">{emtHandshake.tok.emt_unit_id}</dd>
+                    {emtHandshake.tok.merkle_root_hash && (
+                      <>
+                        <dt>Merkle root</dt>
+                        <dd className="mono">{emtHandshake.tok.merkle_root_hash.slice(0, 24)}…</dd>
+                      </>
+                    )}
+                  </>
+                )}
+              </dl>
+            )}
+
             <div>
               <button
                 type="button"
@@ -227,7 +349,9 @@ export function RahVeerPanel({
       {kp && (
         <Card testId="claim-card">
           <Card.Header>
-            <Card.Title icon={<BadgeIndianRupee size={18} strokeWidth={1.5} aria-hidden="true" />}>Claim ₹25,000 Rah-Veer DBT</Card.Title>
+            <Card.Title icon={<BadgeIndianRupee size={18} strokeWidth={1.5} aria-hidden="true" />}>
+              <span lang={lang}>{t('claimTitle', lang)}</span>
+            </Card.Title>
             <span className="meta-label mono">API-13</span>
           </Card.Header>
           <Card.Body>
@@ -258,6 +382,7 @@ export function RahVeerPanel({
               <Button
                 variant="action"
                 size="field"
+                lang={lang}
                 haptic
                 busy={busy}
                 busyLabel="Verifying signature…"
@@ -265,7 +390,7 @@ export function RahVeerPanel({
                 data-testid="claim-submit"
                 icon={<ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />}
               >
-                Sign and claim ₹25,000
+                {t('signAndClaim', lang)}
               </Button>
             </div>
             {claim && (
@@ -282,6 +407,25 @@ export function RahVeerPanel({
                     <dd className="mono">₹{claim.res.reward_amount_inr.toLocaleString('en-IN')} PFMS</dd>
                     <dt>CMO trauma</dt>
                     <dd>{String(claim.res.cmo_major_trauma_certified ?? 'n/a')}</dd>
+                    {jwt.length > 0 && (
+                      <>
+                        <dt>Settlement JWT</dt>
+                        <dd className="jwt-cell" data-testid="settlement-jwt">
+                          <span className="mono jwt-preview">{`${jwt.slice(0, 28)}…${jwt.slice(-16)}`}</span>
+                          <Button
+                            variant="ghost"
+                            className="copy-mini"
+                            reserveLabels={['Copy JWT', 'Copied']}
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(jwt).then(() => setCopiedJwt(true));
+                            }}
+                            icon={<Copy size={16} strokeWidth={1.5} aria-hidden="true" />}
+                          >
+                            {copiedJwt ? 'Copied' : 'Copy JWT'}
+                          </Button>
+                        </dd>
+                      </>
+                    )}
                   </>
                 )}
               </dl>
@@ -290,11 +434,12 @@ export function RahVeerPanel({
           <Card.Footer className="wipe-row">
             <Button
               variant="ghost"
+              lang={lang}
               onClick={() => void wipeIdentity(incidentId).then(() => setKp(null))}
               data-testid="wipe-key"
               icon={<Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />}
             >
-              Forget my anonymous key
+              {t('forgetKey', lang)}
             </Button>
             <p className="note">Erasing the local key invalidates unsettled claims</p>
           </Card.Footer>

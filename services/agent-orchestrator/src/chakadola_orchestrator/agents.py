@@ -70,15 +70,19 @@ class CrashVerificationAgent:
 class ERPreArrivalCopilot:
     """15-second MIST brief for the receiving CMO built ONLY from structured fields (no free medical advice)."""
 
-    def __init__(self, live: LiveAI) -> None:
+    def __init__(self, live: LiveAI | None = None) -> None:
         self.live = live
 
     def brief(self, incident: dict[str, Any], triage: dict[str, Any] | None, route: dict[str, Any] | None) -> dict:
         moi = incident.get("moi_vector") or {}
         t = triage or {}
         sv = t.get("syndromic_vector") or {}
-        flags = [k.replace("_flag", "") for k in ("ejection_flag", "rollover_flag", "entrapment_flag",
-                                                    "fire_smoke_flag") if moi.get(k)]
+        flags: list[str] = []
+        if moi.get("ejection_flag") or moi.get("rider_ejection_flag"):
+            flags.append("ejection")
+        for k in ("rollover_flag", "entrapment_flag", "fire_smoke_flag"):
+            if moi.get(k):
+                flags.append(k.replace("_flag", ""))
         m = (f"M: {moi.get('delta_v_kmh', 'n/a')} km/h delta-v, {', '.join(flags) or 'no ejection/rollover'}, "
              f"{incident.get('chainage_nh', '')}.")
         ranked = sorted(sv.items(), key=lambda kv: -kv[1])[:3]
@@ -101,6 +105,23 @@ class ERPreArrivalCopilot:
                 "numbers_grounded": _numbers_grounded(text, [incident, t, route or {}])}
 
 
+def _collect_numeric_tokens(obj: Any, acc: set[str]) -> None:
+    if isinstance(obj, bool) or obj is None:
+        return
+    if isinstance(obj, int | float):
+        acc.update({str(obj), f"{float(obj):.1f}", f"{float(obj):.2f}", f"{float(obj):.3f}"})
+    elif isinstance(obj, str):
+        acc.update(re.findall(r"\d+(?:\.\d+)?", obj))
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            _collect_numeric_tokens(v, acc)
+    elif isinstance(obj, list | tuple):
+        for v in obj:
+            _collect_numeric_tokens(v, acc)
+
+
 def _numbers_grounded(text: str, sources: list[dict[str, Any]]) -> bool:
     blob = json.dumps(sources, default=str)
-    return all(n in blob for n in re.findall(r"\d+(?:\.\d+)?", text))
+    allowed: set[str] = set()
+    _collect_numeric_tokens(sources, allowed)
+    return all(n in blob or n in allowed for n in re.findall(r"\d+(?:\.\d+)?", text))

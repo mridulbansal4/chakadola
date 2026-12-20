@@ -4,6 +4,7 @@ import {
   computeCollectorEscalation,
   deriveJurisdictionDefaults,
   describeMvafBucket,
+  resolveCaseEffectiveNowMs,
 } from "./sho-helpers";
 
 describe("sho-helpers", () => {
@@ -57,5 +58,16 @@ describe("sho-helpers", () => {
     expect(res.channels.find((c) => c.id === "rtsp_moi")?.present).toBe(true);
     expect(res.channels.find((c) => c.id === "ais140")?.present).toBe(true);
     expect(res.channels.find((c) => c.id === "cell_lac_112")?.present).toBe(false);
+  });
+
+  it("synchronizes effective epoch with sandbox clock fast-forward (+18.5h)", () => {
+    const t0Iso = "2026-12-20T00:00:00Z";
+    const t0Ms = Date.parse(t0Iso);
+    const synced = resolveCaseEffectiveNowMs(
+      { crash_detected_at_utc: t0Iso, elapsed_unverified_hours: 18.5 },
+      t0Ms + 5_000,
+      18.5,
+    );
+    expect(synced - t0Ms).toBeGreaterThanOrEqual(18.5 * 3_600_000);
   });
 });

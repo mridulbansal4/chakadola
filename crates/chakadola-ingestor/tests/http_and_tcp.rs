@@ -55,7 +55,7 @@ async fn tcp_valid_frame_after_oversized_newline_terminated_frame_succeeds() {
     tokio::spawn(chakadola_ingestor::tcp::serve(listener, state));
 
     let mut sock = TcpStream::connect(addr).await.unwrap();
-    let too_long_with_nl = format!("{}\n", "X".repeat(1025));
+    let too_long_with_nl = format!("{}\n", "X".repeat(2400));
     let valid = build_epb_frame(
         "864209051128491",
         "OD05AW7721",
@@ -131,4 +131,32 @@ async fn sms_skewed_unix_ts_clamped_and_extended_flags_accepted() {
     assert_eq!(v2["decoded_from_sms"], true);
     assert_eq!(v2["deduplicated_existing"], true);
     assert_eq!(v2["incident_id"], inc_id);
+    assert_eq!(v2["initial_atls_opus_prompt_id"], "ATLS_START_SCENE_SAFETY");
+    assert!((v2["lat"].as_f64().unwrap() - 20.10010).abs() < 1e-4);
+    assert!((v2["lon"].as_f64().unwrap() - 85.50010).abs() < 1e-4);
+
+    // 3. Manual 2G SOS (FLAG_MANUAL_SOS = 0x20, without bit 0x01) also triggers API-03.
+    let manual_sms = sms_codec::encode(&SmsSos {
+        lat: 19.88000,
+        lon: 85.36000,
+        peak_g: 0.0,
+        tcn_pct: 100,
+        flags: 0x20,
+        unix_ts: chrono::Utc::now().timestamp(),
+    });
+    let req3 = Request::builder()
+        .method("POST")
+        .uri("/api/v1/ingest/mobile-sos")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({"sms_body": manual_sms}).to_string()))
+        .unwrap();
+    let resp3 = build_router(AppState::new(Config::for_tests()))
+        .oneshot(req3)
+        .await
+        .unwrap();
+    assert_eq!(resp3.status(), StatusCode::CREATED);
+    let v3: Value =
+        serde_json::from_slice(&resp3.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(v3["status"], "DETECTED");
+    assert!(v3["incident_id"].is_string());
 }

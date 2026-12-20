@@ -34,6 +34,18 @@ describe("er-helpers", () => {
     expect(triaged.find((c) => c.key === "airway")?.value).toBe("Obstructed");
     expect(triaged.find((c) => c.key === "shock_index")?.value).toBe("1.28");
     expect(triaged.find((c) => c.key === "entrapment")?.value).toBe("Clear");
+
+    const partialFsm = extractAtlsChips({
+      airway_status: "CLEAR",
+      hemorrhage_severe: true,
+      gcs_proxy_unconscious: false,
+      entrapped: false,
+      fsm_node: "Q3_UNCONSCIOUS",
+      fsm_answers: { Q1_AIRWAY: "YES", Q2_HEMORRHAGE: "YES" },
+    });
+    expect(partialFsm.find((c) => c.key === "hemorrhage")?.value).toBe("Severe bleed");
+    expect(partialFsm.find((c) => c.key === "gcs")?.value).toBe("Pending");
+    expect(partialFsm.find((c) => c.key === "entrapment")?.value).toBe("Pending");
   });
 
   it("extracts kinematic MOI metrics cleanly", () => {

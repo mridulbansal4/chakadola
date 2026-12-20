@@ -58,9 +58,9 @@ gantt
 
 ---
 
-### Phase 1 — The 30 / 60 / 90-Day Beachhead Pilot (`NH-16 Khordha–Bhubaneswar–Cuttack`, `65 km`)
+### Phase 1 — The 30 / 60 / 90-Day Beachhead Pilot (`NH-16 Balugaon–Tangi–Khordha–Bhubaneswar–Cuttack`, `96 km` Seeded / `120 km` Administrative Corridor)
 
-Why this exact `65 km` stretch? It carries Odisha's densest freight + two-wheeler mixed traffic (`Tangi`, `Khordha Bypass`, `Gohiria Square`, `Pahala`, `Manguli Square`), yet sits within `10–35 minutes` of Eastern India's premier public and private trauma hubs (**AIIMS Bhubaneswar**, **SCB Medical College Cuttack**, **Capital Hospital**, and `6` `PM-RAHAT`-empanelled tertiary private hospitals).
+Why this exact `96 km` seeded NH-16 stretch (`Km 0` Balugaon to `Km 96` SCB Cuttack)? It carries Odisha's densest freight + two-wheeler mixed traffic (`Tangi`, `Khordha Bypass`, `Gohiria Square`, `Pahala`, `Phulnakhara`), yet sits within `10–40 minutes` of Eastern India's premier public and private trauma hubs (**AIIMS Bhubaneswar**, **SCB Medical College Cuttack**, **Capital Hospital**, and `PM-RAHAT`-empanelled tertiary hospitals).
 
 #### Days 1–30 (`Jan – Feb 2027`): Data-Tap & Silent Shadow Validation
 - **Institutional MoUs Executed:**

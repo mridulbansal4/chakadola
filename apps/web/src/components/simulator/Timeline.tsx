@@ -18,6 +18,9 @@ const STEP_LABEL_MAP: Record<string, string> = {
   "pm rahat dossier": "PM-RAHAT dossier drafted",
   "sho approved": "SHO eDAR approved",
   "chaos ct down": "Chaos fault: SCB CT offline",
+  "chaos cut 4g": "Chaos fault: 4G cut → CHK1 2G SMS fallback",
+  "chaos airway pitstop": "Chaos fault: airway obstruction → 8m pit-stop",
+  "veera dispatched": "CoERS VEERA rescue unit co-dispatched",
   "no incident hard negative": "Hard-negative control (no crash)",
 };
 

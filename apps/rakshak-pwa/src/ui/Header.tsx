@@ -42,7 +42,7 @@ export function Header({
           )
         }
       >
-        {online ? 'Online' : 'Offline'}
+        {online ? 'Online · Synced' : 'Offline · Ready'}
       </Badge>
       <Button
         variant="secondary"

@@ -170,8 +170,10 @@ export function OdishaBodyEmblem({
   className = "",
   ...rest
 }: OdishaBodyEmblemProps) {
-  const outerStroke = active ? "var(--ink-primary)" : "var(--border-hairline)";
-  const innerRingStroke = active ? "var(--brand-gold)" : "var(--border-subtle)";
+  const outerStroke = active ? "var(--ink-primary)" : "var(--ink-icon)";
+  const outerStrokeOpacity = active ? 1 : 0.34;
+  const innerRingStroke = active ? "var(--brand-gold)" : "var(--ink-muted)";
+  const innerRingOpacity = active ? 1 : 0.22;
 
   return (
     <svg
@@ -193,7 +195,8 @@ export function OdishaBodyEmblem({
         style={{
           fill: "var(--bg-surface)",
           stroke: outerStroke,
-          strokeWidth: active ? 1.25 : 1,
+          strokeOpacity: outerStrokeOpacity,
+          strokeWidth: active ? 1.25 : 1.05,
         }}
       />
       <circle
@@ -203,6 +206,7 @@ export function OdishaBodyEmblem({
         style={{
           fill: "none",
           stroke: innerRingStroke,
+          strokeOpacity: innerRingOpacity,
           strokeWidth: 0.9,
         }}
       />
@@ -290,25 +294,25 @@ export function OdishaBodyEmblem({
           <path
             d="M32 12.2 L46.0 17.2 V29.4 C46.0 39.2 39.6 46.0 32 50.2 C24.4 46.0 18.0 39.2 18.0 29.4 V17.2 Z"
             strokeLinejoin="round"
-            style={{ fill: "none", stroke: "var(--border-hairline)", strokeWidth: 0.9 }}
+            style={{ fill: "none", stroke: "var(--ink-muted)", strokeOpacity: 0.45, strokeWidth: 0.9 }}
           />
           {/* AIS-140 orbital satellite telemetry arcs */}
           <path
-            d="M27.8 23.0 A 5.2 5.2 0 0 1 36.2 23.0"
+            d="M27.8 23.2 A 5.2 5.2 0 0 1 36.2 23.2"
             strokeLinecap="round"
             style={{ stroke: "var(--ink-muted)", strokeWidth: 1.15 }}
           />
           <path
-            d="M25.0 20.0 A 9.0 9.0 0 0 1 39.0 20.0"
+            d="M25.6 21.0 A 8.0 8.0 0 0 1 38.4 21.0"
             strokeLinecap="round"
             style={{ stroke: "var(--brand-gold)", strokeWidth: 1.2 }}
           />
           <path
-            d="M22.4 17.2 A 12.8 12.8 0 0 1 41.6 17.2"
+            d="M23.6 19.2 A 10.8 10.8 0 0 1 40.4 19.2"
             strokeLinecap="round"
             style={{ stroke: "var(--ink-muted)", strokeWidth: 1.0 }}
           />
-          <circle cx={32} cy={25.2} r={1.5} style={{ fill: "var(--brand-vermilion)" }} />
+          <circle cx={32} cy={25.4} r={1.5} style={{ fill: "var(--brand-vermilion)" }} />
           {/* Engraved linear heraldic wings + 8-spoke wheel */}
           <path
             d="M25.0 34.8 L18.2 32.2 M25.0 36.8 L19.4 35.6 M25.4 38.6 L20.6 38.6"
@@ -395,7 +399,7 @@ export function OdishaBodyEmblem({
             width={15.6}
             height={10.2}
             rx={5.1}
-            style={{ fill: "none", stroke: "var(--border-hairline)", strokeWidth: 1.05 }}
+            style={{ fill: "none", stroke: "var(--ink-muted)", strokeOpacity: 0.45, strokeWidth: 1.05 }}
           />
           <path
             d="M28.6 40.6 L31.1 43.1 L35.8 38.2"
@@ -578,7 +582,7 @@ export function OdishaBodyEmblem({
             y1={31.2}
             x2={47.8}
             y2={31.2}
-            style={{ stroke: "var(--border-hairline)", strokeWidth: 1.0 }}
+            style={{ stroke: "var(--ink-muted)", strokeOpacity: 0.45, strokeWidth: 1.0 }}
           />
           {/* Highway safety corridor perspective vector */}
           <path
@@ -611,7 +615,7 @@ export function OdishaBodyEmblem({
           <path
             d="M32 12.4 L46.2 17.6 V30.0 C46.2 40.0 39.8 46.8 32 50.8 C24.2 46.8 17.8 40.0 17.8 30.0 V17.6 Z"
             strokeLinejoin="round"
-            style={{ fill: "none", stroke: "var(--border-hairline)", strokeWidth: 0.9 }}
+            style={{ fill: "none", stroke: "var(--ink-muted)", strokeOpacity: 0.45, strokeWidth: 0.9 }}
           />
           {/* Engraved outline cashless medical cross */}
           <path

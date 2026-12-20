@@ -48,6 +48,19 @@ const SEED_BLOOD: Readonly<Record<string, BloodUnits>> = Object.fromEntries(
   ]),
 );
 
+function parseLeaseExpiryMs(lease: Record<string, unknown>): number | null {
+  if (typeof lease.expires_at === "string") {
+    const exp = Date.parse(lease.expires_at);
+    if (Number.isFinite(exp)) return exp;
+  }
+  if (typeof lease.granted_at === "string") {
+    const granted = Date.parse(lease.granted_at);
+    const ttl = typeof lease.ttl_seconds === "number" && Number.isFinite(lease.ttl_seconds) ? lease.ttl_seconds : 45;
+    if (Number.isFinite(granted)) return granted + ttl * 1000;
+  }
+  return null;
+}
+
 /** Merges gateway REST snapshots with live SSE state into NH-16 tactical mesh layers & KPI telemetry. */
 export function useMeshData() {
   const live = useLive();
@@ -56,6 +69,19 @@ export function useMeshData() {
   const rakshaksApi = useApi<unknown>("/api/v1/rakshaks", 30000);
   const casesApi = useApi<unknown>("/api/v1/pm-rahat/cases", 15000);
   const [liveBlood, setLiveBlood] = useState<Record<string, BloodUnits> | null>(null);
+  const [leaseTickMs, setLeaseTickMs] = useState<number>(() => Date.now());
+
+  const hasStoredLeases = Object.keys(live.state.leases).length > 0;
+
+  useEffect(() => {
+    if (!hasStoredLeases) return;
+    setLeaseTickMs(Date.now());
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      setLeaseTickMs(Date.now());
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [hasStoredLeases]);
 
   const pmRahatEventCount = useMemo(
     () => live.state.events.filter((e) => e.type === "pmrahat.case_updated").length,
@@ -181,24 +207,31 @@ export function useMeshData() {
   const leases = useMemo<MapPoint[]>(
     () =>
       Object.entries(live.state.leases).flatMap(([id, l]) => {
+        const expMs = parseLeaseExpiryMs(l);
+        if (expMs !== null && expMs <= leaseTickMs) return [];
+
         const jid = typeof l.junction_id === "string" ? l.junction_id : id;
         const known = ATCS_JUNCTIONS[jid];
         const ll =
           readLatLon(l) ??
           readLatLon(l.junction as Record<string, unknown> | undefined) ??
           (known ? { lat: known.lat, lon: known.lon } : null);
-        return ll
-          ? [
-              {
-                id,
-                ...ll,
-                label: known ? `ATCS ${known.name}` : `ATCS lease ${jid}`,
-                detail: `300m green wave · TTL ${String(l.ttl_seconds ?? 45)} s · ${String(l.phase_requested ?? "green extension")}`,
-              },
-            ]
-          : [];
+        if (!ll) return [];
+
+        const remainingSec =
+          expMs !== null
+            ? Math.max(1, Math.round((expMs - leaseTickMs) / 1000))
+            : Number(l.ttl_seconds ?? 45);
+        return [
+          {
+            id,
+            ...ll,
+            label: known ? `ATCS ${known.name}` : `ATCS lease ${jid}`,
+            detail: `300m green wave · TTL ${remainingSec}s · ${String(l.phase_requested ?? "green extension")}`,
+          },
+        ];
       }),
-    [live.state.leases],
+    [live.state.leases, leaseTickMs],
   );
 
   const routes = useMemo<MapLine[]>(

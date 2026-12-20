@@ -7,6 +7,7 @@ import {
   Cpu,
   FileCheck2,
   FlaskConical,
+  Layers,
   Loader2,
   Moon,
   RadioTower,
@@ -17,7 +18,7 @@ import {
   Volume2,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { Card, CardTitle, PageHeading } from "@/components/ui/Card";
@@ -75,6 +76,35 @@ interface HealthSummary {
   router: string | null;
   vision: string | null;
   atlsPrompts: number | null;
+}
+
+/**
+ * Formats failure slice arrays into truthful missed-crash vs false-alarm counts
+ * (e.g. "6 missed · 5 false alarms" instead of mislabeling all 11 entries as "11 missed slices").
+ */
+export function formatFailureBreakdown(
+  failures: string[],
+  fn?: number | null,
+  fp?: number | null,
+): string {
+  let missed = failures.filter((f) => /missed/i.test(f)).length;
+  let falseAlarms = failures.filter((f) => /false[\s_-]*alarm|false[\s_-]*positive/i.test(f)).length;
+
+  if (missed === 0 && falseAlarms === 0 && typeof fn === "number" && typeof fp === "number" && fn + fp === failures.length) {
+    missed = fn;
+    falseAlarms = fp;
+  }
+
+  if (missed > 0 && falseAlarms > 0) {
+    return `${missed} missed · ${falseAlarms} ${falseAlarms === 1 ? "false alarm" : "false alarms"}`;
+  }
+  if (missed > 0) {
+    return `${missed} missed ${missed === 1 ? "crash" : "crashes"}`;
+  }
+  if (falseAlarms > 0) {
+    return `${falseAlarms} ${falseAlarms === 1 ? "false alarm" : "false alarms"}`;
+  }
+  return `${failures.length} error ${failures.length === 1 ? "case" : "cases"}`;
 }
 
 /** Verified fallback matching data/models/crash_imu_tcn.metrics.json byte-for-byte. */
@@ -295,11 +325,13 @@ function extractRawDiagnostics(raw: unknown): {
           ? method.classifier
           : null,
     evalProtocol:
-      typeof method.eval_protocol === "string"
-        ? method.eval_protocol
-        : typeof method.cv === "string"
-          ? method.cv
-          : null,
+      typeof method.evaluation_protocol === "string"
+        ? method.evaluation_protocol
+        : typeof method.eval_protocol === "string"
+          ? method.eval_protocol
+          : typeof method.cv === "string"
+            ? method.cv
+            : null,
     nRealClips: numOrNull(method.n_real_clips),
     requestLatencyMs: numOrNull(o.request_latency_ms),
     byCondition,
@@ -323,33 +355,33 @@ const CONDITION_META: Record<
   string,
   {
     displayTitle: string;
-    icon: ReactNode;
+    Icon: LucideIcon;
     fallbacks: string[];
   }
 > = {
   DAY: {
     displayTitle: "Day clear",
-    icon: <Sun {...ICON} className="shrink-0 text-ink-icon" />,
+    Icon: Sun,
     fallbacks: ["RTSP MOI", "AIS-140", "1D-TCN"],
   },
   NIGHT_GLARE: {
     displayTitle: "Night high-beam glare",
-    icon: <Moon {...ICON} className="shrink-0 text-ink-icon" />,
+    Icon: Moon,
     fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
   },
   MONSOON_RAIN: {
     displayTitle: "Dense monsoon rain",
-    icon: <CloudRain {...ICON} className="shrink-0 text-ink-icon" />,
+    Icon: CloudRain,
     fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
   },
   FOG: {
-    displayTitle: "Dense fog (22 m)",
-    icon: <CloudFog {...ICON} className="shrink-0 text-ink-icon" />,
+    displayTitle: "Dense fog",
+    Icon: CloudFog,
     fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
   },
   RURAL_DEAD_ZONE: {
     displayTitle: "Rural zero-CCTV dead-zone",
-    icon: <RadioTower {...ICON} className="shrink-0 text-ink-icon" />,
+    Icon: RadioTower,
     fallbacks: ["1D-TCN IMU+Audio", "160B 2G SMS"],
   },
 };
@@ -360,21 +392,23 @@ export function BenchmarksView() {
   const imuApi = useApi<unknown>("/api/v1/vision/imu-lab");
   const { health: liveHealth } = useLive();
   const reloadLockRef = useRef(false);
-  const [ruleOpen, setRuleOpen] = useState(false);
+  const [ruleOpen, setRuleOpen] = useState(true);
   const [openMisses, setOpenMisses] = useState<Record<string, boolean>>({});
 
   const table = useMemo(() => (api.data ? normalizeEval(api.data) : null), [api.data]);
   const diag = useMemo(() => (api.data ? extractRawDiagnostics(api.data) : null), [api.data]);
   const imuBench = useMemo(() => parseImuLab(imuApi.data), [imuApi.data]);
   const dashcamModelLabel = useMemo(() => {
-    if (diag?.evalProtocol || diag?.temporalModel) return diag.evalProtocol ?? diag.temporalModel;
+    const proto = table?.evaluation_protocol ?? diag?.evalProtocol;
+    if (proto || diag?.temporalModel) return proto ?? diag?.temporalModel ?? null;
     const root = (imuApi.data && typeof imuApi.data === "object" ? imuApi.data : {}) as Obj;
     const dm = (root.dashcam_metrics && typeof root.dashcam_metrics === "object" ? root.dashcam_metrics : null) as Obj | null;
     if (!dm) return null;
+    if (typeof dm.evaluation_protocol === "string") return dm.evaluation_protocol;
     if (typeof dm.eval_protocol === "string") return dm.eval_protocol;
     if (typeof dm.model === "string") return dm.model;
     return "M-02b 5-fold OOF";
-  }, [diag, imuApi.data]);
+  }, [table, diag, imuApi.data]);
   const health = useMemo(() => parseHealth(liveHealth.data), [liveHealth.data]);
 
   const handleReload = () => {
@@ -404,9 +438,9 @@ export function BenchmarksView() {
     {
       id: "ingestor",
       title: "AIS-140 ingestor",
-      figure: "< 1.8 ms",
-      ceilingMs: 1.8,
-      sub: "chakadola-ingestor · p99 TCP/SMS parse",
+      figure: "< 1.9 ms",
+      ceilingMs: 1.9,
+      sub: "chakadola-ingestor · p50 0.80 ms · p99 1.89 ms",
       liveStatus: health.ingestor,
       icon: <Activity {...ICON} className="shrink-0 text-ink-icon" />,
     },
@@ -415,25 +449,25 @@ export function BenchmarksView() {
       title: "Capacitated TPL router",
       figure: "< 4.0 ms",
       ceilingMs: 4.0,
-      sub: "chakadola-router · 18 HFR + 8m pit-stop",
+      sub: "chakadola-router · 4–20 µs M-08 solve · 18 HFR",
       liveStatus: health.router,
       icon: <Cpu {...ICON} className="shrink-0 text-ink-icon" />,
     },
     {
-      id: "opus",
-      title: "Opus ATLS prompt bank",
+      id: "wav-bank",
+      title: "Tier-1 64-WAV ATLS bank (< 18 ms)",
       figure: "< 18 ms",
       ceilingMs: 18.0,
-      sub: "Tier-1 local audio · 0% LLM hallucination",
+      sub: "64 offline 8 kHz WAVs (4.70 MB) · 0% LLM advice",
       liveStatus: health.atlsPrompts !== null ? `${health.atlsPrompts} prompts` : null,
       icon: <Volume2 {...ICON} className="shrink-0 text-ink-icon" />,
     },
     {
-      id: "crypto",
-      title: "Typst BSA Sec 63 PDF",
-      figure: "< 45 ms",
-      ceilingMs: 45.0,
-      sub: "chakadola-crypto · RFC 6962 + Ed25519",
+      id: "crypto-pdf",
+      title: "In-process Rust BSA Sec 63 PDF 1.4 (< 1.0 ms · 114 µs)",
+      figure: "< 1.0 ms",
+      ceilingMs: 1.0,
+      sub: "114 µs measured · RFC 6962 Merkle + Ed25519",
       liveStatus: health.router,
       icon: <FileCheck2 {...ICON} className="shrink-0 text-ink-icon" />,
     },
@@ -442,8 +476,12 @@ export function BenchmarksView() {
   const evalMetaParts = [
     diag?.detectorDesc,
     dashcamModelLabel,
+    table?.license,
     table ? (table.synthetic === false ? "non-synthetic source" : "synthetic evaluation") : null,
   ].filter(Boolean);
+
+  const overallOof = table?.overall_vision_oof ?? null;
+  const overallMissOpen = Boolean(openMisses.__OVERALL__);
 
   return (
     <div className="flex flex-col">
@@ -481,7 +519,7 @@ export function BenchmarksView() {
         </PillLink>
       </PageHeading>
 
-      {/* Sleek 1-line CoERS Rule 02 honesty banner with smooth grid-template-rows compression/extension */}
+      {/* Default-open CoERS Rule 02 honesty banner with smooth grid-template-rows compression/extension */}
       <div className="mb-6 overflow-clip rounded-card border border-hairline bg-surface">
         <button
           type="button"
@@ -495,7 +533,7 @@ export function BenchmarksView() {
             <span>
               CoERS Rule 02 uninflated dashcam &amp; IMU telemetry —{" "}
               {table?.source
-                ? `${table.source.replace(/_/g, " ")} (zero client-side inflation)`
+                ? `${table.source.replace(/_/g, " ")}${table.license ? ` (${table.license})` : ""} · zero client-side inflation`
                 : table?.synthetic === true
                   ? "synthetic corridor evaluation (zero client-side inflation)"
                   : "zero client-side inflation"}
@@ -533,11 +571,11 @@ export function BenchmarksView() {
                     table?.source ? ` (${table.source.replace(/_/g, " ")})` : ""
                   } with zero client-side alteration; treat as an engineering benchmark envelope, not prospective clinical outcomes.`}
               </p>
-              {diag?.detectorDesc || diag?.temporalModel || diag?.evalProtocol || table?.generated_at ? (
+              {diag?.detectorDesc || diag?.temporalModel || table?.evaluation_protocol || diag?.evalProtocol || table?.generated_at ? (
                 <p className="mt-1 font-mono text-ink-muted">
                   {diag?.detectorDesc ? `Detector: ${diag.detectorDesc}` : ""}
                   {diag?.temporalModel ? ` · ${diag.temporalModel}` : ""}
-                  {diag?.evalProtocol ? ` · ${diag.evalProtocol}` : ""}
+                  {table?.evaluation_protocol ?? diag?.evalProtocol ? ` · ${table?.evaluation_protocol ?? diag?.evalProtocol}` : ""}
                   {diag?.nRealClips !== null && diag?.nRealClips !== undefined ? ` · n=${diag.nRealClips} clips` : ""}
                   {table?.generated_at ? ` · generated ${table.generated_at}` : ""}
                 </p>
@@ -573,6 +611,66 @@ export function BenchmarksView() {
             Stratified vision &amp; dead-zone recall matrix
           </CardTitle>
 
+          {/* Headline Overall 5-fold OOF Summary Strip (overall_vision_oof) */}
+          {overallOof ? (
+            <div
+              data-testid="overall-vision-oof-summary"
+              className="mb-4 grid gap-3 border-y border-hairline py-3.5 text-xs sm:grid-cols-2 lg:grid-cols-4 sm:divide-x sm:divide-hairline"
+            >
+              <div className="sm:pr-4">
+                <div className="text-ink-muted">
+                  Overall 5-fold OOF{overallOof.n_clips !== null ? ` (N=${overallOof.n_clips})` : ""}
+                </div>
+                <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
+                  {overallOof.recall !== null ? formatPct(overallOof.recall) : "—"} recall
+                  {overallOof.tp !== null && overallOof.n_crash !== null ? (
+                    <span className="ml-1.5 text-xs font-normal text-ink-2">
+                      ({overallOof.tp}/{overallOof.n_crash})
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="sm:px-4">
+                <div className="text-ink-muted">False-positive rate &amp; precision</div>
+                <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
+                  {overallOof.fpr !== null ? formatPct(overallOof.fpr) : "—"} FPR
+                  {overallOof.fp !== null && overallOof.n_non_crash !== null ? (
+                    <span className="ml-1.5 text-xs font-normal text-ink-2">
+                      ({overallOof.fp}/{overallOof.n_non_crash})
+                    </span>
+                  ) : null}
+                  {overallOof.precision !== null ? (
+                    <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                      · {formatPct(overallOof.precision)} prec
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="sm:px-4">
+                <div className="text-ink-muted">Discrimination &amp; threshold-free AUC</div>
+                <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
+                  ROC-AUC {overallOof.roc_auc !== null ? overallOof.roc_auc.toFixed(3) : "—"}
+                  {overallOof.pr_auc !== null ? (
+                    <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                      · PR-AUC {overallOof.pr_auc.toFixed(3)}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="sm:pl-4">
+                <div className="text-ink-muted">Aggregate confusion (TP / FN / FP / TN)</div>
+                <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
+                  {overallOof.tp !== null && overallOof.fn !== null && overallOof.fp !== null && overallOof.tn !== null
+                    ? `${overallOof.tp} / ${overallOof.fn} / ${overallOof.fp} / ${overallOof.tn}`
+                    : "—"}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
           <div
             className="overflow-x-auto overscroll-contain"
             tabIndex={0}
@@ -590,10 +688,121 @@ export function BenchmarksView() {
                   <th scope="col" className="w-[10%] py-3 pr-3 font-medium">Precision</th>
                   <th scope="col" className="w-[9%] py-3 pr-3 font-medium">FPR</th>
                   <th scope="col" className="w-[15%] py-3 pr-3 font-medium">TP / FN / FP / TN</th>
-                  <th scope="col" className="py-3 pr-2 font-medium">Orthogonal fallbacks &amp; misses</th>
+                  <th scope="col" className="py-3 pr-2 font-medium">Orthogonal fallbacks &amp; error audit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
+                {/* Aggregate Overall 5-fold OOF row */}
+                {overallOof ? (
+                  <tr className="bg-surface-subtle/60 align-top transition-colors duration-150 hover:bg-surface-subtle">
+                    <th scope="row" className="py-4 pr-4 font-medium text-ink">
+                      <div className="flex items-center gap-2.5 whitespace-nowrap">
+                        <Layers {...ICON} className="shrink-0 text-ink-icon" />
+                        <span>
+                          Overall 5-fold OOF{overallOof.n_clips !== null ? ` (N=${overallOof.n_clips})` : ""}
+                        </span>
+                      </div>
+                    </th>
+
+                    <td className="py-4 pr-4">
+                      {overallOof.recall !== null ? (
+                        <div>
+                          <div className="flex items-baseline justify-between gap-2 font-mono tabular">
+                            <span className="font-semibold text-ink">{formatPct(overallOof.recall)}</span>
+                            {overallOof.recall_wilson95 ? (
+                              <span className="text-xs text-ink-muted">
+                                {formatPct(overallOof.recall_wilson95[0], 0)}–{formatPct(overallOof.recall_wilson95[1], 0)}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                            <div
+                              style={{ transform: `scaleX(${clamp01(overallOof.recall)})` }}
+                              className={`h-full w-full origin-left rounded-pill transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                                overallOof.recall >= 0.85
+                                  ? "bg-p3"
+                                  : overallOof.recall >= 0.6
+                                    ? "bg-p2"
+                                    : "bg-p1"
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-ink-muted">—</span>
+                      )}
+                    </td>
+
+                    <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
+                      {overallOof.precision !== null ? formatPct(overallOof.precision) : "—"}
+                    </td>
+
+                    <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
+                      {overallOof.fpr !== null ? formatPct(overallOof.fpr) : "—"}
+                    </td>
+
+                    <td className="py-4 pr-3 font-mono text-xs tabular whitespace-nowrap text-ink-2">
+                      {overallOof.tp !== null && overallOof.fn !== null && overallOof.fp !== null && overallOof.tn !== null ? (
+                        <span>
+                          <span className="font-semibold text-ink">{overallOof.tp}</span> / {overallOof.fn} /{" "}
+                          {overallOof.fp} / {overallOof.tn}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+
+                    <td className="py-4 pr-2">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-mono text-xs text-ink-2">
+                          {overallOof.roc_auc !== null ? `ROC-AUC ${overallOof.roc_auc.toFixed(3)}` : "5-fold OOF"} · R-05 quorum
+                        </span>
+                        {overallOof.failures.length > 0 ? (
+                          <button
+                            type="button"
+                            aria-expanded={overallMissOpen}
+                            onClick={() => toggleMissRow("__OVERALL__")}
+                            className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill px-2 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                          >
+                            <span>{formatFailureBreakdown(overallOof.failures, overallOof.fn, overallOof.fp)}</span>
+                            <ChevronDown
+                              size={14}
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                              className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                                overallMissOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {overallOof.failures.length > 0 ? (
+                        <div
+                          data-open={overallMissOpen}
+                          inert={!overallMissOpen}
+                          style={{
+                            transition: overallMissOpen
+                              ? "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, visibility 0ms linear 0ms"
+                              : "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, visibility 0ms linear 240ms",
+                          }}
+                          className={`grid motion-reduce:!transition-none ${
+                            overallMissOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+                          }`}
+                        >
+                          <div className="min-h-0 overflow-clip">
+                            <ul className="mt-1.5 space-y-0.5 border-l border-hairline pl-2.5 font-mono text-[11px] text-ink-muted">
+                              {overallOof.failures.map((f) => (
+                                <li key={f}>{f}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ) : null}
+                    </td>
+                  </tr>
+                ) : null}
+
                 {table.rows.map((r) => {
                   const meta = CONDITION_META[r.condition];
                   const extra = diag?.byCondition[r.condition];
@@ -618,13 +827,18 @@ export function BenchmarksView() {
                     extra.tn !== null;
 
                   const missOpen = Boolean(openMisses[r.condition]);
+                  const titleText =
+                    r.condition === "FOG" && table.synthetic === true
+                      ? "Dense fog (22 m)"
+                      : (meta?.displayTitle ?? r.label);
+                  const statusCaption = extra?.statusNote ?? (recall === undefined ? r.notes : null);
 
                   return (
                     <tr key={r.condition} className="align-top transition-colors duration-150 hover:bg-surface-subtle">
                       <th scope="row" className="py-4 pr-4 font-medium text-ink">
                         <div className="flex items-center gap-2.5 whitespace-nowrap">
-                          {meta?.icon ?? null}
-                          <span>{meta?.displayTitle ?? r.label}</span>
+                          {meta ? <meta.Icon {...ICON} className="shrink-0 text-ink-icon" /> : null}
+                          <span>{titleText}</span>
                         </div>
                       </th>
 
@@ -688,9 +902,7 @@ export function BenchmarksView() {
                               onClick={() => toggleMissRow(r.condition)}
                               className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill px-2 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
                             >
-                              <span>
-                                {extra.failures.length} missed {extra.failures.length === 1 ? "slice" : "slices"}
-                              </span>
+                              <span>{formatFailureBreakdown(extra.failures, extra.fn, extra.fp)}</span>
                               <ChevronDown
                                 size={14}
                                 strokeWidth={1.5}
@@ -704,6 +916,10 @@ export function BenchmarksView() {
                             <span className="text-xs text-ink-muted">· not measured</span>
                           ) : null}
                         </div>
+
+                        {statusCaption ? (
+                          <p className="mt-1 text-xs text-ink-muted">{statusCaption}</p>
+                        ) : null}
 
                         {r.measured && extra && extra.failures.length > 0 ? (
                           <div
@@ -820,7 +1036,7 @@ export function BenchmarksView() {
                         </span>
                       </span>
                       {s.wilsonUpper !== null ? (
-                        <span className="text-xs text-ink-muted">95% &lt;= {formatPct(s.wilsonUpper)}</span>
+                        <span className="text-xs text-ink-muted">95% ≤ {formatPct(s.wilsonUpper)}</span>
                       ) : null}
                     </div>
                   </td>
@@ -834,16 +1050,17 @@ export function BenchmarksView() {
           <span>
             Synthetic 4-class INT8 test accuracy (n=6,000):{" "}
             <strong className="font-mono font-semibold tabular text-ink">{formatPct(imuBench.synthInt8Acc)}</strong> ·
-            fused crash recall:{" "}
-            <strong className="font-mono font-semibold tabular text-ink">{formatPct(imuBench.fusedCrashRecall)}</strong>
+            fused synthetic crash recall:{" "}
+            <strong className="font-mono font-semibold tabular text-ink">{formatPct(imuBench.fusedCrashRecall)}</strong>{" "}
+            (real crash recall unmeasured)
           </span>
           <span className="font-mono tabular">
-            FP32 {(imuBench.fp32Bytes / 1024).toFixed(1)} KB -&gt; INT8 {(imuBench.int8Bytes / 1024).toFixed(1)} KB
+            FP32 {(imuBench.fp32Bytes / 1024).toFixed(1)} KB → INT8 {(imuBench.int8Bytes / 1024).toFixed(1)} KB
           </span>
         </div>
       </Card>
 
-      {/* Section 3: Unified 4-Column Architectural Hairline SLA Ledger (zero repeated template cards) */}
+      {/* Section 3: Unified 4-Column Architectural Hairline SLA Ledger */}
       <Card aria-labelledby="sla-ledger-title" className="overflow-clip !p-0">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline px-6 py-4">
           <h2 id="sla-ledger-title" className="text-[17px] leading-[24px] font-[540] tracking-[-0.01em] text-ink">
@@ -854,14 +1071,14 @@ export function BenchmarksView() {
 
         <div className="grid divide-y divide-hairline sm:grid-cols-2 sm:divide-y-0 sm:divide-x xl:grid-cols-4">
           {slaBudgets.map((b) => {
-            const barRatio = clamp01(b.ceilingMs / 50);
+            const barRatio = Math.max(0.03, clamp01(b.ceilingMs / 50));
             const healthy = b.liveStatus === "ok" || Boolean(b.liveStatus?.includes("prompts"));
             return (
               <div key={b.id} className="flex flex-col justify-between gap-4 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {b.icon}
-                    <h3 className="truncate text-sm font-medium text-ink">{b.title}</h3>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className="mt-0.5">{b.icon}</span>
+                    <h3 className="text-sm font-medium leading-snug text-ink">{b.title}</h3>
                   </div>
                   {b.liveStatus ? (
                     <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs text-ink-muted">

@@ -86,12 +86,36 @@ export interface AtlsChipDescriptor {
   mono?: boolean;
 }
 
+const FSM_ORDER = ["Q1_AIRWAY", "Q2_HEMORRHAGE", "Q3_UNCONSCIOUS", "Q4_ENTRAPPED", "DONE"] as const;
+
 /**
  * Maps deterministic LangGraph `ClinicalTriageFSM` (`E-04`) fields into sentence-case status chips.
- * Strictly preserves `R-01`: zero free-form LLM diagnostic prose is ever synthesized here.
+ * Gates negative clearances on `fsm_answers` / `fsm_node` so unasked `Q2..Q4` render `Pending`
+ * (never false green `Controlled` / `Responsive` / `Clear`). Strictly preserves `R-01`.
  */
 export function extractAtlsChips(triage: Obj | null | undefined): AtlsChipDescriptor[] {
   const t = triage ?? {};
+  const answers = asObj(t.fsm_answers);
+  const fsmNode = str(t.fsm_node);
+  const nodeIdx = fsmNode ? FSM_ORDER.indexOf(fsmNode as (typeof FSM_ORDER)[number]) : -1;
+  const hasProgressMeta = answers !== null || nodeIdx >= 0;
+
+  const q2Assessed = answers
+    ? "Q2_HEMORRHAGE" in answers
+    : nodeIdx >= 0
+      ? nodeIdx >= 2
+      : !hasProgressMeta && typeof t.hemorrhage_severe === "boolean";
+  const q3Assessed = answers
+    ? "Q3_UNCONSCIOUS" in answers
+    : nodeIdx >= 0
+      ? nodeIdx >= 3
+      : !hasProgressMeta && typeof t.gcs_proxy_unconscious === "boolean";
+  const q4Assessed = answers
+    ? "Q4_ENTRAPPED" in answers
+    : nodeIdx >= 0
+      ? nodeIdx >= 4
+      : !hasProgressMeta && typeof t.entrapped === "boolean";
+
   const airwayRaw = str(t.airway_status);
   const airway: AtlsChipDescriptor =
     airwayRaw === "OBSTRUCTED"
@@ -106,15 +130,15 @@ export function extractAtlsChips(triage: Obj | null | undefined): AtlsChipDescri
   const hemorrhage: AtlsChipDescriptor =
     bleed === true
       ? { key: "hemorrhage", label: "Hemorrhage", value: "Severe bleed", tone: "critical" }
-      : bleed === false
+      : bleed === false && q2Assessed
         ? { key: "hemorrhage", label: "Hemorrhage", value: "Controlled", tone: "ready" }
         : { key: "hemorrhage", label: "Hemorrhage", value: "Pending", tone: "neutral" };
 
   const gcsUnconscious = t.gcs_proxy_unconscious;
   const gcs: AtlsChipDescriptor =
     gcsUnconscious === true
-      ? { key: "gcs", label: "GCS proxy", value: "Unresponsive (<=8)", tone: "critical" }
-      : gcsUnconscious === false
+      ? { key: "gcs", label: "GCS proxy", value: "Unresponsive (≤8)", tone: "critical" }
+      : gcsUnconscious === false && q3Assessed
         ? { key: "gcs", label: "GCS proxy", value: "Responsive", tone: "ready" }
         : { key: "gcs", label: "GCS proxy", value: "Pending", tone: "neutral" };
 
@@ -122,7 +146,7 @@ export function extractAtlsChips(triage: Obj | null | undefined): AtlsChipDescri
   const entrapment: AtlsChipDescriptor =
     entrapped === true
       ? { key: "entrapment", label: "Entrapment", value: "Entrapped (VEERA)", tone: "urgent" }
-      : entrapped === false
+      : entrapped === false && q4Assessed
         ? { key: "entrapment", label: "Entrapment", value: "Clear", tone: "ready" }
         : { key: "entrapment", label: "Entrapment", value: "Pending", tone: "neutral" };
 

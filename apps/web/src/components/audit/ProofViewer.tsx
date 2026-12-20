@@ -479,27 +479,34 @@ export function ProofViewer({
           <div
             data-open={payloadOpen ? "true" : "false"}
             aria-hidden={!payloadOpen}
-            className={`disclosure-collapse ${payloadOpen ? "" : "invisible pointer-events-none"}`}
+            inert={!payloadOpen || undefined}
+            className={`disclosure-collapse ${
+              payloadOpen
+                ? ""
+                : "pointer-events-none [visibility:hidden] [transition:grid-template-rows_280ms_cubic-bezier(0.22,1,0.36,1),opacity_220ms_ease,visibility_0s_linear_280ms]"
+            }`}
           >
-            <div className="mt-2 divide-y divide-border-subtle border-t border-border-subtle">
-              <CopyHashRow label="Canonical signed message" value={canonicalSigPayload} />
-              <CopyHashRow label="Leaf hash H(0x00 || payload)" value={chosenVerdict.leaf_hash} />
+            <div className="min-h-0 overflow-clip">
+              <div className="mt-2 divide-y divide-border-subtle border-t border-border-subtle">
+                <CopyHashRow label="Canonical signed message" value={canonicalSigPayload} />
+                <CopyHashRow label="Leaf hash H(0x00 || payload)" value={chosenVerdict.leaf_hash} />
 
-              {chosenVerdict.path.map((h, i) => (
-                <CopyHashRow
-                  key={`${i}-${h}`}
-                  label={`Sibling ${i + 1} · H(0x01 || left || right)`}
-                  value={h}
-                />
-              ))}
+                {chosenVerdict.path.map((h, i) => (
+                  <CopyHashRow
+                    key={`${i}-${h}`}
+                    label={`Sibling ${i + 1} · H(0x01 || left || right)`}
+                    value={h}
+                  />
+                ))}
 
-              {chosenRaw.ed25519_node_sig ? (
-                <CopyHashRow
-                  label="Ed25519 node signature (RFC 8032)"
-                  value={chosenRaw.ed25519_node_sig}
-                  tone={chosenEdStatus === "verified" ? "sealed" : chosenEdStatus === "failed" ? "critical" : "default"}
-                />
-              ) : null}
+                {chosenRaw.ed25519_node_sig ? (
+                  <CopyHashRow
+                    label="Ed25519 node signature (RFC 8032)"
+                    value={chosenRaw.ed25519_node_sig}
+                    tone={chosenEdStatus === "verified" ? "sealed" : chosenEdStatus === "failed" ? "critical" : "default"}
+                  />
+                ) : null}
+              </div>
             </div>
           </div>
         </div>

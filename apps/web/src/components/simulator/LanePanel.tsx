@@ -126,7 +126,7 @@ export interface LanePanelProps {
 /**
  * Spacious side-by-side comparison lane.
  * Uses open hairline columns instead of nested rounded-rectangle boxes, keeping semantic red/green
- * strictly on 58 min failure vs 24 min survival and locking vertical alignment across both lanes.
+ * strictly on delayed failure vs definitive survival and locking vertical alignment across both lanes.
  */
 export function LanePanel({
   tone,
@@ -151,7 +151,7 @@ export function LanePanel({
   const survivalScale = clamp01(lane.survival_prob);
   const etaScale =
     lane.time_to_definitive_min !== null && Number.isFinite(lane.time_to_definitive_min)
-      ? Math.max(0.04, Math.min(1, lane.time_to_definitive_min / 60))
+      ? Math.max(0.04, Math.min(1, lane.time_to_definitive_min / 150))
       : 0;
   const bypassAudit = !legacy ? formatBypassReasons(bypassReasons) : null;
   const legacyDelayed = legacy && (lane.time_to_definitive_min ?? 0) > 40;
@@ -164,22 +164,30 @@ export function LanePanel({
       }`}
     >
       <header className="min-w-0">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id={`${tone}-title`} className="min-w-0 truncate text-[18px] font-medium tracking-[-0.01em] text-ink">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 id={`${tone}-title`} className="text-[18px] font-medium tracking-[-0.01em] text-ink">
             {legacy ? "Legacy Euclidean 108" : "Chakadola capacitated solver"}
           </h2>
 
           <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular">
             {legacy ? (
               <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-p1" />
-                <span>{isPreview ? "Baseline · distance-only" : "Distance-only"}</span>
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${isPreview ? "bg-ink-muted" : "bg-p1"}`}
+                />
+                <span>{isPreview ? "Preview · distance-only" : "Live · distance-only"}</span>
+              </span>
+            ) : isPreview ? (
+              <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-ink-muted" />
+                <span>Preview · seed reference</span>
               </span>
             ) : isCrash && survivalDelta !== null ? (
               <span className="inline-flex items-center gap-1.5 font-medium text-p3">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-p3" />
                 <span>
-                  {survivalDelta >= 0 ? "+" : ""}
+                  Live · {survivalDelta >= 0 ? "+" : ""}
                   {formatPct(survivalDelta)} survival
                   {timeSavedMin !== null && timeSavedMin > 0 ? ` · ${timeSavedMin.toFixed(1)}m faster` : ""}
                 </span>
@@ -187,13 +195,13 @@ export function LanePanel({
             ) : (
               <span className="inline-flex items-center gap-1.5 text-ink-muted">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-p3" />
-                <span>{isPreview ? "Baseline" : "TPL + blood"}</span>
+                <span>Live · TPL + blood</span>
               </span>
             )}
           </div>
         </div>
 
-        <p className="mt-1.5 truncate text-sm text-ink-muted">
+        <p className="mt-1.5 text-sm text-ink-muted sm:truncate">
           {legacy
             ? "Nearest clinic by road distance — blind to CT, neurosurgeon, and O-negative blood"
             : solveMicros !== null
@@ -317,10 +325,10 @@ export function LanePanel({
             </div>
           </dl>
 
-          {/* Matched single-line routing-gate audit strip across both columns so T+00:00 aligns to the exact pixel */}
+          {/* Matched single-line routing-gate audit strip on >=sm so T+00:00 aligns horizontally */}
           <div className="min-h-6 text-xs leading-6 text-ink-muted">
             {legacy ? (
-              <p className="truncate">
+              <p className="sm:truncate">
                 No TPL or e-RaktKosh check — nearest clinic selected regardless of CT or blood stock
               </p>
             ) : bypassAudit ? (
@@ -332,7 +340,7 @@ export function LanePanel({
                   onClick={() => setBypassOpen((v) => !v)}
                   className="inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-pill px-2 -mx-2 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
                 >
-                  <span className="truncate">{bypassAudit.summaryText}</span>
+                  <span className="sm:truncate">{bypassAudit.summaryText}</span>
                   <ChevronDown
                     size={16}
                     strokeWidth={1.5}
@@ -367,7 +375,7 @@ export function LanePanel({
                 </div>
               </div>
             ) : (
-              <p className="truncate">
+              <p className="sm:truncate">
                 Verified Level-1 CoERS TPL trauma bay + e-RaktKosh O-negative blood soft-locked
               </p>
             )}

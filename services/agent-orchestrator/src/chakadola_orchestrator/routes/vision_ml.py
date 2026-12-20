@@ -326,20 +326,33 @@ async def vision_imu_classify(body: IMUClassifyRequest, request: Request) -> Res
 @router.get("/api/v1/vision/dpdp-log")
 async def vision_dpdp_log(request: Request) -> Response:
     ctx = get_ctx(request)
+    e13_logs = [_serialize_dpdp_row(r) for r in list(ctx.repo.dpdp_logs.values())[-50:]]
     try:
         resp = await ctx.ds.vision_dpdp_log()
         if resp.status_code < 400:
-            return JSONResponse(resp.json(), status_code=resp.status_code,
-                                headers={"X-Chakadola-Source": "vision_moi_service"})
+            v_data = resp.json()
+            if isinstance(v_data, dict):
+                v_records = v_data.get("records") if isinstance(v_data.get("records"), list) else []
+                merged = {
+                    **v_data,
+                    "records": [*v_records, *e13_logs],
+                    "e13_incident_logs": e13_logs,
+                    "count": len(v_records) + len(ctx.repo.dpdp_logs),
+                    "legal_basis": v_data.get("legal_basis", "DPDP_SEC_7F_MEDICAL_EMERGENCY"),
+                    "zero_unredacted_disk_writes": True,
+                }
+                return JSONResponse(merged, status_code=resp.status_code,
+                                    headers={"X-Chakadola-Source": "vision_moi_service"})
     except (DownstreamDown, ValueError):
         pass
 
-    records = [_serialize_dpdp_row(r) for r in list(ctx.repo.dpdp_logs.values())[-50:]]
     return JSONResponse(
         {
-            "records": records,
+            "records": e13_logs,
+            "e13_incident_logs": e13_logs,
             "count": len(ctx.repo.dpdp_logs),
             "legal_basis": "DPDP_SEC_7F_MEDICAL_EMERGENCY",
+            "zero_unredacted_disk_writes": True,
             "source": "orchestrator_dpdp_fallback",
         },
         headers={"X-Chakadola-Source": "orchestrator_dpdp_fallback", "X-Chakadola-Degraded": "vision-unreachable"},
@@ -354,26 +367,43 @@ def _serialize_dpdp_row(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _parse_multipart_file_meta(raw_body: bytes, content_type: str) -> tuple[str, int]:
-    """Extract filename and byte length of multipart 'file' field without buffering extra copies."""
+    """Extract filename and byte length of multipart 'file' field via zero-copy index scanning."""
     m = re.search(r"boundary=([^;\s]+)", content_type, re.IGNORECASE)
     if not m or not raw_body:
         return "", 0
     boundary = m.group(1).strip('"').encode("latin-1", errors="ignore")
     delim = b"--" + boundary
-    for part in raw_body.split(delim):
-        if b'name="file"' not in part and b"name='file'" not in part:
-            continue
-        sep = b"\r\n\r\n" if b"\r\n\r\n" in part else (b"\n\n" if b"\n\n" in part else None)
-        if sep is None:
-            continue
-        head, content = part.split(sep, 1)
-        if content.endswith(b"\r\n"):
-            content = content[:-2]
-        elif content.endswith(b"\n"):
-            content = content[:-1]
-        fn_match = re.search(rb'filename="([^"]*)"', head)
-        fname = fn_match.group(1).decode("utf-8", errors="replace") if fn_match else "upload.mp4"
-        return fname, len(content)
+    dlen = len(delim)
+    pos = raw_body.find(delim)
+    while pos != -1:
+        part_start = pos + dlen
+        if raw_body[part_start:part_start + 2] == b"--":
+            break
+        if raw_body[part_start:part_start + 2] == b"\r\n":
+            part_start += 2
+        elif raw_body[part_start:part_start + 1] == b"\n":
+            part_start += 1
+        next_pos = raw_body.find(delim, part_start)
+        part_end = len(raw_body) if next_pos == -1 else next_pos
+
+        sep_idx = raw_body.find(b"\r\n\r\n", part_start, min(part_end, part_start + 4096))
+        sep_len = 4
+        if sep_idx == -1:
+            sep_idx = raw_body.find(b"\n\n", part_start, min(part_end, part_start + 4096))
+            sep_len = 2
+        if sep_idx != -1:
+            head = raw_body[part_start:sep_idx]
+            if b'name="file"' in head or b"name='file'" in head:
+                body_start = sep_idx + sep_len
+                body_end = part_end
+                if body_end >= body_start + 2 and raw_body[body_end - 2:body_end] == b"\r\n":
+                    body_end -= 2
+                elif body_end >= body_start + 1 and raw_body[body_end - 1:body_end] == b"\n":
+                    body_end -= 1
+                fn_match = re.search(rb'filename="([^"]*)"', head)
+                fname = fn_match.group(1).decode("utf-8", errors="replace") if fn_match else "upload.mp4"
+                return fname, max(0, body_end - body_start)
+        pos = next_pos
     return "", 0
 
 

@@ -49,10 +49,45 @@ def _get_rapid_ocr():
     return RapidOCR()
 
 
+def empty_anpr(status: str = "NOT_RUN_NO_CRASH") -> dict:
+    """Uniform ANPR result payload when OCR is skipped or no plate is readable."""
+    return dict(
+        vrn=None,
+        confidence=0.0,
+        crops_considered=0,
+        engine=OCR_ENGINE,
+        status=status,
+    )
+
+
+def _normalize_bh_vrn(cleaned: str) -> tuple[str | None, bool]:
+    """Check MoRTH Bharat-series (`BH`) format: [Year:2D][BH:2A][Number:4D][Series:1-2A] (9-10 chars)."""
+    if len(cleaned) not in (9, 10):
+        return None, False
+    # Avoid hijacking standard state plates whose first two chars are already a valid state code (e.g. DL, MH, OD)
+    if cleaned[:2] in _INDIAN_STATE_CODES and not cleaned[:2].isdigit():
+        return None, False
+    bh_tag = _TO_LETTER.get(cleaned[2], cleaned[2]) + _TO_LETTER.get(cleaned[3], cleaned[3])
+    if bh_tag != "BH":
+        return None, False
+    y0 = _TO_DIGIT.get(cleaned[0], cleaned[0])
+    y1 = _TO_DIGIT.get(cleaned[1], cleaned[1])
+    if y0 not in DIGITS or y1 not in DIGITS:
+        return None, False
+    num_chars = [_TO_DIGIT.get(ch, ch) for ch in cleaned[4:8]]
+    if any(c not in DIGITS for c in num_chars):
+        return None, False
+    tail_chars = [_TO_LETTER.get(ch, ch) for ch in cleaned[8:]]
+    if not tail_chars or any(c not in LETTERS for c in tail_chars):
+        return None, False
+    return f"{y0}{y1}BH{''.join(num_chars)}{''.join(tail_chars)}", True
+
+
 def normalize_indian_vrn(raw_text: str) -> tuple[str | None, bool]:
     """Apply deterministic Indian RTO positional FSM corrector to raw OCR text.
 
-    Accepts standard plates of shape [State:2A][RTO:2D][Series:1-3A][Number:4D] (9-11 chars).
+    Accepts both standard state plates [State:2A][RTO:2D][Series:1-3A][Number:4D] (9-11 chars)
+    and MoRTH Bharat-series (`BH`) plates [Year:2D][BH:2A][Number:4D][Series:1-2A] (9-10 chars).
     Returns (corrected_vrn, is_known_state_code) or (None, False) if structure cannot match.
     """
     cleaned = re.sub(r"[^A-Z0-9]", "", raw_text.upper())
@@ -61,6 +96,10 @@ def normalize_indian_vrn(raw_text: str) -> tuple[str | None, bool]:
         cleaned = cleaned[3:]
     if not (9 <= len(cleaned) <= 11):
         return None, False
+
+    bh_vrn, bh_ok = _normalize_bh_vrn(cleaned)
+    if bh_vrn is not None:
+        return bh_vrn, bh_ok
 
     series_len = len(cleaned) - 8
     if not (1 <= series_len <= 3):

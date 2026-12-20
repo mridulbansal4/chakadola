@@ -65,10 +65,31 @@ const SKY_LOCK_BTN =
   "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
-function SoftLockCountdownStrip({ lock, now }: { lock: Obj; now: number }) {
+const PITSTOP_CAP_MS = 8 * 60_000;
+
+function SoftLockCountdownStrip({
+  lock,
+  now,
+  role,
+  lockedAtMs,
+  ffpUnits,
+  txaEligible,
+}: {
+  lock: Obj;
+  now: number;
+  role: "PITSTOP_8MIN_AIRWAY" | "DEFINITIVE_TRAUMA_CENTRE";
+  lockedAtMs: number;
+  ffpUnits: number;
+  txaEligible: boolean;
+}) {
+  const isPitstop = role === "PITSTOP_8MIN_AIRWAY";
   const exp = s(lock.expires_at_utc) ?? s(lock.soft_lock_expires_at);
-  const remaining = exp ? Date.parse(exp) - now : NaN;
-  const expired = Number.isFinite(remaining) && remaining <= 0;
+  const rawRemaining = isPitstop
+    ? PITSTOP_CAP_MS - Math.max(0, now - lockedAtMs)
+    : exp
+      ? Date.parse(exp) - now
+      : NaN;
+  const expired = Number.isFinite(rawRemaining) && rawRemaining <= 0;
   const reservedUnits = lock.o_neg_units_reserved ?? 0;
   const ventHeld = lock.ventilator_reserved !== false;
 
@@ -76,18 +97,32 @@ function SoftLockCountdownStrip({ lock, now }: { lock: Obj; now: number }) {
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-subtle/50 px-5 py-3.5">
       <div className="flex flex-wrap items-center gap-2.5">
         <Badge tone={expired ? "urgent" : "sealed"} icon={<Droplets {...ICON} />}>
-          {expired ? "Soft-lock elapsed" : "30-min bay & O-neg lock"}
+          {expired
+            ? isPitstop
+              ? "8-min airway cap elapsed"
+              : "Soft-lock elapsed"
+            : isPitstop
+              ? "08:00 ALS-at-door airway hold (480s cap)"
+              : "30-min bay & O-neg lock"}
         </Badge>
-        <span className="text-xs font-medium text-ink">
-          O-neg <span className="font-mono tabular">{String(reservedUnits)}</span> u
-          {ventHeld ? " · ventilator held" : ""}
-        </span>
+        {isPitstop ? (
+          <span className="text-xs font-medium text-ink">
+            Supraglottic/ETT + MILS · 1g IV TXA · roll to Level-1
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-ink">
+            O-neg <span className="font-mono tabular">{String(reservedUnits)}</span> u · 1:1 FFP{" "}
+            <span className="font-mono tabular">{ffpUnits}</span>u
+            {ventHeld ? " · ventilator held" : ""}
+            {txaEligible ? " · <3h CRASH-2 TXA" : ""}
+          </span>
+        )}
       </div>
-      {Number.isFinite(remaining) ? (
+      {Number.isFinite(rawRemaining) ? (
         <div className="flex items-center gap-1.5 text-xs text-ink-2">
           <Clock {...ICON} className="text-ink-icon" />
           <time aria-live="off" className="font-mono tabular text-sm font-semibold text-ink">
-            {formatCountdown(remaining)}
+            {formatCountdown(Math.max(0, rawRemaining))}
           </time>
         </div>
       ) : null}
@@ -108,12 +143,14 @@ function InboundPatientItem({
   now: number;
   defaultExpanded?: boolean;
 }) {
-  const { state } = useLive();
+  const { state, hospitals } = useLive();
   const detailApi = useApi<Obj>(`/api/v1/incidents/${encodeURIComponent(item.incidentId)}`);
   const [localLock, setLocalLock] = useState<PreAlertResponse | null>(null);
+  const [lockedAtMs, setLockedAtMs] = useState<number>(() => item.tsMs || Date.now());
   const [status, setStatus] = useState<"idle" | "locking" | "locked">("idle");
   const [err, setErr] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const userEditedUnitsRef = useRef(false);
   const busyRef = useRef(false);
 
   const detail = detailApi.data;
@@ -124,6 +161,7 @@ function InboundPatientItem({
   const moiSource = asObj(detail?.moi_vector) ?? liveInc?.moi ?? null;
   const moi = extractMoiMetrics(moiSource, evidenceList[0] ?? null);
   const atlsChips = extractAtlsChips(latestTriage);
+  const allAtlsPending = atlsChips.every((c) => c.value === "Pending");
 
   const optimalHfr =
     s(latestRoute?.selected_optimal_hfr) ??
@@ -140,24 +178,15 @@ function InboundPatientItem({
       ? "PITSTOP_8MIN_AIRWAY"
       : "DEFINITIVE_TRAUMA_CENTRE";
 
-  const maxONeg = useMemo(() => {
-    if (!hospital) return 8;
-    const b = resolveFacilityBlood(hospital);
-    return Math.max(0, b.oNegAfterLocks ?? b.oNeg);
-  }, [hospital]);
+  const facilityBlood = useMemo(
+    () => (hospital ? resolveFacilityBlood(hospital) : null),
+    [hospital],
+  );
+  const maxONeg = facilityBlood ? Math.max(0, facilityBlood.oNegAfterLocks ?? facilityBlood.oNeg) : 8;
+  const ffpAvailable = facilityBlood?.ffp ?? 0;
 
   const [units, setUnits] = useState(() => (role === "PITSTOP_8MIN_AIRWAY" ? 0 : Math.min(2, maxONeg)));
   const [holdVent, setHoldVent] = useState(() => role === "DEFINITIVE_TRAUMA_CENTRE");
-
-  useEffect(() => {
-    if (role === "PITSTOP_8MIN_AIRWAY") {
-      setUnits(0);
-      setHoldVent(false);
-    } else if (units > maxONeg) {
-      setUnits(Math.min(2, maxONeg));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, maxONeg]);
 
   const decisionId = s(latestRoute?.decision_id) ?? s(item.routePayload?.decision_id);
   const amb =
@@ -172,14 +201,31 @@ function InboundPatientItem({
   const iss = formatIssTier(issTierRaw);
   const survivalProb =
     typeof latestRoute?.survival_prob_chakadola === "number" ? latestRoute.survival_prob_chakadola : null;
-  const etaMin =
+
+  const pitstopEtaMin =
+    typeof latestRoute?.eta_pitstop_seconds === "number"
+      ? latestRoute.eta_pitstop_seconds / 60
+      : null;
+  const definitiveEtaMin =
     typeof latestRoute?.chakadola_total_min === "number"
       ? latestRoute.chakadola_total_min
       : typeof latestRoute?.chakadola_eta_min === "number"
         ? latestRoute.chakadola_eta_min
-        : null;
+        : typeof latestRoute?.eta_definitive_seconds === "number"
+          ? latestRoute.eta_definitive_seconds / 60
+          : null;
+  const etaMin = role === "PITSTOP_8MIN_AIRWAY" ? (pitstopEtaMin ?? definitiveEtaMin) : definitiveEtaMin;
+
   const legacyTotalMin =
     typeof latestRoute?.legacy_total_min === "number" ? latestRoute.legacy_total_min : 58.0;
+
+  const resolveHospitalName = (targetId: string | undefined): string => {
+    if (!targetId) return "Level-1 trauma centre";
+    const found = hospitals.find((x) => x.hfr_id === targetId);
+    if (!found) return targetId;
+    const comma = found.name.indexOf(",");
+    return comma > 0 ? found.name.slice(0, comma) : found.name;
+  };
 
   // Build deterministic M-09 physiological input from live incident kinematics + ATLS + routing
   const m09Input = useMemo<M09SurvivalInput>(() => {
@@ -196,7 +242,7 @@ function InboundPatientItem({
     const entrapped = latestTriage?.entrapped === true || moi.flags.includes("Cabin entrapment");
     const ejection = moi.flags.includes("Rider ejection");
     const rollover = moi.flags.includes("Vehicle rollover");
-    const chakEta = etaMin ?? 22.0;
+    const chakEta = definitiveEtaMin ?? 22.0;
     const euclidFirst = Math.min(18.0, Math.max(8.0, legacyTotalMin * 0.25));
     const secondaryMin = Math.max(20.0, legacyTotalMin - euclidFirst);
 
@@ -212,10 +258,10 @@ function InboundPatientItem({
       rakshak_response_min: 4.5,
       euclidean_eta_min: euclidFirst,
       secondary_transfer_min: secondaryMin,
-      pitstop_eta_min: 9.0,
+      pitstop_eta_min: pitstopEtaMin ?? 9.0,
       chakadola_eta_min: chakEta,
     };
-  }, [etaMin, issTierRaw, latestTriage, legacyTotalMin, moi.deltaVKmh, moi.flags, moi.peakG]);
+  }, [definitiveEtaMin, issTierRaw, latestTriage, legacyTotalMin, moi.deltaVKmh, moi.flags, moi.peakG, pitstopEtaMin]);
 
   const m09Key = JSON.stringify(m09Input);
   const [m09, setM09] = useState<M09RiskSummary>(() => computeClientM09Fallback(m09Input));
@@ -242,10 +288,27 @@ function InboundPatientItem({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m09Key]);
 
+  const recommendedONeg = role === "PITSTOP_8MIN_AIRWAY" ? 0 : (m09.activateMtp ? m09.oNegUnits : 2);
+  const stockShortfall = role === "DEFINITIVE_TRAUMA_CENTRE" && maxONeg < recommendedONeg;
+
+  useEffect(() => {
+    if (role === "PITSTOP_8MIN_AIRWAY") {
+      setUnits(0);
+      setHoldVent(false);
+    } else if (!userEditedUnitsRef.current) {
+      setUnits(Math.min(recommendedONeg, maxONeg));
+      setHoldVent(true);
+    } else if (units > maxONeg) {
+      setUnits(Math.min(recommendedONeg, maxONeg));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, maxONeg, recommendedONeg]);
+
   const activeLock = (localLock as unknown as Obj | null) ?? item.prealertPayload;
   const erBriefObj = asObj(detail?.er_brief);
   const mistText = s(activeLock?.mist_er_brief) ?? s(erBriefObj?.mist_er_brief);
   const pmRahatCaseId = s(detail?.pm_rahat_case_id);
+  const veeraUnitId = s(latestRoute?.veera_unit_id);
 
   const unitInputId = `er-oneg-${item.incidentId}`;
   const ventInputId = `er-vent-${item.incidentId}`;
@@ -272,7 +335,7 @@ function InboundPatientItem({
       const safeVent =
         role === "DEFINITIVE_TRAUMA_CENTRE" &&
         holdVent &&
-        (hospital ? (resolveFacilityBlood(hospital).ventsAfterLocks ?? hospital.icu_ventilators_free) > 0 : true);
+        (facilityBlood ? (facilityBlood.ventsAfterLocks ?? hospital!.icu_ventilators_free) > 0 : true);
 
       const res = await apiPost<PreAlertResponse>(
         `/api/v1/hospitals/${encodeURIComponent(hfr)}/pre-alert`,
@@ -286,6 +349,7 @@ function InboundPatientItem({
         },
         true,
       );
+      setLockedAtMs(Date.now());
       setLocalLock(res);
       setStatus("locked");
     } catch (e) {
@@ -298,7 +362,7 @@ function InboundPatientItem({
 
   return (
     <li className="overflow-clip rounded-card border border-border-subtle bg-surface">
-      {/* Header Row (Zero Nested Pill Confetti — Semantic Acuity + Quiet Mono Telemetry) */}
+      {/* Header Row */}
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -322,12 +386,13 @@ function InboundPatientItem({
             <span className="inline-flex items-center gap-1.5 font-mono tabular text-ink">
               <Truck {...ICON} className="text-ink-icon" />
               {amb}
+              {veeraUnitId ? ` + ${veeraUnitId}` : ""}
             </span>
           ) : null}
           {etaMin !== null ? (
             <span className="inline-flex items-center gap-1.5 font-mono tabular font-semibold text-ink">
               <Clock {...ICON} className="text-ink-icon" />
-              ETA {etaMin.toFixed(1)}m
+              {role === "PITSTOP_8MIN_AIRWAY" ? "CHC ETA" : "ETA"} {etaMin.toFixed(1)}m
             </span>
           ) : null}
           <button
@@ -335,7 +400,7 @@ function InboundPatientItem({
             aria-expanded={expanded}
             aria-label={expanded ? "Compact clinical telemetry" : "Details — clinical telemetry"}
             onClick={() => setExpanded((v) => !v)}
-            className="press inline-flex h-8 items-center gap-1 rounded-pill bg-chip px-2.5 text-xs font-medium text-ink hover:bg-surface-subtle"
+            className="press inline-flex h-9 items-center gap-1 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle"
           >
             <span>{expanded ? "Compact" : "Details"}</span>
             <ChevronDown
@@ -346,7 +411,40 @@ function InboundPatientItem({
         </div>
       </div>
 
-      {/* Hairline-Divided 4-Column Kinematic MOI Ledger (Zero Nested Boxes) */}
+      {/* 2-Leg R-02 Stabilize-and-Roll Handoff Strip (shown on both CHC pit-stop & onward Level-1 bay) */}
+      {(pitstopHfr || role === "PITSTOP_8MIN_AIRWAY") ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-subtle/40 px-5 py-2.5 text-xs">
+          <span className="text-ink-2">
+            <strong className="font-medium text-ink">R-02 2-leg route:</strong> Scene →{" "}
+            <strong className="font-medium text-p2">
+              {resolveHospitalName(pitstopHfr ?? hfr)} (480s airway cap)
+            </strong>{" "}
+            →{" "}
+            <strong className="font-medium text-ink">
+              {resolveHospitalName(optimalHfr && optimalHfr !== (pitstopHfr ?? hfr) ? optimalHfr : "IN0410000009")}
+            </strong>
+          </span>
+          {role === "PITSTOP_8MIN_AIRWAY" && optimalHfr && optimalHfr !== hfr ? (
+            <Link
+              href={`/er?hfr=${encodeURIComponent(optimalHfr)}`}
+              className="inline-flex items-center gap-1 font-medium text-link hover:text-ink-black hover:underline"
+            >
+              Onward Level-1 bay
+              <ArrowUpRight {...ICON} />
+            </Link>
+          ) : pitstopHfr && pitstopHfr !== hfr ? (
+            <Link
+              href={`/er?hfr=${encodeURIComponent(pitstopHfr)}`}
+              className="inline-flex items-center gap-1 font-medium text-link hover:text-ink-black hover:underline"
+            >
+              Inspect 8m pit-stop bay
+              <ArrowUpRight {...ICON} />
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Hairline-Divided 4-Column Kinematic MOI Ledger */}
       <dl className="grid grid-cols-2 divide-y divide-border-subtle border-t border-border-subtle sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="px-4 py-3">
           <dt className="flex items-center gap-1.5 text-xs text-ink-2">
@@ -387,9 +485,14 @@ function InboundPatientItem({
       <div
         data-open={expanded ? "true" : "false"}
         aria-hidden={!expanded}
-        className={`disclosure-collapse ${expanded ? "" : "invisible pointer-events-none"}`}
+        inert={!expanded || undefined}
+        className={`disclosure-collapse ${
+          expanded
+            ? ""
+            : "pointer-events-none [visibility:hidden] [transition:grid-template-rows_280ms_cubic-bezier(0.22,1,0.36,1),opacity_220ms_ease,visibility_0s_linear_280ms]"
+        }`}
       >
-        <div>
+        <div className="min-h-0 overflow-clip">
           {/* Hairline M-09 Physiological Risk & MTP Row */}
           <div
             className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border-subtle px-5 py-3 text-xs"
@@ -411,8 +514,8 @@ function InboundPatientItem({
               </span>
               {m09.activateMtp ? (
                 <span className="font-semibold text-p1">
-                  MTP: <span className="font-mono tabular">{m09.oNegUnits}u</span> O-neg +{" "}
-                  <span className="font-mono tabular">{m09.ffpUnits}u</span> FFP
+                  MTP 1:1: <span className="font-mono tabular">{m09.oNegUnits}u</span> O-neg +{" "}
+                  <span className="font-mono tabular">{m09.ffpUnits}u</span> FFP · &lt;3h CRASH-2 1g IV TXA
                 </span>
               ) : (
                 <span className="font-medium text-ink">Standard crossmatch</span>
@@ -428,7 +531,7 @@ function InboundPatientItem({
                 className="inline-flex items-center gap-1 font-medium text-link transition-colors duration-150 hover:text-ink-black hover:underline"
               >
                 Hazard curve
-                <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                <ArrowUpRight {...ICON} />
               </Link>
             </div>
           </div>
@@ -446,18 +549,26 @@ function InboundPatientItem({
                   className="inline-flex items-center gap-1 text-xs font-medium text-link transition-colors duration-150 hover:text-ink-black hover:underline"
                 >
                   PM-RAHAT dossier
-                  <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <ArrowUpRight {...ICON} />
                 </Link>
               ) : null}
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              {atlsChips.map((chip) => (
-                <Badge key={chip.key} tone={chip.tone}>
-                  <span>{chip.label}:</span>{" "}
-                  <span className={chip.mono ? "font-mono tabular font-semibold" : "font-semibold"}>{chip.value}</span>
-                </Badge>
-              ))}
-            </div>
+            {allAtlsPending ? (
+              <p className="mt-2 font-mono text-xs text-ink-muted">
+                ATLS Q1–Q4 voice triage awaiting responder input — unasked slots stay Pending
+              </p>
+            ) : (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {atlsChips.map((chip) => (
+                  <Badge key={chip.key} tone={chip.tone}>
+                    <span>{chip.label}:</span>{" "}
+                    <span className={chip.mono ? "font-mono tabular font-semibold" : "font-semibold"}>
+                      {chip.value}
+                    </span>
+                  </Badge>
+                ))}
+              </div>
+            )}
             {mistText ? (
               <p className="mt-2.5 text-xs leading-relaxed text-ink-2">{mistText}</p>
             ) : null}
@@ -465,9 +576,55 @@ function InboundPatientItem({
         </div>
       </div>
 
-      {/* 30-Min Trauma Bay + e-RaktKosh O-Neg Soft-Lock Hairline Footer */}
+      {/* Pit-Stop 08:00 (480s) Airway Door Bar OR 30-Min Trauma Bay + 1:1 MTP O-Neg Soft-Lock Footer */}
       {activeLock ? (
-        <SoftLockCountdownStrip lock={activeLock} now={now} />
+        <SoftLockCountdownStrip
+          lock={activeLock}
+          now={now}
+          role={role}
+          lockedAtMs={lockedAtMs}
+          ffpUnits={ffpAvailable}
+          txaEligible={m09.activateMtp}
+        />
+      ) : role === "PITSTOP_8MIN_AIRWAY" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-subtle/50 px-5 py-3.5">
+          <div className="text-xs text-ink-2">
+            <p className="font-medium text-ink">
+              08:00 (480s) ALS-at-door airway pit-stop · Supraglottic/ETT + MILS · 1g IV TXA
+            </p>
+            <p className="mt-0.5 text-ink-muted">
+              Zero ward admission · roll onward to{" "}
+              {resolveHospitalName(optimalHfr && optimalHfr !== hfr ? optimalHfr : "IN0410000009")}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={status === "locking"}
+            aria-busy={status === "locking"}
+            onClick={() => void placeSoftLock()}
+            className={SKY_LOCK_BTN}
+          >
+            <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+              <Lock {...ICON} />
+              <span>Hold 8-min airway bay</span>
+            </span>
+            <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+              <Lock {...ICON} />
+              <span>Holding bay…</span>
+            </span>
+            <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
+              <Lock {...ICON} />
+              <span>{status === "locking" ? "Holding bay…" : "Hold 8-min airway bay"}</span>
+            </span>
+          </button>
+
+          {err ? (
+            <p role="alert" className="w-full text-xs font-medium text-p1">
+              {err}
+            </p>
+          ) : null}
+        </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-subtle/50 px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-4">
@@ -481,23 +638,43 @@ function InboundPatientItem({
                 min={0}
                 max={Math.max(0, maxONeg)}
                 value={units}
-                onChange={(e) => setUnits(Math.max(0, Math.min(maxONeg, Number(e.target.value) || 0)))}
+                onChange={(e) => {
+                  userEditedUnitsRef.current = true;
+                  setUnits(Math.max(0, Math.min(maxONeg, Number(e.target.value) || 0)));
+                }}
                 className="h-9 w-16 rounded-pill border border-hairline bg-surface px-3 font-mono tabular text-base text-ink sm:text-sm"
               />
             </div>
-            {role === "DEFINITIVE_TRAUMA_CENTRE" ? (
-              <div className="flex items-center gap-2">
-                <input
-                  id={ventInputId}
-                  type="checkbox"
-                  checked={holdVent}
-                  onChange={(e) => setHoldVent(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer accent-[var(--accent-indigo)]"
-                />
-                <label htmlFor={ventInputId} className="cursor-pointer text-xs font-medium text-ink-2">
-                  Hold ventilator
-                </label>
-              </div>
+
+            <span className="font-mono tabular text-xs text-ink-2">
+              1:1 FFP {ffpAvailable}u · &lt;3h TXA
+            </span>
+
+            <div className="flex min-h-9 items-center gap-2 py-1.5">
+              <input
+                id={ventInputId}
+                type="checkbox"
+                checked={holdVent}
+                onChange={(e) => setHoldVent(e.target.checked)}
+                className="h-4 w-4 cursor-pointer accent-[var(--accent-indigo)]"
+              />
+              <label htmlFor={ventInputId} className="cursor-pointer text-xs font-medium text-ink-2">
+                Hold ventilator
+              </label>
+            </div>
+
+            {stockShortfall ? (
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(
+                    new CustomEvent("chakadola:open-uhi-blood", { detail: { preset: "o_neg" } }),
+                  );
+                }}
+                className="press h-8 cursor-pointer rounded-pill bg-tint-p2 px-3 text-xs font-medium text-p2"
+              >
+                Query UHI e-RaktKosh ({recommendedONeg}u needed)
+              </button>
             ) : null}
           </div>
 
@@ -533,11 +710,22 @@ function InboundPatientItem({
   );
 }
 
-export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: HospitalState }) {
+export function IncomingPanel({
+  hfr,
+  hospital,
+  incidentsData,
+  onReloadIncidents,
+}: {
+  hfr: string;
+  hospital?: HospitalState;
+  incidentsData?: unknown;
+  onReloadIncidents?: () => Promise<unknown> | void;
+}) {
   const { state } = useLive();
   const now = useNow();
   const reduceMotion = useReducedMotion();
-  const incidentsApi = useApi<unknown>("/api/v1/incidents", 15000);
+  const fallbackIncidentsApi = useApi<unknown>(incidentsData === undefined ? "/api/v1/incidents" : null, 15000);
+  const resolvedIncidentsData = incidentsData !== undefined ? incidentsData : fallbackIncidentsApi.data;
   const [simulatedByHfr, setSimulatedByHfr] = useState<Record<string, InboundCandidate[]>>({});
   const [simBusy, setSimBusy] = useState(false);
   const [simErr, setSimErr] = useState<string | null>(null);
@@ -594,6 +782,16 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
         language_code: "or",
         button_override: "YES",
       });
+      await apiPost(`/api/v1/incidents/${encodeURIComponent(iid)}/triage/voice`, {
+        current_fsm_node: "Q3_UNCONSCIOUS",
+        language_code: "or",
+        button_override: "YES",
+      });
+      await apiPost(`/api/v1/incidents/${encodeURIComponent(iid)}/triage/voice`, {
+        current_fsm_node: "Q4_ENTRAPPED",
+        language_code: "or",
+        button_override: "NO",
+      });
 
       const routeRes = await apiPost<Obj>(
         `/api/v1/incidents/${encodeURIComponent(iid)}/route`,
@@ -620,7 +818,11 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
         ...prev,
         [hfr]: [candidate, ...(prev[hfr] ?? []).filter((c) => c.incidentId !== iid)],
       }));
-      await incidentsApi.reload();
+      if (onReloadIncidents) {
+        await onReloadIncidents();
+      } else {
+        await fallbackIncidentsApi.reload();
+      }
     } catch (e) {
       setSimErr(describeError(e));
     } finally {
@@ -681,7 +883,7 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
       }
     }
 
-    for (const row of asArray<Obj>(incidentsApi.data, "incidents")) {
+    for (const row of asArray<Obj>(resolvedIncidentsData, "incidents")) {
       const iid = s(row.incident_id);
       if (!iid || byIncident.has(iid)) continue;
       if (doesRouteTargetHfr(row, hfr)) {
@@ -701,7 +903,7 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
     }
 
     return [...byIncident.values()].sort((a, b) => b.tsMs - a.tsMs);
-  }, [hfr, incidentsApi.data, simulatedByHfr, state.events, state.prealerts, state.routes]);
+  }, [hfr, resolvedIncidentsData, simulatedByHfr, state.events, state.prealerts, state.routes]);
 
   return (
     <Card aria-labelledby="in-title" className="p-6">

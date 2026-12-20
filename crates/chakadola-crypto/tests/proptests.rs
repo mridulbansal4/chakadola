@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 //! Property tests: RFC 6962 inclusion proofs and Ed25519 sign/verify.
 
-use chakadola_crypto::merkle::{MerkleTree, leaf_hash, verify_inclusion};
+use chakadola_crypto::merkle::{MerkleTree, leaf_hash, verify_consistency, verify_inclusion};
 use chakadola_crypto::node_key::{NodeKey, verify_hex};
 use proptest::prelude::*;
 
@@ -55,5 +55,22 @@ proptest! {
         if other.pubkey_hex() != k.pubkey_hex() {
             prop_assert!(!verify_hex(&other.pubkey_hex(), &msg, &sig));
         }
+    }
+
+    #[test]
+    fn consistency_proof_holds_across_arbitrary_prefixes(
+        data in proptest::collection::vec(proptest::collection::vec(any::<u8>(), 0..32), 2..36),
+        pick_a in any::<prop::sample::Index>(),
+        pick_b in any::<prop::sample::Index>(),
+    ) {
+        let mut t = MerkleTree::new();
+        for d in &data { t.push_data(d); }
+        let i = pick_a.index(data.len() + 1);
+        let j = pick_b.index(data.len() + 1);
+        let (first, second) = if i <= j { (i, j) } else { (j, i) };
+        let r1 = t.root_at(first);
+        let r2 = t.root_at(second);
+        let cp = t.consistency_proof(first, second).unwrap();
+        prop_assert!(verify_consistency(first, second, &r1, &r2, &cp));
     }
 }

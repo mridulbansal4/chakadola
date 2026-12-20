@@ -1,0 +1,11 @@
+{
+  "id": "TASK-80",
+  "title": "Build C++17 Kavach-Tag Firmware & Pure-Python PDF 1.4 Card 01 / Card 04 Generators",
+  "steps": [
+    "Implemented and verified in Wave 2\u20133 Championship Seal."
+  ],
+  "spec_pass_command": "just verify && just contract && pnpm --filter @chakadola/web test:a11y && pnpm --filter @chakadola/rakshak-pwa test:e2e && just verify-submission",
+  "verified_by": "7/7 Docker healthy, 18/18 contract, 24/24 WCAG 2.2 AA, 1/1 offline E2E, 0.00px hover shift, clean-room zip sealed",
+  "status": "done",
+  "passes": true
+}

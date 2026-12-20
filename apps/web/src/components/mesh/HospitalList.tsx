@@ -80,7 +80,7 @@ export function HospitalList({
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="hosp-title" className="text-[17px] font-medium tracking-[-0.01em] text-ink">
+          <h2 id="hosp-title" className="text-[17px] font-[540] tracking-[-0.01em] text-ink">
             CoERS TPL &amp; e-RaktKosh capability
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -109,7 +109,7 @@ export function HospitalList({
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear hospital search"
-              className="absolute right-1.5 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
             >
               <X size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
@@ -139,8 +139,74 @@ export function HospitalList({
         })}
       </div>
 
+      {/* Mobile (<640px) zero-horizontal-scroll stacked hairline rows */}
+      {filtered.length === 0 ? (
+        <p className="border-t border-border-subtle py-8 text-center text-sm text-ink-muted sm:hidden">
+          No NH-16 facilities match the current filter
+        </p>
+      ) : (
+        <ul
+          tabIndex={0}
+          aria-labelledby="hosp-title"
+          className="max-h-[420px] divide-y divide-border-subtle overflow-y-auto overscroll-contain border-t border-border-subtle outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:hidden"
+        >
+          {filtered.map((h) => {
+            const cap = capabilityOf(h);
+            const status = STATUS_STYLE[cap];
+            const oNeg = bloodByFacility[h.hfr_id]?.o_neg_prbc_units ?? 0;
+            const isChc = h.tpl_tier === "LEVEL_4_CHC";
+            const isOptimal = optimalHfrId === h.hfr_id;
+            const isPitstop = pitstopHfrId === h.hfr_id;
+
+            return (
+              <li
+                key={`mob-${h.hfr_id}`}
+                className={`py-3 transition-colors duration-150 ${
+                  isOptimal || isPitstop ? "bg-surface-subtle px-2" : ""
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">{h.name}</p>
+                    <p className="mt-0.5 truncate font-mono tabular text-xs text-ink-muted">
+                      {formatTierLabel(h.tpl_tier)} · {h.district} · {h.hfr_id}
+                    </p>
+                  </div>
+                  <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${status.text}`}>
+                    <span aria-hidden="true" className={`inline-block size-1.5 rounded-full ${status.dot}`} />
+                    <span>{status.label}</span>
+                  </span>
+                </div>
+
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular text-xs text-ink-2">
+                  {isChc ? (
+                    <span>8m airway bay</span>
+                  ) : (
+                    <>
+                      <span className={h.ct_functional ? "text-p3" : "text-p1"}>
+                        CT {h.ct_functional ? "up" : "down"}
+                      </span>
+                      <span className={h.neurosurgeon_on_call ? "text-p3" : "text-ink-muted"}>
+                        Neuro {h.neurosurgeon_on_call ? "yes" : "no"}
+                      </span>
+                      <span>{h.icu_ventilators_free} vents</span>
+                    </>
+                  )}
+                  <span className={oNeg >= 2 ? "font-medium text-ink" : "text-ink-muted"}>
+                    O-neg {oNeg}
+                  </span>
+                  {isOptimal ? <span className="font-medium text-p3">Optimal target</span> : null}
+                  {isPitstop ? <span className="font-medium text-p2">Pit-stop</span> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* Tablet & desktop (>=640px) structured capability matrix */}
       <div
-        className="max-h-[460px] w-full min-w-0 overflow-x-auto overflow-y-auto overscroll-contain"
+        className="hidden max-h-[460px] w-full min-w-0 overflow-x-auto overflow-y-auto overscroll-contain sm:block"
         tabIndex={0}
         role="region"
         aria-labelledby="hosp-title"

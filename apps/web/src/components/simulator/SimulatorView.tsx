@@ -1,9 +1,12 @@
 "use client";
 import { Check, Loader2, Play } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import type { KeyboardEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, PageHeading } from "@/components/ui/Card";
 import { OfflineState } from "@/components/ui/States";
+import { shortHash } from "@/lib/format";
 import type { LaneSummary } from "@/lib/replay";
 import { DEMO_CLIPS, findClip } from "@/lib/seed";
 import { ChaosToggle } from "./ChaosToggle";
@@ -19,7 +22,7 @@ const LANGUAGES: Array<{ code: ReplayLang; label: string }> = [
   { code: "or", label: "Odia" },
   { code: "ta", label: "Tamil" },
   { code: "hi", label: "Hindi" },
-  { code: "en", label: "EN" },
+  { code: "en", label: "English" },
 ];
 
 const SHORT_CLIP_NAMES: Record<string, string> = {
@@ -31,39 +34,202 @@ const SHORT_CLIP_NAMES: Record<string, string> = {
   F: "Dense traffic",
 };
 
-/** Architectural reference baseline shown at T+00:00 before the first live gateway replay call. */
-const PREVIEW_LEGACY: LaneSummary = {
-  hospital: "Nearest corridor PHC / DHH (no CT or O-neg)",
-  pitstop: null,
-  time_to_definitive_min: 58.0,
-  survival_prob: 0.42,
-  pm_rahat_unlock_min: 1164.0,
-  pm_rahat_status: "24h police timeout exposure",
-  transfers: 1,
-  timeline: [
-    { t_min: 0, label: "Crash impact on NH-16 (T0)" },
-    { t_min: 14, label: "108 ambulance arrives on scene" },
-    { t_min: 27, label: "Dropped at nearest facility lacking CT / blood" },
-    { t_min: 58, label: "Definitive trauma bay after secondary transfer" },
-    { t_min: 1164, label: "Median police eDAR verification (19.4 h)" },
-  ],
-};
+export interface ClipPreviewBaseline {
+  isCrash: boolean;
+  legacy: LaneSummary;
+  chakadola: LaneSummary;
+}
 
-const PREVIEW_CHAKADOLA: LaneSummary = {
-  hospital: "AIIMS Bhubaneswar / SCB Cuttack (Level-1 TPL)",
-  pitstop: "Tangi CHC (when airway obstructed)",
-  time_to_definitive_min: 24.0,
-  survival_prob: 0.78,
-  pm_rahat_unlock_min: 2.8,
-  pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
-  transfers: 0,
-  timeline: [
-    { t_min: 0, label: "Crash impact + multi-sensor fusion (T0)" },
-    { t_min: 1.5, label: "Vision MOI + deterministic Odia ATLS complete" },
-    { t_min: 10, label: "8-min airway pit-stop or direct ALS corridor" },
-    { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
-    { t_min: 24, label: "Pre-alerted CT + O-negative trauma bay arrival" },
-  ],
+/**
+ * Per-clip seeded M-08 NH-16 corridor reference baselines (matching README.md §6.4 live solver outputs
+ * with strictly ascending t_min steps so preview -> live replay never exhibits a metric cliff or backwards clock).
+ */
+export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
+  A: {
+    isCrash: true,
+    legacy: {
+      hospital: "District Headquarters Hospital, Khordha (CT offline)",
+      pitstop: null,
+      time_to_definitive_min: 98.6,
+      survival_prob: 0.5,
+      pm_rahat_unlock_min: 1164.0,
+      pm_rahat_status: "24h police timeout exposure",
+      transfers: 1,
+      timeline: [
+        { t_min: 0, label: "Crash impact on NH-16 Khordha (T0)" },
+        { t_min: 11.0, label: "108 ambulance arrives on scene" },
+        { t_min: 26.0, label: "Arrive nearest: Khordha DHH (CT offline → transfer)" },
+        { t_min: 98.6, label: "Definitive trauma bay after secondary transfer" },
+        { t_min: 1164.0, label: "Median police eDAR verification (19.4 h)" },
+      ],
+    },
+    chakadola: {
+      hospital: "AIIMS Bhubaneswar (Level-1 TPL)",
+      pitstop: null,
+      time_to_definitive_min: 59.2,
+      survival_prob: 0.7,
+      pm_rahat_unlock_min: 2.8,
+      pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
+      transfers: 0,
+      timeline: [
+        { t_min: 0, label: "Crash impact + multi-sensor fusion (T0)" },
+        { t_min: 1.5, label: "Vision MOI + deterministic ATLS triage complete" },
+        { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
+        { t_min: 11.0, label: "ALS ambulance arrives on scene" },
+        { t_min: 59.2, label: "Pre-alerted CT + O-negative trauma bay: AIIMS Bhubaneswar" },
+      ],
+    },
+  },
+  B: {
+    isCrash: true,
+    legacy: {
+      hospital: "Community Health Centre, Tangi (no CT or O-neg)",
+      pitstop: null,
+      time_to_definitive_min: 150.5,
+      survival_prob: 0.03,
+      pm_rahat_unlock_min: 1164.0,
+      pm_rahat_status: "24h police timeout exposure",
+      transfers: 1,
+      timeline: [
+        { t_min: 0, label: "Crash impact on NH-16 Tangi Km 364+200 (T0)" },
+        { t_min: 14.0, label: "108 ambulance arrives on scene" },
+        { t_min: 27.0, label: "Dropped at Tangi CHC lacking CT / O-negative blood" },
+        { t_min: 150.5, label: "Definitive trauma bay after secondary transfer" },
+        { t_min: 1164.0, label: "Median police eDAR verification (19.4 h)" },
+      ],
+    },
+    chakadola: {
+      hospital: "AIIMS Bhubaneswar (Level-1 TPL)",
+      pitstop: "Tangi CHC",
+      time_to_definitive_min: 120.5,
+      survival_prob: 0.07,
+      pm_rahat_unlock_min: 2.8,
+      pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
+      transfers: 0,
+      timeline: [
+        { t_min: 0, label: "Crash impact + multi-sensor fusion (T0)" },
+        { t_min: 1.5, label: "Vision MOI + deterministic Odia ATLS complete" },
+        { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
+        { t_min: 27.0, label: "8-min airway pit-stop: Community Health Centre, Tangi" },
+        { t_min: 120.5, label: "Pre-alerted CT + O-negative trauma bay: AIIMS Bhubaneswar" },
+      ],
+    },
+  },
+  C: {
+    isCrash: true,
+    legacy: {
+      hospital: "Community Health Centre, Phulnakhara (CHC tier)",
+      pitstop: null,
+      time_to_definitive_min: 79.3,
+      survival_prob: 0.59,
+      pm_rahat_unlock_min: 1164.0,
+      pm_rahat_status: "24h police timeout exposure",
+      transfers: 1,
+      timeline: [
+        { t_min: 0, label: "Night-glare crash on NH-16 Phulnakhara (T0)" },
+        { t_min: 9.0, label: "108 ambulance arrives on scene" },
+        { t_min: 19.0, label: "Dropped at Phulnakhara CHC → secondary transfer" },
+        { t_min: 79.3, label: "Definitive trauma care after secondary transfer" },
+        { t_min: 1164.0, label: "Median police eDAR verification (19.4 h)" },
+      ],
+    },
+    chakadola: {
+      hospital: "KIMS Trauma Centre, Bhubaneswar (Level-1 TPL)",
+      pitstop: null,
+      time_to_definitive_min: 38.3,
+      survival_prob: 0.79,
+      pm_rahat_unlock_min: 2.8,
+      pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
+      transfers: 0,
+      timeline: [
+        { t_min: 0, label: "Crash impact + AIS-140 / vision fusion (T0)" },
+        { t_min: 1.5, label: "Vision MOI + deterministic ATLS triage complete" },
+        { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
+        { t_min: 9.0, label: "ALS ambulance arrives on scene" },
+        { t_min: 38.3, label: "Pre-alerted CT + neurosurgeon bay: KIMS Bhubaneswar" },
+      ],
+    },
+  },
+  D: {
+    isCrash: true,
+    legacy: {
+      hospital: "AMRI Hospitals, Bhubaneswar",
+      pitstop: null,
+      time_to_definitive_min: 21.8,
+      survival_prob: 0.84,
+      pm_rahat_unlock_min: 1164.0,
+      pm_rahat_status: "24h police timeout exposure",
+      transfers: 0,
+      timeline: [
+        { t_min: 0, label: "Monsoon rollover impact (T0)" },
+        { t_min: 8.0, label: "108 ambulance arrives on scene" },
+        { t_min: 21.8, label: "Arrive nearest capable trauma bay: AMRI Hospitals" },
+        { t_min: 1164.0, label: "Median police eDAR verification (19.4 h)" },
+      ],
+    },
+    chakadola: {
+      hospital: "AMRI Hospitals, Bhubaneswar",
+      pitstop: null,
+      time_to_definitive_min: 21.8,
+      survival_prob: 0.84,
+      pm_rahat_unlock_min: 2.8,
+      pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
+      transfers: 0,
+      timeline: [
+        { t_min: 0, label: "Crash impact + multi-sensor fusion (T0)" },
+        { t_min: 1.5, label: "Vision MOI + entrapment detected → VEERA co-dispatched" },
+        { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
+        { t_min: 8.0, label: "ALS + CoERS VEERA extrication unit on scene" },
+        { t_min: 21.8, label: "Pre-alerted trauma bay arrival: AMRI Hospitals" },
+      ],
+    },
+  },
+  E: {
+    isCrash: false,
+    legacy: {
+      hospital: null,
+      pitstop: null,
+      time_to_definitive_min: null,
+      survival_prob: null,
+      pm_rahat_unlock_min: null,
+      pm_rahat_status: null,
+      transfers: 0,
+      timeline: [{ t_min: 0, label: "Hard-negative pothole control (no dispatch)" }],
+    },
+    chakadola: {
+      hospital: null,
+      pitstop: null,
+      time_to_definitive_min: null,
+      survival_prob: null,
+      pm_rahat_unlock_min: null,
+      pm_rahat_status: null,
+      transfers: 0,
+      timeline: [{ t_min: 0, label: "Hard-negative pothole rejected by vision & 1D-TCN gate" }],
+    },
+  },
+  F: {
+    isCrash: false,
+    legacy: {
+      hospital: null,
+      pitstop: null,
+      time_to_definitive_min: null,
+      survival_prob: null,
+      pm_rahat_unlock_min: null,
+      pm_rahat_status: null,
+      transfers: 0,
+      timeline: [{ t_min: 0, label: "Hard-negative dense traffic control (no dispatch)" }],
+    },
+    chakadola: {
+      hospital: null,
+      pitstop: null,
+      time_to_definitive_min: null,
+      survival_prob: null,
+      pm_rahat_unlock_min: null,
+      pm_rahat_status: null,
+      transfers: 0,
+      timeline: [{ t_min: 0, label: "Hard-negative dense traffic rejected (0 false dispatches)" }],
+    },
+  },
 };
 
 export function SimulatorView() {
@@ -74,6 +240,8 @@ export function SimulatorView() {
   const { run, runs, latest, steps, busy, error } = useReplay();
   const clip = findClip(clipId) ?? DEMO_CLIPS[0]!;
   const autoRan = useRef(false);
+  const langBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const clipBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     const fromUrl = findClip(params.get("clip") ?? "");
@@ -84,49 +252,84 @@ export function SimulatorView() {
     }
   }, [params, run, faults, language]);
 
-  const maxStepMin = useMemo(() => {
-    const legMax = steps.legacy.filter((s) => s.t_min <= 90).reduce((m, s) => Math.max(m, s.t_min), 0);
-    const chkMax = steps.chakadola.filter((s) => s.t_min <= 90).reduce((m, s) => Math.max(m, s.t_min), 0);
-    return Math.max(60, legMax, chkMax);
-  }, [steps.legacy, steps.chakadola]);
+  const activeRun = latest && latest.clip === clipId ? latest : null;
+  const preview = PREVIEW_BY_CLIP[clipId] ?? PREVIEW_BY_CLIP.B!;
 
-  const clockCtrl = useGoldenHourClock(latest ? `${latest.at}` : "idle", maxStepMin);
+  const legacySteps = activeRun ? steps.legacy : preview.legacy.timeline;
+  const chakadolaSteps = activeRun ? steps.chakadola : preview.chakadola.timeline;
+
+  const maxStepMin = useMemo(() => {
+    const legMax = legacySteps.filter((s) => s.t_min <= 160).reduce((m, s) => Math.max(m, s.t_min), 0);
+    const chkMax = chakadolaSteps.filter((s) => s.t_min <= 160).reduce((m, s) => Math.max(m, s.t_min), 0);
+    return Math.max(60, Math.min(90, Math.max(legMax, chkMax)));
+  }, [legacySteps, chakadolaSteps]);
+
+  const clockCtrl = useGoldenHourClock(activeRun ? `${activeRun.at}` : "idle", maxStepMin);
 
   const delta =
-    latest &&
-    latest.meta.isCrash &&
-    latest.summary.chakadola.survival_prob !== null &&
-    latest.summary.legacy.survival_prob !== null
-      ? latest.summary.chakadola.survival_prob - latest.summary.legacy.survival_prob
+    activeRun &&
+    activeRun.meta.isCrash &&
+    activeRun.summary.chakadola.survival_prob !== null &&
+    activeRun.summary.legacy.survival_prob !== null
+      ? activeRun.summary.chakadola.survival_prob - activeRun.summary.legacy.survival_prob
       : null;
 
   const timeSavedMin =
-    latest &&
-    latest.meta.isCrash &&
-    latest.summary.legacy.time_to_definitive_min !== null &&
-    latest.summary.chakadola.time_to_definitive_min !== null
-      ? latest.summary.legacy.time_to_definitive_min - latest.summary.chakadola.time_to_definitive_min
+    activeRun &&
+    activeRun.meta.isCrash &&
+    activeRun.summary.legacy.time_to_definitive_min !== null &&
+    activeRun.summary.chakadola.time_to_definitive_min !== null
+      ? activeRun.summary.legacy.time_to_definitive_min - activeRun.summary.chakadola.time_to_definitive_min
       : null;
 
-  const handleSelectClip = (nextClipId: string) => {
-    setClipId(nextClipId);
-    if (faults.airwayPitstop && nextClipId !== "B") {
-      setFaults((f) => ({ ...f, airwayPitstop: false }));
-    }
-  };
-
   const handleFaultFlip = (nextFaults: ChaosFaultState) => {
-    const targetClip = nextFaults.airwayPitstop ? (findClip("B") ?? clip) : clip;
-    if (nextFaults.airwayPitstop && clipId !== "B") {
-      setClipId("B");
-    }
-    void run(targetClip, nextFaults, language);
+    void run(clip, nextFaults, language);
   };
 
-  const legacyLane = latest ? latest.summary.legacy : PREVIEW_LEGACY;
-  const chakadolaLane = latest ? latest.summary.chakadola : PREVIEW_CHAKADOLA;
-  const legacySteps = latest ? steps.legacy : PREVIEW_LEGACY.timeline;
-  const chakadolaSteps = latest ? steps.chakadola : PREVIEW_CHAKADOLA.timeline;
+  const handleLangKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = LANGUAGES.findIndex((l) => l.code === language);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % LANGUAGES.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + LANGUAGES.length) % LANGUAGES.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = LANGUAGES.length - 1;
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const target = LANGUAGES[nextIdx]!;
+      setLanguage(target.code);
+      langBtnRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  const handleClipKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = DEMO_CLIPS.findIndex((c) => c.clip_id === clipId);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % DEMO_CLIPS.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + DEMO_CLIPS.length) % DEMO_CLIPS.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = DEMO_CLIPS.length - 1;
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const target = DEMO_CLIPS[nextIdx]!;
+      setClipId(target.clip_id);
+      clipBtnRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  const legacyLane = activeRun ? activeRun.summary.legacy : preview.legacy;
+  const chakadolaLane = activeRun ? activeRun.summary.chakadola : preview.chakadola;
+  const isCrash = activeRun ? activeRun.meta.isCrash : preview.isCrash;
+
+  const moiFlags = activeRun
+    ? [
+        activeRun.meta.ejection ? "rider ejection" : null,
+        activeRun.meta.rollover ? "rollover" : null,
+        activeRun.meta.entrapment ? "entrapped" : null,
+        activeRun.meta.fireSmoke ? "fire/smoke" : null,
+      ].filter(Boolean)
+    : [];
 
   return (
     <div className="flex flex-col">
@@ -137,16 +340,21 @@ export function SimulatorView() {
         <div
           role="radiogroup"
           aria-label="ATLS voice triage language"
+          onKeyDown={handleLangKeyDown}
           className="inline-flex items-center gap-0.5 rounded-pill bg-chip p-1"
         >
-          {LANGUAGES.map((l) => {
+          {LANGUAGES.map((l, idx) => {
             const activeLang = language === l.code;
             return (
               <button
                 key={l.code}
+                ref={(el) => {
+                  langBtnRefs.current[idx] = el;
+                }}
                 type="button"
                 role="radio"
                 aria-checked={activeLang}
+                tabIndex={activeLang ? 0 : -1}
                 onClick={() => setLanguage(l.code)}
                 className={`press h-8 cursor-pointer rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                   activeLang ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
@@ -184,17 +392,26 @@ export function SimulatorView() {
       {/* Single compact Control Bar (Scenario Row 1 + Chaos & Scrubber Row 2) keeping lanes above y < 370px */}
       <Card aria-label="Scenario, chaos fault injection, and timeline controls" className="mb-3 overflow-clip !px-4 !py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="radiogroup" aria-label="Curated NH-16 demo scenario clips" className="flex flex-wrap items-center gap-1.5">
-            {DEMO_CLIPS.map((c) => {
-              const selected = c.clip_id === (faults.airwayPitstop ? "B" : clipId);
+          <div
+            role="radiogroup"
+            aria-label="Curated NH-16 demo scenario clips"
+            onKeyDown={handleClipKeyDown}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {DEMO_CLIPS.map((c, idx) => {
+              const selected = c.clip_id === clipId;
               const shortLabel = SHORT_CLIP_NAMES[c.clip_id] ?? c.title;
               return (
                 <button
                   key={c.clip_id}
+                  ref={(el) => {
+                    clipBtnRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  onClick={() => handleSelectClip(c.clip_id)}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setClipId(c.clip_id)}
                   className={`press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                     selected
                       ? "bg-action text-on-action"
@@ -222,7 +439,76 @@ export function SimulatorView() {
       </Card>
 
       {/* Collapsed-by-default (~40px) YOLO11n + DPDP Sec 7(f) keyframe strip */}
-      <ForensicKeyframesBar clipId={faults.airwayPitstop ? "B" : clipId} />
+      <ForensicKeyframesBar clipId={clipId} />
+
+      {/* Post-replay live MOI kinematics (Δv, peak_g, ANPR VRN, VEERA) & 1-click workstation handoffs */}
+      {activeRun ? (
+        <div
+          data-testid="simulator-live-handoff"
+          className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-hairline bg-surface px-4 py-2.5 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular text-ink-2">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-p3" />
+              <span>Live run · {shortHash(activeRun.summary.replay_run_id, 10, 4)}</span>
+            </span>
+
+            {activeRun.meta.isCrash ? (
+              <>
+                <span>
+                  Δv {activeRun.meta.deltaVKmh !== null ? `${activeRun.meta.deltaVKmh.toFixed(1)} km/h` : "—"}
+                </span>
+                <span>Peak {activeRun.meta.peakG !== null ? `${activeRun.meta.peakG.toFixed(1)} g` : "—"}</span>
+                <span>ANPR {activeRun.meta.anprVrn ?? "glare / hit-and-run"}</span>
+                {moiFlags.length > 0 ? <span className="font-sans text-ink-muted">{moiFlags.join(" · ")}</span> : null}
+                {activeRun.meta.veeraDispatched ? (
+                  <span className="font-medium text-p3">
+                    VEERA {activeRun.meta.veeraUnitId ?? "dispatched"}
+                    {activeRun.meta.veeraEtaMin !== null ? ` (${activeRun.meta.veeraEtaMin.toFixed(1)}m)` : ""}
+                  </span>
+                ) : null}
+                {activeRun.faults.cut4g ? <span className="text-ink">CHK1 2G SMS fallback</span> : null}
+                <span className="text-ink-muted">
+                  ATLS {activeRun.meta.triageTurnsCount} turns ({activeRun.language})
+                </span>
+              </>
+            ) : (
+              <span className="text-ink-muted">Hard-negative verified · 0 false dispatches</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              href={
+                activeRun.summary.incident_id
+                  ? `/audit?incident=${encodeURIComponent(activeRun.summary.incident_id)}`
+                  : "/audit"
+              }
+              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+            >
+              Merkle &amp; BSA Sec 63 →
+            </Link>
+            <Link
+              href="/er"
+              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+            >
+              ER bay →
+            </Link>
+            <Link
+              href="/sho"
+              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+            >
+              SHO eDAR →
+            </Link>
+            <Link
+              href="/console"
+              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+            >
+              Live mesh →
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="mb-6">
@@ -236,26 +522,26 @@ export function SimulatorView() {
           tone="legacy"
           lane={legacyLane}
           steps={legacySteps}
-          runKey={latest ? `${latest.at}` : "preview"}
+          runKey={activeRun ? `${activeRun.at}` : `preview-${clipId}`}
           clock={clockCtrl.clock}
-          isCrash={latest ? latest.meta.isCrash : true}
-          isPreview={!latest}
-          legacyTimeoutRate={latest ? latest.meta.legacyTimeoutRate : 0.193}
+          isCrash={isCrash}
+          isPreview={!activeRun}
+          legacyTimeoutRate={activeRun ? activeRun.meta.legacyTimeoutRate : 0.193}
         />
         <LanePanel
           tone="chakadola"
           lane={chakadolaLane}
           steps={chakadolaSteps}
-          runKey={latest ? `${latest.at}` : "preview"}
+          runKey={activeRun ? `${activeRun.at}` : `preview-${clipId}`}
           clock={clockCtrl.clock}
-          isCrash={latest ? latest.meta.isCrash : true}
-          isPreview={!latest}
-          survivalDelta={latest ? delta : 0.36}
-          timeSavedMin={latest ? timeSavedMin : 34.0}
-          solveMicros={latest ? latest.summary.solve_micros : null}
-          bypassReasons={latest ? latest.meta.bypassReasons : []}
-          pmRahatCapInr={latest ? latest.meta.pmRahatCapInr : 150000}
-          mvafBucket={latest ? latest.meta.mvafBucket : null}
+          isCrash={isCrash}
+          isPreview={!activeRun}
+          survivalDelta={activeRun ? delta : null}
+          timeSavedMin={activeRun ? timeSavedMin : null}
+          solveMicros={activeRun ? activeRun.summary.solve_micros : null}
+          bypassReasons={activeRun ? activeRun.meta.bypassReasons : []}
+          pmRahatCapInr={activeRun ? activeRun.meta.pmRahatCapInr : 150000}
+          mvafBucket={activeRun ? activeRun.meta.mvafBucket : null}
         />
       </div>
 

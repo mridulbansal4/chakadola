@@ -1,12 +1,11 @@
-//! RFC 6962 / RFC 9162 Merkle Tree Hash (MTH) with inclusion proofs.
+//! RFC 6962 / RFC 9162 Merkle Tree Hash (MTH) with inclusion and consistency proofs.
 //!
 //! * leaf hash  = SHA-256(0x00 || data)
 //! * node hash  = SHA-256(0x01 || left || right)
 //! * empty tree = SHA-256("")
 //!
-//! Implemented directly (≈100 lines) instead of `rs_merkle` so the RFC 6962 domain
-//! separation prefixes and the unbalanced-tree split rule (largest power of two < n)
-//! are explicit and auditable.
+//! Implemented directly so the RFC 6962 domain separation prefixes and the
+//! unbalanced-tree split rule (largest power of two < n) are explicit and auditable.
 
 use sha2::{Digest, Sha256};
 
@@ -38,13 +37,10 @@ pub fn sha256(data: &[u8]) -> Hash {
     Sha256::digest(data).into()
 }
 
-/// Largest power of two strictly smaller than `n` (requires `n > 1`).
+/// Largest power of two strictly smaller than `n` (requires `n > 1`), overflow-safe.
 fn split_point(n: usize) -> usize {
-    let mut k = 1usize;
-    while k << 1 < n {
-        k <<= 1;
-    }
-    k
+    debug_assert!(n > 1);
+    1usize << (n - 1).ilog2()
 }
 
 /// Merkle Tree Hash over already-hashed leaves.
@@ -71,6 +67,25 @@ fn path(m: usize, leaves: &[Hash], out: &mut Vec<Hash>) {
         out.push(mth(&leaves[k..]));
     } else {
         path(m - k, &leaves[k..], out);
+        out.push(mth(&leaves[..k]));
+    }
+}
+
+/// RFC 6962 §2.1.2 SUBPROOF(m, D[n], b) for tree-head consistency proofs.
+fn subproof(m: usize, leaves: &[Hash], complete_subtree: bool, out: &mut Vec<Hash>) {
+    let n = leaves.len();
+    if m == n {
+        if !complete_subtree {
+            out.push(mth(leaves));
+        }
+        return;
+    }
+    let k = split_point(n);
+    if m <= k {
+        subproof(m, &leaves[..k], complete_subtree, out);
+        out.push(mth(&leaves[k..]));
+    } else {
+        subproof(m - k, &leaves[k..], false, out);
         out.push(mth(&leaves[..k]));
     }
 }
@@ -130,6 +145,21 @@ impl MerkleTree {
         path(index, &self.leaves[..tree_size], &mut out);
         Some(out)
     }
+
+    /// RFC 6962 / RFC 9162 consistency proof showing the first `first_size` leaves are an
+    /// unmodified append-only prefix of the first `second_size` leaves.
+    #[must_use]
+    pub fn consistency_proof(&self, first_size: usize, second_size: usize) -> Option<Vec<Hash>> {
+        if first_size > second_size || second_size > self.leaves.len() {
+            return None;
+        }
+        if first_size == 0 || first_size == second_size {
+            return Some(Vec::new());
+        }
+        let mut out = Vec::new();
+        subproof(first_size, &self.leaves[..second_size], true, &mut out);
+        Some(out)
+    }
 }
 
 /// Verify an RFC 9162 §2.1.3.2 inclusion proof.
@@ -165,6 +195,62 @@ pub fn verify_inclusion(
         snode >>= 1;
     }
     snode == 0 && &r == root
+}
+
+/// Verify an RFC 9162 §2.1.4.2 consistency proof between two tree heads.
+#[must_use]
+pub fn verify_consistency(
+    first_size: usize,
+    second_size: usize,
+    first_root: &Hash,
+    second_root: &Hash,
+    proof: &[Hash],
+) -> bool {
+    if first_size > second_size {
+        return false;
+    }
+    if first_size == 0 {
+        let empty = sha256(b"");
+        return first_root == &empty
+            && proof.is_empty()
+            && (second_size > 0 || second_root == &empty);
+    }
+    if first_size == second_size {
+        return proof.is_empty() && first_root == second_root;
+    }
+    if proof.is_empty() {
+        return false;
+    }
+    let (mut fr, mut sr, rest) = if first_size.is_power_of_two() {
+        (*first_root, *first_root, proof)
+    } else {
+        (proof[0], proof[0], &proof[1..])
+    };
+    let (mut fnode, mut snode) = (first_size - 1, second_size - 1);
+    while fnode & 1 == 1 {
+        fnode >>= 1;
+        snode >>= 1;
+    }
+    for p in rest {
+        if snode == 0 {
+            return false;
+        }
+        if fnode & 1 == 1 || fnode == snode {
+            fr = node_hash(p, &fr);
+            sr = node_hash(p, &sr);
+            if fnode & 1 == 0 {
+                while fnode & 1 == 0 && fnode != 0 {
+                    fnode >>= 1;
+                    snode >>= 1;
+                }
+            }
+        } else {
+            sr = node_hash(&sr, p);
+        }
+        fnode >>= 1;
+        snode >>= 1;
+    }
+    snode == 0 && &fr == first_root && &sr == second_root
 }
 
 #[cfg(test)]
@@ -215,5 +301,31 @@ mod tests {
         ));
         assert!(!verify_inclusion(&leaf_hash(&[4]), 3, 7, &proof, &t.root()));
         assert!(t.inclusion_proof(7, 7).is_none());
+    }
+
+    #[test]
+    fn consistency_proof_verifies_all_prefixes_and_rejects_tamper() {
+        let mut t = MerkleTree::new();
+        for i in 0..17u8 {
+            t.push_data(&[i, i.wrapping_mul(3)]);
+        }
+        for first in 0..=17 {
+            for second in first..=17 {
+                let r1 = t.root_at(first);
+                let r2 = t.root_at(second);
+                let cp = t.consistency_proof(first, second).unwrap();
+                assert!(
+                    verify_consistency(first, second, &r1, &r2, &cp),
+                    "consistency failed for ({first}, {second})"
+                );
+                if !cp.is_empty() {
+                    let mut tampered = cp.clone();
+                    tampered[0][0] ^= 0x80;
+                    assert!(!verify_consistency(first, second, &r1, &r2, &tampered));
+                }
+            }
+        }
+        assert!(t.consistency_proof(5, 4).is_none());
+        assert!(t.consistency_proof(4, 18).is_none());
     }
 }

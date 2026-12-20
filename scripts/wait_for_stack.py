@@ -4,10 +4,10 @@ import time
 import urllib.request
 
 SERVICES = {
-    "orchestrator": "http://localhost:8080/health",
-    "ingestor": "http://localhost:8081/health",
-    "router": "http://localhost:8082/health",
-    "vision": "http://localhost:8083/health",
+    "orchestrator": "http://127.0.0.1:8080/health",
+    "ingestor": "http://127.0.0.1:8081/health",
+    "router": "http://127.0.0.1:8082/health",
+    "vision": "http://127.0.0.1:8083/health",
     "web": "http://localhost:3000/",
     "rakshak-pwa": "http://localhost:3001/",
 }

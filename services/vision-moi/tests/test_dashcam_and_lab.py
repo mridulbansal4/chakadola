@@ -23,6 +23,8 @@ client = TestClient(app)
 
 
 def test_clips_catalog_endpoint():
+    h = client.get("/health").json()
+    assert "anpr_engine" in h and "rapidocr" in h["anpr_engine"].lower()
     r = client.get("/clips")
     assert r.status_code == 200
     assert r.headers.get("x-content-type-options") == "nosniff"
@@ -58,6 +60,10 @@ def test_inspect_clip_a_and_normal_clip_f():
     assert ja["detector_backend"] == "yolo11-onnx:yolo11n.onnx"
     assert "M-02b" in ja["temporal_model"]
     assert ja["dpdp_sec7f_logged"] is True
+    assert ja["ejection_flag"] == ja["rider_ejection_flag"]
+    assert ja["sha256_digest"] == ja["redacted_frame_sha256"]
+    assert isinstance(ja["ens_prob"], float) and ja["oof_fold"] == 1 and isinstance(ja["oof_prob"], float)
+    assert set(ja["anpr"].keys()) == {"vrn", "confidence", "crops_considered", "engine", "status"}
     assert ja["width"] == 640 and ja["height"] == 360
     assert isinstance(ja["latency_ms"], float) and ja["latency_ms"] > 0
     assert len(ja["timeline"]) == 20
@@ -234,3 +240,33 @@ def test_imu_lab_endpoint():
     for p in presets.values():
         assert len(p["accel"]) == 200 and len(p["gyro"]) == 200 and len(p["audio_rms"]) == 200
         assert isinstance(p["latency_ms"], float)
+
+
+def test_task90_e13_dpdp_fields_and_imu_reflection_padding():
+    from vision_moi.imu_synth import crash, pothole
+    from vision_moi.pipeline import analyze
+
+    # Non-16:9 (640x480) frame normalization + E-02/E-13 contract fields
+    frames_43 = [np.full((480, 640, 3), 100, dtype=np.uint8) for _ in range(12)]
+    out = analyze(frames_43, 15.0, backend="classical", save=False)
+    assert out["frames"] == 12
+    assert out["ejection_flag"] == out["rider_ejection_flag"]
+    assert out["sha256_digest"] == out["redacted_frame_sha256"]
+
+    dpdp = client.get("/privacy/dpdp-log").json()["records"][-1]
+    assert dpdp["legal_basis_code"] == "DPDP_SEC_7F_MEDICAL_EMERGENCY"
+    assert "log_id" in dpdp and "invoked_at" in dpdp and "auto_purge_scheduled_at" in dpdp
+
+    # Early-peaking crash (trigger at sample 15 < 26) must preserve pre-impact ride vibration via reflection
+    w_cr = crash(np.random.default_rng(77))
+    early_cr = w_cr[:, 35:]  # peak shifts from 50 -> 15
+    w_prep = imu.preprocess(early_cr[0:3].T, early_cr[3:6].T, early_cr[6], 50.0)
+    gate_cr = imu.physics_gate(w_prep)
+    assert gate_cr["checks"]["moving_before"] is True
+
+    # Short bumpy pothole cut off at 80 samples must preserve post_motion_std_g > 0 instead of flatlining x[-1]
+    w_pot = pothole(np.random.default_rng(88))
+    short_pot = w_pot[:, :80]
+    w_pot_prep = imu.preprocess(short_pot[0:3].T, short_pot[3:6].T, short_pot[6], 50.0)
+    gate_pot = imu.physics_gate(w_pot_prep)
+    assert gate_pot["features"]["post_motion_std_g"] > 0.01

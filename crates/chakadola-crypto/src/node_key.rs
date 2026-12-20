@@ -1,6 +1,6 @@
 //! Node Ed25519 signing identity (seed from `CHAKADOLA_NODE_ED25519_SEED_HEX`).
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
 pub const SEED_ENV: &str = "CHAKADOLA_NODE_ED25519_SEED_HEX";
 
@@ -136,7 +136,7 @@ pub fn parse_sig_hex(sig_hex: &str) -> Result<Signature, String> {
 #[must_use]
 pub fn verify_hex(pk_hex: &str, msg: &[u8], sig_hex: &str) -> bool {
     match (parse_pubkey_hex(pk_hex), parse_sig_hex(sig_hex)) {
-        (Ok(pk), Ok(sig)) => pk.verify_strict(msg, &sig).is_ok() && pk.verify(msg, &sig).is_ok(),
+        (Ok(pk), Ok(sig)) => pk.verify_strict(msg, &sig).is_ok(),
         _ => false,
     }
 }

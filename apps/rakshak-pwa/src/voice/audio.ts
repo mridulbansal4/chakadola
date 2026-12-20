@@ -49,6 +49,58 @@ async function fetchLiveAudioBlob(url: string, signal: AbortSignal): Promise<Blo
   return res.blob();
 }
 
+let clarityCtx: AudioContext | null = null;
+let clarityInput: AudioNode | null = null;
+
+/**
+ * Highway roadside speech clarity chain (85 dB NH-16 truck rumble intelligibility):
+ * 250 Hz high-pass -> +4 dB 2.5 kHz presence boost -> speech compressor.
+ * Gracefully no-ops in headless/mocked environments without WebAudio + HTMLMediaElement.
+ */
+function attachRoadsideClarityChain(a: HTMLAudioElement): (() => void) | null {
+  if (typeof window === 'undefined' || typeof HTMLMediaElement === 'undefined' || !(a instanceof HTMLMediaElement)) {
+    return null;
+  }
+  const AC = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
+    .AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  try {
+    if (!clarityCtx || !clarityInput) {
+      clarityCtx = new AC();
+      const hp = clarityCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 250;
+      const presence = clarityCtx.createBiquadFilter();
+      presence.type = 'peaking';
+      presence.frequency.value = 2500;
+      presence.Q.value = 1.0;
+      presence.gain.value = 4.0;
+      const comp = clarityCtx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 12;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.18;
+      hp.connect(presence);
+      presence.connect(comp);
+      comp.connect(clarityCtx.destination);
+      clarityInput = hp;
+    }
+    if (clarityCtx.state === 'suspended') void clarityCtx.resume();
+    const src = clarityCtx.createMediaElementSource(a);
+    src.connect(clarityInput);
+    return () => {
+      try {
+        src.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    };
+  } catch {
+    return null;
+  }
+}
+
 function playBlob(blob: Blob, signal: AbortSignal, onStart?: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
@@ -57,10 +109,12 @@ function playBlob(blob: Blob, signal: AbortSignal, onStart?: () => void): Promis
     }
     const url = URL.createObjectURL(blob);
     const a = new Audio(url);
+    const detachClarity = attachRoadsideClarityChain(a);
     let settled = false;
     const done = () => {
       if (settled) return;
       settled = true;
+      detachClarity?.();
       URL.revokeObjectURL(url);
       resolve();
     };
@@ -68,6 +122,7 @@ function playBlob(blob: Blob, signal: AbortSignal, onStart?: () => void): Promis
     a.onerror = () => {
       if (settled) return;
       settled = true;
+      detachClarity?.();
       URL.revokeObjectURL(url);
       reject(new Error('audio decode failed'));
     };
@@ -86,15 +141,31 @@ function playBlob(blob: Blob, signal: AbortSignal, onStart?: () => void): Promis
       .catch((err) => {
         if (settled) return;
         settled = true;
+        detachClarity?.();
         URL.revokeObjectURL(url);
         reject(err instanceof Error ? err : new Error(String(err)));
       });
   });
 }
 
-function voiceFor(lang: Lang): SpeechSynthesisVoice | null {
+async function voiceFor(lang: Lang): Promise<SpeechSynthesisVoice | null> {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  return speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang)) ?? null;
+  let voices = speechSynthesis.getVoices();
+  if (voices.length === 0 && typeof speechSynthesis.addEventListener === 'function') {
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, 400);
+      speechSynthesis.addEventListener(
+        'voiceschanged',
+        () => {
+          clearTimeout(t);
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    voices = speechSynthesis.getVoices();
+  }
+  return voices.find((v) => v.lang.toLowerCase().startsWith(lang)) ?? null;
 }
 
 function speak(text: string, voice: SpeechSynthesisVoice, signal: AbortSignal, onStart?: () => void): Promise<void> {
@@ -107,8 +178,14 @@ function speak(text: string, voice: SpeechSynthesisVoice, signal: AbortSignal, o
     u.voice = voice;
     u.lang = voice.lang;
     u.rate = 0.92;
+    let started = false;
+    const fireStart = () => {
+      if (started) return;
+      started = true;
+      onStart?.();
+    };
     const t = setTimeout(resolve, 20000);
-    u.onstart = () => onStart?.();
+    u.onstart = fireStart;
     u.onend = u.onerror = () => {
       clearTimeout(t);
       resolve();
@@ -122,7 +199,7 @@ function speak(text: string, voice: SpeechSynthesisVoice, signal: AbortSignal, o
       },
       { once: true },
     );
-    onStart?.();
+    fireStart();
     speechSynthesis.speak(u);
   });
 }
@@ -166,7 +243,7 @@ export async function playPrompt(
     /* fall through to TTS */
   }
 
-  const v = voiceFor(lang);
+  const v = await voiceFor(lang);
   if (v) {
     await speak(textFor(id, lang), v, signal, () => onTier?.('speech-synthesis'));
     return 'speech-synthesis';
@@ -175,13 +252,28 @@ export async function playPrompt(
   return 'text-only';
 }
 
-/** Online: fetch the pre-verified clips for a language into Cache Storage for later offline use. */
+/**
+ * Counts pre-bundled precached WAVs first (works both online and offline), and when online
+ * warms Cache Storage for any unbundled catalog IDs from `/api/v1/audio/{lang}/{id}`.
+ */
 export async function prefetchVoicePack(lang: Lang, ids: string[]): Promise<number> {
-  if (typeof window === 'undefined' || !('caches' in window) || !navigator.onLine) return 0;
-  const cache = await caches.open(AUDIO_CACHE);
   let n = 0;
+  const missing: string[] = [];
   await Promise.all(
     ids.map(async (id) => {
+      if (await bundledUrl(lang, id)) {
+        n++;
+      } else {
+        missing.push(id);
+      }
+    }),
+  );
+  if (missing.length === 0 || typeof window === 'undefined' || !('caches' in window) || !navigator.onLine) {
+    return n;
+  }
+  const cache = await caches.open(AUDIO_CACHE);
+  await Promise.all(
+    missing.map(async (id) => {
       const url = apiAudioUrl(lang, id);
       if (await cache.match(url)) return void n++;
       try {

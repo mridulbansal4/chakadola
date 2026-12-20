@@ -3,10 +3,11 @@
 pub mod events;
 pub mod ingest;
 
+use crate::error::AppError;
 use crate::state::AppState;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{HeaderName, HeaderValue, Method, header};
+use axum::http::{HeaderName, HeaderValue, Method, Uri, header};
 use axum::routing::{get, post};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
@@ -48,6 +49,13 @@ fn cors_layer() -> CorsLayer {
         ])
 }
 
+async fn not_found(uri: Uri) -> AppError {
+    AppError::NotFound(format!(
+        "route {} not found on chakadola-ingestor",
+        uri.path()
+    ))
+}
+
 pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(events::health))
@@ -56,6 +64,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/stream/events", get(events::stream_events))
         .route("/internal/events", post(events::publish_event))
         .route("/internal/incidents/fuse", post(events::fuse_incident))
+        .fallback(not_found)
         .layer(DefaultBodyLimit::max(65_536))
         .layer(cors_layer())
         .layer(TraceLayer::new_for_http())

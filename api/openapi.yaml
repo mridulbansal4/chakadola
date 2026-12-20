@@ -50,6 +50,7 @@ paths:
       x-api-id: API-01
       tags: [Ingest]
       summary: API-01 — Submit edge/CCTV crash kinematics & RAM-redacted evidence clip (F-01, F-14)
+      description: Ingests RAM-redacted roadside CCTV or dashcam crash kinematics (`E-02`), logs statutory DPDP Act 2023 Section 7(f) emergency processing (`E-13`), fuses within 150 m / 90 s (`R-05`), and commits the `T0_CRASH_DETECTED` RFC 6962 Merkle leaf (`E-12`).
       security:
         - EdgeMutualTLS: []
         - EdgeHMAC: []
@@ -94,6 +95,7 @@ paths:
       x-api-id: API-02
       tags: [Ingest]
       summary: API-02 — High-speed Rust AIS-140 $EPB/$PVT TCP/HTTP/SMS webhook (<1.8 ms, F-02)
+      description: Zero-copy Rust parser verifying AIS-140 XOR checksums, GPS fix validity, and decimal/hex cell tower IDs (`E-03`), fusing crash alerts (`10`, `19`) and corroborating alerts (`3`, `13`) into active incidents.
       security:
         - EdgeMutualTLS: []
         - EdgeHMAC: []
@@ -127,6 +129,7 @@ paths:
       x-api-id: API-03
       tags: [Ingest]
       summary: API-03 — Offline/PWA IMU + Acoustic 1D-TCN or 2G-SMS gateway crash trigger (F-03)
+      description: Accepts either HTTPS JSON from the offline Rakshak PWA (`M-03` 22.6 KB INT8 1D-TCN) or an 8-field `|`-delimited `CHK1` 160-char GSM 2G SMS body with CRC-16/CCITT-FALSE verification (`R-07`).
       security:
         - Ed25519Signature: []
       parameters:
@@ -137,6 +140,13 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MobileSOSInput'
+            example:
+              transport_channel: HTTPS_PWA
+              lat: 20.04815
+              lon: 85.47125
+              peak_g: 7.4
+              tcn_crash_confidence: 0.97
+              cancel_window_15s_elapsed: true
       responses:
         '201':
           description: Mobile SOS fused or created and initial deterministic ATLS prompt returned
@@ -151,6 +161,7 @@ paths:
       x-api-id: API-04
       tags: [TriageAndDispatch]
       summary: API-04 — Streaming/turn-based multilingual ATLS voice triage (Odia, Tamil, Hindi, English, F-05)
+      description: Advances the deterministic 4-question ATLS/START clinical finite-state machine (`R-01` zero generative LLM first-aid output) and selects a locked pre-verified prompt ID in `or`, `ta`, `hi`, or `en`.
       security:
         - Ed25519Signature: []
         - BearerJWT: []
@@ -176,6 +187,7 @@ paths:
       x-api-id: API-05
       tags: [TriageAndDispatch]
       summary: API-05 — Execute Rust CoERS TPL + e-RaktKosh capacitated survival solver (<4 ms, F-06)
+      description: Solves capacitated hospital survival routing (`M-08`) net of active 30-min soft-locks, enforcing `R-02` 8-minute CHC airway/exsanguination pit-stops, `R-03` 0.75x stale-heartbeat decay, and parallel `VEERA` extrication co-dispatch on entrapment/fire.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
       requestBody:
@@ -184,11 +196,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [ambulance_unit_id]
               properties:
                 ambulance_unit_id:
                   type: string
-                  example: OD-108-ALS-042
+                  example: OD-108-ALS-001
                 force_recompute:
                   type: boolean
                   default: false
@@ -206,6 +217,7 @@ paths:
       x-api-id: API-06
       tags: [TriageAndDispatch]
       summary: API-06 — Mobilize nearest 3 certified Odisha Rakshaks within <=1.5 km & issue zero-login PWA link (F-04)
+      description: Queries the R*-tree spatial index of active Odisha Rakshak community first-responders (`E-09`) ordered by language match and distance, issuing an Ed25519-signed zero-login PWA URL.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
       requestBody:
@@ -245,6 +257,7 @@ paths:
       x-api-id: API-07
       tags: [HospitalAndBlood]
       summary: API-07 — 1-tap 8-hour ER shift CoERS TPL capability update (F-10)
+      description: Updates dynamic CoERS Trauma Proficiency Level (`TPL`) capability flags (`CT`, `Neurosurgeon`, `Ortho`, `ICU Ventilators`, `OT`) and appends `HOSPITAL_DIVERSION_LOGGED` to the RFC 6962 Merkle ledger whenever capability drops.
       parameters:
         - $ref: '#/components/parameters/HfrIdPath'
       requestBody:
@@ -267,6 +280,7 @@ paths:
       x-api-id: API-08
       tags: [HospitalAndBlood]
       summary: API-08 — Place 30-min Trauma-Bay + e-RaktKosh blood soft-lock & send ER MIST brief (F-10)
+      description: Atomically reserves ICU ventilator and O-negative PRBC soft-locks for 30 minutes, generates the structured MIST pre-arrival brief, and commits `T3_ER_SOFTLOCK_ADMITTED`.
       parameters:
         - $ref: '#/components/parameters/HfrIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -292,6 +306,7 @@ paths:
       x-api-id: API-09
       tags: [HospitalAndBlood]
       summary: API-09 — ABDM UHI nic2008:86906 e-RaktKosh signed Beckn blood discovery (F-06)
+      description: Executes spatial e-RaktKosh blood stock discovery net of active 30-min soft-locks under Beckn domain `nic2008:86906`, signed with the node Ed25519 key bound to `beckn_transaction_id` and `timestamp`.
       requestBody:
         required: true
         content:
@@ -345,6 +360,7 @@ paths:
       x-api-id: API-10
       tags: [PMRahatAndRahVeer]
       summary: API-10 — Auto-draft provisional Crash Evidence Dossier for eDAR <-> NHA TMS 2.0 (F-07)
+      description: Enforces `R-05` multi-sensor physical quorum and `R-06` Zero-PII checks, classifies the Section 164B MVAF bucket (`INSURED`, `HIT_AND_RUN`, `UNINSURED`), and starts the Gazette S.O. 2489(E) 24h/48h verification clock (`E-11`).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -383,6 +399,7 @@ paths:
       x-api-id: API-11
       tags: [PMRahatAndRahVeer]
       summary: API-11 — 1-tap Police SHO eDAR Victim ID cryptographic approval unlocking ₹1.5L TMS 2.0 (F-07)
+      description: Records jurisdictional Police SHO eDAR Victim ID approval (`T4_EDAR_POLICE_VERIFIED`), unlocking the ₹1,50,000 cashless surgical stabilization package on NHA TMS 2.0 with zero bystander PII bytes.
       parameters:
         - name: case_id
           in: path
@@ -421,6 +438,7 @@ paths:
       x-api-id: API-12
       tags: [PMRahatAndRahVeer]
       summary: API-12 — Mint Ed25519 Zero-PII EMT-to-Bystander Proof-of-Assistance token (F-08)
+      description: Rejects any payload containing name/phone/address/Aadhaar PII (`422 PII_FORBIDDEN`), verifies both bystander and 108 EMT Ed25519 signatures, and persists only `SHA-256(pk_B)` (`E-10`, `T2B_POA_HANDSHAKE_MINTED`).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -443,6 +461,7 @@ paths:
       x-api-id: API-13
       tags: [PMRahatAndRahVeer]
       summary: API-13 — Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08)
+      description: "Verifies proof-of-possession of `sk_B` matching `SHA-256(pk_B)` over `pfms_challenge_nonce` plus EMT and node Ed25519 countersignatures, issuing a 15-min EdDSA `settlement_jwt` (`aud: pfms-dbt-rah-veer`) for ₹25,000 DBT."
       security:
         - Ed25519Signature: []
       requestBody:
@@ -496,6 +515,7 @@ paths:
       x-api-id: API-14
       tags: [AuditCorridorAndSim]
       summary: API-14 — Fetch RFC 6962 SHA-256 inclusion proof & statutory BSA 2023 Section 63 PDF (F-09)
+      description: Returns the complete RFC 6962 / RFC 9162 inclusion and consistency proof bundle for all incident leaves alongside the signed BSA 2023 Section 63(4)(c) PDF URI.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
       responses:
@@ -530,6 +550,7 @@ paths:
       x-api-id: API-15
       tags: [AuditCorridorAndSim]
       summary: API-15 — Request 300m lookahead ATCS traffic-signal green wave & VEERA extrication (F-12)
+      description: Issues a bounded `10..90s` ATCS `GREEN_EXTENSION_REQUEST` lease within `<= 300 m` of a registered corridor junction (`R-09` hardware PLC Conflict Monitor Unit enforced) and optionally co-dispatches nearest `VEERA` unit.
       requestBody:
         required: true
         content:
@@ -540,7 +561,7 @@ paths:
               properties:
                 ambulance_id:
                   type: string
-                  example: OD-108-ALS-042
+                  example: OD-108-ALS-001
                 incident_id:
                   type: string
                   format: uuid
@@ -549,7 +570,9 @@ paths:
                   example: BBSR-ATCS-KHANDAGIRI-J04
                 distance_to_junction_meters:
                   type: number
-                  maximum: 500
+                  minimum: 0
+                  maximum: 300
+                  example: 240
                 phase_requested:
                   type: string
                   example: NB_THROUGH_GREEN_EXT
@@ -575,6 +598,7 @@ paths:
       x-api-id: API-16
       tags: [AuditCorridorAndSim]
       summary: API-16 — Export CoERS Sanjaya & Odisha RATH compatible MOI vs Survival GeoJSON (F-15)
+      description: Exports RFC 7946 GeoJSON `FeatureCollection` pairing crash kinematics (`MOI`) with Euclidean vs CHAKADOLA survival routing gains for IIT Madras CoERS Sanjaya and Odisha RATH analytics.
       parameters:
         - name: corridor
           in: query
@@ -608,7 +632,8 @@ paths:
       operationId: triggerJudgeSimulatorReplay
       x-api-id: API-17
       tags: [AuditCorridorAndSim]
-      summary: API-17 — Trigger live judge replay (CADP clip + Euclidean 108 vs CHAKADOLA survival proof, F-13)
+      summary: API-17 — Trigger live judge replay (dashcam clip + Euclidean 108 vs CHAKADOLA survival proof, F-13)
+      description: Runs end-to-end vision MOI analysis, multi-sensor fusion, `M-08` Euclidean vs CHAKADOLA routing counterfactuals, and provisional `PM-RAHAT` dossier creation for bundled clips `A..F`.
       requestBody:
         required: true
         content:
@@ -650,6 +675,7 @@ paths:
       x-api-id: API-18
       tags: [AuditCorridorAndSim]
       summary: API-18 — Rust SSE / WebSocket real-time operational command bus (<5 ms fan-out)
+      description: Streams real-time operational envelopes (`incident.detected`, `ais140.packet`, `route.decided`, `hospital.prealert`, `pmrahat.*`, `poa.minted`, `merkle.appended`) with `Last-Event-ID` hot-ring replay support.
       parameters:
         - name: incident_id
           in: query
@@ -753,6 +779,7 @@ paths:
       operationId: getCrashIncidentDetail
       tags: [SystemAndReads]
       summary: Fetch full crash incident lifecycle detail (evidence, triage, routing decision, MIST brief, DPDP log)
+      description: Returns the complete `E-01` `CrashIncident` record enriched with linked `E-02` evidence, `E-04` triage turns, `E-08` routing decision, ER MIST brief, and `E-13` DPDP Section 7(f) log.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
       responses:
@@ -761,26 +788,22 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [incident_id, status]
-                properties:
-                  incident_id:
-                    type: string
-                    format: uuid
-                  status:
-                    type: string
-                  evidence:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/KinematicMOIEvidence'
-                  latest_triage:
-                    type: [object, 'null']
-                  latest_route:
-                    type: [object, 'null']
-                  er_brief:
-                    type: [string, 'null']
-                  dpdp_log:
-                    type: [object, 'null']
+                allOf:
+                  - $ref: '#/components/schemas/CrashIncident'
+                  - type: object
+                    properties:
+                      evidence:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/KinematicMOIEvidence'
+                      latest_triage:
+                        type: [object, 'null']
+                      latest_route:
+                        type: [object, 'null']
+                      er_brief:
+                        type: [string, 'null']
+                      dpdp_log:
+                        type: [object, 'null']
         '404':
           $ref: '#/components/responses/ProblemNotFound'
 
@@ -1120,7 +1143,8 @@ paths:
     post:
       operationId: evaluateSurvivalCurveM09
       tags: [VisionAndML]
-      summary: M-09 CompetingRisksTraumaHazardEngine — 0..90 min survival curves, occult shock index & MTP telemetry
+      summary: M-09 CompetingRisksTraumaHazardEngine — 0..60 min survival curves, occult shock index & MTP telemetry
+      description: Mechanistic 3-compartment competing-risks Weibull physiological hazard engine parameterized from ATLS 10th Ed / CRASH-2 relationships (decision-support telemetry only; `R-01`).
       requestBody:
         required: false
         content:
@@ -1130,34 +1154,43 @@ paths:
               properties:
                 delta_v_kmh:
                   type: number
-                  default: 54.0
-                iss_estimate:
+                  default: 48.0
+                peak_g:
                   type: number
-                  default: 26.0
+                  default: 6.8
                 airway_compromised:
                   type: boolean
-                  default: true
+                  default: false
                 severe_hemorrhage:
                   type: boolean
                   default: true
-                tbi_suspected:
+                unconscious_tbi:
                   type: boolean
                   default: true
-                heart_rate_bpm:
+                entrapped:
+                  type: boolean
+                  default: false
+                rider_ejection:
+                  type: boolean
+                  default: false
+                rollover:
+                  type: boolean
+                  default: false
+                rakshak_response_min:
                   type: number
-                  default: 124.0
-                systolic_bp_mmhg:
-                  type: number
-                  default: 86.0
+                  default: 4.5
                 euclidean_eta_min:
                   type: number
-                  default: 58.0
-                chakadola_eta_min:
+                  default: 14.0
+                secondary_transfer_min:
                   type: number
-                  default: 24.0
+                  default: 44.0
                 pitstop_eta_min:
                   type: [number, 'null']
                   default: 9.0
+                chakadola_eta_min:
+                  type: number
+                  default: 22.0
       responses:
         '200':
           description: Competing-risks trauma survival trajectories and telemetry-only MTP readiness score
@@ -1165,23 +1198,47 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [model_id, minutes, curves, syndromes, mtp_protocol, milestones, survival_at_60m]
                 properties:
                   model_id:
                     type: string
-                  r01_telemetry_only:
-                    type: boolean
-                  curve:
+                  honesty_note:
+                    type: string
+                  minutes:
                     type: array
                     items:
-                      type: object
-                  occult_hemorrhage:
+                      type: integer
+                  curves:
+                    type: object
+                    required: [euclidean_double_transfer, chakadola_direct_tpl, chakadola_pitstop_8m]
+                    properties:
+                      euclidean_double_transfer:
+                        type: array
+                        items:
+                          type: number
+                      chakadola_direct_tpl:
+                        type: array
+                        items:
+                          type: number
+                      chakadola_pitstop_8m:
+                        type: array
+                        items:
+                          type: number
+                  syndromes:
+                    type: object
+                  mtp_protocol:
+                    type: object
+                  milestones:
+                    type: object
+                  survival_at_60m:
                     type: object
 
   /api/v1/ml/corridor-staging:
     post:
       operationId: solveCorridorStagingM10
       tags: [VisionAndML]
-      summary: M-10 HawkesCorridorStagingEngine — Self-exciting NH-16 risk intensity & greedy p-median 108 staging
+      summary: M-10 HawkesCorridorStagingEngine — Self-exciting 96 km NH-16 risk intensity & exact k-medoids 108 staging
+      description: Spatio-temporal Gaussian-kernel + self-exciting Hawkes intensity and exact 1D dynamic-programming k-medoids ALS + VEERA staging solver across the seeded 96 km NH-16 corridor.
       requestBody:
         required: false
         content:
@@ -1189,16 +1246,10 @@ paths:
             schema:
               type: object
               properties:
-                fleet_size:
-                  type: integer
-                  minimum: 1
-                  maximum: 12
-                  default: 4
-                monsoon_intensity:
-                  type: number
-                  minimum: 0
-                  maximum: 1
-                  default: 0.35
+                condition:
+                  type: string
+                  enum: [DAY, NIGHT_GLARE, MONSOON_RAIN, DENSE_FOG]
+                  default: MONSOON_RAIN
                 hour_ist:
                   type: integer
                   minimum: 0
@@ -1211,17 +1262,30 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [model_id, condition, hour_ist, corridor_profile, hotspots, staging_plan, summary]
                 properties:
                   model_id:
                     type: string
-                  recommended_posts:
+                  honesty_note:
+                    type: string
+                  condition:
+                    type: string
+                  hour_ist:
+                    type: integer
+                  corridor_profile:
                     type: array
                     items:
                       type: object
-                  segments:
+                  hotspots:
                     type: array
                     items:
                       type: object
+                  staging_plan:
+                    type: array
+                    items:
+                      type: object
+                  summary:
+                    type: object
 
   /api/v1/vision/clips:
     get:
@@ -1229,6 +1293,7 @@ paths:
       tags: [VisionAndML]
       security: []
       summary: List 6 bundled CC BY-NC 4.0 dashcam clips (A..F) and YOLO11n / M-02b detector readiness
+      description: Returns metadata and availability for bundled real dashcam demonstration clips `A..F` alongside active `YOLO11n` and `M-02b` ONNX backend status.
       responses:
         '200':
           description: Bundled demo clip catalog and active vision backends
@@ -1238,6 +1303,12 @@ paths:
                 type: object
                 required: [clips, detector_backends]
                 properties:
+                  dataset:
+                    type: string
+                  license:
+                    type: string
+                  honesty_note:
+                    type: [string, 'null']
                   clips:
                     type: array
                     items:
@@ -1246,6 +1317,8 @@ paths:
                     type: object
                   dashcam_model_ready:
                     type: boolean
+                  temporal_model:
+                    type: string
 
   /api/v1/vision/clips/{clip_id}/mp4:
     get:
@@ -1310,19 +1383,54 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [is_crash, confidence, detector_backend, faces_plates_redacted_in_ram, timeline, keyframes]
                 properties:
+                  clip_id:
+                    type: [string, 'null']
+                  title:
+                    type: string
+                  condition:
+                    type: string
                   is_crash:
                     type: boolean
                   confidence:
                     type: number
                   detector_backend:
                     type: string
-                  dpdp_redacted_in_ram:
+                  temporal_model:
+                    type: string
+                  kinematic_mode:
+                    type: string
+                  delta_v_kmh:
+                    type: number
+                  peak_g:
+                    type: number
+                  rider_ejection_flag:
                     type: boolean
-                  frames:
+                  ejection_flag:
+                    type: boolean
+                  rollover_flag:
+                    type: boolean
+                  fire_smoke_flag:
+                    type: boolean
+                  entrapment_flag:
+                    type: boolean
+                  faces_plates_redacted_in_ram:
+                    type: boolean
+                  dpdp_sec7f_logged:
+                    type: boolean
+                  timeline:
                     type: array
                     items:
                       type: object
+                  keyframes:
+                    type: array
+                    items:
+                      type: object
+                  latency_ms:
+                    type: number
+                  stage_latency_ms:
+                    type: object
         '413':
           $ref: '#/components/responses/ProblemPayloadTooLarge'
         '422':
@@ -1402,14 +1510,29 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [label, p_crash, probs, gate]
                 properties:
-                  predicted_class:
+                  label:
                     type: string
                     enum: [CRASH, POTHOLE_OR_SPEEDBUMP, PHONE_DROP, NORMAL]
-                  probabilities:
+                  p_crash:
+                    type: number
+                  probs:
                     type: object
-                  physics_gate:
+                  model_label:
+                    type: [string, 'null']
+                  gate:
                     type: object
+                  p_crash_threshold:
+                    type: number
+                  model:
+                    type: string
+                  latency_ms:
+                    type: object
+                  request_latency_ms:
+                    type: number
+                  synthetic_validation_note:
+                    type: string
         '422':
           $ref: '#/components/responses/ProblemUnprocessable'
 
@@ -1418,6 +1541,7 @@ paths:
       operationId: listVisionDpdpRedactionLogs
       tags: [VisionAndML]
       summary: Fetch DPDP Act 2023 Section 7(f) in-RAM face/plate redaction audit log entries
+      description: Returns volatile in-RAM DPDP Section 7(f) face/plate redaction records and persisted emergency invocation metadata (`E-13`).
       responses:
         '200':
           description: Immutable DPDP Section 7(f) redaction records
@@ -1425,7 +1549,14 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [records, count]
                 properties:
+                  records:
+                    type: array
+                    items:
+                      type: object
+                  count:
+                    type: integer
                   legal_basis:
                     type: string
                   zero_unredacted_disk_writes:
@@ -1734,7 +1865,9 @@ components:
 
     MobileSOSInput:
       type: object
-      required: [transport_channel, lat, lon, peak_g, tcn_crash_confidence, cancel_window_15s_elapsed]
+      anyOf:
+        - required: [sms_body]
+        - required: [transport_channel, lat, lon, peak_g, tcn_crash_confidence, cancel_window_15s_elapsed]
       properties:
         transport_channel:
           type: string
@@ -1755,13 +1888,18 @@ components:
           type: boolean
         ephemeral_pubkey_hex:
           type: string
+        sms_body:
+          type: string
+          maxLength: 160
+          description: Compact 8-field `CHK1|lat|lon|peak_g|tcn_pct|flags|unix_ts|crc16` 2G GSM fallback frame
+          example: CHK1|19.85123|85.33012|9.4|87|03|1797606000|5A1C
 
     MobileSOSResponse:
       type: object
       required: [incident_id, trigger_sources, initial_atls_opus_prompt_id, status]
       properties:
         incident_id:
-          type: string
+          type: [string, 'null']
           format: uuid
         deduplicated_existing:
           type: boolean
@@ -1769,10 +1907,22 @@ components:
           type: array
           items:
             type: string
+        trigger_quorum_count:
+          type: integer
         initial_atls_opus_prompt_id:
           type: string
         status:
           type: string
+        transport_channel:
+          type: string
+        decoded_from_sms:
+          type: boolean
+        lat:
+          type: number
+        lon:
+          type: number
+        peak_g:
+          type: number
 
     # E-04: TriageAssessment
     TriageAssessment:
@@ -1815,8 +1965,11 @@ components:
           type: string
           enum: [or, ta, hi, en]
         button_override:
-          type: [string, 'null']
-          enum: [YES, NO, REPEAT, null]
+          oneOf:
+            - type: string
+              enum: ['YES', 'NO', 'REPEAT']
+            - type: boolean
+            - type: 'null'
         audio_opus_base64:
           type: [string, 'null']
 
@@ -1973,6 +2126,14 @@ components:
         soft_lock_expires_at:
           type: string
           format: date-time
+        ambulance_unit_id:
+          type: [string, 'null']
+        veera_dispatched:
+          type: boolean
+        veera_unit_id:
+          type: [string, 'null']
+        veera_eta_to_scene_min:
+          type: [number, 'null']
 
     # E-09: RakshakResponder
     RakshakResponder:
@@ -2102,6 +2263,10 @@ components:
           type: string
         emt_ed25519_sig:
           type: string
+        emt_ed25519_pubkey_hex:
+          type: string
+        bystander_nonce:
+          type: string
 
     # E-11: PMRahatPreAuthCase
     PMRahatPreAuthCase:
@@ -2137,7 +2302,7 @@ components:
           const: 150000
         case_status:
           type: string
-          enum: [PROVISIONAL_STABILIZATION, POLICE_VERIFIED_ACTIVE, DC_ESCALATED_T18H, DISCHARGED_SETTLED]
+          enum: [PROVISIONAL_STABILIZATION, POLICE_VERIFIED_ACTIVE, DC_ESCALATED_T18H, EXPIRED_UNVERIFIED, DISCHARGED_SETTLED]
 
     # E-12: MerkleAuditLeaf
     MerkleAuditLeaf:
@@ -2210,3 +2375,11 @@ components:
           format: date-time
         ttl_seconds:
           type: integer
+        plc_conflict_interlock_verified:
+          type: boolean
+        trigger_veera_extrication:
+          type: boolean
+        veera_unit_id:
+          type: [string, 'null']
+        veera_eta_seconds:
+          type: [integer, 'null']

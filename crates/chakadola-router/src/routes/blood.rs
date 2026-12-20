@@ -128,22 +128,32 @@ pub async fn search(
         .collect();
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
     let facilities: Vec<Value> = rows.into_iter().map(|(_, v)| v).collect();
-    let catalog_sig = state
-        .node
-        .sign_hex(Value::Array(facilities.clone()).to_string().as_bytes());
-    let untracked: Vec<&String> = q
-        .blood_groups
-        .iter()
-        .filter(|g| !TRACKED.contains(&g.as_str()))
-        .collect();
+    let tx_id = Uuid::new_v4().to_string();
+    let ts_str = now.to_rfc3339_opts(SecondsFormat::Millis, true);
+    let catalog_hash = hex::encode(chakadola_crypto::merkle::sha256(
+        Value::Array(facilities.clone()).to_string().as_bytes(),
+    ));
+    let signed_envelope =
+        format!("CHAKADOLA-UHI-BLOOD-v1|nic2008:86906|{tx_id}|{ts_str}|{catalog_hash}");
+    let catalog_sig = state.node.sign_hex(signed_envelope.as_bytes());
+    let untracked: Vec<&String> = if ffp {
+        Vec::new()
+    } else {
+        q.blood_groups
+            .iter()
+            .filter(|g| !TRACKED.contains(&g.as_str()))
+            .collect()
+    };
     Ok(Json(json!({
         "beckn_domain": "nic2008:86906",
-        "beckn_transaction_id": Uuid::new_v4().to_string(),
+        "beckn_transaction_id": tx_id,
         "beckn_context": {"action": "on_search", "bpp_id": "chakadola-sandbox-eraktkosh", "core_version": "1.1.0",
-                          "timestamp": now.to_rfc3339_opts(SecondsFormat::Millis, true)},
+                          "timestamp": ts_str},
         "catalog_source": "SANDBOX_SEED (e-RaktKosh not live; seed blood stock net of soft-locks)",
         "untracked_groups_reported_as_zero": untracked,
         "facilities": facilities,
+        "catalog_sha256": catalog_hash,
+        "catalog_signed_message": signed_envelope,
         "catalog_ed25519_sig": catalog_sig,
         "node_ed25519_pubkey": state.node.pubkey_hex(),
     })))

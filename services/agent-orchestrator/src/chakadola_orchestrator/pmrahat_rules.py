@@ -6,9 +6,10 @@ Sandbox data is synthetic and keyed deterministically; production swaps in VAHAN
 from __future__ import annotations
 
 import hashlib
-import math
 import re
 from dataclasses import dataclass
+
+from .seed import haversine_km
 
 CAP_INR = 150000
 MAX_DAYS = 7
@@ -55,12 +56,7 @@ POLICE_STATIONS: tuple[PoliceStation, ...] = (
 )
 
 
-def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    r = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp, dl = p2 - p1, math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * r * math.asin(math.sqrt(min(1.0, max(0.0, a))))
+_haversine_km = haversine_km
 
 
 def jurisdiction_ps(lat: float, lon: float) -> PoliceStation:
@@ -86,18 +82,20 @@ def normalise_vrn(vrn: str | None) -> str | None:
 
 def vahan_lookup(vrn: str | None) -> dict[str, str | None]:
     """Returns mvaf_account_bucket + insurer code. No/invalid VRN => HIT_AND_RUN account (Sec 164B)."""
-    plate = normalise_vrn(vrn)
+    raw_clean = vrn.strip() if isinstance(vrn, str) else ""
+    plate = normalise_vrn(raw_clean)
     if plate is None:
-        reason = "INVALID_PLATE_SYNTAX" if vrn else "NO_VRN_HIT_AND_RUN"
+        reason = "INVALID_PLATE_SYNTAX" if raw_clean else "NO_VRN_HIT_AND_RUN"
         return {"mvaf_account_bucket": "HIT_AND_RUN", "vahan_insurer_code": None, "vahan_result": reason, "vrn": None}
     if plate in VAHAN_SANDBOX:
         status, insurer = VAHAN_SANDBOX[plate]
+        result = "SANDBOX_TABLE_HIT"
     else:
         h = int(hashlib.sha256(plate.encode()).hexdigest(), 16)
         status = "INSURED" if h % 5 else "UNINSURED"
         insurer = _SANDBOX_INSURERS[h % len(_SANDBOX_INSURERS)] if status == "INSURED" else None
-    return {"mvaf_account_bucket": status, "vahan_insurer_code": insurer, "vahan_result": "SANDBOX_TABLE_HIT",
-            "vrn": plate}
+        result = "SANDBOX_HASH_SYNTHETIC"
+    return {"mvaf_account_bucket": status, "vahan_insurer_code": insurer, "vahan_result": result, "vrn": plate}
 
 
 SOURCE_CATEGORY = {

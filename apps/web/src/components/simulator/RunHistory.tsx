@@ -31,7 +31,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
               <th scope="col" className="py-3 pr-4 font-medium">Clip</th>
               <th scope="col" className="py-3 pr-4 font-medium">Fault injection</th>
               <th scope="col" className="py-3 pr-4 font-medium">Selected destination</th>
-              <th scope="col" className="py-3 pr-4 font-medium">Legacy -&gt; Chakadola</th>
+              <th scope="col" className="py-3 pr-4 font-medium">Legacy → Chakadola</th>
               <th scope="col" className="py-3 pr-4 font-medium">Solver SLA</th>
               <th scope="col" className="py-3 pr-4 font-medium">Gateway RTT</th>
             </tr>
@@ -85,7 +85,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
                       <span className="text-ink-muted">—</span>
                     ) : (
                       <>
-                        {formatPct(r.summary.legacy.survival_prob)} -&gt; {formatPct(r.summary.chakadola.survival_prob)}
+                        {formatPct(r.summary.legacy.survival_prob)} → {formatPct(r.summary.chakadola.survival_prob)}
                         {gain !== null ? (
                           <span className="ml-1.5 text-xs text-p3">
                             ({gain >= 0 ? "+" : ""}

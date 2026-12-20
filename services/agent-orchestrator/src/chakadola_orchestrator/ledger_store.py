@@ -10,10 +10,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from .clock import iso
 from .downstream import DownstreamDown
+from .pmrahat_rules import INTER_PS_HANDOFF_H, jurisdiction_ps, ps_by_code
 
 if TYPE_CHECKING:
     from .context import AppContext
@@ -29,24 +31,48 @@ class LedgerStore:
         self.incident_locks: dict[str, asyncio.Lock] = {}
 
     async def sync_incident(self, ctx: AppContext, incident_id: str | None) -> int:
-        """Copy any router leaves for `incident_id` not yet stored. Returns the number written."""
-        pg = ctx.repo.pg
-        if not incident_id or pg is None or not pg.ok:
+        """Copy any router leaves for `incident_id` not yet stored and refresh incident merkle_root_hash."""
+        if not incident_id:
             return 0
+        pg = ctx.repo.pg
         try:
             out = await ctx.ds.json("router", "GET", "/internal/merkle/leaves", params={"incident_id": incident_id})
         except (DownstreamDown, ValueError):
             return 0
-        leaves = out if isinstance(out, list) else (out.get("leaves", []) if isinstance(out, dict) else [])
+        raw_leaves = out if isinstance(out, list) else (out.get("leaves", []) if isinstance(out, dict) else [])
+        leaves = [
+            lf for lf in raw_leaves
+            if isinstance(lf, dict) and str(lf.get("incident_id") or "") == incident_id
+        ]
+        if not leaves:
+            return 0
+        ordered = sorted(leaves, key=lambda x: int(x.get("leaf_index", 0)))
         written = 0
+        latest_root: str | None = None
         async with self.lock:
-            for leaf in sorted(leaves, key=lambda x: int(x.get("leaf_index", 0))):
+            known_local = {str(x.get("new_root_hash", "")) for x in ctx.repo.local_leaves}
+            for leaf in ordered:
                 root = str(leaf.get("new_root_hash", ""))
-                if len(root) != 64 or root in self.persisted_roots or root in ctx.repo.mirrored_roots:
+                if len(root) != 64:
                     continue
-                await insert_leaf(pg, leaf)
-                self.persisted_roots.add(root)
-                written += 1
+                latest_root = root
+                if root not in known_local:
+                    known_local.add(root)
+                    ctx.repo.local_leaves.append({**leaf, "source": "router_crypto_ed25519"})
+                if (
+                    pg is not None
+                    and pg.ok
+                    and root not in self.persisted_roots
+                    and root not in ctx.repo.mirrored_roots
+                ):
+                    await insert_leaf(pg, leaf)
+                    self.persisted_roots.add(root)
+                    written += 1
+        if latest_root and incident_id in ctx.repo.incidents:
+            inc = ctx.repo.incidents[incident_id]
+            if inc.get("merkle_root_hash") != latest_root:
+                inc["merkle_root_hash"] = latest_root
+                await ctx.repo.save_incident(inc)
         return written
 
     async def ensure_router_leaves(self, ctx: AppContext, incident_id: str) -> bool:
@@ -71,13 +97,13 @@ class LedgerStore:
                        FROM merkle_audit_leaves WHERE incident_id = %s ORDER BY leaf_index ASC""",
                     (incident_id,),
                 )
-                for r in db_rows:
+                for idx, r in enumerate(db_rows):
                     created = r[6].isoformat() if hasattr(r[6], "isoformat") else str(r[6] or "")
                     key = (str(r[1]), str(r[2]))
                     if key not in seen_keys:
                         seen_keys.add(key)
                         to_replay.append({
-                            "leaf_index": int(r[0]), "incident_id": incident_id, "event_type": str(r[1]),
+                            "leaf_index": idx, "incident_id": incident_id, "event_type": str(r[1]),
                             "payload_sha256": str(r[2]), "prev_root_hash": str(r[3]), "new_root_hash": str(r[4]),
                             "ed25519_node_sig": str(r[5] or ""), "created_at_utc": created,
                         })
@@ -119,6 +145,52 @@ class LedgerStore:
             if not to_replay:
                 return False
 
+            # Prefer pre-hashed WORM rehydration endpoint on chakadola-router when available (#135/#143)
+            prehashed = [
+                {
+                    "leaf_index": idx,
+                    "incident_id": incident_id,
+                    "event_type": item["event_type"],
+                    "payload_sha256": item["payload_sha256"],
+                    "prev_root_hash": item.get("prev_root_hash", "0" * 64),
+                    "new_root_hash": item["new_root_hash"],
+                    "ed25519_node_sig": str(item.get("ed25519_node_sig") or ""),
+                    "created_at_utc": str(item.get("created_at_utc") or datetime.now(UTC).isoformat()),
+                }
+                for idx, item in enumerate(to_replay)
+                if item.get("payload_sha256") and item.get("new_root_hash")
+            ]
+            if len(prehashed) == len(to_replay):
+                try:
+                    r_batch = await ctx.ds.request(
+                        "router", "POST", "/internal/merkle/rehydrate",
+                        json={"incident_id": incident_id, "leaves": prehashed},
+                    )
+                    if 200 <= r_batch.status_code < 300:
+                        for ph in prehashed:
+                            self.persisted_roots.add(ph["new_root_hash"])
+                            ctx.repo.mirrored_roots.add(ph["new_root_hash"])
+                        last_ph = prehashed[-1]["new_root_hash"]
+                        if incident_id in ctx.repo.incidents:
+                            ctx.repo.incidents[incident_id]["merkle_root_hash"] = last_ph
+                        return True
+                    if r_batch.status_code == 422:
+                        ok_all = True
+                        for ph in prehashed:
+                            r_one = await ctx.ds.request("router", "POST", "/internal/merkle/rehydrate", json=ph)
+                            if not (200 <= r_one.status_code < 300):
+                                ok_all = False
+                                break
+                            self.persisted_roots.add(ph["new_root_hash"])
+                            ctx.repo.mirrored_roots.add(ph["new_root_hash"])
+                        if ok_all:
+                            last_ph = prehashed[-1]["new_root_hash"]
+                            if incident_id in ctx.repo.incidents:
+                                ctx.repo.incidents[incident_id]["merkle_root_hash"] = last_ph
+                            return True
+                except DownstreamDown:
+                    return False
+
             replayed_any = False
             last_root: str | None = None
             for item in to_replay:
@@ -152,12 +224,22 @@ class LedgerStore:
 
 
 async def insert_leaf(pg: PostgresSink, leaf: dict[str, Any]) -> None:
+    created = leaf.get("created_at_utc") or datetime.now(UTC).isoformat()
+    sig = str(leaf.get("ed25519_node_sig") or "")[:128]
+    if not getattr(pg, "merkle_leaf_is_always_identity", True) and leaf.get("leaf_index") is not None:
+        await pg.exec(
+            """INSERT INTO merkle_audit_leaves (leaf_index, incident_id, event_type, payload_sha256, prev_root_hash,
+                 new_root_hash, ed25519_node_sig, bsa_sec63_cert_uri, created_at_utc)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (int(leaf["leaf_index"]), leaf["incident_id"], leaf["event_type"], leaf["payload_sha256"],
+             leaf["prev_root_hash"], leaf["new_root_hash"], sig, leaf.get("bsa_sec63_cert_uri"), created),
+        )
+        return
     await pg.exec(
         """INSERT INTO merkle_audit_leaves (incident_id, event_type, payload_sha256, prev_root_hash, new_root_hash,
              ed25519_node_sig, bsa_sec63_cert_uri, created_at_utc) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
         (leaf["incident_id"], leaf["event_type"], leaf["payload_sha256"], leaf["prev_root_hash"],
-         leaf["new_root_hash"], str(leaf.get("ed25519_node_sig") or "")[:128], leaf.get("bsa_sec63_cert_uri"),
-         leaf.get("created_at_utc") or datetime.now(UTC).isoformat()),
+         leaf["new_root_hash"], sig, leaf.get("bsa_sec63_cert_uri"), created),
     )
 
 
@@ -222,8 +304,8 @@ async def reload_recent(ctx: AppContext, limit: int = 200) -> int:
         """SELECT decision_id::text, incident_id::text, euclidean_nearest_hfr, selected_optimal_hfr,
                   stabilize_pitstop_hfr, survival_prob_euclidean::float8, survival_prob_chakadola::float8,
                   bypass_reasons, soft_lock_expires_at, decided_at_utc
-           FROM routing_decisions ORDER BY decided_at_utc ASC""", ())
-    for rd in route_rows:
+           FROM routing_decisions ORDER BY decided_at_utc DESC LIMIT 2000""", ())
+    for rd in reversed(route_rows):
         iid = rd[1]
         if iid not in ctx.repo.incidents:
             continue
@@ -243,8 +325,8 @@ async def reload_recent(ctx: AppContext, limit: int = 200) -> int:
         """SELECT triage_id::text, incident_id::text, airway_status, hemorrhage_severe,
                   gcs_proxy_unconscious, entrapped, shock_index_est::float8, syndromic_vector,
                   language_code, transcript_redacted, assessed_at_utc
-           FROM triage_assessments ORDER BY assessed_at_utc ASC""", ())
-    for tr in triage_rows:
+           FROM triage_assessments ORDER BY assessed_at_utc DESC LIMIT 2000""", ())
+    for tr in reversed(triage_rows):
         iid = tr[1]
         if iid not in ctx.repo.incidents:
             continue
@@ -263,26 +345,81 @@ async def reload_recent(ctx: AppContext, limit: int = 200) -> int:
             "airway_compromised": tr[2] in ("COMPROMISED", "OBSTRUCTED"),
             "entrapped": bool(tr[5]),
         }
-        ctx.repo.triage.setdefault(iid, []).append({
+        triage_doc = {
             "triage_id": tr[0], "incident_id": iid, "airway_status": tr[2], "hemorrhage_severe": bool(tr[3]),
             "gcs_proxy_unconscious": bool(tr[4]), "entrapped": bool(tr[5]), "shock_index_est": float(tr[6]),
             "syndromic_vector": sv, "language_code": tr[8], "transcript_redacted": tr[9], "severity": sev,
             "fsm_node": "DONE",
             "assessed_at_utc": tr[10].isoformat() if hasattr(tr[10], "isoformat") else str(tr[10]),
             "_rehydrated": True,
+        }
+        ctx.repo.triage.setdefault(iid, []).append(triage_doc)
+        ctx.fsm.adopt(iid, triage_doc)
+
+    ev_rows = await pg.fetch(
+        """SELECT evidence_id::text, incident_id::text, camera_or_sensor_id, delta_v_kmh::float8, peak_g::float8,
+                  rollover_flag, ejection_flag, fire_smoke_flag, entrapment_flag, redacted_clip_gcs_uri,
+                  sha256_digest, captured_at_utc
+           FROM kinematic_moi_evidence ORDER BY captured_at_utc DESC LIMIT 2000""", ())
+    for ev in reversed(ev_rows):
+        iid = ev[1]
+        if iid not in ctx.repo.incidents:
+            continue
+        existing_eids = {x.get("evidence_id") for x in ctx.repo.evidence.get(iid, [])}
+        if ev[0] in existing_eids:
+            continue
+        ctx.repo.evidence.setdefault(iid, []).append({
+            "evidence_id": ev[0], "incident_id": iid, "camera_or_sensor_id": ev[2],
+            "delta_v_kmh": float(ev[3]), "peak_g": float(ev[4]), "rollover_flag": bool(ev[5]),
+            "ejection_flag": bool(ev[6]), "fire_smoke_flag": bool(ev[7]), "entrapment_flag": bool(ev[8]),
+            "offending_vrn_anpr": None, "redacted_clip_gcs_uri": ev[9], "sha256_digest": ev[10],
+            "captured_at_utc": ev[11].isoformat() if hasattr(ev[11], "isoformat") else str(ev[11]),
+            "_rehydrated": True,
         })
+
+    poa_rows = await pg.fetch(
+        """SELECT poa_token_id::text, incident_id::text, ephemeral_pubkey_hash, emt_unit_id,
+                  handover_geohash7, emt_ed25519_sig, rah_veer_eligible, claimed_via_pfms
+           FROM good_samaritan_poa_tokens ORDER BY minted_at_utc DESC LIMIT 2000""", ())
+    for pr in poa_rows:
+        if pr[1] not in ctx.repo.incidents or pr[0] in ctx.repo.poa_tokens:
+            continue
+        ctx.repo.poa_tokens[pr[0]] = {
+            "poa_token_id": pr[0], "incident_id": pr[1], "ephemeral_pubkey_hash": pr[2], "emt_unit_id": pr[3],
+            "handover_geohash7": pr[4], "emt_ed25519_sig": pr[5], "rah_veer_eligible": bool(pr[6]),
+            "claimed_via_pfms": bool(pr[7]),
+        }
+
+    dpdp_rows = await pg.fetch(
+        """SELECT log_id::text, incident_id::text, legal_basis, invoked_at, abdm_consent_artefact_id,
+                  auto_purge_scheduled_at
+           FROM dpdp_emergency_logs ORDER BY invoked_at DESC LIMIT 2000""", ())
+    for dr in dpdp_rows:
+        if dr[1] not in ctx.repo.incidents or dr[1] in ctx.repo.dpdp_logs:
+            continue
+        ctx.repo.dpdp_logs[dr[1]] = {
+            "log_id": dr[0], "incident_id": dr[1], "legal_basis": dr[2], "invoked_at": dr[3],
+            "abdm_consent_artefact_id": dr[4], "auto_purge_scheduled_at": dr[5],
+        }
 
     leaf_rows = await pg.fetch(
         """SELECT leaf_index, incident_id::text, event_type, payload_sha256, prev_root_hash,
                   new_root_hash, ed25519_node_sig, bsa_sec63_cert_uri, created_at_utc
-           FROM merkle_audit_leaves ORDER BY leaf_index ASC""", ())
+           FROM merkle_audit_leaves ORDER BY leaf_index DESC LIMIT 4000""", ())
     known_roots = {str(x.get("new_root_hash", "")) for x in ctx.repo.local_leaves}
-    for lf in leaf_rows:
+    per_inc_counter: dict[str, int] = {}
+    for existing_lf in ctx.repo.local_leaves:
+        inc_k = str(existing_lf.get("incident_id") or "")
+        if inc_k:
+            per_inc_counter[inc_k] = per_inc_counter.get(inc_k, 0) + 1
+    for lf in sorted(leaf_rows, key=lambda row: int(row[0])):
         if lf[1] not in ctx.repo.incidents or str(lf[5]) in known_roots:
             continue
         known_roots.add(str(lf[5]))
+        inc_idx = per_inc_counter.get(lf[1], 0)
+        per_inc_counter[lf[1]] = inc_idx + 1
         ctx.repo.local_leaves.append({
-            "leaf_index": int(lf[0]), "incident_id": lf[1], "event_type": lf[2], "payload_sha256": lf[3],
+            "leaf_index": inc_idx, "incident_id": lf[1], "event_type": lf[2], "payload_sha256": lf[3],
             "prev_root_hash": lf[4], "new_root_hash": lf[5], "ed25519_node_sig": lf[6] or "",
             "bsa_sec63_cert_uri": lf[7],
             "created_at_utc": lf[8].isoformat() if hasattr(lf[8], "isoformat") else str(lf[8]),
@@ -292,22 +429,41 @@ async def reload_recent(ctx: AppContext, limit: int = 200) -> int:
     cases = await pg.fetch(
         """SELECT case_id::text, incident_id::text, tms_patient_reg_id, edar_victim_id, jurisdiction_ps_code,
                   mvaf_account_bucket, vahan_insurer_code, deadline_24h_48h_utc, police_verified_at, cap_inr,
-                  case_status FROM pm_rahat_preauth_cases""", ())
+                  case_status FROM pm_rahat_preauth_cases ORDER BY deadline_24h_48h_utc DESC LIMIT 1000""", ())
     for c in cases:
         if c[0] in ctx.repo.cases or c[1] not in ctx.repo.incidents:
             continue
         inc = ctx.repo.incidents[c[1]]
-        detected = datetime.fromisoformat(inc["detected_at_utc"])
+        detected = datetime.fromisoformat(inc["detected_at_utc"].replace("Z", "+00:00"))
         window = round((c[7] - detected).total_seconds() / 3600) or 24
+        win_h = 48 if window > 36 else 24
+        crash_ps = ps_by_code(c[4]) or jurisdiction_ps(inc["lat"], inc["lon"])
+        latest_rt = (ctx.repo.routes.get(c[1]) or [None])[-1]
+        hosp = ctx.seed.hospital(latest_rt["selected_optimal_hfr"]) if latest_rt else None
+        hosp_ps = jurisdiction_ps(hosp["lat"], hosp["lon"]) if hosp else crash_ps
+        inter_xfer = None
+        if hosp_ps.ps_code != crash_ps.ps_code:
+            inter_xfer = {
+                "from_ps_code": crash_ps.ps_code, "to_ps_code": hosp_ps.ps_code,
+                "inter_district": hosp_ps.district_code != crash_ps.district_code,
+                "handoff_lock_until_utc": iso(detected + timedelta(hours=INTER_PS_HANDOFF_H)),
+                "rule": "3h inter-PS/district transfer: crash-site PS holds verification lock for 3h, then hospital PS",
+            }
+        clauses = ["6.3", "6.8"] if c[8] else (["6.3", "7.9"] if c[10] == "DC_ESCALATED_T18H" else ["6.3"])
         ctx.repo.cases[c[0]] = {
             "case_id": c[0], "incident_id": c[1], "tms_patient_reg_id": c[2], "edar_victim_id": c[3],
             "jurisdiction_ps_code": c[4], "mvaf_account_bucket": c[5], "vahan_insurer_code": c[6],
-            "deadline_24h_48h_utc": c[7].isoformat(), "police_verified_at": c[8].isoformat() if c[8] else None,
-            "cap_inr": c[9], "case_status": c[10], "window_hours": 48 if window > 36 else 24,
-            "crash_detected_at_utc": inc["detected_at_utc"], "created_at_utc": inc["detected_at_utc"],
+            "deadline_24h_48h_utc": iso(c[7]) if hasattr(c[7], "isoformat") else str(c[7]),
+            "police_verified_at": iso(c[8]) if c[8] and hasattr(c[8], "isoformat") else (str(c[8]) if c[8] else None),
+            "cap_inr": c[9], "case_status": c[10], "window_hours": win_h,
+            "receiving_hfr_id": hosp["hfr_id"] if hosp else None,
+            "hospital_ps_code": hosp_ps.ps_code,
+            "dc_escalation_due_utc": iso(detected + timedelta(hours=30.0 if win_h == 48 else 18.0)),
+            "stabilization_cover_expires_utc": iso(detected + timedelta(days=7)),
+            "crash_detected_at_utc": iso(detected), "created_at_utc": iso(detected),
             "trigger_sources": inc["trigger_sources"], "merkle_root_hash": inc["merkle_root_hash"],
             "chainage_nh": inc["chainage_nh"], "lat": inc["lat"], "lon": inc["lon"], "status": c[10],
-            "clauses_applied": [], "escalations": [], "quorum_met": True, "inter_ps_transfer": None,
+            "clauses_applied": clauses, "escalations": [], "quorum_met": True, "inter_ps_transfer": inter_xfer,
             "approval_signature": None, "approved_by_sho": None, "sho_officer_id": None,
             "provisional_auto_bundle_status": "REHYDRATED_FROM_POSTGRES", "deadline_lapsed": False,
             "elapsed_unverified_hours": 0.0, "_rehydrated": True}

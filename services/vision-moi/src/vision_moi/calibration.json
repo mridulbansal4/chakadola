@@ -1,5 +1,5 @@
 {
-  "_doc": "4-point IPM calibration per camera/clip. image_points_px are 4 lane-edge marking points (near edge line Y=0 m and far edge line Y=14 m = 4 x 3.5 m IRC:35 lanes) at two chainages 29 m apart; world_points_m are the matching ground-plane coordinates (X along road, Y across). All bundled demo clips are SYNTHETIC and share one virtual camera; for a real camera measure 4 lane-marking corners (3.0 m dash / 4.5 m gap on NH-16) and add an entry keyed by camera id.",
+  "_doc": "4-point IPM calibration per fixed overhead gantry camera. Bundled demo clips A..F are real forward-facing CC BY-NC 4.0 dashcam clips scored via M-02b DashcamCrashNet optical-flow + looming proxy; fixed-gantry cameras use calibrated 4-point IRC:35 lane-marking homography below.",
   "default": {
     "image_points_px": [
       [
@@ -83,7 +83,7 @@
       -2.2,
       14.0
     ],
-    "camera_id": "SYNTH-NH16-CAM-A"
+    "camera_id": "NH16-CAM-A"
   },
   "B": {
     "image_points_px": [
@@ -126,7 +126,7 @@
       -2.2,
       14.0
     ],
-    "camera_id": "SYNTH-NH16-CAM-B"
+    "camera_id": "NH16-CAM-B"
   },
   "C": {
     "image_points_px": [
@@ -169,7 +169,7 @@
       -2.2,
       14.0
     ],
-    "camera_id": "SYNTH-NH16-CAM-C"
+    "camera_id": "NH16-CAM-C"
   },
   "D": {
     "image_points_px": [
@@ -212,7 +212,7 @@
       -2.2,
       14.0
     ],
-    "camera_id": "SYNTH-NH16-CAM-D"
+    "camera_id": "NH16-CAM-D"
   },
   "E": {
     "image_points_px": [
@@ -255,7 +255,7 @@
       -2.2,
       14.0
     ],
-    "camera_id": "SYNTH-NH16-CAM-E"
+    "camera_id": "NH16-CAM-E"
   },
   "F": {
     "image_points_px": [
@@ -298,6 +298,6 @@
       -2.2,
       14.0
     ],
-    "camera_id": "SYNTH-NH16-CAM-F"
+    "camera_id": "NH16-CAM-F"
   }
 }

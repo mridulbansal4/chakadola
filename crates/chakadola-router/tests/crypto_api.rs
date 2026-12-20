@@ -243,6 +243,33 @@ async fn merkle_append_proof_pdf_and_leaves() {
         .json();
     assert_eq!(k["node_ed25519_pubkey_hex"], p["node_ed25519_pubkey"]);
     assert_eq!(k["dev_default_seed"], false);
+    assert_eq!(p["consistency_from_t0"]["verified"], true);
+
+    // Restart rehydration into a fresh router preserves exact root hash & BSA Sec 63 validity.
+    let (fresh_app, _) = common::app();
+    let stored_leaves = l["leaves"].clone();
+    let reh = call(
+        &fresh_app,
+        "POST",
+        "/internal/merkle/rehydrate",
+        Some(json!({"incident_id": inc, "leaves": stored_leaves})),
+    )
+    .await;
+    assert_eq!(reh.status, StatusCode::OK);
+    let reh_json = reh.json();
+    assert_eq!(reh_json["rehydrated_count"], 3);
+    assert_eq!(reh_json["current_root_hash"], p["current_root_hash"]);
+    // Idempotent second call appends nothing.
+    let reh2 = call(
+        &fresh_app,
+        "POST",
+        "/internal/merkle/rehydrate",
+        Some(json!({"incident_id": inc, "leaves": l["leaves"]})),
+    )
+    .await
+    .json();
+    assert_eq!(reh2["rehydrated_count"], 0);
+    assert_eq!(reh2["current_root_hash"], p["current_root_hash"]);
 }
 
 #[tokio::test]

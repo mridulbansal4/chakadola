@@ -77,14 +77,19 @@ export class CrashDetector {
     if (this.classifier) {
       try {
         const r = await this.classifier.classify(rows);
-        const isCrash = r.pCrash >= this.tcnThreshold && features.velocityCollapse;
+        const gatePassed =
+          features.rideHarmonicsPre &&
+          features.velocityCollapse &&
+          features.gyroStillness &&
+          features.deltaVKmh >= 8.0;
+        const isCrash = r.pCrash >= this.tcnThreshold && gatePassed;
         const label: DetectionLabel = isCrash ? 'CRASH' : phys.label === 'CRASH' ? 'NORMAL' : phys.label;
         return {
           label,
           isCrash,
           confidence: isCrash ? r.pCrash : 1 - r.pCrash,
           backend: this.classifier.backend,
-          reason: `TCN P(crash)=${r.pCrash.toFixed(2)}; velocity collapse ${features.velocityCollapse ? 'yes' : 'no'}`,
+          reason: `TCN P(crash)=${r.pCrash.toFixed(2)}; ride=${features.rideHarmonicsPre ? 'yes' : 'no'}; collapse=${features.velocityCollapse && features.gyroStillness ? 'yes' : 'no'}`,
           features,
           tcnProbs: r.probs,
         };

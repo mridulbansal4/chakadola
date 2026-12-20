@@ -69,7 +69,12 @@ def solve(seed: Seed, lat: float, lon: float, sev: dict[str, Any], incident_id: 
     t_start = time.perf_counter()
     down = chaos_ct_down or set()
     hospitals = [{**h, "ct_functional": h["ct_functional"] and h["hfr_id"] not in down} for h in seed.hospitals]
-    amb = ambulance or seed.nearest_ambulance(lat, lon) or {"lat": lat, "lon": lon, "unit_id": "UNKNOWN"}
+    amb = (
+        ambulance
+        or seed.nearest_ambulance(lat, lon, "ALS")
+        or seed.nearest_ambulance(lat, lon, "BLS")
+        or {"lat": lat, "lon": lon, "unit_id": "UNKNOWN"}
+    )
     response = drive_min(amb["lat"], amb["lon"], lat, lon) + ON_SCENE_MIN
     nearest = min(hospitals, key=lambda h: haversine_km(lat, lon, h["lat"], h["lon"]))
     ok_near, near_reasons = capable(nearest, sev, seed.blood)

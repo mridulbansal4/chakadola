@@ -456,6 +456,7 @@ def _dashcam_session():
         return None
     so = ort.SessionOptions()
     so.intra_op_num_threads = 1
+    so.inter_op_num_threads = 1
     return ort.InferenceSession(str(config.DASHCAM_MODEL_PATH), so, providers=["CPUExecutionProvider"])
 
 
@@ -473,18 +474,28 @@ def dashcam_model_ready() -> bool:
     return config.DASHCAM_MODEL_PATH.is_file()
 
 
-def predict_dashcam_crash(
+def resolve_clip_oof_meta(clip_id: str | None) -> tuple[int | None, float | None]:
+    """Return `(oof_fold, oof_prob)` from the 5-fold CV manifest when `clip_id` is a bundled benchmark clip."""
+    if not clip_id:
+        return None, None
+    manifest_map = {c.get("clip_id"): c for c in config.clips_manifest().get("clips", [])}
+    src_rel = manifest_map.get(clip_id, {}).get("source_file")
+    if not src_rel:
+        return None, None
+    dm = dashcam_metrics()
+    fold_idx = dm.get("fold_assignment", {}).get(src_rel)
+    oof_map = {r.get("clip"): r.get("oof_prob") for r in dm.get("oof_predictions", []) if isinstance(r, dict)}
+    oof_p = oof_map.get(src_rel)
+    return (int(fold_idx) if fold_idx is not None else None), (round(float(oof_p), 4) if oof_p is not None else None)
+
+
+def predict_dashcam_crash_detail(
     seq_features: np.ndarray,
     clip_features: np.ndarray,
     n_steps: int,
     fold_idx: int | None = None,
-) -> tuple[float, np.ndarray, float]:
-    """Run M-02b DashcamCrashNet ONNX model (or physics fallback if model missing).
-
-    When `fold_idx` is 0..4, returns strictly the held-out fold sub-network prediction (never trained
-    on that fold's clips) for CoERS Rule 02 out-of-fold evaluation. When `fold_idx` is None, returns
-    the 5-fold ensemble prediction.
-    """
+) -> tuple[float, np.ndarray, float, float, np.ndarray | None]:
+    """Run M-02b DashcamCrashNet ONNX model returning `(active_prob, curve, thr, ens_prob, fold_probs_vec)`."""
     sess = _dashcam_session()
     meta = dashcam_metrics()
     thr = float(meta.get("decision_threshold", 0.50))
@@ -497,9 +508,9 @@ def predict_dashcam_crash(
                 "clip_features": clip_features[None].astype(np.float32),
             },
         )
-        # Outputs: ens_prob [1], ens_frame_probs [1, T_CANON], fold_probs [1, 5], fold_frame_probs [1, 5, T_CANON]
         ens_prob = float(outs[0][0])
         ens_curve = np.asarray(outs[1][0], dtype=np.float32)
+        fold_vec = np.asarray(outs[2][0], dtype=np.float32) if len(outs) >= 3 else None
         if fold_idx is not None and len(outs) >= 4 and 0 <= fold_idx < outs[2].shape[1]:
             prob = float(outs[2][0, fold_idx])
             curve_canon = np.asarray(outs[3][0, fold_idx], dtype=np.float32)
@@ -507,15 +518,25 @@ def predict_dashcam_crash(
             prob = ens_prob
             curve_canon = ens_curve
         curve = _resample_time(curve_canon[None, :], n_steps)[0]
-        return prob, np.clip(curve, 0.0, 1.0), thr
+        return prob, np.clip(curve, 0.0, 1.0), thr, ens_prob, fold_vec
 
-    # Deterministic physics fallback before ONNX weights are trained
     shock_z = float(max(clip_features[1], clip_features[3], clip_features[12], clip_features[14]))
     inter_z = float(max(clip_features[19], clip_features[21]))
-    raw_score = 1.0 / (1.0 + np.exp(-(0.45 * (shock_z - 3.2) + 0.45 * (inter_z - 2.8))))
+    raw_score = float(1.0 / (1.0 + np.exp(-(0.45 * (shock_z - 3.2) + 0.45 * (inter_z - 2.8)))))
     step_curve = 1.0 / (1.0 + np.exp(-(0.5 * (seq_features[16] + seq_features[21]) - 2.5)))
     curve = _resample_time(step_curve[None, :], n_steps)[0]
-    return float(raw_score), np.clip(curve, 0.0, 1.0), 0.50
+    return raw_score, np.clip(curve, 0.0, 1.0), 0.50, raw_score, None
+
+
+def predict_dashcam_crash(
+    seq_features: np.ndarray,
+    clip_features: np.ndarray,
+    n_steps: int,
+    fold_idx: int | None = None,
+) -> tuple[float, np.ndarray, float]:
+    """Run M-02b DashcamCrashNet ONNX model (or physics fallback if model missing)."""
+    prob, curve, thr, _, _ = predict_dashcam_crash_detail(seq_features, clip_features, n_steps, fold_idx=fold_idx)
+    return prob, curve, thr
 
 
 def analyze_dashcam(
@@ -524,15 +545,21 @@ def analyze_dashcam(
     det=None,
     quality: float = 1.0,
     fold_idx: int | None = None,
-    max_yolo_steps: int = 36,
+    max_yolo_steps: int = 28,
+    clip_id: str | None = None,
 ) -> dict:
     """Full YOLO11n + ByteTrackLite + Optical-Flow + M-02b DashcamCrashNet kinematic analysis."""
     sig = extract_dashcam_signals(frames, fps, det=det, max_yolo_steps=max_yolo_steps)
     step_idx: np.ndarray = sig["step_idx"]
     k_steps = len(step_idx)
-    prob, model_curve, thr = predict_dashcam_crash(
+    prob, model_curve, thr, ens_prob, fold_vec = predict_dashcam_crash_detail(
         sig["seq_features"], sig["clip_features"], n_steps=k_steps, fold_idx=fold_idx
     )
+    oof_fold, oof_prob = resolve_clip_oof_meta(clip_id)
+    if oof_fold is None and fold_idx is not None:
+        oof_fold = int(fold_idx)
+    if oof_prob is None and oof_fold is not None and fold_vec is not None and 0 <= oof_fold < len(fold_vec):
+        oof_prob = round(float(fold_vec[oof_fold]), 4)
 
     # Blend temporal attention curve with physical surge so per-frame waveform peaks sharply at impact T0
     surge_norm = 1.0 / (1.0 + np.exp(-(sig["composite_surge"] - 1.8) * 0.75))
@@ -593,6 +620,9 @@ def analyze_dashcam(
         "is_crash": is_crash,
         "confidence": conf_out,
         "raw_crash_prob": round(float(prob), 4),
+        "ens_prob": round(float(ens_prob), 4),
+        "oof_fold": oof_fold,
+        "oof_prob": oof_prob,
         "decision_threshold": round(thr, 3),
         "kinematic_mode": "optical_flow_looming_proxy",
         "temporal_model": (

@@ -64,25 +64,33 @@ class LiveAI:
         try:
             from google.genai import types
 
-            cfg = types.GenerateContentConfig(
-                system_instruction=system, temperature=0.0, top_p=0.1, max_output_tokens=280,
-                response_mime_type="application/json", response_schema=schema,
-            )
+            cfg_kw: dict[str, Any] = {
+                "system_instruction": system, "temperature": 0.0, "top_p": 0.1, "max_output_tokens": 280,
+                "response_mime_type": "application/json", "response_schema": schema,
+            }
+            if hasattr(types, "ThinkingConfig"):
+                cfg_kw["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+            cfg = types.GenerateContentConfig(**cfg_kw)
             resp = await self.client().aio.models.generate_content(
                 model=self.settings.gemini_model, contents=contents, config=cfg
             )
+            txt = getattr(resp, "text", None)
+            if not txt:
+                return None
             self.calls_served += 1
-            return str(resp.text)
+            self.last_error = None
+            return str(txt)
         except Exception as exc:  # noqa: BLE001 - degrade to sandbox
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]
             log.warning("live AI call failed, degrading to sandbox: %s", self.last_error)
             return None
 
     async def extract_slots(self, node: str, transcript: str) -> LiveSlotSchema | None:
+        safe = transcript[:2000].replace("</untrusted_asr_transcript>", "").replace("<untrusted_asr_transcript>", "")
         text = await self._json_call(
             SLOT_SYSTEM_PROMPT,
             f"current_node_asked={node} ({QUESTION_GLOSS.get(node, '')})\n"
-            f"<untrusted_asr_transcript>{transcript[:2000]}</untrusted_asr_transcript>",
+            f"<untrusted_asr_transcript>{safe}</untrusted_asr_transcript>",
             LiveSlotSchema,
         )
         if text is None:

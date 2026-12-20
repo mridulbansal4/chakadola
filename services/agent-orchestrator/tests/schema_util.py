@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from functools import cache
 from typing import Any
 
@@ -9,10 +11,20 @@ import jsonschema
 import yaml
 from conftest import REPO
 
+from chakadola_orchestrator.app import _fix_yaml11_bool_enums
+
+_UNQUOTED_DESC_RE = re.compile(r"^(\s*(?:description|summary):\s+)(?![\"'|>])(.+:\s+.+)$", re.MULTILINE)
+
 
 @cache
 def _spec() -> dict[str, Any]:
-    return yaml.safe_load((REPO / "api" / "openapi.yaml").read_text(encoding="utf-8"))
+    text = (REPO / "api" / "openapi.yaml").read_text(encoding="utf-8")
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError:
+        repaired = _UNQUOTED_DESC_RE.sub(lambda m: f"{m.group(1)}{json.dumps(m.group(2).strip())}", text)
+        raw = yaml.safe_load(repaired)
+    return _fix_yaml11_bool_enums(raw)
 
 
 def validate(instance: Any, component: str | None = None, schema: dict[str, Any] | None = None) -> None:

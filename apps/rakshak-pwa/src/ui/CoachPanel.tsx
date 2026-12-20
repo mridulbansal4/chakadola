@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
-  Ear,
   HeartPulse,
   Mic,
   MicOff,
@@ -35,7 +34,7 @@ import { UUID_RE } from '../lib/env';
 import { playPrompt, prefetchVoicePack, type AudioTier } from '../voice/audio';
 import { listen, speechRecognitionAvailable } from '../voice/speech';
 import { Button, Card, PillLink } from './primitives';
-import { t } from './strings';
+import { t, type StringKey } from './strings';
 
 interface ServerMirror {
   status: 'ok' | 'skipped' | 'error';
@@ -45,14 +44,14 @@ interface ServerMirror {
   localPrompt: string;
 }
 
-const STEP_LABELS: Record<QuestionNode, string> = {
-  Q1_AIRWAY: 'Airway',
-  Q2_HEMORRHAGE: 'Bleeding',
-  Q3_UNCONSCIOUS: 'Conscious',
-  Q4_ENTRAPPED: 'Entrapped',
+const STEP_KEYS: Record<QuestionNode, StringKey> = {
+  Q1_AIRWAY: 'stepAirway',
+  Q2_HEMORRHAGE: 'stepBleeding',
+  Q3_UNCONSCIOUS: 'stepConscious',
+  Q4_ENTRAPPED: 'stepEntrapped',
 };
 
-function StepRail({ activeNode }: { activeNode: FsmNode | null }) {
+function StepRail({ activeNode, lang }: { activeNode: FsmNode | null; lang: Lang }) {
   const activeIdx = activeNode === null ? -1 : activeNode === 'DONE' ? QUESTION_ORDER.length : QUESTION_ORDER.indexOf(activeNode);
   return (
     <ol className="step-rail" aria-label="ATLS protocol checkpoints">
@@ -61,7 +60,7 @@ function StepRail({ activeNode }: { activeNode: FsmNode | null }) {
         return (
           <li key={q} className={`step-pill ${state}`}>
             <span className="mono">0{idx + 1}</span>
-            <span>{STEP_LABELS[q]}</span>
+            <span lang={lang}>{t(STEP_KEYS[q], lang)}</span>
           </li>
         );
       })}
@@ -74,36 +73,50 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
   const [tier, setTier] = useState<AudioTier | null>(null);
   const [mirror, setMirror] = useState<ServerMirror | null>(null);
   const [handsFree, setHandsFree] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [heard, setHeard] = useState<string | null>(null);
   const [pack, setPack] = useState<number | null>(null);
   const [mirrorOpen, setMirrorOpen] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const tailTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fsmRef = useRef(fsm);
   fsmRef.current = fsm;
 
   const play = useCallback(
     async (ids: string[]) => {
       abort.current?.abort();
+      if (tailTimer.current) clearTimeout(tailTimer.current);
       const ac = new AbortController();
       abort.current = ac;
-      for (const id of ids) {
-        if (ac.signal.aborted) return;
-        const resolved = await playPrompt(lang, id, ac.signal, (activeTier) => {
-          if (!ac.signal.aborted) setTier(activeTier);
-        });
-        if (!ac.signal.aborted) setTier(resolved);
+      setSpeaking(true);
+      try {
+        for (const id of ids) {
+          if (ac.signal.aborted) return;
+          const resolved = await playPrompt(lang, id, ac.signal, (activeTier) => {
+            if (!ac.signal.aborted) setTier(activeTier);
+          });
+          if (!ac.signal.aborted) setTier(resolved);
+        }
+      } finally {
+        if (!ac.signal.aborted) {
+          // 250 ms acoustic echo decay gate before re-opening hands-free SpeechRecognition
+          tailTimer.current = setTimeout(() => setSpeaking(false), 250);
+        }
       }
     },
     [lang],
   );
 
   useEffect(() => {
-    if (online) void prefetchVoicePack(lang, [...CATALOG.keys()]).then(setPack);
+    void prefetchVoicePack(lang, [...CATALOG.keys()]).then(setPack);
   }, [lang, online]);
 
   useEffect(() => {
     if (fsmRef.current) void play(fsmRef.current.prompts);
-    return () => abort.current?.abort();
+    return () => {
+      abort.current?.abort();
+      if (tailTimer.current) clearTimeout(tailTimer.current);
+    };
   }, [lang, play]);
 
   const answer = useCallback(
@@ -128,8 +141,9 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
     [incidentId, lang, online, play],
   );
 
+  // Acoustic echo gate: pause SpeechRecognition while prompt audio is playing (+250ms tail)
   useEffect(() => {
-    if (!handsFree || !fsm) return;
+    if (!handsFree || !fsm || speaking) return;
     return listen(
       lang,
       (slot) => {
@@ -138,7 +152,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
       },
       (e) => setHeard(`mic: ${e}`),
     );
-  }, [handsFree, lang, answer, fsm === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [handsFree, speaking, lang, answer, fsm === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!fsm) {
     return (
@@ -146,12 +160,16 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
         <PinnedHelmet lang={lang} />
         <Card tone="showcase">
           <Card.Header>
-            <Card.Title icon={<HeartPulse size={18} strokeWidth={1.5} aria-hidden="true" />}>Platinum-10 voice coach</Card.Title>
+            <Card.Title icon={<HeartPulse size={18} strokeWidth={1.5} aria-hidden="true" />}>
+              <span lang={lang}>{t('coachTitle', lang)}</span>
+            </Card.Title>
             <span className="meta-label mono">R-01 locked</span>
           </Card.Header>
           <Card.Body>
-            <StepRail activeNode={null} />
-            <Card.Description>4 locked ATLS voice checkpoints — zero free-form AI</Card.Description>
+            <StepRail activeNode={null} lang={lang} />
+            <Card.Description>
+              <span lang={lang}>{t('coachDesc', lang)}</span>
+            </Card.Description>
             <div className="answers">
               <Button
                 variant="danger"
@@ -195,10 +213,10 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
 
       <Card tone="showcase" testId="coach-card">
         <Card.Body>
-          <StepRail activeNode={fsm.node} />
+          <StepRail activeNode={fsm.node} lang={lang} />
 
           <div className="coach-meta-row">
-            <span className="step" data-testid="coach-step">
+            <span className="step" lang={lang} data-testid="coach-step">
               {done ? t('handover', lang) : `${t('question', lang)} ${questionNumber(fsm.node)} / ${QUESTION_ORDER.length}`}
             </span>
             <span className="badge mono" data-testid="audio-tier">
@@ -228,7 +246,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
 
           <div className="answers">
             {!done && (
-              <>
+              <div className="answers-grid-2">
                 <Button
                   variant="danger"
                   size="field"
@@ -251,112 +269,117 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
                 >
                   {t('no', lang)}
                 </Button>
-              </>
+              </div>
             )}
-            <Button
-              variant="primary"
-              size="field"
-              lang={lang}
-              haptic
-              onClick={() => (done ? void play(fsm.prompts) : answer('REPEAT'))}
-              data-testid="ans-repeat"
-              icon={<RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" />}
-            >
-              {t('repeat', lang)}
-            </Button>
-            <PillLink
-              variant="secondary"
-              size="field"
-              lang={lang}
-              haptic
-              href="tel:108"
-              data-testid="call-108"
-              icon={<PhoneCall size={18} strokeWidth={1.5} aria-hidden="true" />}
-            >
-              {t('call108', lang)}
-            </PillLink>
+            <div className="answers-grid-2">
+              <Button
+                variant="primary"
+                size="field"
+                lang={lang}
+                haptic
+                onClick={() => (done ? void play(fsm.prompts) : answer('REPEAT'))}
+                data-testid="ans-repeat"
+                icon={<RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" />}
+              >
+                {t('repeat', lang)}
+              </Button>
+              <PillLink
+                variant="secondary"
+                size="field"
+                lang={lang}
+                haptic
+                href="tel:108"
+                data-testid="call-108"
+                icon={<PhoneCall size={18} strokeWidth={1.5} aria-hidden="true" />}
+              >
+                {t('call108', lang)}
+              </PillLink>
+            </div>
           </div>
-        </Card.Body>
-      </Card>
 
-      <Card>
-        <Card.Header>
-          <Card.Title icon={<Ear size={18} strokeWidth={1.5} aria-hidden="true" />}>Hands-free voice</Card.Title>
-          <span className="meta-label">{handsFree ? 'Listening' : 'Voice slot'}</span>
-        </Card.Header>
-        <Card.Body>
-          {speechRecognitionAvailable() ? (
-            <Button
-              variant={handsFree ? 'primary' : 'secondary'}
-              size="field"
-              haptic
-              reserveLabels={['Answer by voice', 'Stop listening']}
-              onClick={() => setHandsFree((v) => !v)}
-              data-testid="hands-free"
-              icon={
-                handsFree ? (
-                  <MicOff size={18} strokeWidth={1.5} aria-hidden="true" />
-                ) : (
-                  <Mic size={18} strokeWidth={1.5} aria-hidden="true" />
-                )
-              }
-            >
-              {handsFree ? 'Stop listening' : 'Answer by voice'}
-            </Button>
-          ) : (
-            <p className="muted">Voice unavailable here — tap the 64 px answers above</p>
-          )}
-          {heard && <p className="note">Heard: {heard}</p>}
-        </Card.Body>
-      </Card>
+          <div className="coach-foot-strips">
+            <div className="utility-strip">
+              {speechRecognitionAvailable() ? (
+                <Button
+                  variant={handsFree ? 'primary' : 'secondary'}
+                  className="utility-voice-btn"
+                  lang={lang}
+                  haptic
+                  reserveLabels={[t('answerByVoice', lang), t('stopListening', lang)]}
+                  onClick={() => setHandsFree((v) => !v)}
+                  data-testid="hands-free"
+                  icon={
+                    handsFree ? (
+                      <MicOff size={16} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Mic size={16} strokeWidth={1.5} aria-hidden="true" />
+                    )
+                  }
+                >
+                  {handsFree ? t('stopListening', lang) : t('answerByVoice', lang)}
+                </Button>
+              ) : (
+                <p className="note">Hands-free mic unavailable — tap the 68 px answers above</p>
+              )}
+              {handsFree && (
+                <span className="meta-label mono">{speaking ? 'Echo gate paused' : 'Listening'}</span>
+              )}
+              {heard && <p className="note">Heard: {heard}</p>}
+            </div>
 
-      <Card testId="server-mirror">
-        <Card.Header>
-          <Card.Title icon={<Server size={18} strokeWidth={1.5} aria-hidden="true" />}>Server mirror</Card.Title>
-          <span className="meta-label mono">{online ? 'API-04 online' : 'offline'}</span>
-        </Card.Header>
-        <Card.Body>
-          <p className="muted">
-            {mirror ? (mirror.res ? `Synced ${mirror.res.next_fsm_node}` : mirror.detail) : online ? 'Syncs turns to orchestrator' : 'Offline-first local FSM'}
-          </p>
-          <div>
-            <button
-              type="button"
-              className="disclosure-bar"
-              aria-expanded={mirrorOpen}
-              onClick={() => setMirrorOpen((v) => !v)}
-            >
-              <span>Protocol &amp; catalog diagnostics</span>
-              <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
-            </button>
-            <div className="disclosure-collapse" data-open={mirrorOpen ? 'true' : 'false'}>
-              <div className="disclosure-inner">
-                {mirror && (
-                  <dl className="kv">
-                    <dt>Local</dt>
-                    <dd className="mono">
-                      {mirror.localNode} · {mirror.localPrompt}
-                    </dd>
-                    <dt>Server</dt>
-                    <dd className="mono">
-                      {mirror.res ? `${mirror.res.next_fsm_node} · ${mirror.res.deterministic_opus_prompt_id}` : mirror.detail}
-                    </dd>
-                    {mirror.res && (
-                      <>
-                        <dt>Parity</dt>
-                        <dd>
-                          {mirror.res.next_fsm_node === mirror.localNode &&
-                          mirror.res.deterministic_opus_prompt_id === mirror.localPrompt ? (
-                            <span className="badge online">match</span>
-                          ) : (
-                            <span className="badge critical">differs — follow local catalog</span>
-                          )}
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                )}
-                <CatalogNote pack={pack} />
+            <div className="utility-strip" data-testid="server-mirror">
+              <button
+                type="button"
+                className="disclosure-bar"
+                aria-expanded={mirrorOpen}
+                onClick={() => setMirrorOpen((v) => !v)}
+              >
+                <span className="mirror-summary">
+                  <Server size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span>
+                    Server mirror ·{' '}
+                    <span className="mono">
+                      {mirror
+                        ? mirror.res
+                          ? `synced ${mirror.res.next_fsm_node}`
+                          : mirror.detail
+                        : online
+                          ? 'API-04 online'
+                          : 'offline — local FSM'}
+                    </span>
+                  </span>
+                </span>
+                <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+              </button>
+              <div className="disclosure-collapse" data-open={mirrorOpen ? 'true' : 'false'}>
+                <div className="disclosure-inner">
+                  {mirror && (
+                    <dl className="kv">
+                      <dt>Local</dt>
+                      <dd className="mono">
+                        {mirror.localNode} · {mirror.localPrompt}
+                      </dd>
+                      <dt>Server</dt>
+                      <dd className="mono">
+                        {mirror.res ? `${mirror.res.next_fsm_node} · ${mirror.res.deterministic_opus_prompt_id}` : mirror.detail}
+                      </dd>
+                      {mirror.res && (
+                        <>
+                          <dt>Parity</dt>
+                          <dd>
+                            {mirror.res.next_fsm_node === mirror.localNode &&
+                            mirror.res.deterministic_opus_prompt_id === mirror.localPrompt ? (
+                              <span className="badge online">match</span>
+                            ) : (
+                              <span className="badge critical">differs — follow local catalog</span>
+                            )}
+                          </dd>
+                        </>
+                      )}
+                    </dl>
+                  )}
+                  <CatalogNote pack={pack} />
+                </div>
               </div>
             </div>
           </div>
@@ -378,8 +401,9 @@ function PinnedHelmet({ lang }: { lang: Lang }) {
 function CatalogNote({ pack }: { pack: number | null }) {
   return (
     <p className="note" data-testid="catalog-note" style={{ paddingTop: '8px' }}>
-      Catalog {CATALOG_INFO.version} ({CATALOG_INFO.lockedPresent ? `${CATALOG_INFO.lockedNodes}/${CATALOG_INFO.totalNodes} locked` : 'snapshot'}
-      ). Pending native-speaker &amp; clinician review.{pack !== null ? ` Cached: ${pack}/${CATALOG_INFO.totalNodes} clips.` : ''}
+      Catalog {CATALOG_INFO.version} ·{' '}
+      {CATALOG_INFO.lockedPresent ? `${CATALOG_INFO.lockedNodes}/${CATALOG_INFO.totalNodes} R-01 locked prompts` : 'snapshot'}
+      {pack !== null ? ` · ${pack}/${CATALOG_INFO.totalNodes} voice clips ready` : ''}
     </p>
   );
 }

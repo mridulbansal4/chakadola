@@ -20,15 +20,87 @@ export interface EvalRow {
   measured: boolean;
 }
 
+export interface OverallVisionOof {
+  n_clips: number | null;
+  n_crash: number | null;
+  n_non_crash: number | null;
+  tp: number | null;
+  fn: number | null;
+  fp: number | null;
+  tn: number | null;
+  recall: number | null;
+  recall_wilson95: [number, number] | null;
+  precision: number | null;
+  fpr: number | null;
+  fpr_wilson95: [number, number] | null;
+  roc_auc: number | null;
+  pr_auc: number | null;
+  latency_ms_p50: number | null;
+  median_time_to_detect_s: number | null;
+  failures: string[];
+}
+
 export interface EvalTable {
   rows: EvalRow[];
   columns: string[];
   synthetic: boolean | null;
   source: string | null;
   generated_at: string | null;
+  license: string | null;
+  citation: string | null;
+  evaluation_protocol: string | null;
+  overall_vision_oof: OverallVisionOof | null;
 }
 
 const canon = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, "_");
+
+function numOrNull(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+function pairOrNull(v: unknown): [number, number] | null {
+  if (
+    Array.isArray(v) &&
+    v.length === 2 &&
+    typeof v[0] === "number" &&
+    Number.isFinite(v[0]) &&
+    typeof v[1] === "number" &&
+    Number.isFinite(v[1])
+  ) {
+    return [v[0], v[1]];
+  }
+  return null;
+}
+
+function parseOverallOof(raw: unknown): OverallVisionOof | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Obj;
+  const recall = numOrNull(r.recall);
+  const nClips = numOrNull(r.n_clips);
+  if (recall === null && nClips === null) return null;
+  const failures = Array.isArray(r.failures)
+    ? r.failures.filter((x): x is string => typeof x === "string")
+    : [];
+  return {
+    n_clips: nClips,
+    n_crash: numOrNull(r.n_crash),
+    n_non_crash: numOrNull(r.n_non_crash),
+    tp: numOrNull(r.tp),
+    fn: numOrNull(r.fn),
+    fp: numOrNull(r.fp),
+    tn: numOrNull(r.tn),
+    recall,
+    recall_wilson95: pairOrNull(r.recall_wilson95),
+    precision: numOrNull(r.precision),
+    fpr: numOrNull(r.fpr),
+    fpr_wilson95: pairOrNull(r.fpr_wilson95),
+    roc_auc: numOrNull(r.roc_auc),
+    pr_auc: numOrNull(r.pr_auc),
+    latency_ms_p50: numOrNull(r.latency_ms_p50),
+    median_time_to_detect_s: numOrNull(r.median_time_to_detect_s),
+    failures,
+  };
+}
 
 function rowsFrom(raw: unknown): Array<[string, Obj]> {
   const o = (raw && typeof raw === "object" ? raw : {}) as Obj;
@@ -46,6 +118,7 @@ function rowsFrom(raw: unknown): Array<[string, Obj]> {
 
 export function normalizeEval(raw: unknown): EvalTable {
   const o = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Obj;
+  const method = (o.method && typeof o.method === "object" && !Array.isArray(o.method) ? o.method : {}) as Obj;
   const byKey = new Map<string, Obj>();
   for (const [name, r] of rowsFrom(raw)) {
     const c = canon(name);
@@ -68,18 +141,38 @@ export function normalizeEval(raw: unknown): EvalTable {
       }
     }
     if (r) foldImuOnly(r, metrics, columns);
-    const notes = r && typeof r.notes === "string" ? r.notes
-      : r && typeof r.failure_mode === "string" ? r.failure_mode
-      : r && typeof r.vision === "string" ? r.vision : null;
+    const notes =
+      r && typeof r.notes === "string"
+        ? r.notes
+        : r && typeof r.failure_mode === "string"
+          ? r.failure_mode
+          : r && typeof r.status === "string"
+            ? r.status
+            : r && typeof r.vision === "string"
+              ? r.vision
+              : null;
     return { condition: key, label, metrics, notes, measured: !!r };
   });
   const synth = o.synthetic ?? o.is_synthetic ?? o.synthetic_data;
+  const evalProtocol =
+    typeof method.evaluation_protocol === "string"
+      ? method.evaluation_protocol
+      : typeof method.eval_protocol === "string"
+        ? method.eval_protocol
+        : typeof method.cv === "string"
+          ? method.cv
+          : null;
+
   return {
     rows,
     columns: [...columns],
     synthetic: typeof synth === "boolean" ? synth : null,
     source: typeof o.dataset === "string" ? o.dataset : typeof o.source === "string" ? o.source : null,
     generated_at: typeof o.generated_at === "string" ? o.generated_at : null,
+    license: typeof o.license === "string" ? o.license : null,
+    citation: typeof o.citation === "string" ? o.citation : null,
+    evaluation_protocol: evalProtocol,
+    overall_vision_oof: parseOverallOof(o.overall_vision_oof ?? o.overall),
   };
 }
 

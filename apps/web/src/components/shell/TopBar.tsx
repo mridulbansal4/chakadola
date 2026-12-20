@@ -1,6 +1,7 @@
 "use client";
 import { ClipboardCheck, Menu } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type RefObject } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { EyeEmblem } from "./EyeEmblem";
@@ -40,6 +41,7 @@ export function TopBar({
   onOpenJudgeVerify?: () => void;
   judgeTriggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const pathname = usePathname();
   const { stream, health, active, hospitals } = useLive();
   const [nowMs, setNowMs] = useState<number | null>(null);
 
@@ -58,16 +60,16 @@ export function TopBar({
 
   return (
     <header
-      className={`relative z-30 shrink-0 border-b px-6 py-2.5 transition-[transform,opacity,background-color,border-color] duration-200 ease-out md:h-16 md:py-0 lg:px-10 ${
+      className={`relative z-30 shrink-0 border-b px-4 py-2 transition-[transform,opacity,background-color,border-color] duration-200 ease-out sm:px-6 md:h-16 md:py-0 lg:px-10 ${
         scrolled ? "glass border-border-subtle" : "border-transparent bg-transparent"
       }`}
     >
       <div
-        className={`mx-auto grid h-full w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-3 transition-transform duration-200 ease-out md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-5 ${
+        className={`mx-auto grid h-full w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-2 transition-transform duration-200 ease-out sm:gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4 ${
           scrolled ? "md:scale-[0.99]" : "md:scale-100"
         }`}
       >
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {onOpenMobile ? (
             <button
               ref={mobileTriggerRef}
@@ -105,10 +107,17 @@ export function TopBar({
           {active.length > 0 ? (
             <Link
               href="/console"
-              className="press inline-flex h-6 shrink-0 items-center gap-1.5 rounded-pill bg-tint-p1 px-2.5 font-mono tabular text-xs font-medium text-p1 whitespace-nowrap"
+              className="press inline-flex h-7 shrink-0 items-center gap-1.5 rounded-pill bg-tint-p1 px-2.5 font-mono tabular text-xs font-medium text-p1 whitespace-nowrap"
             >
               <span>{active.length} P1</span>
               {goldenClock ? <span className="hidden sm:inline">· {goldenClock}</span> : null}
+            </Link>
+          ) : pathname !== "/console" ? (
+            <Link
+              href="/console"
+              className="press inline-flex h-7 shrink-0 items-center rounded-pill bg-chip px-2.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black whitespace-nowrap"
+            >
+              Live mesh
             </Link>
           ) : null}
         </div>
@@ -117,7 +126,7 @@ export function TopBar({
           <Omnibox />
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           <span className="hidden font-mono tabular text-xs text-ink-muted whitespace-nowrap xl:inline">
             {nowMs !== null ? `${formatIstClock(nowMs)} IST` : "samay1.nic.in"}
           </span>
@@ -127,7 +136,7 @@ export function TopBar({
               ref={judgeTriggerRef}
               type="button"
               onClick={onOpenJudgeVerify}
-              className="press inline-flex h-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:px-3.5"
+              className="press inline-flex h-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:px-3"
             >
               <ClipboardCheck size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
               <span className="sr-only sm:not-sr-only">Judge verify</span>

@@ -12,6 +12,7 @@ Rakshak pins and ambulance positions are SYNTHETIC. Zero real citizen PII.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
@@ -89,14 +90,21 @@ def build() -> dict:
             "facility_id": hid, "o_neg_prbc_units": oneg, "a_pos_prbc": rest // 2,
             "b_pos_prbc": rest - rest // 2, "ffp_units": total // 3,
         })
-    langs_pool = [["or"], ["or", "hi"], ["or", "en"], ["or", "hi", "en"], ["ta", "en"], ["hi", "en"]]
+    langs_pool = [
+        ["or"],
+        ["or", "hi"],
+        ["or", "en"],
+        ["or", "hi", "en"],
+        ["or", "ta", "en"],
+        ["or", "hi", "ta"],
+    ]
     rakshaks = []
     for i in range(30):
         lat, lon = _interp(i / 29)
         lat += rng.uniform(-0.006, 0.006)
         lon += rng.uniform(-0.006, 0.006)
         rakshaks.append({
-            "rakshak_id": f"RKS-OD-{i + 1:03d}", "district": "Cuttack" if lat > 20.4 else "Khordha",
+            "rakshak_id": f"RKS-OD-{i + 1:03d}", "district": "Cuttack" if lat >= 20.355 else "Khordha",
             "lat": round(lat, 6), "lon": round(lon, 6), "languages": rng.choice(langs_pool),
             "active_status": "ACTIVE" if i % 7 else "BUSY", "completed_assists_count": rng.randint(0, 14),
         })
@@ -132,11 +140,11 @@ def to_sql(d: dict) -> str:
     for h in d["hospitals"]:
         name = h["name"].replace("'", "''")
         out.append(
-            "INSERT INTO hospital_facilities_tpl (hfr_id,name,district,geom_point,pm_rahat_empanelled,tpl_tier,"
-            "ct_functional,neurosurgeon_on_call,ortho_on_call,icu_ventilators_free,ot_available) VALUES "
-            f"('{h['hfr_id']}','{name}','{h['district']}',{_pt(h['lat'], h['lon'])},TRUE,'{h['tpl_tier']}',"
+            "INSERT INTO hospital_facilities_tpl (hfr_id,name,district,geom_point,pm_rahat_empanelled,tpl_tier,kind,"
+            "ct_functional,neurosurgeon_on_call,ortho_on_call,icu_ventilators_free,ot_available,airway_bay_ready) VALUES "
+            f"('{h['hfr_id']}','{name}','{h['district']}',{_pt(h['lat'], h['lon'])},TRUE,'{h['tpl_tier']}','{h['kind']}',"
             f"{h['ct_functional']},{h['neurosurgeon_on_call']},{h['ortho_on_call']},{h['icu_ventilators_free']},"
-            f"{h['ot_available']}) ON CONFLICT (hfr_id) DO NOTHING;")
+            f"{h['ot_available']},{h['airway_bay_ready']}) ON CONFLICT (hfr_id) DO NOTHING;")
     for b in d["blood_stock"]:
         out.append(
             "INSERT INTO blood_stock_snapshots (facility_id,o_neg_prbc_units,a_pos_prbc,b_pos_prbc,ffp_units) VALUES "
@@ -160,13 +168,20 @@ def to_sql(d: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Generate deterministic Odisha NH-16 seed artifacts.")
+    parser.add_argument("--sql-only", action="store_true", help="Write only db/seed/0002_seed_odisha_nh16.sql")
+    args = parser.parse_args(argv)
     data = build()
-    (ROOT / "data/seed").mkdir(parents=True, exist_ok=True)
     (ROOT / "db/seed").mkdir(parents=True, exist_ok=True)
-    (ROOT / "data/seed/odisha_nh16.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    if not args.sql_only:
+        (ROOT / "data/seed").mkdir(parents=True, exist_ok=True)
+        (ROOT / "data/seed/odisha_nh16.json").write_text(
+            json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
     (ROOT / "db/seed/0002_seed_odisha_nh16.sql").write_text(to_sql(data), encoding="utf-8")
     assert len(data["hospitals"]) == 18 and len(data["rakshaks"]) == 30 and len(data["ambulances"]) == 12
+    assert all("or" in r["languages"] for r in data["rakshaks"])
     assert math.isfinite(sum(h["lat"] for h in data["hospitals"]))
     print(f"seeded: {len(data['hospitals'])} hospitals, {len(data['rakshaks'])} rakshaks, "
           f"{len(data['ambulances'])} ambulances, {len(data['demo_clips'])} demo clips")

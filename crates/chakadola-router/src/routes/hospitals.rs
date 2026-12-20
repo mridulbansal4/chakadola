@@ -59,6 +59,8 @@ pub struct HeartbeatInput {
     pub ot_available: bool,
     #[serde(default)]
     pub shift_nurse_or_cmo_code: Option<String>,
+    #[serde(default)]
+    pub simulated_age_hours: Option<f64>,
 }
 
 fn diversion_stream_id(hfr_id: &str) -> Uuid {
@@ -109,7 +111,12 @@ pub async fn tpl_heartbeat(
         h.ortho_on_call = inp.ortho_on_call;
         h.icu_ventilators_free = inp.icu_ventilators_free;
         h.ot_available = inp.ot_available;
-        hs.last_heartbeat_at = now;
+        hs.last_heartbeat_at = match inp.simulated_age_hours {
+            Some(hrs) if hrs.is_finite() && (0.0..=720.0).contains(&hrs) => {
+                now - chrono::Duration::seconds((hrs * 3600.0).round() as i64)
+            }
+            _ => now,
+        };
         let snapshot = hs.clone();
         let mut affected: Vec<Uuid> = w
             .soft_locks
@@ -119,9 +126,29 @@ pub async fn tpl_heartbeat(
             .collect();
         affected.sort_unstable();
         affected.dedup();
+        let lost_definitive = lost
+            .iter()
+            .any(|c| matches!(*c, "CT_DOWN" | "OT_UNAVAILABLE" | "VENT_FULL"));
+        if lost_definitive {
+            let vent_full = lost.contains(&"VENT_FULL");
+            let ct_or_ot_down = lost.contains(&"CT_DOWN") || lost.contains(&"OT_UNAVAILABLE");
+            w.soft_locks.retain(|l| {
+                if l.hfr_id != hfr_id {
+                    return true;
+                }
+                if ct_or_ot_down && l.role == "DEFINITIVE_TRAUMA_CENTRE" {
+                    return false;
+                }
+                if vent_full && l.ventilator {
+                    return false;
+                }
+                true
+            });
+        }
         let mut body = hospital_json(&w, &snapshot, now);
         body["diversion_logged"] = json!(!lost.is_empty());
         body["lost_capabilities"] = json!(lost);
+        body["affected_incident_ids"] = json!(affected);
         body["shift_code_present"] = json!(inp.shift_nurse_or_cmo_code.is_some());
         (body, lost, affected)
     };

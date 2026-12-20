@@ -9,6 +9,7 @@ use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use chakadola_crypto::LedgerEventType;
 use chakadola_crypto::bsa63::{self, DeviceInfo};
+use chakadola_crypto::ledger::payload_sha256;
 use chrono::{SecondsFormat, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -43,6 +44,130 @@ pub async fn append(
     Ok(Json(v))
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct RehydrateLeafItem {
+    #[serde(default)]
+    pub leaf_index: Option<u64>,
+    pub event_type: String,
+    #[serde(default)]
+    pub payload_sha256: Option<String>,
+    #[serde(default)]
+    pub payload: Option<Value>,
+    #[serde(default)]
+    pub created_at_utc: Option<String>,
+    #[serde(default)]
+    pub ed25519_node_sig: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RehydrateRequest {
+    pub incident_id: Uuid,
+    #[serde(default)]
+    pub leaves: Option<Vec<RehydrateLeafItem>>,
+    #[serde(default)]
+    pub leaf_index: Option<u64>,
+    #[serde(default)]
+    pub event_type: Option<String>,
+    #[serde(default)]
+    pub payload_sha256: Option<String>,
+    #[serde(default)]
+    pub payload: Option<Value>,
+    #[serde(default)]
+    pub created_at_utc: Option<String>,
+    #[serde(default)]
+    pub ed25519_node_sig: Option<String>,
+}
+
+fn parse_event_type(raw: &str) -> Result<LedgerEventType, AppError> {
+    raw.parse().map_err(|e: String| {
+        let allowed: Vec<&str> = LedgerEventType::ALL.iter().map(|e| e.as_str()).collect();
+        AppError::unprocessable(
+            "INVALID_EVENT_TYPE",
+            format!("{e}; allowed: {}", allowed.join(", ")),
+        )
+    })
+}
+
+/// `POST /internal/merkle/rehydrate` — idempotently replay pre-hashed E-12 leaves from PostGIS
+/// into the in-memory RFC 6962 ledger after a router container restart, preserving exact roots.
+pub async fn rehydrate(
+    State(state): State<AppState>,
+    ApiJson(req): ApiJson<RehydrateRequest>,
+) -> Result<Json<Value>, AppError> {
+    let mut items: Vec<RehydrateLeafItem> = if let Some(batch) = req.leaves {
+        batch
+    } else if let Some(et) = req.event_type {
+        vec![RehydrateLeafItem {
+            leaf_index: req.leaf_index,
+            event_type: et,
+            payload_sha256: req.payload_sha256,
+            payload: req.payload,
+            created_at_utc: req.created_at_utc,
+            ed25519_node_sig: req.ed25519_node_sig,
+        }]
+    } else {
+        return Err(AppError::unprocessable(
+            "MISSING_REHYDRATE_LEAVES",
+            "provide either `leaves` array or single-leaf `event_type` + `payload_sha256`",
+        ));
+    };
+    if items.iter().all(|it| it.leaf_index.is_some()) {
+        items.sort_by_key(|it| it.leaf_index.unwrap_or(0));
+    }
+
+    let mut rehydrated_count = 0usize;
+    let mut ledger = mlock!(state.ledger)?;
+    for item in items {
+        let et = parse_event_type(&item.event_type)?;
+        let cur_len = ledger.tree_size(&req.incident_id) as u64;
+        if let Some(target_idx) = item.leaf_index
+            && target_idx < cur_len
+        {
+            continue;
+        }
+        let p_hash = match item
+            .payload_sha256
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(h) => h.to_string(),
+            None => payload_sha256(&item.payload.unwrap_or_else(|| json!({}))),
+        };
+        let created = item
+            .created_at_utc
+            .unwrap_or_else(|| Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true));
+        ledger
+            .append_prehashed(
+                &state.node,
+                req.incident_id,
+                et,
+                &p_hash,
+                created,
+                item.ed25519_node_sig.as_deref(),
+            )
+            .map_err(|e| AppError::unprocessable("INVALID_PAYLOAD_SHA256", e))?;
+        rehydrated_count += 1;
+    }
+
+    let all_leaves = ledger.leaves(&req.incident_id);
+    let size = ledger.tree_size(&req.incident_id);
+    let root = ledger.root_hex(&req.incident_id).unwrap_or_default();
+    let last = all_leaves.last().cloned();
+    Ok(Json(json!({
+        "incident_id": req.incident_id,
+        "rehydrated_count": rehydrated_count,
+        "tree_size": size,
+        "current_root_hash": root,
+        "new_root_hash": last.as_ref().map(|l| l.new_root_hash.clone()).unwrap_or(root),
+        "prev_root_hash": last.as_ref().map(|l| l.prev_root_hash.clone()),
+        "leaf_index": last.as_ref().map(|l| l.leaf_index),
+        "leaf_hash": last.as_ref().map(|l| l.leaf_hash.clone()),
+        "ed25519_node_sig": last.as_ref().map(|l| l.ed25519_node_sig.clone()),
+        "leaves": all_leaves,
+    })))
+}
+
 fn pdf_url(state: &AppState, id: &Uuid) -> String {
     format!(
         "{}/internal/merkle/{id}/bsa63.pdf",
@@ -62,6 +187,8 @@ pub async fn proof(
         )));
     }
     let proofs = ledger.proofs(&id);
+    let size = ledger.tree_size(&id);
+    let consistency = ledger.consistency_proof(&id, 1, size);
     let url = pdf_url(&state, &id);
     let all_ok = proofs.iter().all(|p| p.verified);
     let leaves: Vec<Value> = leaves
@@ -76,11 +203,12 @@ pub async fn proof(
         .collect();
     Ok(Json(json!({
         "incident_id": id,
-        "tree_size": ledger.tree_size(&id),
+        "tree_size": size,
         "current_root_hash": ledger.root_hex(&id),
         "node_ed25519_pubkey": state.node.pubkey_hex(),
         "bsa_sec63_pdf_url": url,
         "all_inclusion_proofs_verified": all_ok,
+        "consistency_from_t0": consistency,
         "hash_scheme": "RFC6962_SHA256 (leaf 0x00 / node 0x01)",
         "leaves": leaves,
     })))

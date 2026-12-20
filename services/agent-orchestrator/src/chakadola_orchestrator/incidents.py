@@ -102,6 +102,12 @@ async def set_status(ctx: AppContext, inc: dict[str, Any], status: str, allowed_
         await ctx.bus.emit("incident.updated", inc["incident_id"], incident_event(inc))
 
 
+def _serialize_dpdp(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {k: (iso(v) if isinstance(v, datetime) else v) for k, v in row.items()}
+
+
 def incident_detail(ctx: AppContext, inc: dict[str, Any]) -> dict[str, Any]:
     iid = inc["incident_id"]
     triage = (ctx.repo.triage.get(iid) or [None])[-1]
@@ -110,8 +116,9 @@ def incident_detail(ctx: AppContext, inc: dict[str, Any]) -> dict[str, Any]:
     return {
         **public_incident(inc),
         "evidence": [{k: v for k, v in e.items() if not k.startswith("_")} for e in ctx.repo.evidence.get(iid, [])],
-        "latest_triage": triage, "latest_route": route,
+        "latest_triage": {k: v for k, v in triage.items() if not k.startswith("_")} if triage else None,
+        "latest_route": {k: v for k, v in route.items() if not k.startswith("_")} if route else None,
         "pm_rahat_case_id": case["case_id"] if case else None,
-        "dpdp_log": ctx.repo.dpdp_logs.get(iid),
+        "dpdp_log": _serialize_dpdp(ctx.repo.dpdp_logs.get(iid)),
         "er_brief": ctx.copilot.brief(inc, triage, route),
     }

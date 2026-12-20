@@ -26,15 +26,15 @@ Per **CoERS Road Safety Hackathon 2027 Rule 03** (*"Everything shown in your vid
 ### 2.2 Step-by-Step 1-Command Launch
 
 ```bash
-# Step 1: Enter repository root and initialize zero-secret judge config
+# Step 1: Enter repository root (zero secrets required — DPI_ADAPTER_MODE=sandbox_local is default)
 cd chakadola
-cp .env.example .env
 
-# Step 2 (Option 1 — With `just`): Boot stack, run migrations, seed 18 Odisha HFR hospitals & CADP clips, verify health
+# Step 2 (Option 1 — With `just`): Boot stack, run migrations, seed 18 Odisha NH-16 hospitals & 6 dashcam clips, verify health
 just demo
 
 # Step 2 (Option 2 — Pure Docker Compose without `just`):
-docker compose -f infra/docker/docker-compose.yml up --build -d --wait
+docker compose up --build -d
+python scripts/wait_for_stack.py
 ```
 
 ### 2.3 Local Service Port Map & Verification
@@ -43,29 +43,30 @@ Once `docker compose` reports all containers `Healthy`:
 
 | Local URL | Service / Persona View | Instant Verification Check |
 | :--- | :--- | :--- |
-| `http://localhost:3000` | **`apps/web` — Unified Golden-Hour Command, ER Trauma Desk (`P-03`), Police `eDAR` Approval (`P-04`) & Split-Screen Judge Replay (`F-13`)** | Open in browser → Click **"Run NH-16 Tangi Replay"** |
-| `http://localhost:3001` | **`apps/rakshak-pwa` — Zero-Install Bystander / `Rakshak` Offline Voice & `Rah-Veer` QR PWA (`P-01`)** | Toggle Chrome DevTools → **Network: Offline** → Verify `<18 ms` Odia/Tamil/Hindi Opus ATLS audio still plays! |
-| `http://localhost:8080/healthz` | **`crates/chakadola-ingestor` & `chakadola-router` (`API-01..API-18` Gateway)** | `curl -s http://localhost:8080/healthz` returns `{"status":"ok","osrm_nh16":"ready","hfr_count":18}` |
-| `http://localhost:8090/docs` | **`services/agent-orchestrator` (`google-adk 2.17.1` + `langgraph 1.3.4` OpenAPI UI)** | Inspect deterministic ATLS & `PM-RAHAT` `S.O. 2489(E)` state machines |
-| `http://localhost:9001` | **Local MinIO WORM Evidence Console** (`BSA 2023 Sec 63` PDFs & face-blurred clips) | Inspect immutable Merkle-anchored crash dossiers |
+| `http://localhost:3000` | **`apps/web` — 9-Route Next.js 16 Platform (`/`, `/console`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks` + `⌘J` Judge Verify)** | Open `http://localhost:3000/simulator?clip=B&run=1` or press `⌘J` / `Ctrl+J` |
+| `http://localhost:3001` | **`apps/rakshak-pwa` — Zero-Install Bystander / `Rakshak` Offline 64-WAV Voice & `Rah-Veer` QR PWA (`P-01`)** | Toggle Chrome DevTools → **Network: Offline** → Verify `<18 ms` Odia/Tamil/Hindi WAV ATLS audio + `CHK1|` SMS URI! |
+| `http://localhost:8080/health` · `http://localhost:8080/docs` | **`services/agent-orchestrator` (`API-01..API-18` Unified Gateway, `google-adk 2.17.1` + `langgraph 1.3.4` + OpenAPI 3.1 UI)** | `curl -fsS http://localhost:8080/health` returns `"status": "ok"` and all downstream health flags |
+| `http://127.0.0.1:8081/health` · `127.0.0.1:9140` | **`crates/chakadola-ingestor` (`AIS-140` HTTP/TCP + `CHK1` SMS + SSE Event Bus, loopback-bound)** | `curl -fsS http://127.0.0.1:8081/health` |
+| `http://127.0.0.1:8082/health` | **`crates/chakadola-router` (`M-08` `CoERS TPL` + `e-RaktKosh` Solver + `RFC 6962` Merkle + PDF 1.4 `BSA Sec 63`, loopback-bound)** | `curl -fsS http://127.0.0.1:8082/health` |
+| `http://127.0.0.1:8083/health` | **`services/vision-moi` (`YOLO11n` ONNX + `M-02b` 5-Fold OOF + `M-03` `22.6 KB` `1D-TCN` + in-RAM `DPDP` blur, loopback-bound)** | `curl -fsS http://127.0.0.1:8083/health` |
 
 ```bash
-# Step 3 (Optional): Run all 18 OpenAPI contract assertions against your local stack in <10 seconds
-hurl --test --variable base_url=http://localhost:8080 tests/contract/*.hurl
+# Step 3 (Optional): Run all live OpenAPI 3.1 contract assertions against your local stack
+just contract
 ```
 
 ### 2.4 Upgrading Track A to Live Cloud Hybrid AI (Optional for Judges with GCP / Sarvam Keys)
-By default, `.env.example` sets `CHAKADOLA_CLOUD_AI_MODE=local_deterministic` so judges need zero API keys. To enable live **Vertex AI `Gemini 2.5 Flash` (`asia-south1`)** + **Sarvam AI `Saaras v3` / `Bulbul v2`** + **MeitY `Bhashini`** locally:
+By default, `docker-compose.yml` sets `DPI_ADAPTER_MODE=sandbox_local` so judges need zero API keys. To enable live **Vertex AI `Gemini 2.5 Flash` (`asia-south1`)** + **Sarvam AI `Saaras v3` / `Bulbul v2`** + **MeitY `Bhashini`** locally:
 ```bash
 # Edit .env:
-CHAKADOLA_CLOUD_AI_MODE=live_hybrid
+DPI_ADAPTER_MODE=hybrid_live_ai
 GOOGLE_CLOUD_PROJECT=your-gcp-project
 GOOGLE_CLOUD_LOCATION=asia-south1
 SARVAM_API_KEY=sk_sarvam_...
-BHASHINI_ULCA_API_KEY=...
+BHASHINI_API_KEY=...
 
-# Restart only the AI orchestrator container
-docker compose -f infra/docker/docker-compose.yml up -d agent-orchestrator
+# Restart the stack with live hybrid credentials
+docker compose up -d orchestrator
 ```
 
 ---
@@ -136,9 +137,17 @@ gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
 export REGISTRY="asia-south1-docker.pkg.dev/${GCP_PROJECT_ID}/chakadola"
 export GIT_SHA=$(git rev-parse --short HEAD)
 
-for SVC in chakadola-ingestor chakadola-router agent-orchestrator vision-moi web; do
+for ITEM in \
+  "chakadola-ingestor:crates/chakadola-ingestor/Dockerfile" \
+  "chakadola-router:crates/chakadola-router/Dockerfile" \
+  "agent-orchestrator:services/agent-orchestrator/Dockerfile" \
+  "vision-moi:services/vision-moi/Dockerfile" \
+  "web:apps/web/Dockerfile" \
+  "rakshak-pwa:apps/rakshak-pwa/Dockerfile"; do
+  SVC="${ITEM%%:*}"
+  DOCKERFILE="${ITEM#*:}"
   docker buildx build --platform linux/amd64 \
-    -f "infra/docker/${SVC}.Dockerfile" \
+    -f "${DOCKERFILE}" \
     -t "${REGISTRY}/${SVC}:${GIT_SHA}" \
     -t "${REGISTRY}/${SVC}:latest" \
     --push .
@@ -149,7 +158,7 @@ done
 
 ## 4. Zero-Downtime Database Migrations (`sqlx-cli` Expand-and-Contract)
 
-PostgreSQL `16` + `PostGIS 3.4` schema migrations live in `infra/migrations/` (sequentially numbered `0001_enable_postgis.up.sql` .. `0014_green_corridor_leases.up.sql`) and follow strict **Expand-and-Contract** rules so active Cloud Run revisions never error mid-rollout:
+PostgreSQL `16` + `PostGIS 3.4` schema migrations live in `db/migrations/0001_chakadola_core.sql` (`E-01..E-14`) paired with deterministic Odisha NH-16 seed `db/seed/0002_seed_odisha_nh16.sql`, following strict **Expand-and-Contract** rules so active Cloud Run revisions never error mid-rollout:
 
 1. **No Destructive Locks on Active Deploy:** Never `DROP COLUMN`, `RENAME COLUMN`, or add an unindexed `NOT NULL` constraint without a `DEFAULT` in the same release as code reading it. Use `CREATE INDEX CONCURRENTLY` on `ais140_packet_logs` and `merkle_audit_leaves`.
 2. **Cloud Run Job Execution Inside Sovereign VPC:** Because Cloud SQL has **zero public IP**, migrations execute as an ephemeral one-shot **Cloud Run Job (`chakadola-db-migrate`)** attached to `snet-mum-serverless` *before* new service revisions receive traffic:
@@ -160,7 +169,7 @@ gcloud run jobs execute chakadola-db-migrate \
   --wait
 ```
 
-3. **Seed Idempotency:** `0015_seed_odisha_nh16_hfr.sql` uses `INSERT INTO hospital_facility_tpl ... ON CONFLICT (hfr_id) DO NOTHING` so corridor `ABDM HFR` seeds never overwrite live ER shift heartbeats (`E-05`).
+3. **Seed Idempotency:** `db/seed/0002_seed_odisha_nh16.sql` uses `INSERT INTO hospital_facilities_tpl ... ON CONFLICT (hfr_id) DO NOTHING` so corridor `ABDM HFR` seeds never overwrite live ER shift heartbeats (`E-05`).
 
 ---
 
@@ -170,11 +179,11 @@ All runtime flags can be toggled via Cloud Run environment updates (or Firestore
 
 | Feature Flag | Default (`local-judge`) | Default (`gcp-prod-mumbai`) | Emergency / Operational Purpose |
 | :--- | :--- | :--- | :--- |
-| `CHAKADOLA_CLOUD_AI_MODE` | `local_deterministic` | `live_hybrid` | Switches `Gemini 2.5 Flash` + `Sarvam/Bhashini` between live cloud APIs (with `<900 ms` fallback) and 100% deterministic local mode. |
+| `DPI_ADAPTER_MODE` | `sandbox_local` | `production_nic` (or `hybrid_live_ai`) | Controls sandbox emulators vs. live Vertex AI / Sarvam / Bhashini (`hybrid_live_ai`) vs. NICSI `eDAR` / NHA `TMS 2.0` (`production_nic`). |
 | `FF_ENABLE_TWO_TIER_PITSTOP` | `true` | `true` | Enforces the `"8-Min Airway Stabilize-and-Roll"` intermediate `PM-RAHAT` CHC pit-stop constraint (`R-02`). |
 | `FF_ENABLE_ATCS_GREEN_WAVE` | `true` (`simulated`) | `advisory_only` | Controls `API-15` `300m` lookahead municipal `ATCS` traffic-signal preemption (`F-12`, `R-09`). |
 | `FF_STRICT_MULTI_ENTROPY_PMRAHAT` | `true` | `true` | Requires $\ge 2$ orthogonal physical proofs before auto-queuing `PM-RAHAT` pre-auth (`R-05` anti-fraud). |
-| `FF_SMS_2G_INGEST_ENABLED` | `true` | `true` | Accepts `CHK1:` `160-byte` GSM-7 2G SMS crash frames on `API-03` (`F-03`, `R-07`). |
+| `FF_SMS_2G_INGEST_ENABLED` | `true` | `true` | Accepts 8-field `CHK1|...|<crc16>` `160-byte` GSM-7 2G SMS crash frames on `API-03` (`F-03`, `R-07`). |
 | `DPI_ADAPTER_MODE` | `sandbox_local` | `sandbox_nicsi_nha` | Targets local deterministic DPI emulators vs. official NICSI `eDAR` / NHA `TMS 2.0` / `UHI` sandboxes. |
 
 ---
@@ -192,10 +201,10 @@ gcloud run deploy chakadola-router \
   --no-traffic \
   --tag="canary-${GIT_SHA}"
 
-# 2. Run Hurl deterministic clinical & cryptographic contract check against dark tag URL
-CANARY_URL=$(gcloud run services describe chakadola-router --region=asia-south1 \
+# 2. Run pytest OpenAPI 3.1 clinical & cryptographic contract suite against dark tag URL
+CANARY_URL=$(gcloud run services describe agent-orchestrator --region=asia-south1 \
   --format="value(status.traffic.filter(tag:canary-${GIT_SHA}).url)")
-hurl --test --variable base_url="${CANARY_URL}" tests/contract/03_tpl_blood_routing_corridor.hurl
+CHAKADOLA_BASE_URL="${CANARY_URL}" uv run --no-project --with pytest --with httpx --with pyyaml --with jsonschema --with pynacl pytest -q tests/contract
 
 # 3. Shift 10% live highway traffic to canary revision
 gcloud run services update-traffic chakadola-router \

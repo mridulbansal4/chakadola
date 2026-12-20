@@ -9,6 +9,9 @@ import { SAMPLE_HZ } from './ringBuffer';
 export const WAKE_G = 2.8;
 export const CRASH_HORIZONTAL_G = 6.5;
 export const RIDE_MIN_STD_G = 0.03;
+/** Post-impact angular stillness ceiling: 0.3 rad/s (~17.2 deg/s in DeviceMotion rotationRate units). */
+export const POST_GYRO_MAX_DEG_S = 17.2;
+export const MIN_IMPULSE_DV_KMH = 8.0;
 
 export type DetectionLabel = 'CRASH' | 'POTHOLE_OR_SPEEDBUMP' | 'PHONE_DROP' | 'NORMAL';
 
@@ -20,6 +23,8 @@ export interface PhysicsFeatures {
   deltaVKmh: number;
   preRideStdG: number;
   postRideStdG: number;
+  postGyroDegS: number;
+  gyroStillness: boolean;
   velocityCollapse: boolean;
   rideHarmonicsPre: boolean;
   acousticCrestDb: number;
@@ -56,7 +61,8 @@ export function findPeak(rows: Float32Array[]): number {
 
 export function extractFeatures(rows: Float32Array[]): PhysicsFeatures {
   const peakIdx = findPeak(rows);
-  const pre = rows.slice(Math.max(0, peakIdx - 2 * SAMPLE_HZ - 50), Math.max(0, peakIdx - 30));
+  // Measure pre-impact ride harmonics strictly > 0.5 s before peak so a 0.3-0.45 s 0 g free-fall never looks like vibration
+  const pre = rows.slice(Math.max(0, peakIdx - 2 * SAMPLE_HZ - 50), Math.max(0, peakIdx - 50));
   const post = rows.slice(Math.min(rows.length, peakIdx + SAMPLE_HZ));
   const preBase = pre.length ? pre : rows.slice(0, 1);
 
@@ -83,8 +89,13 @@ export function extractFeatures(rows: Float32Array[]): PhysicsFeatures {
 
   const preRideStdG = std(pre.map(mag));
   const postRideStdG = std(post.map(mag));
+  const postGyroDegS =
+    post.length > 0
+      ? post.reduce((acc, r) => acc + (Math.abs(r[3] ?? 0) + Math.abs(r[4] ?? 0) + Math.abs(r[5] ?? 0)) / 3, 0) / post.length
+      : 0;
+  const gyroStillness = post.length >= SAMPLE_HZ && postGyroDegS < POST_GYRO_MAX_DEG_S;
   const rideHarmonicsPre = preRideStdG >= RIDE_MIN_STD_G;
-  const velocityCollapse = post.length >= SAMPLE_HZ && postRideStdG < Math.max(0.02, 0.35 * preRideStdG);
+  const velocityCollapse = post.length >= SAMPLE_HZ && postRideStdG < Math.max(0.02, 0.35 * preRideStdG) && gyroStillness;
 
   const preAudio = median(pre.map((r) => r[6] ?? 0));
   let peakAudio = 0;
@@ -102,6 +113,8 @@ export function extractFeatures(rows: Float32Array[]): PhysicsFeatures {
     deltaVKmh: hIntegral * 9.81 * 3.6,
     preRideStdG,
     postRideStdG,
+    postGyroDegS,
+    gyroStillness,
     velocityCollapse,
     rideHarmonicsPre,
     acousticCrestDb,

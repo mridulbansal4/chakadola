@@ -9,8 +9,10 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
 
 const MAX_LINE: usize = 1024;
+const MAX_DRAIN_BYTES: usize = 65_536;
 const MAX_CONNECTIONS: usize = 512;
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
+const DRAIN_TIMEOUT: Duration = Duration::from_millis(250);
 
 pub async fn serve(listener: TcpListener, state: AppState) {
     let sem = Arc::new(Semaphore::new(MAX_CONNECTIONS));
@@ -61,11 +63,44 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
         };
         let has_newline = buf.last() == Some(&b'\n');
         if !has_newline && n >= MAX_LINE + 2 {
-            let reply = serde_json::json!({"error_code": "AIS140_FRAME_TOO_LONG"}).to_string();
+            let reply = serde_json::json!({
+                "error_code": "AIS140_FRAME_TOO_LONG",
+                "error": "frame exceeds 1024 bytes"
+            })
+            .to_string();
             w.write_all(reply.as_bytes()).await?;
             w.write_all(b"\n").await?;
-            let _ = w.shutdown().await;
-            break;
+            w.flush().await?;
+            // Drain finite oversized lines up to MAX_DRAIN_BYTES so a single noisy VLTD frame
+            // does not drop a healthy persistent TCP stream; close immediately on stalled/DoS input.
+            let mut drained = 0usize;
+            let mut found_nl = false;
+            let mut discard = Vec::with_capacity(1024);
+            while drained < MAX_DRAIN_BYTES {
+                discard.clear();
+                let step = (MAX_DRAIN_BYTES - drained).min(4096) as u64;
+                match tokio::time::timeout(
+                    DRAIN_TIMEOUT,
+                    (&mut reader).take(step).read_until(b'\n', &mut discard),
+                )
+                .await
+                {
+                    Ok(Ok(0)) | Err(_) => break,
+                    Ok(Ok(k)) => {
+                        drained += k;
+                        if discard.last() == Some(&b'\n') {
+                            found_nl = true;
+                            break;
+                        }
+                    }
+                    Ok(Err(e)) => return Err(e),
+                }
+            }
+            if !found_nl {
+                let _ = w.shutdown().await;
+                break;
+            }
+            continue;
         }
         if buf.last() == Some(&b'\n') {
             buf.pop();
@@ -74,7 +109,11 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
             buf.pop();
         }
         if buf.len() > MAX_LINE {
-            let reply = serde_json::json!({"error_code": "AIS140_FRAME_TOO_LONG"}).to_string();
+            let reply = serde_json::json!({
+                "error_code": "AIS140_FRAME_TOO_LONG",
+                "error": "frame exceeds 1024 bytes"
+            })
+            .to_string();
             w.write_all(reply.as_bytes()).await?;
             w.write_all(b"\n").await?;
             if !has_newline {
@@ -84,7 +123,11 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
             continue;
         }
         let Ok(line_str) = std::str::from_utf8(&buf) else {
-            let reply = serde_json::json!({"error_code": "AIS140_INVALID_UTF8"}).to_string();
+            let reply = serde_json::json!({
+                "error_code": "AIS140_INVALID_UTF8",
+                "error": "frame is not valid UTF-8"
+            })
+            .to_string();
             w.write_all(reply.as_bytes()).await?;
             w.write_all(b"\n").await?;
             if !has_newline {
@@ -101,7 +144,9 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
         }
         let reply = match ingest_frame(state, &gateway, line) {
             Ok(r) => serde_json::to_string(&r).unwrap_or_default(),
-            Err(e) => serde_json::json!({"error": e.to_string()}).to_string(),
+            Err(e) => {
+                serde_json::json!({"error_code": e.code(), "error": e.to_string()}).to_string()
+            }
         };
         w.write_all(reply.as_bytes()).await?;
         w.write_all(b"\n").await?;

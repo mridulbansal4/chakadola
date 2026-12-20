@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import threading
 import time
+import uuid
 from pathlib import Path
 
 import cv2
@@ -59,7 +60,7 @@ def detect_faces(img: np.ndarray, permissive: bool = False) -> list[tuple]:
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     if gray.mean() < 70:  # low light: local contrast boost before Haar
         gray = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(gray)
-    return _nms(_haar(gray, 2 if permissive else 3) + ([] if permissive else _skin_faces(img)))
+    return _nms(_haar(gray, 2 if permissive else 3) + _skin_faces(img))
 
 
 def _blur(out: np.ndarray, box: tuple, grow: float) -> None:
@@ -123,9 +124,29 @@ def save_redacted(data: bytes, digest: str, runtime_dir: Path) -> str:
 
 
 def log_dpdp(source: str, faces: int, plates: int, digest: str) -> dict:
-    rec = dict(ts_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), legal_basis="DPDP Act 2023 Sec 7(f)",
-               purpose="medical emergency response to a road crash", source=source,
-               faces_blurred=faces, plates_blurred=plates, redacted_sha256=digest, raw_frames_persisted=False)
-    DPDP_LOG.append(rec)
-    del DPDP_LOG[:-500]  # bounded in-memory audit ring
+    now_epoch = time.time()
+    invoked_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_epoch))
+    purge_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_epoch + 86400))
+    rec = dict(
+        log_id=str(uuid.uuid4()),
+        invoked_at=invoked_utc,
+        ts_utc=invoked_utc,
+        auto_purge_scheduled_at=purge_utc,
+        legal_basis_code="DPDP_SEC_7F_MEDICAL_EMERGENCY",
+        legal_basis="DPDP Act 2023 Sec 7(f)",
+        purpose="medical emergency response to a road crash",
+        source=source,
+        faces_blurred=int(faces),
+        plates_blurred=int(plates),
+        redacted_sha256=digest,
+        raw_frames_persisted=False,
+    )
+    with _LOCK:
+        DPDP_LOG.append(rec)
+        del DPDP_LOG[:-500]  # bounded in-memory audit ring
     return rec
+
+
+def get_dpdp_records(limit: int = 50) -> tuple[list[dict], int]:
+    with _LOCK:
+        return list(DPDP_LOG[-limit:]), len(DPDP_LOG)

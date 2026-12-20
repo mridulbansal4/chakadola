@@ -11,7 +11,8 @@ pub fn haversine_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     let (p1, p2) = (lat1.to_radians(), lat2.to_radians());
     let dp = (lat2 - lat1).to_radians();
     let dl = (lon2 - lon1).to_radians();
-    let a = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+    let a =
+        ((dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2)).clamp(0.0, 1.0);
     2.0 * EARTH_RADIUS_M * a.sqrt().asin()
 }
 
@@ -70,10 +71,20 @@ pub fn nearest_vertex(p: LatLon, line: &[LatLon]) -> Option<(usize, f64)> {
         .min_by(|a, b| a.1.total_cmp(&b.1))
 }
 
-/// Road-ish path between waypoints, threading NH-16 vertices when both ends are near it.
+/// Road-ish path between waypoints, threading NH-16 vertices (including entry/exit ramps
+/// `nh16[ia..=ib]`) when both ends are within `SNAP_M` of the corridor.
 #[must_use]
 pub fn thread_route(waypoints: &[LatLon], nh16: &[LatLon]) -> Vec<[f64; 2]> {
     const SNAP_M: f64 = 6_000.0;
+    const DEDUP_M: f64 = 5.0;
+    let push_dedup = |acc: &mut Vec<[f64; 2]>, pt: [f64; 2]| {
+        if acc
+            .last()
+            .is_none_or(|last| haversine_m(last[0], last[1], pt[0], pt[1]) > DEDUP_M)
+        {
+            acc.push(pt);
+        }
+    };
     let mut out: Vec<[f64; 2]> = Vec::new();
     for (i, wp) in waypoints.iter().enumerate() {
         if i > 0 {
@@ -84,15 +95,17 @@ pub fn thread_route(waypoints: &[LatLon], nh16: &[LatLon]) -> Vec<[f64; 2]> {
                 && db < SNAP_M
                 && ia != ib
             {
-                let mids: Vec<usize> = if ia < ib {
-                    (ia + 1..ib).collect()
+                let span: Vec<usize> = if ia < ib {
+                    (ia..=ib).collect()
                 } else {
-                    (ib + 1..ia).rev().collect()
+                    (ib..=ia).rev().collect()
                 };
-                out.extend(mids.into_iter().map(|k| [nh16[k].lat, nh16[k].lon]));
+                for k in span {
+                    push_dedup(&mut out, [nh16[k].lat, nh16[k].lon]);
+                }
             }
         }
-        out.push([wp.lat, wp.lon]);
+        push_dedup(&mut out, [wp.lat, wp.lon]);
     }
     out
 }
@@ -140,6 +153,21 @@ mod tests {
             &line,
         );
         assert_eq!(r.len(), 3);
+        // Off-corridor endpoints include both nh16[ia] and nh16[ib] ramp snap vertices.
+        let off = thread_route(
+            &[
+                LatLon {
+                    lat: 20.0,
+                    lon: 85.01,
+                },
+                LatLon {
+                    lat: 20.2,
+                    lon: 85.01,
+                },
+            ],
+            &line,
+        );
+        assert_eq!(off.len(), 5);
         assert!((haversine_m(20.0, 85.0, 20.1, 85.0) - 11_119.0).abs() < 20.0);
     }
 }

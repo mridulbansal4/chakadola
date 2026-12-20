@@ -3,7 +3,7 @@
 use crate::bus::now_ms;
 use crate::error::{ApiJson, AppError};
 use crate::service::{Ais140IngestResponse, fuse_and_announce, ingest_frame};
-use crate::sms_codec::{self, FLAG_ACOUSTIC_CRASH, FLAG_CANCEL_WINDOW_ELAPSED};
+use crate::sms_codec::{self, FLAG_ACOUSTIC_CRASH, FLAG_CANCEL_WINDOW_ELAPSED, FLAG_MANUAL_SOS};
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::State;
@@ -13,7 +13,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 pub const TCN_CRASH_THRESHOLD: f64 = 0.5;
-pub const INITIAL_ATLS_PROMPT_ID: &str = "ATLS_T0_SCENE_SAFETY_V1";
+pub const INITIAL_ATLS_PROMPT_ID: &str = "ATLS_START_SCENE_SAFETY";
 
 #[derive(Debug, Deserialize)]
 pub struct Ais140Request {
@@ -61,6 +61,9 @@ pub struct MobileSosResponse {
     pub status: &'static str,
     pub transport_channel: String,
     pub decoded_from_sms: bool,
+    pub lat: f64,
+    pub lon: f64,
+    pub peak_g: f64,
 }
 
 struct Normalised {
@@ -71,6 +74,7 @@ struct Normalised {
     tcn: f64,
     acoustic: Option<f64>,
     cancel_elapsed: bool,
+    manual_sos: bool,
     ts_ms: i64,
     from_sms: bool,
 }
@@ -86,6 +90,7 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
         } else {
             server_now_ms
         };
+        let manual_sos = (m.flags & FLAG_MANUAL_SOS) != 0;
         return Ok(Normalised {
             channel: req
                 .transport_channel
@@ -100,7 +105,8 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
             } else {
                 0.0
             }),
-            cancel_elapsed: m.flags & FLAG_CANCEL_WINDOW_ELAPSED != 0,
+            cancel_elapsed: (m.flags & (FLAG_CANCEL_WINDOW_ELAPSED | FLAG_MANUAL_SOS)) != 0,
+            manual_sos,
             ts_ms,
             from_sms: true,
         });
@@ -115,7 +121,11 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
         req.lat.ok_or_else(|| missing("lat"))?,
         req.lon.ok_or_else(|| missing("lon"))?,
     );
-    if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+    if !lat.is_finite()
+        || !lon.is_finite()
+        || !(-90.0..=90.0).contains(&lat)
+        || !(-180.0..=180.0).contains(&lon)
+    {
         return Err(AppError::unprocessable(
             "INVALID_COORDINATES",
             "lat/lon out of range",
@@ -124,10 +134,33 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
     let tcn = req
         .tcn_crash_confidence
         .ok_or_else(|| missing("tcn_crash_confidence"))?;
-    if !(0.0..=1.0).contains(&tcn) {
+    if !tcn.is_finite() || !(0.0..=1.0).contains(&tcn) {
         return Err(AppError::unprocessable(
             "INVALID_CONFIDENCE",
             "tcn_crash_confidence must be within 0..1",
+        ));
+    }
+    let peak_g = req.peak_g.ok_or_else(|| missing("peak_g"))?;
+    if !peak_g.is_finite() || !(0.0..=200.0).contains(&peak_g) {
+        return Err(AppError::unprocessable(
+            "INVALID_PEAK_G",
+            "peak_g must be finite within 0..=200",
+        ));
+    }
+    if let Some(ac) = req.acoustic_crash_prob
+        && (!ac.is_finite() || !(0.0..=1.0).contains(&ac))
+    {
+        return Err(AppError::unprocessable(
+            "INVALID_ACOUSTIC_PROB",
+            "acoustic_crash_prob must be finite within 0..=1",
+        ));
+    }
+    if let Some(spd) = req.pre_impact_speed_kmh
+        && (!spd.is_finite() || !(0.0..=400.0).contains(&spd))
+    {
+        return Err(AppError::unprocessable(
+            "INVALID_SPEED",
+            "pre_impact_speed_kmh must be finite within 0..=400",
         ));
     }
     Ok(Normalised {
@@ -137,12 +170,13 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
             .unwrap_or_else(|| "HTTPS_PWA".into()),
         lat,
         lon,
-        peak_g: req.peak_g.ok_or_else(|| missing("peak_g"))?,
+        peak_g,
         tcn,
         acoustic: req.acoustic_crash_prob,
         cancel_elapsed: req
             .cancel_window_15s_elapsed
             .ok_or_else(|| missing("cancel_window_15s_elapsed"))?,
+        manual_sos: false,
         ts_ms: now_ms(),
         from_sms: false,
     })
@@ -173,14 +207,17 @@ pub async fn ingest_mobile_sos(
         status: "NOT_TRIGGERED_CANCEL_WINDOW_OPEN",
         transport_channel: n.channel.clone(),
         decoded_from_sms: n.from_sms,
+        lat: n.lat,
+        lon: n.lon,
+        peak_g: n.peak_g,
     };
-    if n.cancel_elapsed && n.tcn < TCN_CRASH_THRESHOLD {
+    if n.cancel_elapsed && n.tcn < TCN_CRASH_THRESHOLD && !n.manual_sos {
         resp.status = "NOT_TRIGGERED_BELOW_CRASH_THRESHOLD";
     }
-    if n.cancel_elapsed && n.tcn >= TCN_CRASH_THRESHOLD {
+    if (n.cancel_elapsed && n.tcn >= TCN_CRASH_THRESHOLD) || n.manual_sos {
         let extra = json!({"peak_g": n.peak_g, "tcn_crash_confidence": n.tcn,
             "acoustic_crash_prob": n.acoustic, "pre_impact_speed_kmh": req.pre_impact_speed_kmh,
-            "transport_channel": n.channel});
+            "transport_channel": n.channel, "manual_sos": n.manual_sos});
         let out = fuse_and_announce(&state, n.lat, n.lon, source, n.ts_ms, extra, true)?;
         resp.incident_id = Some(out.incident_id);
         resp.deduplicated_existing = out.fused;

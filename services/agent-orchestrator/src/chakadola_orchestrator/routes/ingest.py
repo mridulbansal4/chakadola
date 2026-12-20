@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from typing import Any
 
@@ -13,6 +14,7 @@ from fastapi.responses import JSONResponse
 from ..incidents import fuse, upsert_incident
 from ..merkle_local import merkle_append
 from ..models import KinematicMOIEvidenceInput, UpsertIncident
+from ..problem import ProblemError
 from .common import get_ctx, idem_lookup, idem_store, passthrough, read_bounded_body, require_uuid
 
 router = APIRouter()
@@ -55,6 +57,22 @@ async def ingest_rtsp_moi(body: KinematicMOIEvidenceInput, request: Request,
     return JSONResponse(jsonable_encoder(out), status_code=201)
 
 
+def _is_num(val: Any) -> bool:
+    return isinstance(val, int | float) and not isinstance(val, bool)
+
+
+def _decode_chk1_coords(sms_body: Any) -> tuple[float | None, float | None, float | None]:
+    if not isinstance(sms_body, str) or not sms_body.strip().startswith("CHK1|"):
+        return None, None, None
+    parts = sms_body.strip().split("|")
+    if len(parts) < 4:
+        return None, None, None
+    try:
+        return float(parts[1]), float(parts[2]), float(parts[3])
+    except ValueError:
+        return None, None, None
+
+
 @router.post("/api/v1/ingest/ais140")
 async def ingest_ais140(request: Request) -> Response:
     ctx = get_ctx(request)
@@ -68,9 +86,14 @@ async def ingest_ais140(request: Request) -> Response:
             data = None
         pkt = data.get("packet") if isinstance(data, dict) else None
         if isinstance(data, dict) and data.get("fused_incident_id") and isinstance(pkt, dict) \
-                and isinstance(pkt.get("lat"), int | float) and isinstance(pkt.get("lon"), int | float):
-            await upsert_incident(ctx, str(data["fused_incident_id"]), float(pkt["lat"]), float(pkt["lon"]),
-                                  "AIS140_EPB", forward_events=False)
+                and _is_num(pkt.get("lat")) and _is_num(pkt.get("lon")):
+            vrn = pkt.get("vrn") or data.get("vrn")
+            src = f"AIS140_{pkt.get('packet_type') or data.get('packet_type') or 'EPB'}"
+            moi = {"ais140": {"vrn": vrn, "alert_id": pkt.get("alert_id")}} if vrn else None
+            await upsert_incident(
+                ctx, str(data["fused_incident_id"]), float(pkt["lat"]), float(pkt["lon"]),
+                src, moi=moi, vrn=str(vrn) if vrn else None, forward_events=False,
+            )
     return passthrough(resp)
 
 
@@ -78,6 +101,8 @@ async def ingest_ais140(request: Request) -> Response:
 async def ingest_mobile_sos(request: Request, idempotency_key: str | None = Header(default=None)) -> Response:
     ctx = get_ctx(request)
     raw = await read_bounded_body(request)
+    if (hit := idem_lookup(ctx, "api03", idempotency_key, "mobile-sos", raw)) is not None:
+        return hit
     headers = {"content-type": "application/json"}
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
@@ -89,23 +114,60 @@ async def ingest_mobile_sos(request: Request, idempotency_key: str | None = Head
         req = json.loads(raw or b"{}")
     except ValueError:
         return passthrough(resp)
-    if isinstance(data, dict) and data.get("incident_id"):
-        src = "GSM_2G_SMS" if req.get("transport_channel") == "GSM_2G_SMS" else "MOBILE_SOS"
-        if isinstance(req.get("lat"), int | float) and isinstance(req.get("lon"), int | float):
-            await upsert_incident(ctx, str(data["incident_id"]), float(req["lat"]), float(req["lon"]), src,
-                                  moi={"peak_g": req.get("peak_g")}, forward_events=False)
+    if not isinstance(req, dict):
+        req = {}
+    if isinstance(data, dict):
         if data.get("initial_atls_opus_prompt_id") not in ctx.catalog.ids:  # R-01 boundary enforcement
             data["initial_atls_opus_prompt_id"] = "ATLS_START_SCENE_SAFETY"
+        if data.get("incident_id"):
+            channel = data.get("transport_channel") or req.get("transport_channel")
+            if channel == "GSM_2G_SMS" or (not channel and req.get("sms_body")):
+                src = "GSM_2G_SMS"
+            elif channel == "BLE_LORA_RELAY":
+                src = "BLE_LORA_RELAY"
+            elif data.get("transport_channel") == "HTTPS_PWA":
+                src = "MOBILE_PWA_IMU"
+            else:
+                resp_srcs = data.get("trigger_sources")
+                src = (
+                    str(resp_srcs[-1])
+                    if isinstance(resp_srcs, list) and resp_srcs
+                    else "MOBILE_SOS"
+                )
+            sms_lat, sms_lon, sms_g = _decode_chk1_coords(req.get("sms_body"))
+            lat = data.get("lat") if _is_num(data.get("lat")) else (
+                req.get("lat") if _is_num(req.get("lat")) else sms_lat
+            )
+            lon = data.get("lon") if _is_num(data.get("lon")) else (
+                req.get("lon") if _is_num(req.get("lon")) else sms_lon
+            )
+            peak_g = data.get("peak_g") if _is_num(data.get("peak_g")) else (
+                req.get("peak_g") if _is_num(req.get("peak_g")) else sms_g
+            )
+            if _is_num(lat) and _is_num(lon):
+                await upsert_incident(
+                    ctx, str(data["incident_id"]), float(lat), float(lon), src,
+                    moi={"peak_g": float(peak_g)} if _is_num(peak_g) else None,
+                    forward_events=False,
+                )
+        idem_store(ctx, "api03", idempotency_key, resp.status_code, data, "mobile-sos", raw)
         return passthrough(resp, data)
     return passthrough(resp)
 
 
-@router.post("/internal/incidents/upsert")
+@router.post("/internal/incidents/upsert", include_in_schema=False)
 async def internal_upsert(body: UpsertIncident, request: Request) -> dict[str, Any]:
+    expected_tok = os.getenv("CHAKADOLA_INTERNAL_TOKEN", "").strip()
+    if expected_tok and request.headers.get("x-internal-token", "") != expected_tok:
+        raise ProblemError(403, "FORBIDDEN", "Invalid internal token", "Missing or invalid X-Internal-Token header.")
     ctx = get_ctx(request)
     iid = require_uuid(body.incident_id)
     moi = body.moi or None
-    vrn = (moi or {}).get("offending_vrn_anpr") if moi else None
+    ais_meta = (moi or {}).get("ais140") if isinstance(moi, dict) else None
+    vrn = (
+        (moi or {}).get("offending_vrn_anpr")
+        or (ais_meta.get("vrn") if isinstance(ais_meta, dict) else None)
+    )
     inc, created = await upsert_incident(ctx, iid, body.lat, body.lon, body.trigger_source,
                                          body.chainage_nh, moi, vrn, forward_events=False)
     return {"incident_id": inc["incident_id"], "created": created, "trigger_sources": inc["trigger_sources"]}

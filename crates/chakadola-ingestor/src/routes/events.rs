@@ -7,16 +7,18 @@ use crate::service::fuse_with_mode;
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use futures_util::Stream;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
+use tokio_stream::wrappers::errors::BroadcastStreamRecvError;
 use uuid::Uuid;
 
 pub async fn health(State(state): State<AppState>) -> Json<Value> {
@@ -42,17 +44,37 @@ fn to_event(env: &Envelope) -> Event {
 
 pub async fn stream_events(
     State(state): State<AppState>,
+    headers: HeaderMap,
     ApiQuery(q): ApiQuery<StreamQuery>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     let filter = q.incident_id;
-    let stream = BroadcastStream::new(state.bus.subscribe()).filter_map(move |msg| {
-        let env: Arc<Envelope> = msg.ok()?;
-        match filter {
-            Some(id) if env.incident_id != Some(id) => None,
-            _ => Some(Ok(to_event(&env))),
-        }
+    let rx = state.bus.subscribe();
+    let replayed: Vec<Arc<Envelope>> = headers
+        .get("last-event-id")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| Uuid::parse_str(s.trim()).ok())
+        .map(|id| state.bus.replay_after(id))
+        .unwrap_or_default();
+    let mut seen: HashSet<Uuid> = replayed.iter().map(|e| e.event_id).collect();
+    let replay_stream = tokio_stream::iter(replayed).filter_map(move |env| match filter {
+        Some(id) if env.incident_id != Some(id) => None,
+        _ => Some(Ok(to_event(&env))),
     });
-    Sse::new(stream).keep_alive(
+    let live_stream = BroadcastStream::new(rx).filter_map(move |msg| match msg {
+        Ok(env) => {
+            if seen.remove(&env.event_id) {
+                return None;
+            }
+            match filter {
+                Some(id) if env.incident_id != Some(id) => None,
+                _ => Some(Ok(to_event(&env))),
+            }
+        }
+        Err(BroadcastStreamRecvError::Lagged(skipped)) => Some(Ok(Event::default()
+            .event("stream.lagged")
+            .data(json!({"type": "stream.lagged", "skipped": skipped}).to_string()))),
+    });
+    Sse::new(replay_stream.chain(live_stream)).keep_alive(
         KeepAlive::new()
             .interval(Duration::from_secs(15))
             .text("keepalive"),

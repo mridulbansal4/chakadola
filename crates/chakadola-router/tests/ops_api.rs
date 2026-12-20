@@ -233,6 +233,29 @@ async fn corridor_preempt_bounded_lease() {
         assert!(!v[k].is_null(), "{k}");
     }
     assert_eq!(v["atcs_command"], "GREEN_EXTENSION_REQUEST");
+    assert_eq!(v["plc_conflict_interlock_verified"], true);
+    let veera_lease = call(
+        &app,
+        "POST",
+        "/api/v1/corridor/preempt",
+        Some(json!({
+            "ambulance_id": "OD-108-ALS-042",
+            "incident_id": inc,
+            "junction_id": "BBSR-ATCS-JAYDEV-VIHAR-J05",
+            "distance_to_junction_meters": 210.0,
+            "phase_requested": "NB_THROUGH_GREEN_EXT",
+            "ttl_seconds": 45,
+            "trigger_veera_extrication": true
+        })),
+    )
+    .await
+    .json();
+    assert!(
+        veera_lease["veera_unit_id"]
+            .as_str()
+            .unwrap()
+            .starts_with("OD-VEERA-")
+    );
     assert_problem(
         &call(
             &app,

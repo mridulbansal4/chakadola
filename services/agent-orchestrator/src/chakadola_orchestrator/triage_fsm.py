@@ -147,6 +147,36 @@ class ClinicalTriageFSM:
         snap = self.graph.get_state(self._config(incident_id))
         return snap.values if snap and snap.values else None  # type: ignore[return-value]
 
+    def adopt(self, incident_id: str, row: dict[str, Any]) -> None:
+        """Seed checkpoint state from a Postgres-rehydrated triage row if no thread exists yet."""
+        if self.snapshot(incident_id) is not None:
+            return
+        lang = str(row.get("language_code") or "or")
+        airway = str(row.get("airway_status") or "UNKNOWN")
+        bleed = bool(row.get("hemorrhage_severe"))
+        uncon = bool(row.get("gcs_proxy_unconscious"))
+        entrap = bool(row.get("entrapped"))
+        node = str(row.get("fsm_node") or "DONE")
+        if node not in ORDER:
+            node = "DONE"
+        answered: dict[str, str] = {}
+        if airway in ("CLEAR", "COMPROMISED", "OBSTRUCTED"):
+            answered["Q1_AIRWAY"] = "YES" if airway == "CLEAR" else "NO"
+        if node in ("Q3_UNCONSCIOUS", "Q4_ENTRAPPED", "DONE"):
+            answered["Q2_HEMORRHAGE"] = "YES" if bleed else "NO"
+        if node in ("Q4_ENTRAPPED", "DONE"):
+            answered["Q3_UNCONSCIOUS"] = "YES" if uncon else "NO"
+        if node == "DONE":
+            answered["Q4_ENTRAPPED"] = "YES" if entrap else "NO"
+        st = TriageState(
+            incident_id=incident_id, language_code=lang, node=node, turn_index=len(answered),
+            airway_status=airway, hemorrhage_severe=bleed, gcs_proxy_unconscious=uncon, entrapped=entrap,
+            require_8min_airway_pitstop=airway in ("COMPROMISED", "OBSTRUCTED"),
+            require_veera_extrication=entrap, veera_newly_requested=False,
+            turn={}, actions=[], outbound=[], answered=answered,
+        )
+        self.graph.update_state(self._config(incident_id), st, as_node="r01_guard")
+
     def turn(
         self, incident_id: str, lang: str, slots: TurnSlots, had_input: bool
     ) -> tuple[TriageState, list[OutboundMessage]]:

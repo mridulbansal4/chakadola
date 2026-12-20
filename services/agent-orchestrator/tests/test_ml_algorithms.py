@@ -266,6 +266,140 @@ def test_vision_gateway_live_8083_proxy_and_multipart_stream() -> None:
         assert r5.status_code == 200 and r5.json()["label"] == "POTHOLE_OR_SPEEDBUMP"
 
         r6 = c.get("/api/v1/vision/dpdp-log")
-        assert r6.status_code == 200 and r6.json()["count"] == 1
+        assert r6.status_code == 200 and r6.json()["count"] >= 1
 
     assert [x[1] for x in seen] == ["/clips", "/inspect", "/inspect", "/imu/lab", "/imu/classify", "/privacy/dpdp-log"]
+
+
+def test_r01_fire_negation_and_multilingual_lexicon_wave2(client: TestClient) -> None:
+    iid = new_incident(client)["incident_id"]
+    url = f"/api/v1/incidents/{iid}/triage/voice"
+
+    # Non-fire "No" + "bike on fire!" must still emit ATLS_ACT_FIRE_EVACUATE
+    r1 = client.post(url, json={"current_fsm_node": "Q1_AIRWAY", "language_code": "en",
+                                "transcript": "No, not breathing, bike on fire!"})
+    assert r1.status_code == 200
+    b1 = r1.json()
+    pids1 = [m["prompt_id"] for m in b1["prompt_sequence"]]
+    assert "ATLS_ACT_FIRE_EVACUATE" in pids1
+    assert b1["extracted_clinical_state"]["airway_status"] == "COMPROMISED"
+
+    # Explicit "no fire" must NOT trigger fire evacuation
+    iid2 = new_incident(client)["incident_id"]
+    r_nofire = client.post(
+        f"/api/v1/incidents/{iid2}/triage/voice",
+        json={"current_fsm_node": "Q1_AIRWAY", "language_code": "en", "transcript": "Yes breathing, there is no fire"},
+    ).json()
+    assert "ATLS_ACT_FIRE_EVACUATE" not in [m["prompt_id"] for m in r_nofire["prompt_sequence"]]
+
+    # Romanized multi-word Hindi repeat phrase ("phir se") keeps current node Q2_HEMORRHAGE
+    r_rep = client.post(url, json={"current_fsm_node": "Q2_HEMORRHAGE", "language_code": "hi",
+                                   "transcript": "phir se boliye"}).json()
+    assert r_rep["next_fsm_node"] == "Q2_HEMORRHAGE"
+
+    # Odia polite "ଆଜ୍ଞା" (YES) and "ନାଇଁ" (NO), plus "I am scared" not falsely redacted as name
+    r_q2 = client.post(url, json={"current_fsm_node": "Q2_HEMORRHAGE", "language_code": "or",
+                                  "transcript": "ଆଜ୍ଞା, I am scared"}).json()
+    assert r_q2["extracted_clinical_state"]["hemorrhage_severe"] is True
+    assert "scared" in r_q2["transcript_redacted"]
+
+    r_q3 = client.post(url, json={"current_fsm_node": "Q3_UNCONSCIOUS", "language_code": "or",
+                                  "transcript": "ନାଇଁ"}).json()
+    assert r_q3["next_fsm_node"] == "Q4_ENTRAPPED"
+
+    # "trapped under the truck on the road" must resolve to YES (entrapment precedes generic "on the road")
+    r_q4 = client.post(url, json={"current_fsm_node": "Q4_ENTRAPPED", "language_code": "en",
+                                  "transcript": "He is trapped under the truck on the road"}).json()
+    assert r_q4["extracted_clinical_state"]["entrapped"] is True
+    assert r_q4["extracted_clinical_state"]["require_veera_extrication"] is True
+
+
+def test_openapi_canonical_spec_and_pmrahat_pii_guards_wave2(client: TestClient) -> None:
+    spec = client.get("/openapi.json").json()
+    assert "/api/v1/ingest/rtsp-moi" in spec["paths"]
+    assert "/internal/incidents/upsert" not in spec["paths"]
+    assert len(spec.get("tags", [])) >= 5
+
+    iid = new_incident(client)["incident_id"]
+    client.post("/internal/incidents/upsert", json={"incident_id": iid, "lat": 20.05, "lon": 85.47,
+                                                    "trigger_source": "AIS140"})
+    # Blank / whitespace-only identifier rejected
+    assert client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN0410000009", "tms_patient_reg_id": "   ",
+    }).status_code == 422
+
+    # PAN / Aadhaar in TMS ID blocked by Zero-PII gate
+    r_pan = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN0410000009", "tms_patient_reg_id": "TMS-ABCDE1234F",
+    })
+    assert r_pan.status_code == 422 and r_pan.json()["error_code"] == "EDAR_BYSTANDER_PII_FORBIDDEN"
+
+    ok = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN0410000009", "tms_patient_reg_id": "TMS2-CLEAN-901",
+    })
+    assert ok.status_code == 201
+    cid = ok.json()["case_id"]
+
+    # Cross-incident duplicate TMS ID rejected with 409
+    iid_other = new_incident(client, lat=20.22, lon=85.72)["incident_id"]
+    client.post("/internal/incidents/upsert", json={"incident_id": iid_other, "lat": 20.22, "lon": 85.72,
+                                                    "trigger_source": "AIS140"})
+    r_dup = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid_other, "receiving_hfr_id": "IN0410000009", "tms_patient_reg_id": "TMS2-CLEAN-901",
+    })
+    assert r_dup.status_code == 409 and r_dup.json()["error_code"] == "DUPLICATE_TMS_REGISTRATION"
+
+    # Indic personal name / phone in police verification_note blocked
+    r_pol_pii = client.post(f"/api/v1/pm-rahat/{cid}/police-approve", json={
+        "sho_officer_id": "OD-POL-SHO-KHD-014", "edar_victim_id": "EDAR-OD-901",
+        "verification_note": "ମୋ ନାଁ ରମେଶ 9876543210",
+    })
+    assert r_pol_pii.status_code == 422 and r_pol_pii.json()["error_code"] == "EDAR_BYSTANDER_PII_FORBIDDEN"
+
+
+def test_veera_codispatch_chaos_m09_order_and_geojson_wave2(client: TestClient) -> None:
+    # VEERA hydraulic co-dispatch on entrapment while primary ambulance remains ALS/BLS
+    iid = new_incident(client, entrapment_flag=True)["incident_id"]
+    rt = client.post(f"/api/v1/incidents/{iid}/route", json={}).json()
+    assert rt["veera_dispatched"] is True
+    assert str(rt["veera_unit_id"]).startswith("OD-VEERA-")
+    assert not str(rt["ambulance_unit_id"]).startswith("OD-VEERA-")
+
+    # Structured simulator chaos: cut_4g + airway_pitstop on Clip A without hijacking clip_id_used
+    sim = client.post("/api/v1/simulator/replay", json={
+        "scenario_id": "S_CHAOS", "cadp_clip_id": "A", "monte_carlo_iterations": 20,
+        "chaos": {"cut_4g": True, "airway_pitstop": True},
+    }).json()
+    assert sim["clip_id_used"] == "A"
+    step_names = [s["step"] for s in sim["steps"]]
+    assert "CHAOS_4G_CUT_2G_SMS_FALLBACK" in step_names
+    assert "CHAOS_AIRWAY_COMPROMISED" in step_names
+    assert sim["routing_decision"]["stabilize_pitstop_hfr"] is not None
+
+    # M-09: hospital/pitstop milestone still attenuates hazard even when rakshak_response_min > pitstop/OT ETA
+    m09_fast_hosp = client.post("/api/v1/ml/survival-curve", json={
+        "airway_compromised": True, "rakshak_response_min": 45.0,
+        "pitstop_eta_min": 8.0, "chakadola_eta_min": 16.0,
+    }).json()
+    m09_slow_hosp = client.post("/api/v1/ml/survival-curve", json={
+        "airway_compromised": True, "rakshak_response_min": 45.0,
+        "pitstop_eta_min": 52.0, "chakadola_eta_min": 56.0,
+    }).json()
+    assert m09_fast_hosp["survival_at_60m"]["pitstop"] > m09_slow_hosp["survival_at_60m"]["pitstop"]
+    assert m09_fast_hosp["survival_at_60m"]["chakadola"] > m09_slow_hosp["survival_at_60m"]["chakadola"]
+
+    # Linear-referenced NH-16 chainage & RFC 7946 Sanjaya GeoJSON +CHK1 single-source dedup
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    assert ctx.seed.chainage_for(20.1868, 85.6223).startswith("NH-16 Km ")
+    assert ctx.seed.chainage_for(20.1868, 85.1000).startswith("Off-corridor near ")
+
+    geo = client.get("/api/v1/export/sanjaya-geojson").json()
+    assert len(geo["bbox"]) == 4 and "crs" not in geo["metadata"]
+    assert geo["metadata"]["schema"] == "COERS_SANJAYA_RATH_MOI_V1"
+    assert client.get("/api/v1/export/sanjaya-geojson?days=999999").status_code == 422
+
+    sos = client.post("/api/v1/ingest/mobile-sos", json={
+        "sms_body": "CHK1|19.85123|85.33012|9.4|87|03|1797606000|5A1C",
+    }).json()
+    sos_inc = client.get(f"/api/v1/incidents/{sos['incident_id']}").json()
+    assert sos_inc["trigger_sources"] == ["GSM_2G_SMS"]

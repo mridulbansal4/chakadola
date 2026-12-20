@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  ArrowUpRight,
   Compass,
   Pause,
   Play,
@@ -34,6 +35,8 @@ interface SceneSpec {
   subtitle: string;
   defaultRx: number;
   defaultRy: number;
+  secondaryHref: string;
+  secondaryLabel: string;
   srSummary: string;
 }
 
@@ -49,6 +52,8 @@ interface StagePalette {
   muted: RgbTuple;
   obsidian: RgbTuple;
   elevated: RgbTuple;
+  fontSans: string;
+  fontMono: string;
 }
 
 interface Vec3 {
@@ -64,7 +69,7 @@ interface ProjectedPt {
   scale: number;
 }
 
-type RenderPrimitive =
+type GeometryPrimitive =
   | {
       kind: "quad";
       z: number;
@@ -89,17 +94,20 @@ type RenderPrimitive =
       radius: number;
       fill: string;
       halo?: string;
-    }
-  | {
-      kind: "callout";
-      z: number;
-      anchor: ProjectedPt;
-      offsetX: number;
-      offsetY: number;
-      title: string;
-      detail?: string;
-      accent: RgbTuple;
     };
+
+interface CalloutPrimitive {
+  kind: "callout";
+  z: number;
+  anchor: ProjectedPt;
+  offsetX: number;
+  offsetY: number;
+  title: string;
+  detail?: string;
+  accent: RgbTuple;
+}
+
+type RenderPrimitive = GeometryPrimitive | CalloutPrimitive;
 
 const SCENES: readonly [SceneSpec, SceneSpec, SceneSpec] = [
   {
@@ -107,9 +115,11 @@ const SCENES: readonly [SceneSpec, SceneSpec, SceneSpec] = [
     pillLabel: "01 · Chakadola 3D optical core",
     shortTitle: "Sacred-tech volumetric sensor fusion core",
     subtitle:
-      "Grade-5 titanium gimbal, 8 Nilachakra gold indices, Hingula vermilion shockwave ring, sapphire optical cone, and 4 orthogonal sensor vectors.",
+      "Grade-5 titanium gimbal, 8 Nilachakra gold indices, Hingula vermilion shockwave ring, sapphire optical cone, and 4 orthogonal sensor vectors",
     defaultRx: -0.34,
     defaultRy: 0.42,
+    secondaryHref: "/vision",
+    secondaryLabel: "Inspect YOLO11n + 1D-TCN",
     srSummary:
       "3D projection of the Chakadola volumetric eye: Grade-5 titanium outer gimbal torus, 8 golden Nilachakra spokes, Hingula vermilion shockwave ring, sapphire optical cone, and four telemetry vectors (RTSP YOLO11n, AIS-140 $EPB, 22.6 KB 1D-TCN, and 865 MHz LoRa) converging into the Golden-Hour trauma cross aperture.",
   },
@@ -118,9 +128,11 @@ const SCENES: readonly [SceneSpec, SceneSpec, SceneSpec] = [
     pillLabel: "02 · NH-16 3D survival corridor",
     shortTitle: "96 km Balugaon to SCB Cuttack 3D trajectory proof",
     subtitle:
-      "Contrasts the 58 min Euclidean PHC double-transfer trap (Ps 31%) against the 24 min Tangi CHC 8-min airway pit-stop to Level-1 trauma bay trajectory (Ps 89%).",
+      "Contrasts the 58 min Euclidean PHC double-transfer trap (Ps 31%) against the 24 min Tangi CHC 8-min airway pit-stop to Level-1 trauma bay trajectory (Ps 89%)",
     defaultRx: 0.54,
     defaultRy: -0.36,
+    secondaryHref: "/console",
+    secondaryLabel: "Open live NH-16 mesh",
     srSummary:
       "3D perspective elevation ribbon of Odisha NH-16 from Balugaon through Tangi, Khordha, AIIMS Bhubaneswar, and SCB Cuttack. Contrasts the red dashed 58-minute Euclidean PHC double-transfer path at 31% survival probability against the 24-minute CHAKADOLA M-08 trajectory via Tangi CHC 8-minute airway pit-stop to Level-1 trauma care at 89% survival probability.",
   },
@@ -129,9 +141,11 @@ const SCENES: readonly [SceneSpec, SceneSpec, SceneSpec] = [
     pillLabel: "03 · Kavach-Tag 3D edge beacon",
     shortTitle: "Optional ₹690 rural two-wheeler & ghat hardware stack",
     subtitle:
-      "Exploded 5-layer CAD assembly: IP67 polycarbonate shell, LSM6DS3 6-axis IMU, A7670C 2G GSM + GNSS, SX1262 865 MHz LoRa, and LiFePO4 cell.",
+      "Exploded 5-layer CAD assembly: IP67 polycarbonate shell, LSM6DS3 6-axis IMU, A7670C 2G GSM + GNSS, SX1262 865 MHz LoRa, and LiFePO4 cell",
     defaultRx: 0.42,
     defaultRy: 0.58,
+    secondaryHref: "/vision#kavach",
+    secondaryLabel: "Inspect ₹690 Kavach-Tag",
     srSummary:
       "3D exploded hardware stack of the optional 690-rupee Kavach-Tag edge crash beacon: IP67 polycarbonate shell, LSM6DS3 6-axis MEMS IMU, A7670C 2G GSM and GNSS module with minus 108 dBm CHK1 SMS link budget, SX1262 865 MHz LoRa radio with 4 to 8 kilometer range, and thermal-safe LiFePO4 cell.",
   },
@@ -140,7 +154,7 @@ const SCENES: readonly [SceneSpec, SceneSpec, SceneSpec] = [
 const HUD_METRICS = [
   { value: "<1.8 ms", label: "Rust AIS-140 parse" },
   { value: "<4.0 ms", label: "M-08 TPL solve" },
-  { value: "0 bytes", label: "bystander PII" },
+  { value: "0 bytes", label: "Bystander PII" },
   { value: "<1 ms", label: "BSA Sec 63 PDF" },
 ] as const;
 
@@ -156,6 +170,8 @@ const FALLBACK_STAGE_PALETTE: StagePalette = {
   muted: [155, 167, 189],
   obsidian: [8, 10, 15],
   elevated: [16, 20, 31],
+  fontSans: '"Plus Jakarta Sans", system-ui, sans-serif',
+  fontMono: '"JetBrains Mono", ui-monospace, monospace',
 };
 
 function parseCssRgb(rawValue: string, fallback: RgbTuple): RgbTuple {
@@ -196,52 +212,65 @@ function parseCssRgb(rawValue: string, fallback: RgbTuple): RgbTuple {
 
 function readStagePalette(): StagePalette {
   if (typeof window === "undefined") return FALLBACK_STAGE_PALETTE;
-  const s = window.getComputedStyle(document.documentElement);
+  const rootStyle = window.getComputedStyle(document.documentElement);
+  const bodyStyle = document.body
+    ? window.getComputedStyle(document.body)
+    : rootStyle;
+  const resolvedSans =
+    bodyStyle.fontFamily.trim() ||
+    rootStyle.getPropertyValue("--font-sans").trim() ||
+    FALLBACK_STAGE_PALETTE.fontSans;
+  const resolvedMono =
+    rootStyle.getPropertyValue("--font-mono").trim() ||
+    FALLBACK_STAGE_PALETTE.fontMono;
+
   return {
     sky: parseCssRgb(
-      s.getPropertyValue("--accent-gemini-sky"),
+      rootStyle.getPropertyValue("--accent-gemini-sky"),
       FALLBACK_STAGE_PALETTE.sky,
     ),
     cobalt: parseCssRgb(
-      s.getPropertyValue("--vortex-cobalt"),
+      rootStyle.getPropertyValue("--vortex-cobalt"),
       FALLBACK_STAGE_PALETTE.cobalt,
     ),
     indigo: parseCssRgb(
-      s.getPropertyValue("--vortex-indigo"),
+      rootStyle.getPropertyValue("--vortex-indigo"),
       FALLBACK_STAGE_PALETTE.indigo,
     ),
     vermilion: parseCssRgb(
-      s.getPropertyValue("--vortex-vermilion"),
+      rootStyle.getPropertyValue("--vortex-vermilion"),
       FALLBACK_STAGE_PALETTE.vermilion,
     ),
     amber: parseCssRgb(
-      s.getPropertyValue("--vortex-amber"),
+      rootStyle.getPropertyValue("--vortex-amber"),
       FALLBACK_STAGE_PALETTE.amber,
     ),
     emerald: parseCssRgb(
-      s.getPropertyValue("--state-p3-ready"),
+      rootStyle.getPropertyValue("--state-p3-ready"),
       FALLBACK_STAGE_PALETTE.emerald,
     ),
     teal: parseCssRgb(
-      s.getPropertyValue("--state-rahat-sealed"),
+      rootStyle.getPropertyValue("--state-rahat-sealed"),
       FALLBACK_STAGE_PALETTE.teal,
     ),
     ink: parseCssRgb(
-      s.getPropertyValue("--stage-obsidian-ink"),
+      rootStyle.getPropertyValue("--stage-obsidian-ink"),
       FALLBACK_STAGE_PALETTE.ink,
     ),
     muted: parseCssRgb(
-      s.getPropertyValue("--stage-obsidian-muted"),
+      rootStyle.getPropertyValue("--stage-obsidian-muted"),
       FALLBACK_STAGE_PALETTE.muted,
     ),
     obsidian: parseCssRgb(
-      s.getPropertyValue("--stage-obsidian"),
+      rootStyle.getPropertyValue("--stage-obsidian"),
       FALLBACK_STAGE_PALETTE.obsidian,
     ),
     elevated: parseCssRgb(
-      s.getPropertyValue("--stage-obsidian-elevated"),
+      rootStyle.getPropertyValue("--stage-obsidian-elevated"),
       FALLBACK_STAGE_PALETTE.elevated,
     ),
+    fontSans: resolvedSans,
+    fontMono: resolvedMono,
   };
 }
 
@@ -262,21 +291,18 @@ function liftForObsidian(c: RgbTuple, minLum = 135): RgbTuple {
 }
 
 function rotate3D(p: Vec3, rx: number, ry: number, rz: number): Vec3 {
-  // Z rotation
   const cz = Math.cos(rz);
   const sz = Math.sin(rz);
   const x1 = p.x * cz - p.y * sz;
   const y1 = p.x * sz + p.y * cz;
   const z1 = p.z;
 
-  // Y rotation
   const cy = Math.cos(ry);
   const sy = Math.sin(ry);
   const x2 = x1 * cy + z1 * sy;
   const y2 = y1;
   const z2 = -x1 * sy + z1 * cy;
 
-  // X rotation
   const cx = Math.cos(rx);
   const sx = Math.sin(rx);
   return {
@@ -333,7 +359,7 @@ function buildOpticalCoreScene(
   const amber = liftForObsidian(pal.amber, 168);
   const sky = liftForObsidian(pal.sky, 175);
 
-  // 1. Grade-5 Titanium Outer Gimbal Torus (shaded 3D facets + specular rim glint)
+  // 1. Grade-5 Titanium Outer Gimbal Torus
   const majorSegments = 36;
   const minorSegments = 8;
   const R = 152;
@@ -371,7 +397,6 @@ function buildOpticalCoreScene(
         rz,
       );
 
-      // Key light + rim specular
       const keyDot = Math.max(
         0,
         normal.x * -0.45 + normal.y * -0.58 + normal.z * -0.68,
@@ -459,7 +484,7 @@ function buildOpticalCoreScene(
   // 3. Glowing Hingula Vermilion Chaka Ring + Axial Shockwave Ripples
   const chakaSegs = 52;
   for (let ringIdx = 0; ringIdx < 3; ringIdx++) {
-    const phase = ((tSec * 0.52 + ringIdx * 0.33) % 1);
+    const phase = (tSec * 0.52 + ringIdx * 0.33) % 1;
     const radius = ringIdx === 0 ? 122 : 122 + phase * 34;
     const zOffset = ringIdx === 0 ? -4 : -8 - phase * 48;
     const alpha = ringIdx === 0 ? 0.95 : (1 - phase) * 0.55;
@@ -504,7 +529,6 @@ function buildOpticalCoreScene(
     const f0 = proj({ x: Math.cos(a0) * rFront, y: Math.sin(a0) * rFront, z: zFront });
     const f1 = proj({ x: Math.cos(a1) * rFront, y: Math.sin(a1) * rFront, z: zFront });
 
-    // Shankha Sclera Rim
     q.push({
       kind: "line",
       z: (b0.z + b1.z) * 0.5,
@@ -514,7 +538,6 @@ function buildOpticalCoreScene(
       lineWidth: 2.1,
     });
 
-    // Sapphire Aperture Rim
     q.push({
       kind: "line",
       z: (f0.z + f1.z) * 0.5,
@@ -524,7 +547,6 @@ function buildOpticalCoreScene(
       lineWidth: 2.3,
     });
 
-    // Translucent Sapphire Cone Ribs
     if (i % 2 === 0) {
       q.push({
         kind: "quad",
@@ -637,7 +659,6 @@ function buildOpticalCoreScene(
       });
     }
 
-    // Animated telemetry packet streaming inward
     const pulseT = (tSec * 0.62 + idx * 0.25) % 1;
     const pulsePt = proj(evalBezier3D(vec.origin, vec.ctrl, target, pulseT));
     q.push({
@@ -660,7 +681,7 @@ function buildOpticalCoreScene(
     });
     q.push({
       kind: "callout",
-      z: originPt.z - 12,
+      z: originPt.z,
       anchor: originPt,
       offsetX: compact ? vec.ox * 0.5 : vec.ox,
       offsetY: compact ? vec.oy * 0.65 : vec.oy,
@@ -693,7 +714,7 @@ function buildCorridor3DScene(
     42 -
     Math.sin((x + 260) * 0.011) * 18 -
     Math.cos((z + 120) * 0.018) * 14 +
-    (x * -0.06);
+    x * -0.06;
 
   // 1. 3D Topographic Corridor Mesh
   const cols = 14;
@@ -733,7 +754,7 @@ function buildCorridor3DScene(
     }
   }
 
-  // 2. NH-16 3D Highway Deck Ribbon (Balugaon -> Tangi -> Khordha -> AIIMS -> SCB Cuttack)
+  // 2. NH-16 3D Highway Deck Ribbon
   const roadPoint = (u: number): Vec3 => {
     const x = -242 + u * 484;
     const z = Math.sin(u * Math.PI * 1.15 - 0.5) * 62 - (u - 0.5) * 78;
@@ -777,7 +798,6 @@ function buildCorridor3DScene(
     }
   }
 
-  // Key Corridor Stations along NH-16
   const stations: readonly {
     u: number;
     label: string;
@@ -792,7 +812,7 @@ function buildCorridor3DScene(
       detail: "NH-16 km 0",
       color: pal.muted,
       ox: -8,
-      oy: 22,
+      oy: 24,
     },
     {
       u: 0.3,
@@ -800,15 +820,15 @@ function buildCorridor3DScene(
       detail: "8-min airway pit-stop",
       color: amber,
       ox: -12,
-      oy: 24,
+      oy: 28,
     },
     {
       u: 0.52,
       label: "Khordha PHC/DHH",
       detail: "CT down · no neuro",
       color: vermilion,
-      ox: 6,
-      oy: 26,
+      ox: 8,
+      oy: 32,
     },
     {
       u: 0.78,
@@ -841,7 +861,7 @@ function buildCorridor3DScene(
     });
     q.push({
       kind: "callout",
-      z: pt.z - 10,
+      z: pt.z,
       anchor: pt,
       offsetX: compact ? st.ox * 0.45 : st.ox,
       offsetY: compact ? st.oy * 0.75 : st.oy,
@@ -920,9 +940,9 @@ function buildCorridor3DScene(
   const eucMid = proj(evalBezier3D(khordhaWorld, eucCtrl2, scbWorld, 0.45));
   q.push({
     kind: "callout",
-    z: eucMid.z - 14,
+    z: eucMid.z,
     anchor: eucMid,
-    offsetX: 0,
+    offsetX: 12,
     offsetY: -18,
     title: "58 min Euclidean · Ps 31%",
     detail: compact ? undefined : "Double-transfer PHC stall",
@@ -969,7 +989,6 @@ function buildCorridor3DScene(
     });
   }
 
-  // Animated 108 ALS ambulance packet along M-08 trajectory
   const ambT = (tSec * 0.38) % 1;
   const ambWorld =
     ambT < 0.35
@@ -988,12 +1007,12 @@ function buildCorridor3DScene(
   const chkApex = proj(evalBezier3D(tangiWorld, chkCtrl2, aiimsWorld, 0.48));
   q.push({
     kind: "callout",
-    z: chkApex.z - 18,
+    z: chkApex.z,
     anchor: chkApex,
-    offsetX: 0,
-    offsetY: -22,
+    offsetX: -12,
+    offsetY: -24,
     title: "24 min M-08 pit-stop · Ps 89%",
-    detail: compact ? undefined : "Tangi airway -> AIIMS Level-1",
+    detail: compact ? undefined : "Tangi airway → AIIMS Level-1",
     accent: emerald,
   });
 }
@@ -1023,15 +1042,20 @@ function add3DSlab(
   const b2 = proj({ x: halfW, y: yBot, z: halfD });
   const b3 = proj({ x: -halfW, y: yBot, z: halfD });
 
-  const faces: readonly [ProjectedPt, ProjectedPt, ProjectedPt, ProjectedPt, string][] =
-    [
-      [t0, t1, t2, t3, rgba(topColor, alpha)],
-      [b0, b1, b2, b3, rgba(sideColor, alpha * 0.85)],
-      [t0, t1, b1, b0, rgba(sideColor, alpha * 0.95)],
-      [t1, t2, b2, b1, rgba(sideColor, alpha * 0.88)],
-      [t2, t3, b3, b2, rgba(sideColor, alpha * 0.8)],
-      [t3, t0, b0, b3, rgba(sideColor, alpha * 0.9)],
-    ];
+  const faces: readonly [
+    ProjectedPt,
+    ProjectedPt,
+    ProjectedPt,
+    ProjectedPt,
+    string,
+  ][] = [
+    [t0, t1, t2, t3, rgba(topColor, alpha)],
+    [b0, b1, b2, b3, rgba(sideColor, alpha * 0.85)],
+    [t0, t1, b1, b0, rgba(sideColor, alpha * 0.95)],
+    [t1, t2, b2, b1, rgba(sideColor, alpha * 0.88)],
+    [t2, t3, b3, b2, rgba(sideColor, alpha * 0.8)],
+    [t3, t0, b0, b3, rgba(sideColor, alpha * 0.9)],
+  ];
 
   for (const [p0, p1, p2, p3, fill] of faces) {
     q.push({
@@ -1071,7 +1095,6 @@ function buildKavachTagScene(
   const y3 = 57 * spread;
   const y4 = 114 * spread;
 
-  // Vertical CAD alignment guide rails through the 4 corner standoffs
   const corners: readonly [number, number][] = [
     [-88, -62],
     [88, -62],
@@ -1098,15 +1121,35 @@ function buildKavachTagScene(
   add3DSlab(q, proj, y1, 90, 64, 6, [20, 48, 42], [14, 32, 28], emerald, 0.92);
   add3DSlab(q, proj, y1 - 8, 22, 22, 4, [34, 42, 58], pal.obsidian, emerald, 0.98);
 
-  // IMU X/Y/Z orthogonal g-force vector arrows
   const imuOrigin = proj({ x: 0, y: y1 - 12, z: 0 });
   const imuX = proj({ x: 46, y: y1 - 12, z: 0 });
   const imuY = proj({ x: 0, y: y1 - 42, z: 0 });
   const imuZ = proj({ x: 0, y: y1 - 12, z: -46 });
   q.push(
-    { kind: "line", z: imuOrigin.z - 2, a: imuOrigin, b: imuX, stroke: rgba(vermilion, 0.95), lineWidth: 2.2 },
-    { kind: "line", z: imuOrigin.z - 2, a: imuOrigin, b: imuY, stroke: rgba(emerald, 0.95), lineWidth: 2.2 },
-    { kind: "line", z: imuOrigin.z - 2, a: imuOrigin, b: imuZ, stroke: rgba(sky, 0.95), lineWidth: 2.2 },
+    {
+      kind: "line",
+      z: imuOrigin.z - 2,
+      a: imuOrigin,
+      b: imuX,
+      stroke: rgba(vermilion, 0.95),
+      lineWidth: 2.2,
+    },
+    {
+      kind: "line",
+      z: imuOrigin.z - 2,
+      a: imuOrigin,
+      b: imuY,
+      stroke: rgba(emerald, 0.95),
+      lineWidth: 2.2,
+    },
+    {
+      kind: "line",
+      z: imuOrigin.z - 2,
+      a: imuOrigin,
+      b: imuZ,
+      stroke: rgba(sky, 0.95),
+      lineWidth: 2.2,
+    },
   );
 
   // Layer 3: A7670C 2G GSM + GNSS module
@@ -1142,7 +1185,7 @@ function buildKavachTagScene(
   // Layer 5: LiFePO4 thermal-safe cell pack
   add3DSlab(q, proj, y4, 96, 68, 12, [22, 38, 52], [14, 24, 34], teal, 0.94);
 
-  // Radiating 3D RF Link-Budget Wave Rings (2G CHK1 SMS + 865 MHz LoRa)
+  // Radiating 3D RF Link-Budget Wave Rings
   for (let w = 0; w < 3; w++) {
     const phase = (tSec * 0.48 + w * 0.33) % 1;
     const rad = 118 + phase * 92;
@@ -1172,7 +1215,6 @@ function buildKavachTagScene(
     }
   }
 
-  // Hardware & Link-Budget Callouts
   const layerCallouts: readonly {
     pt: Vec3;
     title: string;
@@ -1235,7 +1277,7 @@ function buildKavachTagScene(
     });
     q.push({
       kind: "callout",
-      z: anchor.z - 12,
+      z: anchor.z,
       anchor,
       offsetX: compact ? item.ox * 0.45 : item.ox,
       offsetY: compact ? item.oy * 0.7 : item.oy,
@@ -1246,7 +1288,7 @@ function buildKavachTagScene(
   }
 }
 
-function drawRoundedPill(
+function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -1268,9 +1310,67 @@ function drawRoundedPill(
   ctx.closePath();
 }
 
+interface PlacedCallout {
+  item: CalloutPrimitive;
+  bx: number;
+  by: number;
+  boxW: number;
+  boxH: number;
+  fontSize: number;
+  depthAlpha: number;
+}
+
+/**
+ * Separates vertically overlapping callout rects with a `minGap = 4px`
+ * forward-and-backward 1D solver whenever two rects overlap horizontally.
+ */
+function resolveCalloutCollisions(
+  placed: PlacedCallout[],
+  viewportHeight: number,
+  minGap = 4,
+) {
+  placed.sort((a, b) => a.by - b.by);
+
+  const overlapsX = (a: PlacedCallout, b: PlacedCallout) =>
+    a.bx < b.bx + b.boxW + 6 && a.bx + a.boxW + 6 > b.bx;
+
+  // Forward pass: push overlapping lower rects downward
+  for (let i = 0; i < placed.length; i++) {
+    const cur = placed[i];
+    if (!cur) continue;
+    for (let j = 0; j < i; j++) {
+      const prev = placed[j];
+      if (!prev || !overlapsX(prev, cur)) continue;
+      const minTop = prev.by + prev.boxH + minGap;
+      if (cur.by < minTop) {
+        cur.by = minTop;
+      }
+    }
+  }
+
+  // Backward clamp pass: pull back inside bottom viewport margin without re-colliding
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const cur = placed[i];
+    if (!cur) continue;
+    const maxTop = Math.max(8, viewportHeight - cur.boxH - 8);
+    if (cur.by > maxTop) {
+      cur.by = maxTop;
+    }
+    for (let j = i + 1; j < placed.length; j++) {
+      const next = placed[j];
+      if (!next || !overlapsX(cur, next)) continue;
+      const maxAllowed = next.by - cur.boxH - minGap;
+      if (cur.by > maxAllowed) {
+        cur.by = Math.max(8, maxAllowed);
+      }
+    }
+  }
+}
+
 export function Chakadola3DOrbitalStage() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const reducedMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
@@ -1311,7 +1411,10 @@ export function Chakadola3DOrbitalStage() {
     vx: 0,
     vy: 0,
     dragging: false,
+    touchCaptured: false,
     pointerId: -1,
+    startX: 0,
+    startY: 0,
     lastX: 0,
     lastY: 0,
   });
@@ -1333,48 +1436,111 @@ export function Chakadola3DOrbitalStage() {
     orbitRef.current.vy = 0;
   }, [activeScene]);
 
-  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse" || event.pointerType === "pen") {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    orbitRef.current.dragging = true;
-    orbitRef.current.pointerId = event.pointerId;
-    orbitRef.current.lastX = event.clientX;
-    orbitRef.current.lastY = event.clientY;
-    orbitRef.current.vx = 0;
-    orbitRef.current.vy = 0;
-  }, []);
+  const onTabKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      const currentIdx = SCENES.findIndex((s) => s.id === activeSceneId);
+      if (currentIdx < 0) return;
 
-  const onPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (
-      !orbitRef.current.dragging ||
-      orbitRef.current.pointerId !== event.pointerId
-    ) {
-      return;
-    }
-    const dx = event.clientX - orbitRef.current.lastX;
-    const dy = event.clientY - orbitRef.current.lastY;
-    orbitRef.current.lastX = event.clientX;
-    orbitRef.current.lastY = event.clientY;
+      let nextIdx = -1;
+      if (event.key === "ArrowRight") {
+        nextIdx = (currentIdx + 1) % SCENES.length;
+      } else if (event.key === "ArrowLeft") {
+        nextIdx = (currentIdx - 1 + SCENES.length) % SCENES.length;
+      } else if (event.key === "Home") {
+        nextIdx = 0;
+      } else if (event.key === "End") {
+        nextIdx = SCENES.length - 1;
+      }
 
-    const sens = 0.0068;
-    orbitRef.current.ry += dx * sens;
-    orbitRef.current.vy = dx * sens;
-    if (event.pointerType !== "touch") {
-      orbitRef.current.rx = Math.max(
-        -1.18,
-        Math.min(1.18, orbitRef.current.rx + dy * sens),
-      );
-      orbitRef.current.vx = dy * sens;
-    }
-  }, []);
+      if (nextIdx >= 0) {
+        event.preventDefault();
+        const nextScene = SCENES[nextIdx];
+        if (nextScene) {
+          selectScene(nextScene);
+          tabRefs.current[nextIdx]?.focus();
+        }
+      }
+    },
+    [activeSceneId, selectScene],
+  );
 
-  const endPointerDrag = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (orbitRef.current.pointerId === event.pointerId) {
-      orbitRef.current.dragging = false;
-      orbitRef.current.pointerId = -1;
-    }
-  }, []);
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "mouse" || event.pointerType === "pen") {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+      orbitRef.current.dragging = true;
+      orbitRef.current.touchCaptured = false;
+      orbitRef.current.pointerId = event.pointerId;
+      orbitRef.current.startX = event.clientX;
+      orbitRef.current.startY = event.clientY;
+      orbitRef.current.lastX = event.clientX;
+      orbitRef.current.lastY = event.clientY;
+      orbitRef.current.vx = 0;
+      orbitRef.current.vy = 0;
+    },
+    [],
+  );
+
+  const onPointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (
+        !orbitRef.current.dragging ||
+        orbitRef.current.pointerId !== event.pointerId
+      ) {
+        return;
+      }
+
+      if (event.pointerType === "touch" && !orbitRef.current.touchCaptured) {
+        const totalDx = Math.abs(event.clientX - orbitRef.current.startX);
+        const totalDy = Math.abs(event.clientY - orbitRef.current.startY);
+        if (totalDy > totalDx + 6) {
+          // Yield cleanly to vertical page scroll
+          orbitRef.current.dragging = false;
+          orbitRef.current.pointerId = -1;
+          return;
+        }
+        if (totalDx > totalDy + 4) {
+          orbitRef.current.touchCaptured = true;
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            /* ignore if pointer already ended */
+          }
+        } else {
+          return;
+        }
+      }
+
+      const dx = event.clientX - orbitRef.current.lastX;
+      const dy = event.clientY - orbitRef.current.lastY;
+      orbitRef.current.lastX = event.clientX;
+      orbitRef.current.lastY = event.clientY;
+
+      const sens = 0.0068;
+      orbitRef.current.ry += dx * sens;
+      orbitRef.current.vy = dx * sens;
+      if (event.pointerType !== "touch") {
+        orbitRef.current.rx = Math.max(
+          -1.18,
+          Math.min(1.18, orbitRef.current.rx + dy * sens),
+        );
+        orbitRef.current.vx = dy * sens;
+      }
+    },
+    [],
+  );
+
+  const endPointerDrag = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (orbitRef.current.pointerId === event.pointerId) {
+        orbitRef.current.dragging = false;
+        orbitRef.current.touchCaptured = false;
+        orbitRef.current.pointerId = -1;
+      }
+    },
+    [],
+  );
 
   const onViewportKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -1391,8 +1557,16 @@ export function Chakadola3DOrbitalStage() {
       } else if (event.key === "ArrowDown") {
         event.preventDefault();
         orbitRef.current.rx = Math.min(1.18, orbitRef.current.rx + step);
-      } else if (event.key === "r" || event.key === "R") {
+      } else if (
+        event.key === "r" ||
+        event.key === "R" ||
+        event.key === "Home"
+      ) {
+        event.preventDefault();
         resetOrbit();
+      } else if (event.key === " ") {
+        event.preventDefault();
+        setPlaying((prev) => !prev);
       }
     },
     [resetOrbit],
@@ -1476,10 +1650,10 @@ export function Chakadola3DOrbitalStage() {
       const cx = width * 0.5;
       const cy = height * 0.5;
 
-      const queue: RenderPrimitive[] = [];
+      const rawQueue: RenderPrimitive[] = [];
       if (activeSceneId === "optical-core") {
         buildOpticalCoreScene(
-          queue,
+          rawQueue,
           orb.rx,
           orb.ry,
           orb.rz,
@@ -1492,7 +1666,7 @@ export function Chakadola3DOrbitalStage() {
         );
       } else if (activeSceneId === "corridor-3d") {
         buildCorridor3DScene(
-          queue,
+          rawQueue,
           orb.rx,
           orb.ry,
           orb.rz,
@@ -1505,7 +1679,7 @@ export function Chakadola3DOrbitalStage() {
         );
       } else {
         buildKavachTagScene(
-          queue,
+          rawQueue,
           orb.rx,
           orb.ry,
           orb.rz,
@@ -1518,13 +1692,23 @@ export function Chakadola3DOrbitalStage() {
         );
       }
 
-      // Depth sort back-to-front (largest +z is furthest from camera)
-      queue.sort((a, b) => b.z - a.z);
+      const geomQueue: GeometryPrimitive[] = [];
+      const calloutQueue: CalloutPrimitive[] = [];
+      for (const item of rawQueue) {
+        if (item.kind === "callout") {
+          calloutQueue.push(item);
+        } else {
+          geomQueue.push(item);
+        }
+      }
+
+      // Pass 1: Depth-sorted 3D geometry (furthest +z drawn first)
+      geomQueue.sort((a, b) => b.z - a.z);
 
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
 
-      for (const item of queue) {
+      for (const item of geomQueue) {
         if (item.kind === "quad") {
           const [p0, p1, p2, p3] = item.pts;
           ctx.beginPath();
@@ -1560,13 +1744,26 @@ export function Chakadola3DOrbitalStage() {
           ctx.arc(item.pt.sx, item.pt.sy, item.radius, 0, Math.PI * 2);
           ctx.fillStyle = item.fill;
           ctx.fill();
-        } else if (item.kind === "callout") {
+        }
+      }
+
+      // Pass 2: Unoccluded post-geometry HUD callout pass with 1D vertical collision separation
+      if (calloutQueue.length > 0) {
+        let minZ = Number.POSITIVE_INFINITY;
+        let maxZ = Number.NEGATIVE_INFINITY;
+        for (const c of calloutQueue) {
+          if (c.z < minZ) minZ = c.z;
+          if (c.z > maxZ) maxZ = c.z;
+        }
+        const zSpan = Math.max(1, maxZ - minZ);
+
+        const placed: PlacedCallout[] = calloutQueue.map((item) => {
           const fontSize = compact ? 11 : 12;
-          ctx.font = `500 ${fontSize}px "Google Sans Flex", "Plus Jakarta Sans", system-ui, sans-serif`;
+          ctx.font = `500 ${fontSize}px ${palette.fontSans}`;
           const titleW = ctx.measureText(item.title).width;
           let detailW = 0;
           if (item.detail) {
-            ctx.font = `450 ${fontSize - 1}px "JetBrains Mono", ui-monospace, monospace`;
+            ctx.font = `450 ${fontSize - 1}px ${palette.fontMono}`;
             detailW = ctx.measureText(item.detail).width;
           }
 
@@ -1583,36 +1780,54 @@ export function Chakadola3DOrbitalStage() {
           const bx = Math.max(8, Math.min(width - boxW - 8, rawBx));
           const by = Math.max(8, Math.min(height - boxH - 8, rawBy));
 
-          // Crisp neutral leader line from 3D anchor to callout plate
+          // Closer (-z) callouts get 0.98 alpha; back-hemisphere (+z) recede gently to 0.68
+          const normDepth = (item.z - minZ) / zSpan;
+          const depthAlpha = 0.98 - normDepth * 0.3;
+
+          return { item, bx, by, boxW, boxH, fontSize, depthAlpha };
+        });
+
+        resolveCalloutCollisions(placed, height, 4);
+
+        // Draw back-most callouts first among HUD layer
+        placed.sort((a, b) => b.item.z - a.item.z);
+
+        for (const p of placed) {
+          const { item, bx, by, boxW, boxH, fontSize, depthAlpha } = p;
           const attachX =
-            Math.abs(item.anchor.sx - bx) < Math.abs(item.anchor.sx - (bx + boxW))
+            Math.abs(item.anchor.sx - bx) <
+            Math.abs(item.anchor.sx - (bx + boxW))
               ? bx
               : bx + boxW;
+
           ctx.beginPath();
           ctx.moveTo(item.anchor.sx, item.anchor.sy);
           ctx.lineTo(attachX, by + boxH * 0.5);
-          ctx.strokeStyle = rgba(palette.ink, 0.22);
+          ctx.strokeStyle = rgba(palette.ink, 0.22 * depthAlpha);
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          // Subtle hairline obsidian callout plate (zero rainbow border)
-          drawRoundedPill(ctx, bx, by, boxW, boxH, 8);
-          ctx.fillStyle = rgba(palette.obsidian, 0.9);
+          drawRoundedRect(ctx, bx, by, boxW, boxH, 8);
+          ctx.fillStyle = rgba(palette.obsidian, 0.92);
           ctx.fill();
-          ctx.strokeStyle = rgba(palette.ink, 0.12);
+          ctx.strokeStyle = rgba(palette.ink, 0.12 * depthAlpha);
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          // Single 4px semantic indicator dot inside callout
           ctx.beginPath();
-          ctx.arc(bx + 10, by + (item.detail ? 13 : boxH * 0.5), 2, 0, Math.PI * 2);
-          ctx.fillStyle = rgba(item.accent, 0.96);
+          ctx.arc(
+            bx + 10,
+            by + (item.detail ? 13 : boxH * 0.5),
+            2,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fillStyle = rgba(item.accent, 0.96 * depthAlpha);
           ctx.fill();
 
-          // Title & detail text
           ctx.textBaseline = "middle";
-          ctx.font = `500 ${fontSize}px "Google Sans Flex", "Plus Jakarta Sans", system-ui, sans-serif`;
-          ctx.fillStyle = rgba(palette.ink, 0.98);
+          ctx.font = `500 ${fontSize}px ${palette.fontSans}`;
+          ctx.fillStyle = rgba(palette.ink, depthAlpha);
           ctx.fillText(
             item.title,
             bx + 18,
@@ -1620,8 +1835,8 @@ export function Chakadola3DOrbitalStage() {
           );
 
           if (item.detail) {
-            ctx.font = `450 ${fontSize - 1}px "JetBrains Mono", ui-monospace, monospace`;
-            ctx.fillStyle = rgba(palette.muted, 0.96);
+            ctx.font = `450 ${fontSize - 1}px ${palette.fontMono}`;
+            ctx.fillStyle = rgba(palette.muted, 0.95 * depthAlpha);
             ctx.fillText(item.detail, bx + 18, by + 26.5);
           }
         }
@@ -1642,7 +1857,9 @@ export function Chakadola3DOrbitalStage() {
         return;
       }
       const dtSec =
-        lastTs > 0 ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)) : 1 / 60;
+        lastTs > 0
+          ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000))
+          : 1 / 60;
       lastTs = ts;
       if (playing && !prefersReduced && !orbitRef.current.dragging) {
         elapsedSec += dtSec;
@@ -1783,27 +2000,32 @@ export function Chakadola3DOrbitalStage() {
                 opacity: stageOpacity,
               }
         }
-        className="overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] shadow-[var(--shadow-omnibox)] will-change-[transform,opacity] sm:rounded-[40px]"
+        className="overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] shadow-[var(--shadow-omnibox)] will-change-[transform,opacity] [--ring-focus:var(--accent-gemini-sky)] sm:rounded-[40px]"
       >
-        {/* Top Stage Bar: 3 Interactive 3D Scene Pills + Quiet Unboxed Orbit Controls */}
+        {/* Top Stage Bar: Single-Row Scrollable WAI-ARIA Tablist + Quiet Unboxed Orbit Controls */}
         <div className="flex flex-col gap-3 border-b border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]"
             role="tablist"
             aria-label="3D architecture scenes"
+            onKeyDown={onTabKeyDown}
           >
-            {SCENES.map((scene) => {
+            {SCENES.map((scene, idx) => {
               const selected = scene.id === activeSceneId;
               return (
                 <button
                   key={scene.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`tab-3d-${scene.id}`}
+                  tabIndex={selected ? 0 : -1}
                   aria-selected={selected}
                   aria-controls="stage-3d-viewport"
                   onClick={() => selectScene(scene)}
-                  className={`press inline-flex min-h-[36px] items-center rounded-pill px-3.5 py-1.5 text-[13px] leading-5 font-medium whitespace-nowrap transition-colors duration-150 ${
+                  className={`press inline-flex min-h-[36px] shrink-0 items-center rounded-pill px-3.5 py-1.5 text-[13px] leading-5 font-medium whitespace-nowrap transition-colors duration-150 ${
                     selected
                       ? "bg-[var(--stage-obsidian-ink)] text-[var(--stage-obsidian)]"
                       : "text-[var(--stage-obsidian-muted)] hover:bg-[var(--stage-obsidian)] hover:text-[var(--stage-obsidian-ink)]"
@@ -1883,9 +2105,8 @@ export function Chakadola3DOrbitalStage() {
           onPointerMove={onPointerMove}
           onPointerUp={endPointerDrag}
           onPointerCancel={endPointerDrag}
-          onPointerLeave={endPointerDrag}
           onKeyDown={onViewportKeyDown}
-          className="relative h-[400px] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-[468px] lg:h-[520px]"
+          className="relative h-[400px] w-full cursor-grab touch-pan-y select-none focus-visible:-outline-offset-2 active:cursor-grabbing sm:h-[468px] lg:h-[520px]"
         >
           <canvas
             ref={canvasRef}
@@ -1898,15 +2119,13 @@ export function Chakadola3DOrbitalStage() {
           </p>
         </div>
 
-        {/* Bottom HUD Hairline Telemetry Strip + 1-Click S1 Simulator Replay */}
+        {/* Bottom HUD Hairline Telemetry Strip + Contextual Deep Link + 1-Click Clip B Auto-Replay */}
         <div className="flex flex-col gap-4 border-t border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-5 py-4 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-[var(--stage-obsidian-border)] sm:gap-x-0">
             {HUD_METRICS.map((m, idx) => (
               <div
                 key={m.label}
-                className={`min-w-0 ${
-                  idx === 0 ? "sm:pr-6" : "sm:px-6"
-                }`}
+                className={`min-w-0 ${idx === 0 ? "sm:pr-6" : "sm:px-6"}`}
               >
                 <dt className="text-[12.5px] leading-4 text-[var(--stage-obsidian-muted)]">
                   {m.label}
@@ -1918,13 +2137,23 @@ export function Chakadola3DOrbitalStage() {
             ))}
           </dl>
 
-          <Link
-            href="/simulator"
-            className="press inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-pill bg-[var(--stage-obsidian-ink)] px-5 text-[14px] leading-5 font-medium text-[var(--stage-obsidian)] transition-opacity duration-150 hover:opacity-90"
-          >
-            <span>Replay live S1 crash in simulator</span>
-            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={activeScene.secondaryHref}
+              className="press inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-4 text-[13.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] transition-colors duration-150 hover:border-[var(--stage-obsidian-muted)]"
+            >
+              <span>{activeScene.secondaryLabel}</span>
+              <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+
+            <Link
+              href="/simulator?clip=B&run=1"
+              className="press inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-pill bg-[var(--stage-obsidian-ink)] px-5 text-[14px] leading-5 font-medium text-[var(--stage-obsidian)] transition-opacity duration-150 hover:opacity-90"
+            >
+              <span>Run live Tangi 2W replay</span>
+              <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </motion.div>
     </section>

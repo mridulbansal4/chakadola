@@ -10,14 +10,14 @@
 
 > *A rural commuter on a ₹55,000 100cc motorcycle skids off an unlit culvert on NH-16 / NH-55 at `2:00 AM` into a `4-meter` vegetated drainage ditch. There is no CCTV camera, motorcycles are exempt from `AIS-140`, his budget phone shattered on the tarmac, and 4G LTE down inside the concrete ditch is `-124 dBm` (dead).*
 
-To close this final physical gap for CSR / State Transport Authority (`STA`) / insurer expansion pilots, **`F-16`** specifies two ultra-low-cost, Indian-climate-hardened open-hardware nodes that speak the **exact same `CHK1:` 160-byte `API-02` / `API-03` protocol** into `crates/chakadola-ingestor`:
+To close this final physical gap for CSR / State Transport Authority (`STA`) / insurer expansion pilots, **`F-16`** specifies two ultra-low-cost, Indian-climate-hardened open-hardware nodes (reference firmware, BOM & KiCad pinout netlist shipped in [`hardware/kavach-tag/`](../../hardware/kavach-tag/)) that speak the **exact same 8-field `|`-delimited `CHK1|<lat>|<lon>|<peak_g>|<tcn_pct>|<flags>|<unix_ts>|<crc16>` 160-byte `API-03` protocol** into `crates/chakadola-ingestor`:
 
 1. **`Kavach-Tag` (`₹690` BOM incl. 18% GST):** Matchbox-sized under-seat / handlebar two-wheeler crash & ditch-locator beacon (`ESP32-C3` + genuine `STMicro LSM6DS3TR-C` + `INMP441` IP67 mic + `SIMCom A7670C` 4G-Cat1/2G + `SX1262` `865–867 MHz` LoRa + `105 dB` strobe).
 2. **`Rakshak-Box` (`₹1,450` BOM incl. 18% GST):** Solar-powered roadside dhaba / fuel-pump / blackspot emergency trauma pillar (`32650 LiFePO4` `60°C`-safe battery + **3 giant bloody-hand mushroom buttons** + `865–867 MHz` LoRa-to-4G gateway + `3W` loud Odia/Hindi Opus ATLS voice speaker).
 
 | Scope | Hardware Deliverables |
 | :--- | :--- |
-| **MVP (Hackathon Repo)** | Complete verified Dec 2026 Indian BOMs (`Robu.in` / `Probots.co.in`), pin-level wiring schematics, `ESP-IDF` / PlatformIO firmware state machine running the identical `85 KB` `1D-TCN` INT8 crash gate (`M-03`) & `CHK1:` packet encoder, and bench-test serial/HTTP injector into `chakadola-ingestor`. |
+| **MVP (Hackathon Repo)** | Complete verified Dec 2026 Indian BOMs (`Robu.in` / `Probots.co.in` in [`hardware/kavach-tag/bom_robu_inr690.csv`](../../hardware/kavach-tag/bom_robu_inr690.csv)), pin-level netlist ([`kicad_pinout_netlist.json`](../../hardware/kavach-tag/kicad_pinout_netlist.json)), `ESP-IDF` / PlatformIO firmware ([`src/main.cpp`](../../hardware/kavach-tag/src/main.cpp)) running the identical `22.6 KB` (`22,604 B`) `1D-TCN` INT8 crash gate (`M-03`) & 8-field `CHK1|` CRC-16 packet encoder into `chakadola-ingestor`. |
 | **v1 (Field Pilot — 250 NH-16 Blackspot Bikes & 25 Dhabas)** | `2-layer FR4` JLCPCB/LionCircuits PCBs in IP67 conformal-coated enclosures, WPC ETA-certified RF modules, and Odisha STA `Rakshak` dhaba wall-mounts every `4 km` along the Tangi–Cuttack corridor. |
 
 ---
@@ -28,7 +28,7 @@ Before listing the BOMs, three non-negotiable component choices separate a highw
 
 ### 2.1 Why `SIMCom A7670C` (4G LTE Cat-1 + 2G Fallback) — and Why `SIM800L` Fails 100% on Jio!
 - **The `SIM800L` Trap:** `90%` of Indian student/hackathon crash projects wire a `₹280` `SIM800L` (`2G GSM-only` quad-band modem). **Reliance Jio (`~48%` of Odisha rural subscribers) operates a pure all-IP 4G/5G LTE network with ZERO 2G GSM spectrum anywhere in India**—a Jio SIM in a `SIM800L` gets `0%` registration (`AT+CREG? -> 0,0`) 100% of the time! Furthermore, Airtel and Vi are actively refarming `900/1800 MHz` 2G carriers into 4G LTE along NH corridors.
-- **Our Fix (`SIMCom A7670C-LASS`):** Native **4G LTE Cat-1 across all Indian bands (`B1 / B3 / B5 / B8 / B40 / B41` — Jio, Airtel, Vi, BSNL 4G)** for `<200 ms` `API-03` HTTPS SOS, **PLUS automatic `2G GSM/GPRS` fallback (`900/1800 MHz` BSNL/Airtel)** for `160-byte` `CHK1:` SMS in deep forest ghats!
+- **Our Fix (`SIMCom A7670C-LASS`):** Native **4G LTE Cat-1 across all Indian bands (`B1 / B3 / B5 / B8 / B40 / B41` — Jio, Airtel, Vi, BSNL 4G)** for `<200 ms` `API-03` HTTPS SOS, **PLUS automatic `2G GSM/GPRS` fallback (`900/1800 MHz` BSNL/Airtel)** for `<=160-byte` `CHK1|...|<crc16>` SMS in deep forest ghats!
 
 ### 2.2 Why Genuine `STMicro LSM6DS3TR-C` — and Why Cheap `MPU-6050` Clones Cause False-Alarm Hell!
 - **The `MPU-6050` Clone Trap:** InvenSense discontinued the `MPU-6050` years ago; virtually every `₹75–₹110` `GY-521` board sold online today uses remarked counterfeit/reject dies exhibiting `> 180 mg` zero-g bias drift between `25°C` and `55°C`, missing hardware FIFO tap/free-fall state machines, and `3.6 mA` active current drain that kills parked motorcycle batteries.
@@ -132,12 +132,12 @@ stateDiagram-v2
     CANCEL_WINDOW_15S --> RIDE_GUARD_ACTIVE: Rider Presses Cancel Button within 15s
     CANCEL_WINDOW_15S --> DUAL_RF_SOS_BURST: 15s Timeout Expired (Rider Unconscious!)
 
-    DUAL_RF_SOS_BURST --> DITCH_BEACON_LOOP: Parallel TX:\n1. SX1262 865.4 MHz LoRa CHK1: Broadcast\n2. A7670C 4G HTTPS API-03 -> 2G SMS 112 Fallback\n3. BLE 5.0 Coded PHY Rah-Veer Beacon
+    DUAL_RF_SOS_BURST --> DITCH_BEACON_LOOP: Parallel TX:\n1. SX1262 865.4 MHz LoRa CHK1| Broadcast\n2. A7670C 4G HTTPS API-03 -> 2G SMS 112 Fallback\n3. BLE 5.0 Coded PHY Rah-Veer Beacon
     DITCH_BEACON_LOOP --> [*]: 105 dB Siren Chirp + 3W Strobe every 4s until EMT Reset
 ```
 
-- **Zero-Allocation TinyML Inference:** The exact `85 KB` INT8 `1D-TCN` weights (`M-03`) compile into flash (`rodata`) via `TFLite Micro` / `esp-nn`, executing in **`14.2 ms`** on the `160 MHz` `ESP32-C3` RISC-V core using only `38 KB` static tensor arena RAM.
-- **Store-Carry-Forward Mesh Resilience (`R-07`):** Even if **both** 4G and 2G are `0` bars inside a deep concrete ditch, the `SX1262` `865.4 MHz` LoRa chirp (`SF10`, `146 dB` link budget) reaches either the nearest `4 km` dhaba `Rakshak-Box` OR any passing `108` ambulance / `AIS-140` commercial truck gateway, which immediately forwards the `CHK1:` packet to `crates/chakadola-ingestor`!
+- **Zero-Allocation TinyML Inference:** The exact `22.6 KB` (`22,604 B`) INT8 `1D-TCN` weights (`M-03`) compile into flash (`rodata`) via `TFLite Micro` / `esp-nn`, executing in **`<15 ms`** on the `160 MHz` `ESP32-C3` RISC-V core using only `38 KB` static tensor arena RAM.
+- **Store-Carry-Forward Mesh Resilience (`R-07`):** Even if **both** 4G and 2G are `0` bars inside a deep concrete ditch, the `SX1262` `865.4 MHz` LoRa chirp (`SF10`, `146 dB` link budget) reaches either the nearest `4 km` dhaba `Rakshak-Box` OR any passing `108` ambulance / `AIS-140` commercial truck gateway, which immediately forwards the `CHK1|` packet to `crates/chakadola-ingestor`!
 
 ---
 

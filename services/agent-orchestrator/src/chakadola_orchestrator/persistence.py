@@ -9,12 +9,14 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
 from typing import Any
 
 log = logging.getLogger(__name__)
 DPDP_PURGE_DAYS = 30
+PG_FAILURE_COOLDOWN_S = 5.0
 
 
 class Repository:
@@ -24,6 +26,7 @@ class Repository:
         self.triage: dict[str, list[dict[str, Any]]] = {}
         self.routes: dict[str, list[dict[str, Any]]] = {}
         self.cases: dict[str, dict[str, Any]] = {}
+        self.poa_tokens: dict[str, dict[str, Any]] = {}
         self.dpdp_logs: dict[str, dict[str, Any]] = {}
         self.local_leaves: list[dict[str, Any]] = []
         self.replays: dict[str, dict[str, Any]] = {}
@@ -84,13 +87,19 @@ class PostgresSink:
         self.url = url
         self.ok = False
         self.last_error: str | None = None
-        self.lock = asyncio.Lock()
+        self._cooldown_until: float = 0.0
+        self.merkle_leaf_is_always_identity: bool = True
 
     def _connect_sync(self) -> None:
         import psycopg
 
         with psycopg.connect(self.url, connect_timeout=2) as conn:
             conn.execute("SELECT 1 FROM crash_incidents LIMIT 1")
+            row = conn.execute(
+                """SELECT identity_generation FROM information_schema.columns
+                   WHERE table_name = 'merkle_audit_leaves' AND column_name = 'leaf_index'"""
+            ).fetchone()
+            self.merkle_leaf_is_always_identity = bool(row and row[0] == "ALWAYS")
 
     def _exec_sync(self, sql: str, params: tuple[Any, ...]) -> None:
         import psycopg
@@ -104,6 +113,8 @@ class PostgresSink:
         try:
             await asyncio.to_thread(self._connect_sync)
             self.ok = True
+            self.last_error = None
+            self._cooldown_until = 0.0
         except Exception as exc:  # noqa: BLE001 - any failure => memory mode
             self.ok = False
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]
@@ -116,14 +127,16 @@ class PostgresSink:
             return list(conn.execute(sql, params).fetchall())
 
     async def fetch(self, sql: str, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
-        if not self.ok:
+        if not self.ok or time.monotonic() < self._cooldown_until:
             return []
         try:
-            async with self.lock:
-                return await asyncio.to_thread(self._fetch_sync, sql, params)
+            rows = await asyncio.to_thread(self._fetch_sync, sql, params)
+            self.last_error = None
+            return rows
         except Exception as exc:  # noqa: BLE001
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]
-            log.warning("postgres read failed: %s", self.last_error)
+            self._cooldown_until = time.monotonic() + PG_FAILURE_COOLDOWN_S
+            log.warning("postgres read failed (circuit open %.0fs): %s", PG_FAILURE_COOLDOWN_S, self.last_error)
             return []
 
     async def exec(self, sql: str, params: tuple[Any, ...]) -> None:
@@ -131,13 +144,14 @@ class PostgresSink:
         await self._exec(sql, params)
 
     async def _exec(self, sql: str, params: tuple[Any, ...]) -> None:
-        if not self.ok:
+        if not self.ok or time.monotonic() < self._cooldown_until:
             return
         try:
-            async with self.lock:
-                await asyncio.to_thread(self._exec_sync, sql, params)
+            await asyncio.to_thread(self._exec_sync, sql, params)
+            self.last_error = None
         except Exception as exc:  # noqa: BLE001
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]
+            self._cooldown_until = time.monotonic() + PG_FAILURE_COOLDOWN_S
             log.warning("postgres write failed (continuing in-memory): %s", self.last_error)
 
     async def upsert_incident(self, i: dict[str, Any]) -> None:
@@ -158,22 +172,23 @@ class PostgresSink:
         await self._exec(
             """INSERT INTO kinematic_moi_evidence (evidence_id, incident_id, camera_or_sensor_id, delta_v_kmh, peak_g,
                  rollover_flag, ejection_flag, fire_smoke_flag, entrapment_flag, offending_vrn_anpr,
-                 redacted_clip_gcs_uri, sha256_digest) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,NULL,%s,%s)
+                 redacted_clip_gcs_uri, sha256_digest, captured_at_utc)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,NULL,%s,%s,COALESCE(%s::timestamptz, NOW()))
                ON CONFLICT (sha256_digest) DO NOTHING""",
             (e["evidence_id"], e["incident_id"], e["camera_or_sensor_id"][:64], e["delta_v_kmh"], e["peak_g"],
              e["rollover_flag"], e["ejection_flag"], e["fire_smoke_flag"], e["entrapment_flag"],
-             e["redacted_clip_gcs_uri"], e["sha256_digest"]),
+             e["redacted_clip_gcs_uri"], e["sha256_digest"], e.get("captured_at_utc")),
         )
 
     async def insert_triage(self, t: dict[str, Any]) -> None:
         await self._exec(
             """INSERT INTO triage_assessments (triage_id, incident_id, airway_status, hemorrhage_severe,
                  gcs_proxy_unconscious, entrapped, shock_index_est, syndromic_vector, language_code,
-                 transcript_redacted)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)""",
+                 transcript_redacted, assessed_at_utc)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,COALESCE(%s::timestamptz, NOW()))""",
             (t["triage_id"], t["incident_id"], t["airway_status"], t["hemorrhage_severe"], t["gcs_proxy_unconscious"],
              t["entrapped"], t["shock_index_est"], json.dumps(t["syndromic_vector"]), t["language_code"],
-             t.get("transcript_redacted")),
+             t.get("transcript_redacted"), t.get("assessed_at_utc")),
         )
 
     async def insert_route(self, r: dict[str, Any]) -> None:

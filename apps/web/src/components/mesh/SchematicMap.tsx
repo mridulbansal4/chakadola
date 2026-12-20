@@ -560,8 +560,19 @@ export function SchematicMap({
           return (
             <g
               key={inc.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`${inc.label} — ${inc.detail ?? "active crash incident"}`}
               transform={`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`}
               onClick={() => onSelectIncident?.(inc.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectIncident?.(inc.id);
+                }
+              }}
+              onFocus={() => setInspected({ title: inc.label, detail: inc.detail ?? "Active crash incident" })}
+              onBlur={() => setInspected(null)}
               onMouseEnter={() => setInspected({ title: inc.label, detail: inc.detail ?? "Active crash incident" })}
               onMouseLeave={() => setInspected(null)}
               style={{ cursor: "pointer" }}

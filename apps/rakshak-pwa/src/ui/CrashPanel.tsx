@@ -7,24 +7,52 @@ import {
   FlaskConical,
   MessageSquare,
   Radio,
+  Send,
   ShieldAlert,
   Siren,
   Waves,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { postSmsGatewaySos, type MobileSosResponse } from '../api/client';
+import type { Lang } from '../clinical/atls_offline';
+import type { Keypair } from '../crypto/handshake';
 import { runTrace } from '../detector/detector';
 import { startSensors, type SensorHandle } from '../detector/sensors';
 import { syntheticTrace, type TraceKind } from '../detector/synthetic';
+import { buildSms } from '../sos/cascade';
+import type { GeoFix } from '../sos/geo';
 import { SMS_MAX_CHARS } from '../sos/smsCodec';
 import { Badge, Button, Card, PillLink } from './primitives';
+import { t } from './strings';
 import type { CrashFlow } from './useCrashFlow';
 
-export function CrashPanel({ flow }: { flow: CrashFlow }) {
+const PREVIEW_GEO: GeoFix = {
+  lat: 19.92143,
+  lon: 85.39421,
+  accuracyM: 12,
+  fix: true,
+  source: 'last-known',
+};
+
+export function CrashPanel({
+  flow,
+  lang,
+  online,
+  kp,
+  onIncident,
+}: {
+  flow: CrashFlow;
+  lang: Lang;
+  online: boolean;
+  kp: Keypair | null;
+  onIncident: (id: string) => void;
+}) {
   const [sensor, setSensor] = useState<SensorHandle | null>(null);
   const [sensorErr, setSensorErr] = useState<string | null>(null);
   const [simKind, setSimKind] = useState<TraceKind | null>(null);
   const [specsOpen, setSpecsOpen] = useState(false);
   const [kinematicsOpen, setKinematicsOpen] = useState(true);
+  const [wireOpen, setWireOpen] = useState(false);
   const flowRef = useRef(flow);
   const sensorBusyRef = useRef(false);
   const simBusyRef = useRef(false);
@@ -76,35 +104,41 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
     <div className="panel-stack">
       <Card>
         <Card.Header>
-          <Card.Title icon={<Activity size={18} strokeWidth={1.5} aria-hidden="true" />}>Edge crash detector</Card.Title>
+          <Card.Title icon={<Activity size={18} strokeWidth={1.5} aria-hidden="true" />}>
+            <span lang={lang}>{t('crashTitle', lang)}</span>
+          </Card.Title>
           <span className="meta-label mono" data-testid="detector-backend">
             {flow.backend}
           </span>
         </Card.Header>
         <Card.Body>
-          <Card.Description>On-device IMU and acoustic crash gate rejecting potholes</Card.Description>
+          <Card.Description>
+            <span lang={lang}>{t('crashDesc', lang)}</span>
+          </Card.Description>
 
           <div className="action-pair">
             <Button
               variant={sensor ? 'primary' : 'secondary'}
               size="field"
+              lang={lang}
               haptic
-              reserveLabels={['Start live sensing', 'Stop live sensing']}
+              reserveLabels={[t('startSensing', lang), t('stopSensing', lang)]}
               onClick={() => void toggleSensors()}
               data-testid="live-sensors"
               icon={<Radio size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
-              {sensor ? 'Stop live sensing' : 'Start live sensing'}
+              {sensor ? t('stopSensing', lang) : t('startSensing', lang)}
             </Button>
             <Button
               variant="danger"
               size="field"
+              lang={lang}
               haptic
               onClick={flow.manualSos}
               data-testid="manual-sos"
               icon={<Siren size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
-              Report crash now
+              {t('reportCrashNow', lang)}
             </Button>
           </div>
 
@@ -149,32 +183,38 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
 
       <Card testId="judge-panel">
         <Card.Header>
-          <Card.Title icon={<FlaskConical size={18} strokeWidth={1.5} aria-hidden="true" />}>Judge synthetic trace</Card.Title>
+          <Card.Title icon={<FlaskConical size={18} strokeWidth={1.5} aria-hidden="true" />}>
+            <span lang={lang}>{t('judgeTitle', lang)}</span>
+          </Card.Title>
           <span className="meta-label">Live pipeline</span>
         </Card.Header>
         <Card.Body>
-          <Card.Description>Replay collision vs pothole waveforms on the live classifier</Card.Description>
+          <Card.Description>
+            <span lang={lang}>{t('judgeDesc', lang)}</span>
+          </Card.Description>
 
           <div className="btn-grid-2">
             <Button
               variant="primary"
               size="field"
+              lang={lang}
               haptic
               onClick={() => void simulate('crash')}
               data-testid="sim-crash"
               icon={<Car size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
-              Simulate crash
+              {t('simCrash', lang)}
             </Button>
             <Button
               variant="secondary"
               size="field"
+              lang={lang}
               haptic
               onClick={() => void simulate('pothole')}
               data-testid="sim-pothole"
               icon={<Waves size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
-              Simulate pothole
+              {t('simPothole', lang)}
             </Button>
           </div>
 
@@ -255,6 +295,31 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
               </div>
             </div>
           )}
+
+          {!flow.outcome && (
+            <div>
+              <button
+                type="button"
+                className="disclosure-bar"
+                aria-expanded={wireOpen}
+                onClick={() => setWireOpen((v) => !v)}
+              >
+                <span>CHK1 2G SMS wire frame · API-03</span>
+                <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+              </button>
+              <div className="disclosure-collapse" data-open={wireOpen ? 'true' : 'false'}>
+                <div className="disclosure-inner">
+                  <Chk1GatewayPreview
+                    flow={flow}
+                    lang={lang}
+                    online={online}
+                    kp={kp}
+                    onIncident={onIncident}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </Card.Body>
       </Card>
 
@@ -282,14 +347,135 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
         </Card>
       )}
 
-      {flow.outcome && <SosResult flow={flow} />}
+      {flow.outcome && <SosResult flow={flow} lang={lang} online={online} kp={kp} onIncident={onIncident} />}
     </div>
   );
 }
 
-function SosResult({ flow }: { flow: CrashFlow }) {
+function Chk1GatewayPreview({
+  flow,
+  lang,
+  online,
+  kp,
+  onIncident,
+}: {
+  flow: CrashFlow;
+  lang: Lang;
+  online: boolean;
+  kp: Keypair | null;
+  onIncident: (id: string) => void;
+}) {
+  const [testing, setTesting] = useState(false);
+  const [gwRes, setGwRes] = useState<{ ok: boolean; msg: string; res?: MobileSosResponse } | null>(null);
+  const previewGeo = flow.geo ?? PREVIEW_GEO;
+
+  const preview = useMemo(() => {
+    const det = flow.lastDetection;
+    return buildSms(
+      {
+        detection: det,
+        manual: !det,
+        geo: previewGeo,
+        kp,
+        cancelElapsed: true,
+      },
+      Date.now(),
+      false,
+    );
+  }, [flow.lastDetection, kp, previewGeo]);
+
+  const crcHex = preview.smsBody.split('|')[7] ?? '';
+
+  const testGateway = async () => {
+    if (testing) return;
+    if (!online) {
+      setGwRes({ ok: false, msg: 'Device offline — tap Send SMS to 112 for native GSM carrier transport' });
+      return;
+    }
+    setTesting(true);
+    try {
+      const peakG = Number((flow.lastDetection?.features.peakG ?? 9.4).toFixed(2));
+      const res = await postSmsGatewaySos(
+        {
+          transport_channel: 'GSM_2G_SMS',
+          sms_body: preview.smsBody,
+          lat: previewGeo.lat,
+          lon: previewGeo.lon,
+          peak_g: peakG,
+        },
+        kp,
+      );
+      if (res.incident_id) onIncident(res.incident_id);
+      setGwRes({
+        ok: Boolean(res.decoded_from_sms),
+        msg: res.decoded_from_sms ? 'CHK1 decoded on Rust ingestor' : res.status,
+        res,
+      });
+    } catch (e) {
+      setGwRes({ ok: false, msg: `Gateway unreachable: ${(e as Error).message}` });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <div className="chk1-preview" data-testid="chk1-wire-preview">
+      <div className="verdict-head">
+        <span className="note">8-field GSM-7 frame · CRC-16 {crcHex}</span>
+        <span className="meta-label mono">
+          {preview.smsBody.length}/{SMS_MAX_CHARS}
+        </span>
+      </div>
+      <p className="mono sms-body">{preview.smsBody}</p>
+      <Button
+        variant="secondary"
+        size="field"
+        lang={lang}
+        haptic
+        busy={testing}
+        busyLabel="Posting CHK1 frame…"
+        onClick={() => void testGateway()}
+        data-testid="test-sms-gateway"
+        icon={<Send size={18} strokeWidth={1.5} aria-hidden="true" />}
+      >
+        {t('testSmsGateway', lang)}
+      </Button>
+      {gwRes && (
+        <dl className="kv" data-testid="sms-gateway-result">
+          <dt>Gateway</dt>
+          <dd>
+            <span className={`badge ${gwRes.ok ? 'online' : 'critical'}`}>{gwRes.msg}</span>
+          </dd>
+          {gwRes.res && (
+            <>
+              <dt>decoded_from_sms</dt>
+              <dd className="mono">{String(Boolean(gwRes.res.decoded_from_sms))}</dd>
+              <dt>Incident</dt>
+              <dd className="mono">{gwRes.res.incident_id ?? 'Not assigned'}</dd>
+            </>
+          )}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function SosResult({
+  flow,
+  lang,
+  online,
+  kp,
+  onIncident,
+}: {
+  flow: CrashFlow;
+  lang: Lang;
+  online: boolean;
+  kp: Keypair | null;
+  onIncident: (id: string) => void;
+}) {
   const o = flow.outcome;
   const [copied, setCopied] = useState(false);
+  const [chkOpen, setChkOpen] = useState(true);
   if (!o) return null;
 
   if (o.channel === 'HTTPS_PWA') {
@@ -321,6 +507,30 @@ function SosResult({ flow }: { flow: CrashFlow }) {
             <dt>ATLS prompt</dt>
             <dd className="mono">{o.response.initial_atls_opus_prompt_id}</dd>
           </dl>
+
+          <div>
+            <button
+              type="button"
+              className="disclosure-bar"
+              aria-expanded={chkOpen}
+              onClick={() => setChkOpen((v) => !v)}
+            >
+              <span>2G SMS fallback wire frame (CHK1 · 112)</span>
+              <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+            </button>
+            <div className="disclosure-collapse" data-open={chkOpen ? 'true' : 'false'}>
+              <div className="disclosure-inner">
+                <Chk1GatewayPreview
+                  flow={flow}
+                  lang={lang}
+                  online={online}
+                  kp={kp}
+                  onIncident={onIncident}
+                />
+              </div>
+            </div>
+          </div>
+
           <p className="note">Open the Coach tab for deterministic Platinum-10 triage</p>
         </Card.Body>
       </Card>
@@ -355,12 +565,13 @@ function SosResult({ flow }: { flow: CrashFlow }) {
           <PillLink
             variant="danger"
             size="field"
+            lang={lang}
             haptic
             href={o.uri}
             data-testid="sms-uri"
             icon={<MessageSquare size={18} strokeWidth={1.5} aria-hidden="true" />}
           >
-            Send SMS to 112
+            {t('sendSms112', lang)}
           </PillLink>
           <Button
             variant="secondary"

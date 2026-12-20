@@ -71,25 +71,27 @@ NODE_RULES: dict[str, list[Rule]] = {
     "Q4_ENTRAPPED": [
         ("YES", ("not free", "can't get out", "cant get out", "cannot get out", "nikal nahi", "निकल नहीं")),
         ("NO", (
-            "not trapped", "not stuck", "not pinned", "free", "already out", "lying on the road", "on the road",
+            "not trapped", "not stuck", "not pinned", "not crushed", "already out",
             "fasa nahi", "phansa nahi", "fasi nahanti", "sikkala", "नहीं फँसा", "नहीं फंसा", "फँसा नहीं", "फंसा नहीं",
-            "ଫସି ନାହାନ୍ତି", "ଫସିନାହାନ୍ତି", "சிக்கல", "சிக்கவில்லை",
+            "ଫସି ନାହାନ୍ତି", "ଫସିନାହାନ୍ତି", "ଫସି ନାଇଁ", "சிக்கல", "சிக்கவில்லை",
         )),
         ("YES", (
             "trapped", "pinned", "stuck", "under the truck", "under the vehicle", "under the bus", "inside the car",
             "crushed", "wedged", "fasa", "phansa", "daba", "fasi", "chapi", "sikki", "maatti",
             "फँसा", "फंसा", "फंस", "दबा हुआ", "दब गया", "ଫସି", "ଚାପି", "ଫସିଛନ୍ତି", "சிக்கி", "மாட்டி", "நசுங்கி",
         )),
+        ("NO", ("free", "lying on the road", "on the road")),
     ],
 }
 
 YES_TOKENS = frozenset({
     "yes", "yeah", "yep", "yup", "ya", "correct", "right", "affirmative", "haan", "han", "haa", "ha", "ji", "hmm",
-    "aama", "aamam", "aam", "ama", "हाँ", "हां", "जी", "हा", "ହଁ", "ହଁଁ", "ହ", "ஆமா", "ஆம்", "ஆமாம்",
+    "agyan", "ajna", "hau", "aama", "aamam", "aam", "ama",
+    "हाँ", "हां", "जी", "हा", "ହଁ", "ହଁଁ", "ହ", "ଆଜ୍ଞା", "ହଉ", "ஆமா", "ஆம்", "ஆமாம்",
 })
 NO_TOKENS = frozenset({
-    "no", "nope", "nah", "negative", "nahi", "nahin", "na", "naa", "nai", "illa", "illai", "ille",
-    "नहीं", "ना", "नही", "ନା", "ନାହିଁ", "ନାହି", "இல்ல", "இல்லை", "இல்லே",
+    "no", "nope", "nah", "negative", "nahi", "nahin", "na", "naa", "nai", "nain", "illa", "illai", "ille",
+    "नहीं", "ना", "नही", "ନା", "ନାହିଁ", "ନାହି", "ନାଇଁ", "இல்ல", "இல்லை", "இல்லே",
 })
 
 GUARD_LEXICON: dict[str, tuple[str, ...]] = {

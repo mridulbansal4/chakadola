@@ -216,3 +216,38 @@ export function computeCollectorEscalation(
     dueUtc,
   };
 }
+
+/**
+ * Resolves the effective simulated epoch (ms) for a PM-RAHAT case so `/sho` countdown rings and
+ * queue timers stay synchronized with `POST /api/v1/simulator/clock/advance` (`+6h`, `+18h`, `+25h`).
+ */
+export function resolveCaseEffectiveNowMs(
+  caseObj: Obj | null | undefined,
+  wallNowMs: number,
+  clockOffsetHours?: number | null,
+): number {
+  const baseWall = wallNowMs > 0 ? wallNowMs : Date.now();
+  const offsetMs =
+    typeof clockOffsetHours === "number" && Number.isFinite(clockOffsetHours)
+      ? clockOffsetHours * 3_600_000
+      : 0;
+  const wallAdjusted = baseWall + offsetMs;
+
+  const startIso =
+    typeof caseObj?.crash_detected_at_utc === "string"
+      ? caseObj.crash_detected_at_utc
+      : typeof caseObj?.created_at_utc === "string"
+        ? caseObj.created_at_utc
+        : "";
+  const startMs = startIso ? Date.parse(startIso) : NaN;
+  const elapsedHours =
+    typeof caseObj?.elapsed_unverified_hours === "number" &&
+    Number.isFinite(caseObj.elapsed_unverified_hours)
+      ? caseObj.elapsed_unverified_hours
+      : NaN;
+
+  if (!Number.isNaN(startMs) && !Number.isNaN(elapsedHours)) {
+    return Math.max(wallAdjusted, startMs + elapsedHours * 3_600_000);
+  }
+  return wallAdjusted;
+}

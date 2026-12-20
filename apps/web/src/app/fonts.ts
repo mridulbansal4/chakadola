@@ -17,13 +17,11 @@ export const display = Instrument_Serif({
 });
 export const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
   variable: "--nf-sans",
   display: "swap",
 });
 export const mono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--nf-mono",
   display: "swap",
 });
@@ -31,7 +29,7 @@ export const odia = Noto_Sans_Oriya({
   subsets: ["oriya"],
   variable: "--nf-odia",
   display: "swap",
-  preload: false,
+  preload: true,
 });
 export const tamil = Noto_Sans_Tamil({
   subsets: ["tamil"],

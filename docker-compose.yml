@@ -9,8 +9,6 @@ x-common-env: &common-env
   ROUTER_URL: http://router:8082
   VISION_URL: http://vision:8083
   ORCHESTRATOR_URL: http://orchestrator:8080
-  NEXT_PUBLIC_ORCHESTRATOR_API_URL: http://orchestrator:8080
-  NEXT_PUBLIC_RAKSHAK_PWA_URL: http://localhost:3001
 
 services:
   postgis:
@@ -42,7 +40,7 @@ services:
     environment:
       <<: *common-env
       CHAKADOLA_ROUTER_CRYPTO_BIND: 0.0.0.0:8082
-      CHAKADOLA_NODE_ED25519_SEED_HEX: ${CHAKADOLA_NODE_ED25519_SEED_HEX:-0000000000000000000000000000000000000000000000000000000000000000}
+      CHAKADOLA_NODE_ED25519_SEED_HEX: ${CHAKADOLA_NODE_ED25519_SEED_HEX:-4348414b41444f4c415f53414e44424f585f44454d4f5f534545445f32303237}
     ports: ["127.0.0.1:8082:8082"]
 
   vision:
@@ -63,9 +61,9 @@ services:
     ports: ["8080:8080"]
     depends_on:
       postgis: { condition: service_healthy }
-      ingestor: { condition: service_started }
-      router: { condition: service_started }
-      vision: { condition: service_started }
+      ingestor: { condition: service_healthy }
+      router: { condition: service_healthy }
+      vision: { condition: service_healthy }
 
   web:
     build:
@@ -75,7 +73,8 @@ services:
         NEXT_PUBLIC_ORCHESTRATOR_API_URL: http://localhost:8080
         NEXT_PUBLIC_RAKSHAK_PWA_URL: http://localhost:3001
     ports: ["3000:3000"]
-    depends_on: [orchestrator]
+    depends_on:
+      orchestrator: { condition: service_healthy }
 
   rakshak-pwa:
     build:
@@ -84,7 +83,8 @@ services:
       args:
         VITE_ORCHESTRATOR_API_URL: http://localhost:8080
     ports: ["3001:3001"]
-    depends_on: [orchestrator]
+    depends_on:
+      orchestrator: { condition: service_healthy }
 
 volumes:
   pgdata:

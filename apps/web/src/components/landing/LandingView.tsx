@@ -7,6 +7,7 @@ import { FeatureExplorerSection } from "./FeatureExplorerSection";
 import { HeroVortexSection } from "./HeroVortexSection";
 import { LandingHeader } from "./LandingHeader";
 import { LaunchBannerFooter } from "./LaunchBannerFooter";
+import { LiveCorridorPulseBar } from "./LiveCorridorPulseBar";
 import { ManifestoMeaningSection } from "./ManifestoMeaningSection";
 import { OdishaEcosystemSection } from "./OdishaEcosystemSection";
 import { TrainingEvolutionSlider } from "./TrainingEvolutionSlider";
@@ -24,18 +25,21 @@ export function LandingView() {
 
   return (
     <div data-testid="antigravity-landing-view" className="relative min-h-dvh bg-canvas text-ink">
-      {/* Whisper-thin 2px top scroll-progress indicator (GPU scaleX only, prefers-reduced-motion safe) */}
-      <motion.div
-        aria-hidden="true"
-        data-testid="landing-scroll-progress"
-        style={{ scaleX: reducedMotion ? scrollYProgress : smoothProgress }}
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-vermilion will-change-transform"
-      />
+      {/* Whisper-thin 2px top scroll-progress indicator (omitted when prefers-reduced-motion is active) */}
+      {!reducedMotion ? (
+        <motion.div
+          aria-hidden="true"
+          data-testid="landing-scroll-progress"
+          style={{ scaleX: smoothProgress }}
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-vermilion will-change-transform"
+        />
+      ) : null}
 
       <LandingHeader />
 
-      <main aria-label="CHAKADOLA platform overview" className="flex flex-col">
+      <main id="main" tabIndex={-1} aria-label="CHAKADOLA platform overview" className="flex flex-col outline-none">
         <HeroVortexSection />
+        <LiveCorridorPulseBar />
         <Chakadola3DOrbitalStage />
         <ManifestoMeaningSection />
         <OdishaEcosystemSection />

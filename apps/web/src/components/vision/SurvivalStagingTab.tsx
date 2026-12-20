@@ -1,8 +1,19 @@
 "use client";
 
-import { CloudFog, CloudRain, Droplets, HeartPulse, Moon, Navigation, ShieldCheck, Sun } from "lucide-react";
+import {
+  CloudFog,
+  CloudRain,
+  Droplets,
+  HeartPulse,
+  Moon,
+  Navigation,
+  RefreshCw,
+  ShieldCheck,
+  Sliders,
+  Sun,
+} from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
@@ -17,6 +28,7 @@ import {
   type StagingResponse,
   type SurvivalParams,
   type SurvivalResponse,
+  type VisionInspectionResponse,
 } from "./vision-types";
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
@@ -32,18 +44,30 @@ const STAGING_CONDITIONS: ReadonlyArray<{ id: StagingCondition; label: string; i
 
 const STAGING_HOURS = [
   { hour: 2, label: "02:00 IST" },
+  { hour: 4, label: "04:00 IST" },
   { hour: 9, label: "09:00 IST" },
   { hour: 18, label: "18:00 IST" },
   { hour: 22, label: "22:00 IST" },
 ] as const;
 
-export function SurvivalStagingTab() {
+export interface SurvivalStagingTabProps {
+  inspectedMoi?: VisionInspectionResponse | null;
+}
+
+export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabProps = {}) {
+  const dvSliderId = useId();
+  const etaSliderId = useId();
+
   /* ---------------- M-09 Survival State ---------------- */
   const [params, setParams] = useState<SurvivalParams>({
     delta_v_kmh: 50,
     airway_compromised: true,
     severe_hemorrhage: true,
     unconscious_tbi: true,
+    entrapped: false,
+    rider_ejection: false,
+    rollover: false,
+    chakadola_eta_min: 26,
   });
   const [survivalData, setSurvivalData] = useState<SurvivalResponse>(() =>
     computeFallbackSurvivalCurve({
@@ -51,6 +75,10 @@ export function SurvivalStagingTab() {
       airway_compromised: true,
       severe_hemorrhage: true,
       unconscious_tbi: true,
+      entrapped: false,
+      rider_ejection: false,
+      rollover: false,
+      chakadola_eta_min: 26,
     }),
   );
   const [survivalSource, setSurvivalSource] = useState<"live" | "fallback">("fallback");
@@ -63,30 +91,63 @@ export function SurvivalStagingTab() {
 
     setSurvivalData(computeFallbackSurvivalCurve(params));
 
-    apiRequest<unknown>("/api/v1/ml/survival-curve", {
-      method: "POST",
-      body: {
-        delta_v_kmh: params.delta_v_kmh,
-        peak_g: Number((params.delta_v_kmh * 0.14).toFixed(1)),
-        airway_compromised: params.airway_compromised,
-        severe_hemorrhage: params.severe_hemorrhage,
-        unconscious_tbi: params.unconscious_tbi,
-      },
-      signal: ctrl.signal,
-      timeoutMs: 8_000,
-    })
-      .then((raw) => {
-        if (ctrl.signal.aborted) return;
-        setSurvivalData(normalizeSurvivalResponse(raw, params));
-        setSurvivalSource("live");
+    const eject = Boolean(params.rider_ejection);
+    const timer = window.setTimeout(() => {
+      apiRequest<unknown>("/api/v1/ml/survival-curve", {
+        method: "POST",
+        body: {
+          delta_v_kmh: params.delta_v_kmh,
+          peak_g: Number((params.delta_v_kmh * 0.14 * (eject ? 1.15 : 1)).toFixed(1)),
+          airway_compromised: params.airway_compromised,
+          severe_hemorrhage: params.severe_hemorrhage,
+          unconscious_tbi: params.unconscious_tbi,
+          entrapped: Boolean(params.entrapped),
+          rider_ejection: eject,
+          rollover: Boolean(params.rollover),
+          chakadola_eta_min: params.chakadola_eta_min ?? 26,
+        },
+        signal: ctrl.signal,
+        timeoutMs: 8_000,
       })
-      .catch(() => {
-        if (ctrl.signal.aborted) return;
-        setSurvivalSource("fallback");
-      });
+        .then((raw) => {
+          if (ctrl.signal.aborted) return;
+          setSurvivalData(normalizeSurvivalResponse(raw, params));
+          setSurvivalSource("live");
+        })
+        .catch(() => {
+          if (ctrl.signal.aborted) return;
+          setSurvivalSource("fallback");
+        });
+    }, 60);
 
-    return () => ctrl.abort();
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [params]);
+
+  const handleSyncMoiFromClip = () => {
+    if (inspectedMoi) {
+      const clampedDv = Math.round(
+        Math.min(110, Math.max(20, inspectedMoi.delta_v_kmh > 0 ? inspectedMoi.delta_v_kmh : 48)),
+      );
+      setParams((prev) => ({
+        ...prev,
+        delta_v_kmh: clampedDv,
+        entrapped: inspectedMoi.entrapment_flag,
+        rider_ejection: inspectedMoi.rider_ejection_flag,
+        rollover: inspectedMoi.rollover_flag,
+      }));
+      return;
+    }
+    setParams((prev) => ({
+      ...prev,
+      delta_v_kmh: 62,
+      entrapped: true,
+      rider_ejection: false,
+      rollover: true,
+    }));
+  };
 
   /* ---------------- M-10 Hawkes Staging State ---------------- */
   const [condition, setCondition] = useState<StagingCondition>("MONSOON_RAIN");
@@ -126,11 +187,11 @@ export function SurvivalStagingTab() {
   /* ---------------- M-09 SVG Geometry ---------------- */
   const survSvg = useMemo(() => {
     const W = 680;
-    const H = 264;
-    const padL = 44;
+    const H = 276;
+    const padL = 48;
     const padR = 20;
-    const padT = 18;
-    const padB = 30;
+    const padT = 22;
+    const padB = 32;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const mins = survivalData.minutes;
@@ -159,23 +220,42 @@ export function SurvivalStagingTab() {
           ).toFixed(1)},${yOf(0).toFixed(1)} Z`
         : "";
 
-    const cliffIdx = mins.findIndex((m) => m >= 14);
-    const cliffMin = cliffIdx >= 0 ? mins[cliffIdx]! : 14;
+    const targetCliffMin = 14 + (params.entrapped ? 5 : 0);
+    const cliffIdx = mins.findIndex((m) => m >= targetCliffMin);
+    const cliffMin = cliffIdx >= 0 ? mins[cliffIdx]! : targetCliffMin;
     const cliffY =
       cliffIdx >= 0
         ? survivalData.curves.euclidean_double_transfer[cliffIdx] ?? 0.65
         : 0.65;
 
-    return { W, H, padL, padR, padT, padB, plotW, plotH, maxMin, xOf, yOf, eucPath, dirPath, pitPath, optArea, cliffMin, cliffY };
-  }, [survivalData]);
+    return {
+      W,
+      H,
+      padL,
+      padR,
+      padT,
+      padB,
+      plotW,
+      plotH,
+      maxMin,
+      xOf,
+      yOf,
+      eucPath,
+      dirPath,
+      pitPath,
+      optArea,
+      cliffMin,
+      cliffY,
+    };
+  }, [params.entrapped, survivalData]);
 
   /* ---------------- M-10 SVG Geometry ---------------- */
   const stageSvg = useMemo(() => {
     const W = 640;
-    const H = 224;
-    const padL = 42;
-    const padR = 18;
-    const padT = 22;
+    const H = 232;
+    const padL = 46;
+    const padR = 20;
+    const padT = 24;
     const padB = 34;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
@@ -202,6 +282,9 @@ export function SurvivalStagingTab() {
       ? survivalData.survival_at_60m.pitstop
       : survivalData.survival_at_60m.chakadola;
 
+  const otMin = survivalData.milestones.chakadola_ot_min;
+  const otAnchorEnd = otMin > 38;
+
   return (
     <div className="flex flex-col">
       {/* ====================================================================
@@ -213,9 +296,9 @@ export function SurvivalStagingTab() {
           <CardTitle
             subtitle="Weibull competing-risks airway, exsanguination & secondary-transfer TBI hazard integration"
             aside={
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+              <span className="inline-flex items-center gap-2 font-mono text-xs text-ink-muted">
                 <span
-                  className={`inline-block size-1.5 rounded-pill ${
+                  className={`inline-block size-2 rounded-pill ${
                     survivalSource === "live" ? "bg-sealed" : "bg-ink-muted"
                   }`}
                   aria-hidden="true"
@@ -227,10 +310,10 @@ export function SurvivalStagingTab() {
             M-09 Golden-Hour survival trajectory S(t)
           </CardTitle>
 
-          {/* Interactive Parameter Pills */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Impact delta-v selector">
-              <span className="mr-1 text-xs font-medium text-ink-muted">Δv</span>
+          {/* Row 1: Preset Δv Pills + 1-Click MOI Sync from Inspected Clip */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Impact delta-v presets">
+              <span className="text-xs font-medium text-ink-muted">Δv</span>
               {DELTA_V_OPTIONS.map((dv) => {
                 const active = params.delta_v_kmh === dv;
                 return (
@@ -247,32 +330,111 @@ export function SurvivalStagingTab() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Physiological syndrome flags">
-              <Pill
-                size="sm"
-                tone={params.airway_compromised ? "critical" : "chip"}
-                aria-pressed={params.airway_compromised}
-                onClick={() => setParams((p) => ({ ...p, airway_compromised: !p.airway_compromised }))}
-              >
-                Airway obstructed
-              </Pill>
-              <Pill
-                size="sm"
-                tone={params.severe_hemorrhage ? "critical" : "chip"}
-                aria-pressed={params.severe_hemorrhage}
-                onClick={() => setParams((p) => ({ ...p, severe_hemorrhage: !p.severe_hemorrhage }))}
-              >
-                Severe hemorrhage
-              </Pill>
-              <Pill
-                size="sm"
-                tone={params.unconscious_tbi ? "critical" : "chip"}
-                aria-pressed={params.unconscious_tbi}
-                onClick={() => setParams((p) => ({ ...p, unconscious_tbi: !p.unconscious_tbi }))}
-              >
-                Unconscious TBI
-              </Pill>
+            <Pill
+              size="sm"
+              tone="ghost"
+              data-testid="survival-sync-moi"
+              icon={<RefreshCw {...ICON} className="text-ink-icon" />}
+              onClick={handleSyncMoiFromClip}
+            >
+              {inspectedMoi
+                ? `Sync MOI from inspected clip (${inspectedMoi.clip_id ? `Clip ${inspectedMoi.clip_id}` : "upload"})`
+                : "Sync MOI from inspected clip"}
+            </Pill>
+          </div>
+
+          {/* Row 2: Continuous Δv & TPL ETA Sliders */}
+          <div className="mb-3 flex flex-wrap items-center gap-4 rounded-2xl bg-surface-subtle px-4 py-2 sm:rounded-pill">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sliders {...ICON} className="text-ink-icon" />
+              <label htmlFor={dvSliderId} className="text-xs font-medium text-ink-2">
+                Δv
+              </label>
+              <input
+                id={dvSliderId}
+                type="range"
+                min={20}
+                max={110}
+                step={2}
+                value={params.delta_v_kmh}
+                onChange={(e) => setParams((p) => ({ ...p, delta_v_kmh: Number(e.target.value) }))}
+                className="min-h-6 w-24 cursor-pointer accent-[var(--accent-link)]"
+              />
+              <span className="w-16 font-mono text-xs font-medium tabular text-ink">
+                {params.delta_v_kmh} km/h
+              </span>
             </div>
+
+            <div className="flex flex-wrap items-center gap-2 sm:border-l sm:border-border-subtle sm:pl-4">
+              <label htmlFor={etaSliderId} className="text-xs font-medium text-ink-2">
+                TPL ETA
+              </label>
+              <input
+                id={etaSliderId}
+                type="range"
+                min={12}
+                max={45}
+                step={1}
+                value={params.chakadola_eta_min ?? 26}
+                onChange={(e) => setParams((p) => ({ ...p, chakadola_eta_min: Number(e.target.value) }))}
+                className="min-h-6 w-24 cursor-pointer accent-[var(--accent-link)]"
+              />
+              <span className="w-12 font-mono text-xs font-medium tabular text-ink">
+                {params.chakadola_eta_min ?? 26}m
+              </span>
+            </div>
+          </div>
+
+          {/* Row 3: Physiological Syndrome & Kinematic MOI Flags */}
+          <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Physiological and kinematic MOI flags">
+            <Pill
+              size="sm"
+              tone={params.airway_compromised ? "critical" : "chip"}
+              aria-pressed={params.airway_compromised}
+              onClick={() => setParams((p) => ({ ...p, airway_compromised: !p.airway_compromised }))}
+            >
+              Airway obstructed
+            </Pill>
+            <Pill
+              size="sm"
+              tone={params.severe_hemorrhage ? "critical" : "chip"}
+              aria-pressed={params.severe_hemorrhage}
+              onClick={() => setParams((p) => ({ ...p, severe_hemorrhage: !p.severe_hemorrhage }))}
+            >
+              Severe hemorrhage
+            </Pill>
+            <Pill
+              size="sm"
+              tone={params.unconscious_tbi ? "critical" : "chip"}
+              aria-pressed={params.unconscious_tbi}
+              onClick={() => setParams((p) => ({ ...p, unconscious_tbi: !p.unconscious_tbi }))}
+            >
+              Unconscious TBI
+            </Pill>
+            <Pill
+              size="sm"
+              tone={params.entrapped ? "critical" : "chip"}
+              aria-pressed={Boolean(params.entrapped)}
+              onClick={() => setParams((p) => ({ ...p, entrapped: !p.entrapped }))}
+            >
+              Entrapped (+5m VEERA)
+            </Pill>
+            <Pill
+              size="sm"
+              tone={params.rider_ejection ? "critical" : "chip"}
+              aria-pressed={Boolean(params.rider_ejection)}
+              onClick={() => setParams((p) => ({ ...p, rider_ejection: !p.rider_ejection }))}
+            >
+              Ejection
+            </Pill>
+            <Pill
+              size="sm"
+              tone={params.rollover ? "critical" : "chip"}
+              aria-pressed={Boolean(params.rollover)}
+              onClick={() => setParams((p) => ({ ...p, rollover: !p.rollover }))}
+            >
+              Rollover
+            </Pill>
           </div>
 
           {/* 0..60 min SVG Survival Chart */}
@@ -296,10 +458,10 @@ export function SurvivalStagingTab() {
             />
             <text
               x={survSvg.xOf(5)}
-              y={survSvg.padT + 12}
+              y={survSvg.padT + 14}
               textAnchor="middle"
               fill="var(--accent-link)"
-              fontSize="9"
+              fontSize="11"
               fontFamily="var(--font-mono)"
             >
               Platinum 10m
@@ -319,11 +481,11 @@ export function SurvivalStagingTab() {
                     strokeWidth="1"
                   />
                   <text
-                    x={survSvg.padL - 7}
-                    y={y + 3.5}
+                    x={survSvg.padL - 8}
+                    y={y + 4}
                     textAnchor="end"
                     fill="var(--ink-muted)"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontFamily="var(--font-mono)"
                   >
                     {Math.round(s * 100)}%
@@ -362,7 +524,7 @@ export function SurvivalStagingTab() {
               strokeWidth={survivalData.survival_at_60m.optimal_pathway === "direct_tpl" ? "2.6" : "1.8"}
             />
 
-            {/* Secondary-transfer mortality cliff marker */}
+            {/* Secondary-transfer mortality cliff marker (anchored cleanly along bottom band) */}
             <g>
               <line
                 x1={survSvg.xOf(survSvg.cliffMin)}
@@ -370,46 +532,47 @@ export function SurvivalStagingTab() {
                 y1={survSvg.yOf(survSvg.cliffY)}
                 y2={survSvg.H - survSvg.padB}
                 stroke="var(--state-p1-critical)"
-                strokeWidth="1.1"
+                strokeWidth="1.2"
                 strokeDasharray="2 2"
               />
               <circle
                 cx={survSvg.xOf(survSvg.cliffMin)}
                 cy={survSvg.yOf(survSvg.cliffY)}
-                r="3.8"
+                r="4"
                 fill="var(--state-p1-critical)"
               />
               <text
                 x={survSvg.xOf(survSvg.cliffMin) + 6}
-                y={Math.min(survSvg.H - survSvg.padB - 10, survSvg.yOf(survSvg.cliffY) + 14)}
+                y={survSvg.H - survSvg.padB - 10}
                 fill="var(--state-p1-critical)"
-                fontSize="9.5"
+                fontSize="11"
                 fontFamily="var(--font-mono)"
               >
-                Non-CT CHC drop → secondary transfer cliff (1.65x TBI hazard)
+                Non-CT CHC drop ({survSvg.cliffMin}m · 1.65x TBI hazard)
               </text>
             </g>
 
-            {/* Chakadola OT arrival marker */}
+            {/* Chakadola OT arrival marker (anchored cleanly along top band) */}
             <g>
               <line
-                x1={survSvg.xOf(survivalData.milestones.chakadola_ot_min)}
-                x2={survSvg.xOf(survivalData.milestones.chakadola_ot_min)}
+                x1={survSvg.xOf(otMin)}
+                x2={survSvg.xOf(otMin)}
                 y1={survSvg.padT}
                 y2={survSvg.H - survSvg.padB}
                 stroke="var(--accent-indigo)"
                 strokeWidth="1"
                 strokeDasharray="3 3"
-                opacity="0.65"
+                opacity="0.7"
               />
               <text
-                x={survSvg.xOf(survivalData.milestones.chakadola_ot_min) + 4}
-                y={survSvg.padT + 24}
+                x={survSvg.xOf(otMin) + (otAnchorEnd ? -6 : 6)}
+                y={survSvg.padT + 14}
+                textAnchor={otAnchorEnd ? "end" : "start"}
                 fill="var(--accent-indigo)"
-                fontSize="9"
+                fontSize="11"
                 fontFamily="var(--font-mono)"
               >
-                TPL CT+OT ({survivalData.milestones.chakadola_ot_min.toFixed(0)}m)
+                TPL CT+OT ({otMin.toFixed(0)}m)
               </text>
             </g>
 
@@ -421,7 +584,7 @@ export function SurvivalStagingTab() {
                 y={survSvg.H - 8}
                 textAnchor={m === 0 ? "start" : m === 60 ? "end" : "middle"}
                 fill="var(--ink-muted)"
-                fontSize="9.5"
+                fontSize="11"
                 fontFamily="var(--font-mono)"
               >
                 {m}m
@@ -436,7 +599,7 @@ export function SurvivalStagingTab() {
                 <span className="inline-block h-0.5 w-4 bg-indigo" aria-hidden="true" />
                 Chakadola direct TPL
               </div>
-              <p className="mt-1.5 font-mono text-xl font-semibold tabular text-ink">
+              <p className="mt-2 font-mono text-xl font-semibold tabular text-ink">
                 {formatPct(survivalData.survival_at_60m.chakadola, 1)}
               </p>
               <span className="text-[11px] text-ink-muted">60-min survival</span>
@@ -447,7 +610,7 @@ export function SurvivalStagingTab() {
                 <span className="inline-block h-0.5 w-4 bg-sealed" aria-hidden="true" />
                 8-min CHC airway pit-stop
               </div>
-              <p className="mt-1.5 font-mono text-xl font-semibold tabular text-ink">
+              <p className="mt-2 font-mono text-xl font-semibold tabular text-ink">
                 {formatPct(survivalData.survival_at_60m.pitstop, 1)}
               </p>
               <span className="text-[11px] text-ink-muted">Stabilize-and-roll (R-02)</span>
@@ -458,7 +621,7 @@ export function SurvivalStagingTab() {
                 <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-p1" aria-hidden="true" />
                 Legacy Euclidean 108
               </div>
-              <p className="mt-1.5 font-mono text-xl font-semibold tabular text-p1">
+              <p className="mt-2 font-mono text-xl font-semibold tabular text-p1">
                 {formatPct(survivalData.survival_at_60m.euclidean, 1)}
               </p>
               <span className="text-[11px] text-ink-muted">Double-transfer cliff</span>
@@ -487,7 +650,7 @@ export function SurvivalStagingTab() {
             <p className="mt-1 font-mono text-3xl font-semibold leading-none tabular text-p3">
               +{formatPct(survivalData.survival_at_60m.absolute_gain, 1)}
             </p>
-            <p className="mt-1.5 font-mono text-xs tabular text-ink-muted">
+            <p className="mt-2 font-mono text-xs tabular text-ink-muted">
               Rakshak jaw-thrust {survivalData.milestones.rakshak_min.toFixed(1)}m ·{" "}
               {survivalData.survival_at_60m.optimal_pathway === "pitstop_8m"
                 ? `CHC airway lock ${survivalData.milestones.pitstop_min.toFixed(0)}m`
@@ -528,7 +691,7 @@ export function SurvivalStagingTab() {
                   <span className="text-ink-2">{item.label}</span>
                   <span className="font-mono font-semibold tabular text-ink">{item.text}</span>
                 </div>
-                <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
                   <div
                     style={{ transform: `scaleX(${Math.max(0, Math.min(1, item.val))})` }}
                     className={`h-full w-full origin-left rounded-pill transition-transform duration-200 ease-out motion-reduce:transition-none ${item.bar}`}
@@ -549,17 +712,15 @@ export function SurvivalStagingTab() {
                 {survivalData.mtp_protocol.activate_mtp ? "MTP active" : "Standby"}
               </Badge>
             </div>
-            <p className="mt-1.5 font-mono text-base font-semibold tabular text-ink">
+            <p className="mt-2 font-mono text-base font-semibold tabular text-ink">
               {survivalData.mtp_protocol.o_neg_prbc_units}u O-neg PRBC + {survivalData.mtp_protocol.ffp_units}u FFP
             </p>
             <p className="mt-1 text-xs leading-relaxed text-ink-2">{survivalData.mtp_protocol.rationale}</p>
           </div>
 
-          <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-relaxed text-ink-muted">
+          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-2">
             <ShieldCheck {...ICON} className="mt-0.5 shrink-0 text-ink-icon" />
-            <span>
-              R-01 clinical lock: mechanistic physiological hazard telemetry only — zero free-form LLM treatment advice
-            </span>
+            <span data-testid="m09-honesty-note">{survivalData.honesty_note}</span>
           </p>
         </Card>
       </div>
@@ -569,15 +730,15 @@ export function SurvivalStagingTab() {
        * ==================================================================== */}
       <Card className="mt-6">
         <CardTitle
-          subtitle="Self-exciting spatio-temporal crash intensity λ(s) & minimax 108 ALS fleet pre-positioning across 96 km NH-16"
+          subtitle="Self-exciting spatio-temporal crash intensity λ(s) & minimax 108 ALS + VEERA fleet pre-positioning across 96 km NH-16"
           aside={
             <div className="flex flex-wrap items-center gap-3">
               <Badge tone="ready">
                 -{stagingData.summary.mean_eta_saved_min.toFixed(1)} min mean ETA
               </Badge>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular text-ink-muted">
+              <span className="inline-flex items-center gap-2 font-mono text-xs tabular text-ink-muted">
                 <span
-                  className={`inline-block size-1.5 rounded-pill ${
+                  className={`inline-block size-2 rounded-pill ${
                     stagingSource === "live" ? "bg-sealed" : "bg-ink-muted"
                   }`}
                   aria-hidden="true"
@@ -611,7 +772,7 @@ export function SurvivalStagingTab() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Corridor hour in IST">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Corridor hour in IST">
             {STAGING_HOURS.map((h) => {
               const active = hourIst === h.hour;
               return (
@@ -629,7 +790,7 @@ export function SurvivalStagingTab() {
           </div>
         </div>
 
-        {/* 7/5 Split: 96 km Risk Profile SVG + Repositioned 108 ALS Table */}
+        {/* 7/5 Split: 96 km Risk Profile SVG + Repositioned 108 ALS & VEERA Table */}
         <div className="grid items-start gap-6 xl:grid-cols-12">
           {/* Left 7 cols: 96 km NH-16 Risk Intensity Profile */}
           <div className="xl:col-span-7">
@@ -652,11 +813,11 @@ export function SurvivalStagingTab() {
                       strokeWidth="1"
                     />
                     <text
-                      x={stageSvg.padL - 6}
-                      y={y + 3.5}
+                      x={stageSvg.padL - 8}
+                      y={y + 4}
                       textAnchor="end"
                       fill="var(--ink-muted)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontFamily="var(--font-mono)"
                     >
                       {r.toFixed(1)}
@@ -683,7 +844,10 @@ export function SurvivalStagingTab() {
               {stagingData.hotspots.slice(0, 4).map((hs, idx) => {
                 const x = stageSvg.xOf(hs.km);
                 const y = stageSvg.yOf(hs.risk_intensity);
-                const labelY = idx % 2 === 0 ? Math.max(stageSvg.padT + 10, y - 9) : Math.min(stageSvg.H - stageSvg.padB - 8, y + 15);
+                const labelY =
+                  idx % 2 === 0
+                    ? Math.max(stageSvg.padT + 12, y - 9)
+                    : Math.min(stageSvg.H - stageSvg.padB - 8, y + 16);
                 return (
                   <g key={`${hs.name}-${hs.km}`}>
                     <line
@@ -695,13 +859,20 @@ export function SurvivalStagingTab() {
                       strokeWidth="1"
                       strokeDasharray="3 2"
                     />
-                    <circle cx={x} cy={y} r="4" fill="var(--state-p1-critical)" stroke="var(--bg-surface)" strokeWidth="1.5" />
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r="4"
+                      fill="var(--state-p1-critical)"
+                      stroke="var(--bg-surface)"
+                      strokeWidth="1.5"
+                    />
                     <text
-                      x={Math.max(stageSvg.padL + 24, Math.min(stageSvg.W - stageSvg.padR - 28, x))}
+                      x={Math.max(stageSvg.padL + 32, Math.min(stageSvg.W - stageSvg.padR - 36, x))}
                       y={labelY}
                       textAnchor="middle"
                       fill="var(--ink-primary)"
-                      fontSize="9.5"
+                      fontSize="11"
                       fontWeight="500"
                     >
                       {hs.name}
@@ -724,7 +895,7 @@ export function SurvivalStagingTab() {
                   y={stageSvg.H - 9}
                   textAnchor={i === 0 ? "start" : i === arr.length - 1 ? "end" : "middle"}
                   fill="var(--ink-muted)"
-                  fontSize="9.5"
+                  fontSize="11"
                   fontFamily="var(--font-mono)"
                 >
                   {tick.label}
@@ -737,7 +908,7 @@ export function SurvivalStagingTab() {
               {stagingData.hotspots.slice(0, 4).map((hs, i) => (
                 <div
                   key={`${hs.name}-${hs.km}-row`}
-                  className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
+                  className={`flex items-center justify-between gap-2 py-3 text-xs ${
                     i % 2 === 0 ? "sm:pr-4" : "sm:pl-4"
                   } ${i >= 2 ? "sm:border-t sm:border-border-subtle" : ""}`}
                 >
@@ -761,7 +932,7 @@ export function SurvivalStagingTab() {
 
           {/* Right 5 cols: Repositioned 108 ALS & VEERA Staging Table */}
           <div className="xl:col-span-5">
-            <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-2 text-xs font-medium text-ink">
                 <Navigation {...ICON} className="text-ink-icon" />
                 Repositioned 108 ALS &amp; VEERA staging plan
@@ -775,7 +946,7 @@ export function SurvivalStagingTab() {
               className="overflow-x-auto overscroll-contain border-t border-border-subtle pt-2"
               tabIndex={0}
               role="region"
-              aria-label="108 ALS pre-positioning staging table"
+              aria-label="108 ALS and VEERA pre-positioning staging table"
             >
               <table className="w-full min-w-[380px] text-left text-xs">
                 <thead className="text-[11px] text-ink-muted">
@@ -786,21 +957,29 @@ export function SurvivalStagingTab() {
                   </tr>
                 </thead>
                 <tbody>
-                  {stagingData.staging_plan.slice(0, 6).map((u) => (
-                    <tr key={u.unit_id} className="border-b border-border-subtle last:border-0">
-                      <th scope="row" className="py-2.5 pr-2 font-normal">
-                        <div className="font-mono font-medium text-ink">{u.unit_id}</div>
-                        <div className="text-[11px] text-ink-muted">{u.target_sector}</div>
-                      </th>
-                      <td className="py-2.5 pl-3 pr-2 text-right font-mono tabular whitespace-nowrap text-ink-2">
-                        {u.baseline_eta_min.toFixed(1)}m →{" "}
-                        <span className="font-semibold text-ink">{u.staged_eta_min.toFixed(1)}m</span>
-                      </td>
-                      <td className="py-2.5 pl-3 text-right font-mono font-semibold tabular whitespace-nowrap text-p3">
-                        -{u.eta_saved_min.toFixed(1)}m
-                      </td>
-                    </tr>
-                  ))}
+                  {stagingData.staging_plan.slice(0, 6).map((u) => {
+                    const isVeera = u.unit_class.toUpperCase().includes("VEERA");
+                    return (
+                      <tr key={u.unit_id} className="border-b border-border-subtle last:border-0">
+                        <th scope="row" className="py-2 pr-2 font-normal">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono font-medium text-ink">{u.unit_id}</span>
+                            <Badge tone={isVeera ? "urgent" : "info"}>
+                              {isVeera ? "VEERA extrication" : u.unit_class}
+                            </Badge>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-ink-muted">{u.target_sector}</div>
+                        </th>
+                        <td className="py-2 pl-3 pr-2 text-right font-mono tabular whitespace-nowrap text-ink-2">
+                          {u.baseline_eta_min.toFixed(1)}m →{" "}
+                          <span className="font-semibold text-ink">{u.staged_eta_min.toFixed(1)}m</span>
+                        </td>
+                        <td className="py-2 pl-3 text-right font-mono font-semibold tabular whitespace-nowrap text-p3">
+                          -{u.eta_saved_min.toFixed(1)}m
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -815,6 +994,10 @@ export function SurvivalStagingTab() {
                 {formatPct(stagingData.summary.platinum_10_coverage_staged, 0)}
               </span>
             </div>
+
+            <p data-testid="m10-honesty-note" className="mt-3 text-xs leading-relaxed text-ink-muted">
+              {stagingData.honesty_note}
+            </p>
           </div>
         </div>
       </Card>

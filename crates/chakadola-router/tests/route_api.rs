@@ -157,6 +157,7 @@ fn solve_timing_under_4ms() {
                 tier: h.tpl_tier.clone(),
                 lat: h.lat,
                 lon: h.lon,
+                pm_rahat_empanelled: h.pm_rahat_empanelled,
                 ct_functional: h.ct_functional,
                 neurosurgeon_on_call: h.neurosurgeon_on_call,
                 ortho_on_call: h.ortho_on_call,
@@ -230,4 +231,41 @@ async fn release_endpoint_drops_incident_soft_locks() {
     let r = call(&app, "POST", &uri, None).await;
     assert_eq!(r.status, axum::http::StatusCode::OK);
     assert!(r.json()["soft_locks_released"].as_u64().unwrap_or(0) >= 1);
+}
+
+#[tokio::test]
+async fn entrapped_severe_hemorrhage_co_dispatches_veera_and_locks_four_o_neg() {
+    let (app, _) = app();
+    let incident = uuid::Uuid::new_v4();
+    let body = json!({
+        "incident_id": incident,
+        "lat": 19.88,
+        "lon": 85.36,
+        "fire_smoke_flag": true,
+        "severity": {
+            "p_tbi": 0.4,
+            "p_hemorrhage": 0.9,
+            "p_spine": 0.3,
+            "iss_hat": 28.0,
+            "airway_compromised": false,
+            "entrapped": true
+        }
+    });
+    let r = call(&app, "POST", "/internal/route", Some(body)).await;
+    assert_eq!(r.status, StatusCode::OK);
+    let d = r.json();
+    // Primary patient transport must be ALS/BLS, never VEERA; VEERA is co-dispatched in parallel.
+    let amb = d["ambulance_unit_id"].as_str().unwrap();
+    assert!(
+        amb.starts_with("OD-108-ALS-"),
+        "expected ALS unit, got {amb}"
+    );
+    assert_eq!(d["veera_dispatched"], true);
+    let veera = d["veera_unit_id"].as_str().unwrap();
+    assert!(
+        veera.starts_with("OD-VEERA-"),
+        "expected VEERA unit, got {veera}"
+    );
+    assert_eq!(d["o_neg_units_soft_locked"], 4);
+    assert_eq!(d["stabilize_pitstop_hfr"], "IN0410000214");
 }

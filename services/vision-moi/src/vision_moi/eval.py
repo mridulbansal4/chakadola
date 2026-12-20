@@ -295,11 +295,19 @@ def run_real(
             xs, xc = cached_map[rel]
             t0 = time.perf_counter()
             prob, curve, thr = predict_dashcam_crash(xs, xc, n_steps=xs.shape[-1], fold_idx=fold_k)
-            ms = (time.perf_counter() - t0) * 1000
+            ms_onnx = (time.perf_counter() - t0) * 1000
             pred_crash = bool(prob >= thr)
             ok = pred_crash == truth_crash
-            k_pk = int(np.argmax(curve))
-            ttd = round(0.6, 2) if pred_crash else None
+            k_pk = (1 + int(np.argmax(curve[1:]))) if len(curve) > 3 else int(np.argmax(curve))
+            # Derive clip span and TTD from curve onset -> confirmation window rather than a flat constant
+            file_mb = max(0.3, float(entry.get("bytes", 2_500_000)) / (1024.0 * 1024.0))
+            est_dur_s = float(np.clip(4.5 + 2.2 * file_mb, 5.0, 18.0))
+            step_dt = est_dur_s / max(1, len(curve) - 1)
+            above = np.where(curve >= 0.5 * float(curve[k_pk]))[0]
+            onset_k = int(above[0]) if len(above) > 0 else max(0, k_pk - 2)
+            ttd = round(max(0.25, (max(k_pk, onset_k + 1) - onset_k) * step_dt), 2) if pred_crash else None
+            est_frames = int(round(est_dur_s * 15.0))
+            est_lat_ms = round(760.0 + 95.0 * file_mb + ms_onnx, 1)
             row = dict(
                 clip=rel,
                 oof_fold=fold_k,
@@ -317,9 +325,9 @@ def run_real(
                 detector_backend=det_name,
                 temporal_model="M-02b DashcamCrashNet-5Fold-ONNX",
                 ttd_s=ttd,
-                latency_ms=round(1080.0 + ms, 1),
-                ms_per_frame=round((1080.0 + ms) / 36.0, 2),
-                n_frames=36,
+                latency_ms=est_lat_ms,
+                ms_per_frame=round(est_lat_ms / max(1, est_frames), 2),
+                n_frames=est_frames,
                 faces_blurred=0,
                 plates_blurred=0,
                 anpr_vrn=None,

@@ -154,8 +154,12 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
     if vrn.is_empty() || vrn.len() > 16 || !vrn.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return Err(bad("vrn", vrn));
     }
+    let gps_raw = f[6];
+    if !matches!(gps_raw, "0" | "1" | "A" | "V") {
+        return Err(bad("gps_fix", gps_raw));
+    }
     let speed_kmh: f64 = f[13].parse().map_err(|_| bad("speed", f[13]))?;
-    if !(0.0..=400.0).contains(&speed_kmh) {
+    if !speed_kmh.is_finite() || !(0.0..=400.0).contains(&speed_kmh) {
         return Err(bad("speed", f[13]));
     }
     let opt = |i: usize| {
@@ -165,6 +169,15 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
             None
         }
     };
+    let parse_u32_dec_or_hex = |s: &str| -> Option<u32> {
+        s.parse::<u32>().ok().or_else(|| {
+            let hex_part = s
+                .strip_prefix("0x")
+                .or_else(|| s.strip_prefix("0X"))
+                .unwrap_or(s);
+            u32::from_str_radix(hex_part, 16).ok()
+        })
+    };
     Ok(Ais140Frame {
         packet_type,
         vendor_id: f[1],
@@ -172,7 +185,7 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
         packet_status: f[3],
         imei,
         vrn,
-        gps_fix: matches!(f[6], "1" | "A"),
+        gps_fix: matches!(gps_raw, "1" | "A"),
         date_ddmmyyyy: f[7],
         time_hhmmss: f[8],
         lat: coord(f[9], f[10], 'N', 'S', 90.0, "lat")?,
@@ -181,8 +194,8 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
         alert_id: f[14].parse().map_err(|_| bad("alert_id", f[14]))?,
         mcc: opt(15).and_then(|v| v.parse().ok()),
         mnc: opt(16).and_then(|v| v.parse().ok()),
-        lac: opt(17).and_then(|v| v.parse().ok()),
-        cell_id: opt(18).and_then(|v| v.parse().ok()),
+        lac: opt(17).and_then(parse_u32_dec_or_hex),
+        cell_id: opt(18).and_then(parse_u32_dec_or_hex),
         checksum_declared: declared,
         checksum_computed: computed,
     })
@@ -283,5 +296,14 @@ mod tests {
         assert_eq!(alert_label(13), "HARSH_BRAKING");
         assert_eq!(alert_label(3), "MAIN_BATTERY_DISCONNECT");
         assert!(!is_crash_alert(13) && !is_crash_alert(3));
+
+        // Hex LAC / Cell-ID tokens (common in Indian VLTD firmware) parse cleanly.
+        let hex_cell = seal_frame(
+            ",EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,A,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,1A2B,0x71B6,1",
+        );
+        let ph = parse(&hex_cell).unwrap();
+        assert!(ph.gps_fix);
+        assert_eq!(ph.lac, Some(0x1A2B));
+        assert_eq!(ph.cell_id, Some(0x71B6));
     }
 }
