@@ -65,6 +65,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   };
 
+  if (pathname === "/") {
+    return (
+      <LiveProvider>
+        <div id="main" tabIndex={-1} className="min-h-dvh overflow-x-clip bg-canvas text-ink">
+          {children}
+        </div>
+        <JudgeVerifyModal open={judgeOpen} onClose={() => setJudgeOpen(false)} triggerRef={judgeTriggerRef} />
+      </LiveProvider>
+    );
+  }
+
   return (
     <LiveProvider>
       <div className="flex h-dvh overflow-clip bg-canvas text-ink">

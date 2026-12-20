@@ -1,0 +1,14 @@
+{
+  "id": "TASK-66",
+  "title": "Build 4-Surface FeatureExplorerSection, 6-Card TrainingEvolutionSlider, LaunchBannerFooter & landing.test.ts",
+  "steps": [
+    "Build asymmetric 2-column FeatureExplorerSection (#surfaces) previewing /console, /vision, /sho+/er+/audit, and offline :3001 Rakshak PWA.",
+    "Build horizontal translate3d TrainingEvolutionSlider (#training) locking all 6 ML/systems cards byte-for-byte to stratified_eval.json (47.1% OOF, 8/17) and crash_imu_tcn.metrics.json (0/47 STRIDE FPR).",
+    "Build scroll-scaling obsidian LaunchBannerFooter with monumental levitating CHAKADOLA SVG wordmark and add landing.test.ts."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web exec vitest run src/components/landing/landing.test.ts",
+  "verified_by": "49/49 web Vitest passed; horizontal slider & levitating wordmark verified at 1440x900 & 390x844",
+  "status": "done",
+  "passes": true,
+  "notes": "TRAINING_METRICS_LOCK asserts exact parity against JSON model evaluation artifacts on disk."
+}

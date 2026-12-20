@@ -1,0 +1,13 @@
+{
+  "id": "TASK-68",
+  "title": "Sync 9-Route Architecture (/ Overview + /console Mesh), 49 Web Tests & 24 WCAG Checks Across Docs & CI",
+  "steps": [
+    "Update README.md (§4 Workstation Surfaces & §6.5 Verification Gates) and CLAUDE.md for / platform overview + /console live NH-16 mesh (9 routes).",
+    "Document apps/web/src/app/console/page.tsx and apps/web/src/components/landing/** in MAP.md and update .github/workflows/ci.yml counts (49 Vitest, 24 WCAG 2.2 AA)."
+  ],
+  "spec_pass_command": "git diff --check README.md CLAUDE.md MAP.md .github/workflows/ci.yml",
+  "verified_by": "README.md, CLAUDE.md, MAP.md, and ci.yml match exact measured test and route counts",
+  "status": "done",
+  "passes": true,
+  "notes": "Preserved all CoERS Rule 01/02/03 disclosures byte-for-byte."
+}

@@ -118,7 +118,11 @@ chakadola/
 │       └── GLOSSARY.md                              # 68-term Odia/CoERS/Trauma/DPI/Crypto authoritative dictionary
 │
 ├── apps/
-│   ├── web/                                         # Next.js 16 (:3000) — 8 routes (/, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
+│   ├── web/                                         # Next.js 16 (:3000) — 9 routes (/, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
+│   │   └── src/
+│   │       ├── app/page.tsx                         # / Antigravity platform overview, 3D architecture & Odisha DPI landing
+│   │       ├── app/console/page.tsx                 # /console Live NH-16 Golden-Hour Trauma Mesh command workstation
+│   │       └── components/landing/                  # LandingHeader, VortexParticleCanvas, HeroVortexSection, Chakadola3DOrbitalStage, ManifestoMeaningSection, OdishaEmblems, OdishaEcosystemSection, FeatureExplorerSection, TrainingEvolutionSlider, LaunchBannerFooter
 │   └── rakshak-pwa/                                 # Offline Vite React PWA (:3001) — 22.6 KB 1D-TCN WASM, 64-WAV 4-lang ATLS, CHK1 2G SMS, Ed25519 QR
 ├── crates/
 │   ├── chakadola-ingestor/                          # Rust Axum (:8081 + TCP :9140) — AIS-140 $EPB/$PVT, CHK1 SMS, 150m/30s fusion, SSE bus

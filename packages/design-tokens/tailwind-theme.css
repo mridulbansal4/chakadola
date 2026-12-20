@@ -33,6 +33,15 @@
   --color-tint-indigo: var(--surface-tint-indigo);
   --color-vermilion: var(--brand-vermilion);
   --color-gold: var(--brand-gold);
+  --color-vortex-cobalt: var(--vortex-cobalt);
+  --color-vortex-indigo: var(--vortex-indigo);
+  --color-vortex-sky: var(--vortex-sky);
+  --color-vortex-vermilion: var(--vortex-vermilion);
+  --color-vortex-amber: var(--vortex-amber);
+  --color-stage-obsidian: var(--stage-obsidian);
+  --color-stage-obsidian-elevated: var(--stage-obsidian-elevated);
+  --color-stage-obsidian-ink: var(--stage-obsidian-ink);
+  --color-stage-obsidian-muted: var(--stage-obsidian-muted);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);

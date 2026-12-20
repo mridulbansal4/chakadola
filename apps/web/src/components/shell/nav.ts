@@ -1,7 +1,8 @@
-import { Activity, Gauge, Hospital, ScanEye, ScrollText, ShieldCheck, Smartphone, Swords } from "lucide-react";
+import { Activity, Compass, Gauge, Hospital, ScanEye, ScrollText, ShieldCheck, Smartphone, Swords } from "lucide-react";
 
 export const NAV_ITEMS = [
-  { href: "/", label: "Live mesh", hint: "NH-16 trauma command canvas", icon: Activity },
+  { href: "/", label: "Platform overview", hint: "Antigravity landing & 3D architecture", icon: Compass },
+  { href: "/console", label: "Live mesh", hint: "NH-16 trauma command canvas", icon: Activity },
   { href: "/vision", label: "Vision & ML lab", hint: "YOLO11n ONNX, IMU & survival lab", icon: ScanEye },
   { href: "/bystander", label: "Bystander mobile", hint: "Offline Rakshak field PWA", icon: Smartphone },
   { href: "/simulator", label: "Judge simulator", hint: "Euclidean vs Chakadola replay", icon: Swords },

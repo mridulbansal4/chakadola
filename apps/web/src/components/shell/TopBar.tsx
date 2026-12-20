@@ -94,7 +94,7 @@ export function TopBar({
 
           {active.length > 0 ? (
             <Link
-              href="/"
+              href="/console"
               className="press inline-flex h-6 shrink-0 items-center gap-1.5 rounded-pill bg-tint-p1 px-2.5 font-mono tabular text-xs font-medium text-p1 whitespace-nowrap"
             >
               <span>{active.length} P1</span>

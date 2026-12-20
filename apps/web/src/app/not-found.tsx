@@ -1,4 +1,4 @@
-import { Compass, Play } from "lucide-react";
+import { Activity, Compass, Play } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { PillLink } from "@/components/ui/Pill";
 
@@ -12,11 +12,14 @@ export default function NotFound() {
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
           The requested workstation path does not exist on this Chakadola command node. Return to the live
-          NH-16 trauma mesh or launch a deterministic replay.
+          NH-16 trauma mesh, platform overview, or launch a deterministic replay.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-2.5">
-          <PillLink href="/" tone="sky" icon={<Compass size={16} strokeWidth={1.75} aria-hidden="true" />}>
+          <PillLink href="/console" tone="sky" icon={<Activity size={16} strokeWidth={1.75} aria-hidden="true" />}>
             Back to live mesh
+          </PillLink>
+          <PillLink href="/" tone="chip" icon={<Compass size={16} strokeWidth={1.75} aria-hidden="true" />}>
+            Platform overview
           </PillLink>
           <PillLink href="/simulator" tone="chip" icon={<Play size={16} strokeWidth={1.75} aria-hidden="true" />}>
             Open judge simulator

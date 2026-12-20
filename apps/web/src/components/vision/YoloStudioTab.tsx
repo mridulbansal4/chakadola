@@ -1154,7 +1154,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
                   <Sparkles {...ICON} />
                   Incident {shortHash(dispatchState.res.incident_id, 8, 4)} · leaf {dispatchState.res.merkle_leaf_index}
                 </span>
-                <PillLink href="/" tone="chip" size="sm" icon={<ArrowRight {...ICON} />}>
+                <PillLink href="/console" tone="chip" size="sm" icon={<ArrowRight {...ICON} />}>
                   View live mesh
                 </PillLink>
               </div>

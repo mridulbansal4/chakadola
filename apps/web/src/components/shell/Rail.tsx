@@ -46,7 +46,7 @@ function RailList({
                 }`}
               >
                 <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                {href === "/" && activeCount > 0 ? (
+                {href === "/console" && activeCount > 0 ? (
                   <span
                     aria-hidden="true"
                     className="absolute top-1.5 right-1.5 inline-block size-2 rounded-pill bg-p1"
@@ -72,7 +72,7 @@ function RailList({
                 className={current ? "shrink-0 text-ink-black" : "shrink-0 text-ink-icon"}
               />
               <span className="truncate">{label}</span>
-              {href === "/" && activeCount > 0 ? (
+              {href === "/console" && activeCount > 0 ? (
                 <span
                   className="ml-auto rounded-pill bg-tint-p1 px-2 py-0.5 font-mono tabular text-xs leading-4 font-medium text-p1"
                   aria-label={`${activeCount} active incidents`}
@@ -117,7 +117,7 @@ function RailFooter({
       <div className="space-y-0.5 px-1.5">
         <div className="flex items-center gap-1.5">
           <MapPin size={13} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-link" />
-          <Link href="/" onClick={onNavigate} className="corridor-link truncate text-[13px] leading-5 font-[370]">
+          <Link href="/console" onClick={onNavigate} className="corridor-link truncate text-[13px] leading-5 font-[370]">
             Odisha NH-16 · 96 km
           </Link>
         </div>
@@ -178,7 +178,7 @@ export function Rail({
           <div className={`flex items-center ${collapsed ? "flex-col gap-2" : "justify-between gap-2 px-1"}`}>
             <Link
               href="/"
-              aria-label={collapsed ? "Chakadola live mesh home" : undefined}
+              aria-label={collapsed ? "Chakadola overview home" : undefined}
               className="press flex min-w-0 items-center gap-2.5 rounded-pill py-1"
             >
               <EyeEmblem active={active.length > 0} size={collapsed ? 34 : 38} />

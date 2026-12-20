@@ -11,7 +11,8 @@ export type Intent =
   | { kind: "unknown"; text: string };
 
 const NAV: Array<[RegExp, string, string]> = [
-  [/^(mesh|live|map|home)$/, "/", "Live mesh"],
+  [/^(overview|platform(?:\s+overview)?|home|landing)$/, "/", "Platform overview"],
+  [/^(mesh|live(?:\s+mesh)?|console|dashboard|corridor|map)$/, "/console", "Live mesh"],
   [
     /^(vision(?:\s*(?:&|and)?\s*ml)?(?:\s+lab)?|yolo(?:11n?)?|imu(?:\s+lab)?|staging|ml(?:\s+lab)?)$/,
     "/vision",
@@ -27,6 +28,7 @@ const NAV: Array<[RegExp, string, string]> = [
 
 export const OMNIBOX_EXAMPLES = [
   "judge verify",
+  "open console",
   "open vision",
   "replay B",
   "ct down SCB",

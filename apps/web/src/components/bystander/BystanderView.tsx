@@ -367,7 +367,7 @@ export function BystanderView() {
               Open standalone :3001
             </PillLink>
 
-            <PillLink href="/" icon={<ArrowLeft {...ICON} />}>
+            <PillLink href="/console" icon={<ArrowLeft {...ICON} />}>
               Live mesh
             </PillLink>
 

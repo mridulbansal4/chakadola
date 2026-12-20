@@ -16,8 +16,8 @@ Read [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) 
 - Rust HTTP throughput benchmark: `just bench` (`oha -z 15s -c 100 --no-tui http://localhost:8081/health`)
 
 ## Architecture in 10 Lines
-1. `apps/web` (`:3000`): Next.js `16` + React `19` + Tailwind v4 + `MapLibre GL` + `Motion` (`DESIGN.md` v2.0 `#FAF9F9` Day Civic / `#090B10` Night Command shell across 8 routes: `/`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks` + `⌘J` Judge Verify).
-2. `apps/rakshak-pwa` (`:3001`): `<12 MB` (`5.66 MB` precache) offline-first Vite React PWA (`22.6 KB` INT8 ONNX `1D-TCN` IMU+Audio crash gate, `4.70 MB` 64-WAV Odia/Tamil/Hindi/English ATLS prompts, 8-field `CHK1` `sms:112` fallback, per-incident `Ed25519` QR).
+1. `apps/web` (`:3000`): Next.js `16` + React `19` + Tailwind v4 + `MapLibre GL` + `Motion` (`DESIGN.md` v2.0 `#FAF9F9` Day Civic / `#090B10` Night Command shell across 9 routes: `/` Antigravity platform overview & 3D architecture, `/console` live NH-16 mesh, `/vision`, `/bystander`, `/simulator`, `/er`, `/sho`, `/audit`, `/benchmarks` + `⌘J` Judge Verify).
+2. `apps/rakshak-pwa` (`:3001`): `<12 MB` (`5.67 MB` precache) offline-first Vite React PWA (`22.6 KB` INT8 ONNX `1D-TCN` IMU+Audio crash gate, `4.70 MB` 64-WAV Odia/Tamil/Hindi/English ATLS prompts, 8-field `CHK1` `sms:112` fallback, per-incident `Ed25519` QR).
 3. `crates/chakadola-ingestor` (`:8081` + TCP `:9140`): Rust `Axum`/`Tokio` parsing `AIS-140` `$EPB`/`$PVT` bounded TCP/HTTP/`CHK1` SMS frames (`<1.8 ms`) + SSE event fan-out.
 4. `crates/chakadola-router` (`:8082`): Rust `M-08` survival-probability maximizer over NH-16 ETA + live `CoERS TPL` + `e-RaktKosh` blood stock + **8-Min Airway Stabilize-and-Roll CHC Pit-Stop** (`<4 ms`).
 5. `crates/chakadola-crypto` (`:8082`): Rust RFC 6962 `SHA-256` Merkle evidence chain + `ed25519-dalek` Zero-PII `Rah-Veer` tokens + zero-dependency **in-process PDF 1.4** (`<1 ms`) **BSA 2023 Sec 63** court certificates.

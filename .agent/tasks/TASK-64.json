@@ -1,0 +1,14 @@
+{
+  "id": "TASK-64",
+  "title": "Build Sticky LandingHeader, Spectral VortexParticleCanvas, HeroVortexSection & 3-Scene Chakadola3DOrbitalStage",
+  "steps": [
+    "Implement scroll-aware LandingHeader with sliding nav pill, /vision + /console CTAs, Judge Cmd+J trigger, ThemeToggle, 390x844 mobile drawer, and release ribbon.",
+    "Implement DPR-capped VortexParticleCanvas (380 oriented capsules + 140 micro-dots, central quiet zone, pointer anti-gravity swirl, reduced-motion static frame) and HeroVortexSection.",
+    "Implement scroll-expanding Chakadola3DOrbitalStage with depth-sorted 3D projective engine across 01 Optical Core, 02 NH-16 Survival Corridor, and 03 Kavach-Tag Edge Beacon."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck",
+  "verified_by": "Live Chromium 1440x900 & 390x844 canvas pixel, pointer/tab, and axe WCAG 2.2 AA verification passed",
+  "status": "done",
+  "passes": true,
+  "notes": "Zero raw #hex colors; CSS custom properties resolved dynamically via getComputedStyle."
+}

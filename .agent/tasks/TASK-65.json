@@ -1,0 +1,14 @@
+{
+  "id": "TASK-65",
+  "title": "Build Sine-Wave ManifestoMeaningSection, 8 Heraldic OdishaEmblems & Interactive OdishaEcosystemSection",
+  "steps": [
+    "Build ManifestoMeaningSection (#meaning) with 14-orb sine-wave ribbon, akshara-safe Odia typed manifesto + spectral blinking cursor, EyeEmblem anatomy, and MoRTH/AU3077 urgency bento.",
+    "Author 8 bespoke 64x64 vector institutional seals in OdishaEmblems.tsx (Odisha Gov Konark wheel, STA Odisha, Odisha Police, Health & 108, E&IT OCAC, IITM CoERS, NHA PM-RAHAT, MoRTH Rah-Veer).",
+    "Build WAI-ARIA tablist OdishaEcosystemSection (#odisha-dpi) with spring-animated Statutory & API-01..API-18 Protocol Dossier Drawer."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck",
+  "verified_by": "All 8 Odisha/DPI heraldic seals & protocol drawers verified live in Chromium (Day & Night, 0 axe violations)",
+  "status": "done",
+  "passes": true,
+  "notes": "Grounded in PanIIT Odisha Summit 2027, Gazette S.O. 2489(E), Odisha AI Gazette No. 7662, MV Act Sec 134A, and BSA Sec 63."
+}

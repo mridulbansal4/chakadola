@@ -1,0 +1,353 @@
+"use client";
+
+import { ArrowRight, ArrowUpRight, ClipboardCheck, ExternalLink } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import Link from "next/link";
+import React, { type ReactNode, useRef } from "react";
+import { EyeEmblem } from "@/components/shell/EyeEmblem";
+import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
+import { apiUrl, pwaUrl } from "@/lib/config";
+
+export interface FooterLinkItem {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+export interface FooterLinkGroup {
+  heading: string;
+  links: readonly FooterLinkItem[];
+}
+
+export const LAUNCH_BANNER_ACTIONS = {
+  dashboardHref: "/console",
+  visionHref: "/vision",
+  judgeEvent: JUDGE_VERIFY_OPEN_EVENT,
+} as const;
+
+export const FOOTER_LINK_GROUPS: readonly FooterLinkGroup[] = [
+  {
+    heading: "Command workstations",
+    links: [
+      { label: "NH-16 command dashboard", href: "/console" },
+      { label: "Vision & ML studio", href: "/vision" },
+      { label: "Survival replay simulator", href: "/simulator" },
+      { label: "ER trauma bay desk", href: "/er" },
+      { label: "Police SHO eDAR desk", href: "/sho" },
+      { label: "Merkle & BSA Sec 63 audit", href: "/audit" },
+    ],
+  },
+  {
+    heading: "Field & verification",
+    links: [
+      { label: "Rakshak bystander stage", href: "/bystander" },
+      { label: "Rule 02 honesty benchmarks", href: "/benchmarks" },
+      { label: "Rakshak PWA :3001", href: pwaUrl({ fast: true, lang: "or" }), external: true },
+      { label: "OpenAPI :8080/docs", href: apiUrl("/docs"), external: true },
+    ],
+  },
+  {
+    heading: "Statutory & rule locks",
+    links: [
+      { label: "CoERS Rule 02 honesty", href: "/benchmarks" },
+      { label: "DPDP Sec 7(f) RAM guard", href: "/vision" },
+      { label: "PM-RAHAT S.O. 2489(E)", href: "/sho" },
+      { label: "BSA 2023 Sec 63", href: "/audit" },
+    ],
+  },
+] as const;
+
+interface GiantWordmarkGlyph {
+  id: string;
+  x: number;
+  liftY: number;
+  tiltDeg: number;
+  cx: number;
+  d: string;
+  isSacredO?: boolean;
+}
+
+const GIANT_WORDMARK_GLYPHS: readonly GiantWordmarkGlyph[] = [
+  {
+    id: "C",
+    x: 0,
+    liftY: 0,
+    tiltDeg: 0,
+    cx: 37,
+    d: "M74.2 30.2C69.2 9.8 57.2-1.8 40.4-1.8 16.4-1.8 0 18.2 0 50S16.4 101.8 40.4 101.8c16.8 0 28.8-11.6 33.8-32L57.2 66.2C53.9 79.8 47.8 86.8 40.1 86.8 26.2 86.8 17.2 72.8 17.2 50S26.2 13.2 40.1 13.2c7.7 0 13.8 7 17.1 20.6Z",
+  },
+  {
+    id: "H",
+    x: 88,
+    liftY: 0,
+    tiltDeg: 0,
+    cx: 37,
+    d: "M0 0h16.8v42.2h40.4V0H74v100H57.2V56.8H16.8V100H0Z",
+  },
+  {
+    id: "A-1",
+    x: 172,
+    liftY: -1.2,
+    tiltDeg: 0,
+    cx: 41,
+    d: "M32.5 0h17L82 100H64.75L57.7 75.5H24.3L17.25 100H0ZM40 21L28.34 61.5h25.32L42 21Z",
+  },
+  {
+    id: "K",
+    x: 264,
+    liftY: 0,
+    tiltDeg: 0,
+    cx: 38,
+    d: "M0 0h16.8v45.5L53.8 0h20L36.2 44.8 76 100H55.6L24.8 56.2l-8 9.6V100H0Z",
+  },
+  {
+    id: "A-2",
+    x: 345.5,
+    liftY: -2.4,
+    tiltDeg: -0.5,
+    cx: 41,
+    d: "M32.5 0h17L82 100H64.75L57.7 75.5H24.3L17.25 100H0ZM40 21L28.34 61.5h25.32L42 21Z",
+  },
+  {
+    id: "D",
+    x: 438.5,
+    liftY: -4.2,
+    tiltDeg: -0.9,
+    cx: 39,
+    d: "M0 0h33.5C60.5 0 78 18.8 78 50s-17.5 50-44.5 50H0Zm16.8 14.6v70.8h15.7C50.2 85.4 60.8 72.4 60.8 50S50.2 14.6 32.5 14.6Z",
+  },
+  {
+    id: "O",
+    x: 527.5,
+    liftY: -6.5,
+    tiltDeg: 0,
+    cx: 43,
+    isSacredO: true,
+    d: "M43-1.8C68.8-1.8 86 18.2 86 50s-17.2 51.8-43 51.8S0 81.8 0 50 17.2-1.8 43-1.8Zm0 15C27.8 13.2 17.4 27.2 17.4 50S27.8 86.8 43 86.8 68.6 72.8 68.6 50 58.2 13.2 43 13.2Z",
+  },
+  {
+    id: "L",
+    x: 626,
+    liftY: -9.2,
+    tiltDeg: -2.3,
+    cx: 28,
+    d: "M0 0h16.8v85.2H56V100H0Z",
+  },
+  {
+    id: "A-3",
+    x: 686.5,
+    liftY: -6.0,
+    tiltDeg: 2.7,
+    cx: 41,
+    d: "M32.5 0h17L82 100H64.75L57.7 75.5H24.3L17.25 100H0ZM40 21L28.34 61.5h25.32L42 21Z",
+  },
+] as const;
+
+export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: ReactNode }) {
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: bannerRef,
+    offset: ["start end", "center center"],
+  });
+
+  const bannerScale = useTransform(scrollYProgress, [0, 1], [0.9, 1]);
+
+  const openJudgeChecklist = () => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(LAUNCH_BANNER_ACTIONS.judgeEvent));
+    }
+  };
+
+  return (
+    <div className="overflow-x-clip bg-canvas text-ink">
+      {/* Scroll-Scaling Inset Obsidian Vortex Banner (.download-section homage) */}
+      <section aria-labelledby="launch-banner-heading" className="px-4 pt-10 pb-14 sm:px-6 lg:px-10">
+        <div className="mx-auto w-full max-w-[1400px]">
+          <motion.div
+            ref={bannerRef}
+            data-testid="launch-obsidian-banner"
+            style={{ scale: reducedMotion ? 1 : bannerScale }}
+            className="relative flex min-h-[420px] items-center overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] will-change-transform sm:min-h-[490px] sm:rounded-[40px]"
+          >
+            {/* Background vortex canvas slot (or subtle token-only radial fallback) */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-clip">
+              {backgroundCanvas ?? <div className="h-full w-full bg-[image:var(--aura-card-glow)] opacity-35" />}
+            </div>
+
+            <div className="relative z-10 w-full px-7 py-14 sm:px-14 sm:py-20 lg:px-20">
+              <div className="max-w-[760px]">
+                <h2
+                  id="launch-banner-heading"
+                  className="heading-gemini text-[clamp(2.2rem,4.5vw,3.9rem)] leading-[1.08] font-[400] tracking-[-0.03em] text-[var(--stage-obsidian-ink)]"
+                >
+                  Experience unblinking golden-hour command
+                </h2>
+                <p className="mt-4 max-w-[600px] text-[16px] leading-[1.6] text-[var(--stage-obsidian-muted)] sm:text-[17.5px]">
+                  Step directly into the live Odisha NH-16 survival mesh, inspect real 5-fold OOF ONNX crash kinematics,
+                  or run the 8-point CoERS jury verification checklist in one click.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                  {/* White primary inverse pill */}
+                  <Link
+                    href={LAUNCH_BANNER_ACTIONS.dashboardHref}
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill bg-[var(--logo-sclera-hi)] px-6 text-[14.5px] leading-5 font-medium text-[var(--ink-on-sky)] hover:opacity-92"
+                  >
+                    <span>Go to command dashboard</span>
+                    <ArrowRight size={16} strokeWidth={1.85} aria-hidden="true" />
+                  </Link>
+
+                  {/* Translucent blurred obsidian pill */}
+                  <Link
+                    href={LAUNCH_BANNER_ACTIONS.visionHref}
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-6 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] backdrop-blur-md hover:opacity-90"
+                  >
+                    <span>Launch vision &amp; ML studio</span>
+                    <ArrowUpRight size={16} strokeWidth={1.85} aria-hidden="true" />
+                  </Link>
+
+                  {/* Ghost border pill triggering JudgeVerifyModal */}
+                  <button
+                    type="button"
+                    onClick={openJudgeChecklist}
+                    data-testid="launch-open-judge-verify"
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-5 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] hover:bg-[var(--stage-obsidian-elevated)]"
+                  >
+                    <ClipboardCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Run 8-point jury checklist (⌘J)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Architectural Footer + Monumental Levitating CHAKADOLA Wordmark */}
+      <footer className="border-t border-hairline px-6 pt-14 pb-10 lg:px-10">
+        <div className="mx-auto w-full max-w-[1400px]">
+          {/* Top architectural navigation grid */}
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="flex items-center gap-3">
+                <EyeEmblem active={false} size={34} />
+                <p className="text-[22px] leading-[1.25] font-[420] tracking-[-0.02em] text-ink-black sm:text-[26px]">
+                  Every highway, unblinking ·{" "}
+                  <span lang="or" className="font-odia">
+                    ଚକାଡୋଳା
+                  </span>
+                </p>
+              </div>
+              <p className="mt-3.5 max-w-[400px] text-[14.5px] leading-[1.6] text-ink-muted">
+                Closed-loop golden-hour trauma orchestration connecting roadside cameras, AIS-140 telemetry, CoERS TPL,
+                e-RaktKosh, NHA TMS 2.0, and Odisha&apos;s 30,000 Rakshak responders.
+              </p>
+            </div>
+
+            <nav
+              aria-label="CHAKADOLA workstation and statutory directory"
+              className="grid grid-cols-1 gap-8 sm:grid-cols-3 lg:col-span-7"
+            >
+              {FOOTER_LINK_GROUPS.map((group) => (
+                <div key={group.heading}>
+                  <h3 className="text-[13.5px] leading-5 font-medium text-ink-muted">{group.heading}</h3>
+                  <ul className="mt-3.5 space-y-2.5">
+                    {group.links.map((item) => (
+                      <li key={`${group.heading}-${item.label}`}>
+                        {item.external ? (
+                          <a
+                            href={item.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-[28px] items-center gap-1.5 rounded-pill py-1 text-[14.5px] leading-5 text-ink hover:text-link"
+                          >
+                            <span>{item.label}</span>
+                            <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" className="text-ink-icon" />
+                          </a>
+                        ) : (
+                          <Link
+                            href={item.href}
+                            className="inline-flex min-h-[28px] items-center rounded-pill py-1 text-[14.5px] leading-5 text-ink hover:text-link"
+                          >
+                            {item.label}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          {/* Centerpiece: Full-width Monumental Levitating CHAKADOLA Wordmark */}
+          <div className="mt-16 mb-12 sm:mt-20 sm:mb-14">
+            <span className="sr-only">CHAKADOLA</span>
+            <svg
+              viewBox="-4 -18 780 128"
+              aria-hidden="true"
+              data-testid="monumental-chakadola-wordmark"
+              className="block h-auto w-full select-none"
+            >
+              {GIANT_WORDMARK_GLYPHS.map((glyph) => {
+                const y = reducedMotion ? 0 : glyph.liftY;
+                const rot = reducedMotion ? 0 : glyph.tiltDeg;
+                const transform =
+                  rot !== 0
+                    ? `translate(${glyph.x}, ${y}) rotate(${rot} ${glyph.cx} 50)`
+                    : `translate(${glyph.x}, ${y})`;
+
+                return (
+                  <g key={glyph.id} transform={transform}>
+                    <path d={glyph.d} fillRule="evenodd" style={{ fill: "var(--ink-primary)" }} />
+                    {glyph.isSacredO ? (
+                      <g>
+                        <circle
+                          cx={43}
+                          cy={50}
+                          r={16.5}
+                          style={{ fill: "none", stroke: "var(--brand-gold)", strokeWidth: 2 }}
+                        />
+                        <circle cx={43} cy={50} r={11.5} style={{ fill: "var(--brand-vermilion)" }} />
+                        <circle cx={43} cy={50} r={4.2} style={{ fill: "var(--bg-canvas)" }} />
+                      </g>
+                    ) : null}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* Bottom attribution bar */}
+          <div className="flex flex-col gap-3 border-t border-hairline pt-6 text-[13px] leading-5 text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              CHAKADOLA (
+              <span lang="or" className="font-odia">
+                ଚକାଡୋଳା
+              </span>
+              ) · IIT Madras CoERS &amp; RBG Labs Road Safety Hackathon 2027 (Theme 03, Unstop #1849206) · Open-source
+              Apache-2.0 / NOTICE.md attributed
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href="/console" className="inline-flex min-h-[32px] items-center hover:text-ink">
+                Command console
+              </Link>
+              <Link href="/benchmarks" className="inline-flex min-h-[32px] items-center hover:text-ink">
+                Rule 02 matrix
+              </Link>
+              <button
+                type="button"
+                onClick={openJudgeChecklist}
+                className="press inline-flex min-h-[32px] items-center font-mono tabular hover:text-ink"
+              >
+                Jury verify (⌘J)
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

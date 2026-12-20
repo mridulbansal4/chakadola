@@ -366,10 +366,10 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   </button>
                   <button
                     type="button"
-                    onClick={() => jump("/")}
+                    onClick={() => jump("/console")}
                     className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
                   >
-                    Open /
+                    Open /console
                   </button>
                 </div>
               </li>
@@ -522,7 +522,16 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                 <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" className="text-p3" />
                 Clinical R-01 lock: zero free-form LLM first-aid generation · DPDP Sec 7(f) RAM redaction
               </span>
-              <span className="font-mono tabular">Shortcut: ⌘J / Ctrl+J</span>
+              <span className="inline-flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => jump("/")}
+                  className="press inline-flex min-h-[28px] items-center rounded-pill px-2.5 text-xs font-medium text-link hover:bg-tint-sky"
+                >
+                  Platform overview (/)
+                </button>
+                <span className="font-mono tabular">Shortcut: ⌘J / Ctrl+J</span>
+              </span>
             </div>
           </motion.div>
         </div>

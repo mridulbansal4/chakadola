@@ -46,7 +46,7 @@ jobs:
       - run: uv run pytest -q
 
   web:
-    name: Web console + Rakshak PWA
+    name: Web console (9 routes, 49 Vitest) + Rakshak PWA
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @chakadola/web exec playwright install --with-deps chromium
-      - name: WCAG 2.2 AA axe audit (console 8 routes x 2 themes, PWA 4 languages + night)
+      - name: WCAG 2.2 AA axe audit (24 checks — console 9 routes x 2 themes + 6 PWA Indic/Day/Night)
         run: pnpm --filter @chakadola/web test:a11y
       - if: failure()
         run: docker compose logs --no-color

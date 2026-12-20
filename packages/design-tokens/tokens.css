@@ -51,6 +51,21 @@
   --surface-tint-sky: #EAF5FF;
   --surface-tint-indigo: #EEF2FF;
 
+  /* Antigravity Landing Vortex, Spectral Cursor & Constant Obsidian Showcase Stage */
+  --vortex-cobalt: #1A73E8;
+  --vortex-indigo: #4250D5;
+  --vortex-sky: #3898FF;
+  --vortex-vermilion: #D9381E;
+  --vortex-amber: #E09F1F;
+  --vortex-dust: rgba(31, 31, 31, 0.16);
+  --stage-obsidian: #080A0F;
+  --stage-obsidian-elevated: #10141F;
+  --stage-obsidian-border: rgba(255, 255, 255, 0.10);
+  --stage-obsidian-ink: #F8FAFC;
+  --stage-obsidian-muted: #9BA7BD;
+  --aura-card-glow: radial-gradient(80% 80% at 20% 15%, rgba(157, 210, 255, 0.42) 0%, rgba(224, 159, 31, 0.20) 52%, rgba(217, 56, 30, 0.14) 82%, transparent 100%);
+  --cursor-spectral: linear-gradient(180deg, var(--vortex-sky) 0%, var(--vortex-vermilion) 52%, var(--vortex-amber) 100%);
+
   /* Typography */
   --font-display: "Instrument Serif", "Newsreader", Georgia, serif;
   --font-sans: "Google Sans Flex", "Plus Jakarta Sans", "Noto Sans Oriya", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
@@ -118,6 +133,14 @@
   --surface-tint-sealed: #0F2626;
   --surface-tint-sky: #132236;
   --surface-tint-indigo: #181E36;
+
+  /* Antigravity Landing Vortex Overrides (Night Command) */
+  --vortex-cobalt: #60A5FA;
+  --vortex-indigo: #8B96FF;
+  --vortex-sky: #9DD2FF;
+  --vortex-vermilion: #FF6B52;
+  --vortex-amber: #FBBF24;
+  --vortex-dust: rgba(245, 247, 250, 0.22);
 
   /* Night Logo Bezel Overrides */
   --logo-bezel-hi: #6D7A96;

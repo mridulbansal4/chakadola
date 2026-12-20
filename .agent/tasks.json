@@ -680,5 +680,82 @@
     "passes": true,
     "status": "done",
     "notes": "Sealed submission-ready repository with zero dirty files and verified clean-room archive parity."
+  },
+  {
+    "id": "TASK-63",
+    "priority": 63,
+    "category": "web-shell",
+    "feature": "LANDING-TOKENS+CONSOLE-ROUTE",
+    "owner": "tokens-shell",
+    "title": "Add Antigravity Vortex & Obsidian Stage Tokens, Create /console Route & Chromeless / AppShell",
+    "passes": true,
+    "status": "done",
+    "notes": "Separated / (Antigravity platform overview) from /console (live NH-16 command console) cleanly."
+  },
+  {
+    "id": "TASK-64",
+    "priority": 64,
+    "category": "web-landing-3d",
+    "feature": "HERO-VORTEX+3D-ORBITAL-STAGE",
+    "owner": "landing-hero-3d",
+    "title": "Build Sticky LandingHeader, Spectral VortexParticleCanvas, HeroVortexSection & 3-Scene Chakadola3DOrbitalStage",
+    "passes": true,
+    "status": "done",
+    "notes": "Zero raw #hex colors; CSS custom properties resolved dynamically via getComputedStyle."
+  },
+  {
+    "id": "TASK-65",
+    "priority": 65,
+    "category": "web-landing-gov",
+    "feature": "MANIFESTO+ODISHA-8-DPI-SEALS",
+    "owner": "landing-meaning-gov",
+    "title": "Build Sine-Wave ManifestoMeaningSection, 8 Heraldic OdishaEmblems & Interactive OdishaEcosystemSection",
+    "passes": true,
+    "status": "done",
+    "notes": "Grounded in PanIIT Odisha Summit 2027, Gazette S.O. 2489(E), Odisha AI Gazette No. 7662, MV Act Sec 134A, and BSA Sec 63."
+  },
+  {
+    "id": "TASK-66",
+    "priority": 66,
+    "category": "web-landing-ml",
+    "feature": "SURFACES+TRAINING-SLIDER+FOOTER",
+    "owner": "landing-ml-surfaces",
+    "title": "Build 4-Surface FeatureExplorerSection, 6-Card TrainingEvolutionSlider, LaunchBannerFooter & landing.test.ts",
+    "passes": true,
+    "status": "done",
+    "notes": "TRAINING_METRICS_LOCK asserts exact parity against JSON model evaluation artifacts on disk."
+  },
+  {
+    "id": "TASK-67",
+    "priority": 67,
+    "category": "web-assembly",
+    "feature": "LANDING-VIEW+ROUTE-SYNC",
+    "owner": "mesh-console",
+    "title": "Assemble LandingView on /, Sync Live Mesh Links to /console & Harden WCAG 2.2 AA Aria/Targets",
+    "passes": true,
+    "status": "done",
+    "notes": "Zero broken routes and 0 axe-core WCAG 2.2 AA violations across all 9 routes."
+  },
+  {
+    "id": "TASK-68",
+    "priority": 68,
+    "category": "docs-ci",
+    "feature": "DOCS+CI-9-ROUTES",
+    "owner": "rust-infra-docs",
+    "title": "Sync 9-Route Architecture (/ Overview + /console Mesh), 49 Web Tests & 24 WCAG Checks Across Docs & CI",
+    "passes": true,
+    "status": "done",
+    "notes": "Preserved all CoERS Rule 01/02/03 disclosures byte-for-byte."
+  },
+  {
+    "id": "TASK-69",
+    "priority": 69,
+    "category": "qa-release",
+    "feature": "LANDING-E2E+24-WCAG+CLEANROOM-ZIP",
+    "owner": "qa-verifier",
+    "title": "Rebuild Live Web Container, Verify Antigravity Landing + 24/24 WCAG 2.2 AA & Seal Clean-Room chakadola_repo.zip",
+    "passes": true,
+    "status": "done",
+    "notes": "Captured 6 full-viewport 1440x900 landing proof screenshots and verified clean-room submission bundle."
   }
 ]

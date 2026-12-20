@@ -1,0 +1,14 @@
+{
+  "id": "TASK-69",
+  "title": "Rebuild Live Web Container, Verify Antigravity Landing + 24/24 WCAG 2.2 AA & Seal Clean-Room chakadola_repo.zip",
+  "steps": [
+    "Rebuild Docker web container (7/7 healthy) and pass serialized just verify (76 Rust, 124+40 Python, 49+62 Vitest, 9 Next routes, 5.67 MB PWA), just evals (10/10), just contract (18/18), 24/24 WCAG 2.2 AA, and 1/1 offline E2E.",
+    "Audit live http://localhost:3000/ at 1440x900 & 390x844 (Day & Night): 0px overflow, 0 errors, interactive Vortex canvas, 3-scene 3D stage, Odia manifesto + 8 Odisha/DPI seals, 4-surface explorer, 6-card training slider, levitating wordmark, and capture 6 proof screenshots.",
+    "Sync TASK-63..TASK-69 ledger, create atomic local git commit (clean status), and verify clean-room extracted dist-submission/chakadola_repo.zip (<50 MB, 0 forbidden entries, all landing & console files present)."
+  ],
+  "spec_pass_command": "just verify && just contract && pnpm --filter @chakadola/web test:a11y && pnpm --filter @chakadola/rakshak-pwa test:e2e && python scripts/package_unstop_submission.py",
+  "verified_by": "All gates 100% green (76 Rust, 164 Py, 111 Vitest, 18/18 contract, 24/24 WCAG 2.2 AA, 1/1 offline E2E); clean-room zip verified",
+  "status": "done",
+  "passes": true,
+  "notes": "Captured 6 full-viewport 1440x900 landing proof screenshots and verified clean-room submission bundle."
+}

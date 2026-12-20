@@ -8,6 +8,7 @@ const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 const QUICK_PRESETS = [
   { command: "judge verify", description: "Open 8-point CoERS jury verify checklist (⌘J)" },
+  { command: "open console", description: "Open NH-16 live trauma mesh console" },
   { command: "open vision", description: "Open YOLO11n, IMU & survival ML lab" },
   { command: "replay B", description: "Replay NH-16 CADP rollover clip B" },
   { command: "ct down SCB", description: "Inject SCB Cuttack CT scanner outage" },
