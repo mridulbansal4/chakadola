@@ -32,6 +32,7 @@ export type StringKey =
   | 'judgeDesc'
   | 'simCrash'
   | 'simPothole'
+  | 'simDrop'
   | 'sendSms112'
   | 'testSmsGateway'
   | 'coachTitle'
@@ -151,6 +152,12 @@ const S: Record<StringKey, Record<Lang, string>> = {
     ta: 'பள்ளம் சோதனை',
     hi: 'गड्ढा सिमुलेट करें',
     en: 'Simulate pothole',
+  },
+  simDrop: {
+    or: 'ଫୋନ୍ ଖସିବା ପରୀକ୍ଷା',
+    ta: 'போன் விழுதல் சோதனை',
+    hi: 'फ़ोन गिरना सिमुलेट करें',
+    en: 'Simulate phone drop',
   },
   sendSms112: {
     or: '112 କୁ SMS ପଠାନ୍ତୁ',

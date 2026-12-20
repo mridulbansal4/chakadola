@@ -18,17 +18,24 @@ class DownstreamDown(Exception):
 
 
 class Downstream:
-    VISION_INSPECT_TIMEOUT_S: float = 30.0
+    VISION_INSPECT_TIMEOUT_S: float = 45.0
 
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.base = {"ingestor": settings.ingestor_url, "router": settings.router_url, "vision": settings.vision_url}
         self.client = httpx.AsyncClient(transport=transport, timeout=settings.downstream_timeout_s)
         self.timeout = settings.downstream_timeout_s
+        self.internal_token = settings.internal_token
+        self.last_router_pubkey: str | None = None
+        self.last_router_dev_seed: bool | None = None
 
     def url(self, service: str, path: str) -> str:
         return self.base[service] + path
 
     async def request(self, service: str, method: str, path: str, **kw: Any) -> httpx.Response:
+        if self.internal_token and path.startswith("/internal/"):
+            hdrs = dict(kw.get("headers") or {})
+            hdrs.setdefault("X-Internal-Token", self.internal_token)
+            kw["headers"] = hdrs
         try:
             return await self.client.request(method, self.url(service, path), **kw)
         except (httpx.TransportError, httpx.TimeoutException) as exc:
@@ -83,11 +90,30 @@ class Downstream:
         async def one(name: str) -> tuple[str, str]:
             try:
                 r = await self.client.get(self.url(name, "/health"), timeout=0.8)
+                if name == "router" and r.status_code < 400:
+                    try:
+                        rj = r.json()
+                        if isinstance(rj, dict):
+                            if rj.get("node_ed25519_pubkey"):
+                                self.last_router_pubkey = str(rj["node_ed25519_pubkey"])
+                            if "dev_default_seed" in rj:
+                                self.last_router_dev_seed = bool(rj["dev_default_seed"])
+                    except ValueError:
+                        pass
                 return name, "ok" if r.status_code < 400 else f"http_{r.status_code}"
             except Exception:  # noqa: BLE001
                 return name, "down"
 
         pairs = await asyncio.gather(*(one(n) for n in self.base))
+        if self.last_router_pubkey is None and dict(pairs).get("router") == "ok":
+            try:
+                pk_resp = await self.request("router", "GET", "/internal/node-pubkey", timeout=0.6)
+                if pk_resp.status_code < 300:
+                    pk_json = pk_resp.json()
+                    if isinstance(pk_json, dict) and pk_json.get("node_ed25519_pubkey"):
+                        self.last_router_pubkey = str(pk_json["node_ed25519_pubkey"])
+            except Exception:  # noqa: BLE001
+                pass
         return dict(pairs)
 
     async def aclose(self) -> None:

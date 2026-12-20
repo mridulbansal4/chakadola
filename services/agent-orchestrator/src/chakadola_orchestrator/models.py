@@ -11,28 +11,40 @@ Lang = Literal["or", "ta", "hi", "en"]
 
 
 class KinematicMOIEvidenceInput(BaseModel):
-    camera_or_sensor_id: str = Field(max_length=64)
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    camera_or_sensor_id: str = Field(min_length=1, max_length=64)
     captured_at_utc: str
     ntp_synced: bool
-    lat: float = Field(ge=-90, le=90)
-    lon: float = Field(ge=-180, le=180)
-    chainage_nh: str
+    lat: float = Field(ge=6.0, le=38.0)
+    lon: float = Field(ge=68.0, le=98.0)
+    chainage_nh: str = Field(min_length=1, max_length=128)
     delta_v_kmh: float = Field(ge=0, le=300)
     peak_g: float = Field(ge=0, le=150)
     rollover_flag: bool = False
     ejection_flag: bool = False
     fire_smoke_flag: bool = False
     entrapment_flag: bool = False
-    offending_vrn_anpr: str | None = None
+    offending_vrn_anpr: str | None = Field(default=None, max_length=32)
     faces_plates_redacted_in_ram: Literal[True] = True
-    redacted_clip_gcs_uri: str
+    redacted_clip_gcs_uri: str = Field(min_length=5, max_length=512)
     sha256_digest: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-fA-F]{64}$")
 
     @field_validator("captured_at_utc")
     @classmethod
     def _validate_captured_iso(cls, v: str) -> str:
-        s = v.strip()
-        datetime.fromisoformat(s.replace("Z", "+00:00"))
+        s = v.strip().replace("\x00", "")
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            raise ValueError("captured_at_utc must include an explicit UTC/timezone offset")
+        return s
+
+    @field_validator("redacted_clip_gcs_uri")
+    @classmethod
+    def _validate_clip_uri(cls, v: str) -> str:
+        s = v.strip().replace("\x00", "")
+        if not s.startswith(("gs://", "https://", "s3://", "data/demo_clips/")):
+            raise ValueError("redacted_clip_gcs_uri must use gs://, https://, s3://, or data/demo_clips/")
         return s
 
 
@@ -68,6 +80,8 @@ class RakshakDispatchRequest(BaseModel):
 
 
 class PreAuthRequest(BaseModel):
+    model_config = ConfigDict(extra="allow", allow_inf_nan=False)
+
     incident_id: str
     receiving_hfr_id: str
     tms_patient_reg_id: str = Field(min_length=1, max_length=48)
@@ -76,32 +90,59 @@ class PreAuthRequest(BaseModel):
     @field_validator("tms_patient_reg_id")
     @classmethod
     def _strip_tms(cls, v: str) -> str:
-        s = v.strip()
+        s = v.replace("\x00", "").strip()
         if not s:
             raise ValueError("tms_patient_reg_id must not be blank")
         return s
 
 
 class PoliceApproveRequest(BaseModel):
-    sho_officer_id: str = Field(min_length=3, max_length=48)
+    model_config = ConfigDict(extra="allow", allow_inf_nan=False)
+
+    sho_officer_id: str = Field(min_length=3, max_length=64)
     edar_victim_id: str = Field(min_length=1, max_length=48)
     verification_note: str | None = Field(default=None, max_length=500)
 
     @field_validator("sho_officer_id", "edar_victim_id")
     @classmethod
     def _strip_nonblank(cls, v: str) -> str:
-        s = v.strip()
+        s = v.replace("\x00", "").strip()
         if not s:
             raise ValueError("identifier must not be blank")
         return s
 
 
+class ChaosSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    ct_down: list[str] | str | bool = Field(default_factory=list)
+    cut_4g: bool = False
+    drop_4g: bool = False
+    airway_pitstop: bool = False
+    airway_compromised: bool = False
+
+    @field_validator("ct_down", mode="before")
+    @classmethod
+    def _validate_ct_down(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, bool):
+            return v
+        if isinstance(v, str):
+            return v
+        if isinstance(v, list) and all(isinstance(x, str) for x in v):
+            return v
+        raise ValueError("ct_down must be a boolean, HFR ID string, or list of HFR ID strings")
+
+
 class ReplayRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     scenario_id: str = "NH16_TANGI_NIGHT_2W_TBI_CT_DOWN"
     cadp_clip_id: str = "B"
     clip_id: str | None = None  # additive: explicit A..F
     monte_carlo_iterations: int = Field(default=500, ge=1, le=2000)
-    chaos: dict[str, Any] | None = None  # additive: {"ct_down": [...], "cut_4g": true, "airway_pitstop": true}
+    chaos: ChaosSpec | None = None
     language_code: Lang = "or"
 
 
@@ -125,5 +166,8 @@ TriageVoiceRequest = VoiceTriageTurnRequest
 
 
 class ClockAdvance(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     hours: float = Field(default=0.0, ge=0, le=24 * 30)
     minutes: float = Field(default=0.0, ge=0, le=60 * 24)
+    reset: bool = False

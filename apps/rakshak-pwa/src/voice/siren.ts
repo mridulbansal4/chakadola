@@ -4,6 +4,16 @@ let stopFn: (() => void) | null = null;
 /** 19 × 600ms pulses + 18 × 200ms gaps = 15,000ms continuous field haptic alert (cancelled on stopSiren). */
 const FULL_WINDOW_VIBRATE_MS = Array.from({ length: 37 }, (_, i) => (i % 2 === 0 ? 600 : 200));
 
+/** Primes/unlocks the WebAudio context inside a user gesture (e.g., Start live sensing) for pocket crash alerts. */
+export function primeSirenAudio(): void {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+  } catch {
+    /* WebAudio unavailable */
+  }
+}
+
 export function startSiren(): void {
   stopSiren();
   try {

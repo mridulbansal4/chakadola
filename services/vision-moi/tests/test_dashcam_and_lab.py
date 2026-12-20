@@ -270,3 +270,67 @@ def test_task90_e13_dpdp_fields_and_imu_reflection_padding():
     w_pot_prep = imu.preprocess(short_pot[0:3].T, short_pot[3:6].T, short_pot[6], 50.0)
     gate_pot = imu.physics_gate(w_pot_prep)
     assert gate_pot["features"]["post_motion_std_g"] > 0.01
+
+
+def test_task96_problem_details_nan_detector_channels_and_memoization():
+    import time
+    from datetime import datetime
+
+    from vision_moi.pipeline import analyze
+
+    # 1. Raw NaN / Infinity in /imu/classify JSON -> 422 RFC 9457 ProblemDetails (never 500!)
+    nan_raw = b'{"accel":[[NaN,0,1],[0,0,1],[0,0,1],[0,0,1]],"gyro":[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]}'
+    r_nan = client.post("/imu/classify", content=nan_raw, headers={"content-type": "application/json"})
+    assert r_nan.status_code == 422
+    assert r_nan.headers["content-type"].startswith("application/problem+json")
+    prob = r_nan.json()
+    assert prob["status"] == 422 and prob["error_code"] == "VALIDATION_FAILED" and "type" in prob
+
+    # 2. Non-string or unknown detector -> 422 RFC 9457 ProblemDetails (never 500!)
+    for bad_det in (123, ["yolo"], "yolo11x_bogus"):
+        r_a = client.post("/analyze", json={"clip_id": "C", "detector": bad_det})
+        assert r_a.status_code == 422
+        assert r_a.headers["content-type"].startswith("application/problem+json")
+        r_i = client.post("/inspect", json={"clip_id": "C", "detector": bad_det})
+        assert r_i.status_code == 422
+        assert r_i.headers["content-type"].startswith("application/problem+json")
+
+    # 3. 1-channel grayscale & 4-channel BGRA frame normalization + len<2 / fps<=0 guards
+    gray_frames = [np.full((360, 640), 110, dtype=np.uint8) for _ in range(10)]
+    bgra_frames = [np.full((360, 640, 4), 110, dtype=np.uint8) for _ in range(10)]
+    assert analyze(gray_frames, 15.0, backend="classical", save=False)["frames"] == 10
+    assert analyze(bgra_frames, 15.0, backend="classical", save=False)["frames"] == 10
+    with pytest.raises(ValueError, match="at least 2"):
+        analyze([gray_frames[0]], 15.0, backend="classical", save=False)
+    with pytest.raises(ValueError, match="fps"):
+        analyze(gray_frames, 0.0, backend="classical", save=False)
+    with pytest.raises(ValueError, match="fps"):
+        analyze(gray_frames, float("nan"), backend="classical", save=False)
+
+    # 4. Bundled clip repeat memoization (<100ms) + fresh E-13 DPDP log entry with +30d purge
+    client.post("/inspect", json={"clip_id": "A", "max_frames": 20})
+    before_total = client.get("/privacy/dpdp-log").json()["total_logged"]
+    t0 = time.perf_counter()
+    r_warm = client.post("/inspect", json={"clip_id": "A", "max_frames": 20})
+    warm_ms = (time.perf_counter() - t0) * 1000
+    assert r_warm.status_code == 200
+    assert r_warm.json()["cache_hit"] is True
+    assert r_warm.json()["impact_t_s"] is not None and r_warm.json()["impact_t_s"] >= 1.5
+    assert warm_ms < 100.0
+    dpdp_after = client.get("/privacy/dpdp-log").json()
+    assert dpdp_after["total_logged"] == before_total + 1
+    latest = dpdp_after["records"][-1]
+    assert latest["legal_basis"] == "DPDP_SEC_7F_MEDICAL_EMERGENCY"
+    inv_dt = datetime.fromisoformat(latest["invoked_at"].replace("Z", "+00:00"))
+    pur_dt = datetime.fromisoformat(latest["auto_purge_scheduled_at"].replace("Z", "+00:00"))
+    assert abs((pur_dt - inv_dt).total_seconds() - 30 * 86400) < 5
+
+    # 5. Uploaded bundled MP4 resolves 5-fold OOF metadata via SHA-256
+    r_up = client.post(
+        "/inspect",
+        files={"file": ("clip_B.mp4", clip_path("B").read_bytes(), "video/mp4")},
+        data={"max_frames": "12"},
+    )
+    assert r_up.status_code == 200
+    j_up = r_up.json()
+    assert j_up["oof_fold"] == 3 and isinstance(j_up["oof_prob"], float)

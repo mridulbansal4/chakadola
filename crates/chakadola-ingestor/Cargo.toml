@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+chakadola-crypto.workspace = true
 axum.workspace = true
 tokio.workspace = true
 tokio-stream.workspace = true

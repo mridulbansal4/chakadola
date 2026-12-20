@@ -28,14 +28,14 @@ def compute_acuity(state: dict[str, Any], moi: dict[str, Any] | None) -> dict[st
     entrapped = bool(state.get("entrapped")) or bool(moi.get("entrapment_flag"))
     energy = _clamp(max(dv / 90.0, pg / 22.0) + (0.10 if fire else 0.0))
 
-    p_airway = _clamp(0.08 + 0.72 * airway_bad + 0.12 * unconscious + 0.05 * energy)
-    p_hem = _clamp(0.10 + 0.62 * bleed + 0.15 * energy + 0.06 * entrapped)
+    p_airway = _clamp(0.08 + 0.78 * airway_bad + 0.10 * unconscious + 0.05 * energy)
+    p_hem = _clamp(0.10 + 0.72 * bleed + 0.14 * energy + 0.06 * entrapped)
     p_tbi = _clamp(0.08 + 0.55 * unconscious + 0.20 * ejection + 0.15 * energy + 0.05 * rollover)
     p_spine = _clamp(0.10 + 0.20 * unconscious + 0.20 * ejection + 0.20 * rollover + 0.20 * energy)
     p_entrap = _clamp(0.03 + 0.92 * entrapped)
     shock_index = 0.70 + 0.45 * bleed + 0.18 * airway_bad + 0.10 * unconscious + 0.15 * energy + 0.05 * entrapped
     shock_index = round(max(0.20, min(3.50, shock_index)), 2)
-    iss_hat = round(4 + 14 * p_tbi + 12 * p_hem + 8 * p_airway + 6 * p_spine + 4 * p_entrap, 1)
+    iss_hat = round(4 + 14 * p_tbi + 12 * p_hem + 11 * p_airway + 6 * p_spine + 4 * p_entrap, 1)
     return {
         "syndromic_vector": {
             "airway": round(p_airway, 3), "bleed": round(p_hem, 3), "tbi": round(p_tbi, 3),
@@ -46,7 +46,8 @@ def compute_acuity(state: dict[str, Any], moi: dict[str, Any] | None) -> dict[st
         "predicted_iss_tier": iss_tier(iss_hat),
         "severity": {
             "p_tbi": round(p_tbi, 3), "p_hemorrhage": round(p_hem, 3), "p_spine": round(p_spine, 3),
-            "iss_hat": iss_hat, "airway_compromised": airway_bad, "entrapped": entrapped,
+            "iss_hat": iss_hat, "airway_compromised": airway_bad, "hemorrhage_severe": bleed,
+            "entrapped": entrapped,
         },
         "acuity_model": ACUITY_MODEL,
     }

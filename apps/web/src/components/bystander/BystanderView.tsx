@@ -117,12 +117,65 @@ export function BystanderView() {
   const [transcriptOpen, setTranscriptOpen] = useState(true);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const bootedOnceRef = useRef(false);
   const probeLockRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tabBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const langBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const syncStateRef = useRef({
+    tab: activeTab,
+    lang: activeLang,
+    fast: fastDemo,
+    incident: boundIncident,
+  });
+  syncStateRef.current = {
+    tab: activeTab,
+    lang: activeLang,
+    fast: fastDemo,
+    incident: boundIncident,
+  };
 
   const pwaOrigin = useMemo(() => resolvePwaOrigin(PWA_URL), []);
+
+  const postPwaSync = useCallback(
+    (overrides?: Partial<{ tab: PwaTab; lang: PwaLang; theme: Theme; fast: boolean; incident: string | null }>) => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      const cur = syncStateRef.current;
+      const theme = overrides?.theme ?? readDomTheme();
+      const tab = overrides?.tab ?? cur.tab;
+      const lang = overrides?.lang ?? cur.lang;
+      const fast = overrides?.fast ?? cur.fast;
+      const incident = overrides?.incident !== undefined ? overrides.incident : cur.incident;
+
+      win.postMessage({ type: "chakadola:theme", theme }, pwaOrigin);
+      win.postMessage(
+        {
+          type: "chakadola:navigate",
+          tab,
+          lang,
+          theme,
+          fast,
+          incident,
+          incident_id: incident,
+        },
+        pwaOrigin,
+      );
+      win.postMessage(
+        {
+          type: "chakadola:config",
+          fast,
+          incident,
+          incident_id: incident,
+          tab,
+          lang,
+          theme,
+        },
+        pwaOrigin,
+      );
+    },
+    [pwaOrigin],
+  );
 
   const probePwa = useCallback(async () => {
     if (probeLockRef.current) return;
@@ -141,14 +194,17 @@ export function BystanderView() {
   useEffect(() => {
     const domTheme = readDomTheme();
     setCurrentTheme(domTheme);
-    setFrameBoot({
-      incident: initialIncident,
-      fast: true,
-      theme: domTheme,
-      tab: "sos",
-      lang: "or",
-    });
-    setMounted(true);
+    if (!bootedOnceRef.current) {
+      bootedOnceRef.current = true;
+      setFrameBoot({
+        incident: initialIncident,
+        fast: true,
+        theme: domTheme,
+        tab: "sos",
+        lang: "or",
+      });
+      setMounted(true);
+    }
     void probePwa();
   }, [initialIncident, probePwa]);
 
@@ -158,15 +214,12 @@ export function BystanderView() {
       const data = e.data as { type?: string } | null;
       if (data?.type === "chakadola:pwa-ready") {
         setStatus("online");
-        iframeRef.current?.contentWindow?.postMessage(
-          { type: "chakadola:theme", theme: readDomTheme() },
-          pwaOrigin,
-        );
+        postPwaSync();
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [pwaOrigin]);
+  }, [postPwaSync, pwaOrigin]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -227,22 +280,15 @@ export function BystanderView() {
   }, [activeLang, playLangPrompt, playingVoice]);
 
   /**
-   * Switching tab or language never remounts `<iframe>` (preventing Night Command white flashes
-   * and preserving active SOS countdown & minted Ed25519 Rah-Veer keys); sends postMessage sync instead.
+   * Switching tab, language, fast countdown, or incident binding never mutates `frameBoot`
+   * (zero iframe reloads — preserving Night Command theme, active SOS countdown, and Ed25519 keys).
    */
   const selectTab = useCallback(
     (nextTab: PwaTab) => {
       setActiveTab(nextTab);
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: "chakadola:navigate", tab: nextTab, lang: activeLang, theme: currentTheme },
-        pwaOrigin,
-      );
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: "chakadola:theme", theme: currentTheme },
-        pwaOrigin,
-      );
+      postPwaSync({ tab: nextTab });
     },
-    [activeLang, currentTheme, pwaOrigin],
+    [postPwaSync],
   );
 
   const selectLang = useCallback(
@@ -252,39 +298,28 @@ export function BystanderView() {
       if (playingVoice) {
         playLangPrompt(nextLang);
       }
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: "chakadola:navigate", tab: activeTab, lang: nextLang, theme: currentTheme },
-        pwaOrigin,
-      );
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: "chakadola:theme", theme: currentTheme },
-        pwaOrigin,
-      );
+      postPwaSync({ lang: nextLang });
     },
-    [activeTab, currentTheme, playLangPrompt, playingVoice, pwaOrigin],
+    [playLangPrompt, playingVoice, postPwaSync],
   );
 
   const toggleFastCountdown = () => {
     const nextFast = !fastDemo;
     setFastDemo(nextFast);
-    setFrameBoot({
-      incident: boundIncident,
-      fast: nextFast,
-      theme: currentTheme,
-      tab: activeTab,
-      lang: activeLang,
-    });
+    postPwaSync({ fast: nextFast });
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "chakadola:fast", fast: nextFast },
+      pwaOrigin,
+    );
   };
 
   const bindLiveIncident = (incidentId: string) => {
     setBoundIncident(incidentId);
-    setFrameBoot({
-      incident: incidentId,
-      fast: fastDemo,
-      theme: currentTheme,
-      tab: activeTab,
-      lang: activeLang,
-    });
+    postPwaSync({ incident: incidentId });
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "chakadola:incident", incident: incidentId, incident_id: incidentId },
+      pwaOrigin,
+    );
   };
 
   const reloadPhone = () => {
@@ -386,7 +421,7 @@ export function BystanderView() {
   const voiceHeaderLabel = voiceErrorNote ?? `Tier-1 WAV (${activeLang}) · ${ATLS_SAMPLE_PROMPT_ID}`;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1180px] items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+    <div className="mx-auto grid w-full max-w-[1180px] grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
       {/* Left 7 columns: editorial heading, 2x2 hairline capability matrix, F-16 Kavach-Tag spec, and controls */}
       <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
         <PageHeading
@@ -429,7 +464,7 @@ export function BystanderView() {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-hairline py-3.5 text-xs">
             <div className="flex min-w-0 items-center gap-2 text-ink-2">
               <Radio size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
-              <span>
+              <span className="min-w-0 break-words">
                 <strong className="font-medium text-ink">F-16 · ₹690 Kavach-Tag</strong> companion beacon:{" "}
                 <span className="font-mono text-ink-muted">
                   ESP32-C3 + LSM6DS3 6-axis IMU + A7670C LTE/2G + SX1262 865 MHz LoRa
@@ -438,7 +473,7 @@ export function BystanderView() {
             </div>
             <Link
               href="/vision#kavach"
-              className="corridor-link inline-flex min-h-7 shrink-0 items-center font-medium transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+              className="corridor-link inline-flex min-h-[44px] shrink-0 items-center font-medium transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:min-h-7"
             >
               Hardware schematic →
             </Link>
@@ -467,7 +502,7 @@ export function BystanderView() {
                     aria-checked={selected}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => selectTab(t.id)}
-                    className={`press inline-flex h-8 cursor-pointer items-center rounded-pill px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                    className={`press inline-flex min-h-[44px] cursor-pointer items-center rounded-pill px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0 ${
                       selected ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                     }`}
                   >
@@ -496,7 +531,7 @@ export function BystanderView() {
                     aria-checked={selected}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => selectLang(l.code)}
-                    className={`press inline-flex h-8 cursor-pointer items-center rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                    className={`press inline-flex min-h-[44px] cursor-pointer items-center rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0 ${
                       selected ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                     }`}
                   >
@@ -513,7 +548,7 @@ export function BystanderView() {
               aria-pressed={fastDemo}
               onClick={toggleFastCountdown}
               data-testid="toggle-fast-demo"
-              className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+              className={`press inline-grid min-h-[44px] cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-10 sm:min-h-0 ${
                 fastDemo
                   ? "border-transparent bg-sky text-on-sky hover:brightness-[0.97]"
                   : "border-hairline bg-surface text-ink hover:bg-surface-subtle hover:text-ink-black"
@@ -538,7 +573,7 @@ export function BystanderView() {
               aria-pressed={playingVoice}
               onClick={toggleVoiceAudition}
               data-testid="test-atls-voice"
-              className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+              className={`press inline-grid min-h-[44px] cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-10 sm:min-h-0 ${
                 playingVoice
                   ? "border-transparent bg-action text-on-action"
                   : "border-hairline bg-surface text-ink hover:bg-chip hover:text-ink-black"
@@ -558,19 +593,37 @@ export function BystanderView() {
               </span>
             </button>
 
-            <Pill onClick={reloadPhone} icon={<RefreshCw {...ICON} className="text-ink-icon" />} data-testid="reload-phone">
+            <Pill
+              onClick={reloadPhone}
+              icon={<RefreshCw {...ICON} className="text-ink-icon" />}
+              data-testid="reload-phone"
+              className="min-h-[44px] sm:min-h-0"
+            >
               Reload phone
             </Pill>
 
-            <PillLink href={standaloneHref} external icon={<ExternalLink {...ICON} className="text-ink-icon" />}>
+            <PillLink
+              href={standaloneHref}
+              external
+              icon={<ExternalLink {...ICON} className="text-ink-icon" />}
+              className="min-h-[44px] sm:min-h-0"
+            >
               Open standalone :3001
             </PillLink>
 
-            <PillLink href={auditHref} icon={<ShieldCheck {...ICON} className="text-ink-icon" />}>
+            <PillLink
+              href={auditHref}
+              icon={<ShieldCheck {...ICON} className="text-ink-icon" />}
+              className="min-h-[44px] sm:min-h-0"
+            >
               Rah-Veer audit
             </PillLink>
 
-            <PillLink href="/console" icon={<ArrowLeft {...ICON} className="text-ink-icon" />}>
+            <PillLink
+              href="/console"
+              icon={<ArrowLeft {...ICON} className="text-ink-icon" />}
+              className="min-h-[44px] sm:min-h-0"
+            >
               Live mesh
             </PillLink>
 
@@ -579,6 +632,7 @@ export function BystanderView() {
                 tone="primary"
                 onClick={() => bindLiveIncident(liveTop.incident_id)}
                 data-testid="sync-live-incident"
+                className="min-h-[44px] sm:min-h-0"
               >
                 Bind incident {shortHash(liveTop.incident_id, 6, 4)}
               </Pill>
@@ -592,14 +646,14 @@ export function BystanderView() {
               aria-expanded={transcriptOpen}
               aria-controls={transcriptPanelId}
               onClick={() => setTranscriptOpen((v) => !v)}
-              className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 font-mono text-ink-muted transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-left font-mono text-ink-muted transition-colors duration-150 hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:min-h-7"
             >
               <span>{voiceHeaderLabel} · 0% free-form LLM advice (R-01)</span>
               <ChevronDown
                 size={14}
                 strokeWidth={1.5}
                 aria-hidden="true"
-                className={`text-ink-icon transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                className={`shrink-0 text-ink-icon transition-transform duration-200 ease-out motion-reduce:transition-none ${
                   transcriptOpen ? "rotate-180" : ""
                 }`}
               />
@@ -618,7 +672,7 @@ export function BystanderView() {
                 transcriptOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
               }`}
             >
-              <div className="min-h-0 overflow-clip">
+              <div className="min-h-0 min-w-0 overflow-clip">
                 <p
                   lang={activeLang}
                   className={`mt-1 text-sm text-ink ${activeLang === "or" ? "font-odia" : ""}`.trim()}
@@ -639,9 +693,12 @@ export function BystanderView() {
         </div>
       </div>
 
-      {/* Right 5 columns: centered matte-obsidian smartphone chassis with persistent non-remounting iframe */}
-      <section aria-label="Rakshak live smartphone hardware stage" className="flex flex-col items-center justify-center lg:col-span-5">
-        <div className="phone-chassis-wrap w-full">
+      {/* Right 5 columns: min-w-0 prevents 394px phone chassis from stretching mobile <lg grid beyond 375px */}
+      <section
+        aria-label="Rakshak live smartphone hardware stage"
+        className="flex min-w-0 w-full flex-col items-center justify-center lg:col-span-5"
+      >
+        <div className="phone-chassis-wrap min-w-0 w-full max-w-full">
           <div className="phone-chassis" style={{ height: "min(740px, calc(100dvh - 150px))" }}>
             <span className="phone-hw-btn mute" aria-hidden="true" />
             <span className="phone-hw-btn vol-up" aria-hidden="true" />
@@ -686,10 +743,7 @@ export function BystanderView() {
                     ref={iframeRef}
                     src={embedSrc}
                     onLoad={() => {
-                      iframeRef.current?.contentWindow?.postMessage(
-                        { type: "chakadola:theme", theme: readDomTheme() },
-                        pwaOrigin,
-                      );
+                      postPwaSync();
                     }}
                     title="Chakadola Rakshak mobile screen"
                     allow="microphone; geolocation"

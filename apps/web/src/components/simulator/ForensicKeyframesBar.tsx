@@ -102,9 +102,9 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
     try {
       const raw = await apiPost<unknown>(
         "/api/v1/vision/inspect",
-        { clip_id: targetClip, max_frames: 28 },
+        { clip_id: targetClip, max_frames: 12 },
         false,
-        25_000,
+        45_000,
       );
       const parsed = normalizeInspectKeyframes(raw, targetClip);
       setCache((prev) => ({ ...prev, [targetClip]: parsed }));
@@ -132,13 +132,13 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
       data-testid="simulator-forensic-keyframes"
       className="mb-4 overflow-clip rounded-card border border-hairline bg-surface"
     >
-      <div className="flex h-10 items-center justify-between gap-3 px-4">
+      <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 sm:h-10 sm:min-h-0">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
-          className="flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-pill px-2 -mx-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black active:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+          className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-pill px-2 -mx-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black active:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0"
         >
           <span className="inline-flex min-w-0 items-center gap-2">
             <ScanEye size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
@@ -184,7 +184,7 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
           open ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
         }`}
       >
-        <div className="min-h-0 overflow-clip">
+        <div className="min-h-0 min-w-0 overflow-clip">
           <div className="border-t border-hairline bg-surface-subtle px-4 py-4">
             {isLoading ? (
               <div role="status" aria-live="polite" className="flex items-center gap-2 py-3 text-xs text-ink-muted">
@@ -197,7 +197,7 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
                 <button
                   type="button"
                   onClick={() => void fetchInspect(clipId)}
-                  className="press h-8 cursor-pointer rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                  className="press min-h-[44px] cursor-pointer rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0"
                 >
                   Retry inspect
                 </button>
@@ -238,7 +238,7 @@ export function ForensicKeyframesBar({ clipId }: { clipId: string }) {
                     ) : null}
                     <Link
                       href={`/vision?clip=${clipId}`}
-                      className="corridor-link inline-flex min-h-7 items-center font-medium transition-colors duration-150 hover:text-ink-black sm:hidden"
+                      className="corridor-link inline-flex min-h-[44px] items-center font-medium transition-colors duration-150 hover:text-ink-black sm:hidden"
                     >
                       Open in Vision lab →
                     </Link>

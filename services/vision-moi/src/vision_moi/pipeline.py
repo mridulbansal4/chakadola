@@ -3,20 +3,24 @@
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
+import math
+import threading
 import time
 
 import cv2
 import numpy as np
 
 from . import config
-from .anpr import anpr_for_track, empty_anpr, locate_plates, read_plate
+from .anpr import anpr_for_track_with_boxes, empty_anpr, locate_plates, read_plate
 from .dashcam_flow import analyze_dashcam
 from .detector import make_detector
 from .hazards import fire_smoke
 from .kinematics import analyze_tracks
 from .privacy import encode_and_hash, log_dpdp, redact, redact_with_boxes, save_redacted
-from .tracker import ByteTrackLite
+from .tracker import ByteTrackLite, iou
+from .video_io import clip_path
 
 SYNTHETIC_NOTE = (
     "Validated ONLY on procedurally generated synthetic clips (CoERS Rule 02); "
@@ -78,19 +82,97 @@ def _encode_jpeg_b64(img: np.ndarray, quality: int = 70) -> tuple[str, str]:
     return base64.b64encode(raw).decode("ascii"), hashlib.sha256(raw).hexdigest()
 
 
+def _to_bgr_640x360(f: np.ndarray) -> np.ndarray:
+    if not isinstance(f, np.ndarray) or f.ndim < 2 or f.shape[0] <= 0 or f.shape[1] <= 0:
+        raise ValueError("invalid frame array")
+    if f.ndim == 2:
+        f = cv2.cvtColor(f, cv2.COLOR_GRAY2BGR)
+    elif f.ndim == 3 and f.shape[2] == 1:
+        f = cv2.cvtColor(f, cv2.COLOR_GRAY2BGR)
+    elif f.ndim == 3 and f.shape[2] == 4:
+        f = cv2.cvtColor(f, cv2.COLOR_BGRA2BGR)
+    elif f.ndim != 3 or f.shape[2] != 3:
+        raise ValueError(f"unsupported frame shape {f.shape}; expected 1, 3, or 4 channels")
+    if f.dtype != np.uint8:
+        f = np.clip(f, 0, 255).astype(np.uint8)
+    return f if (f.shape[1] == 640 and f.shape[0] == 360) else cv2.resize(f, (640, 360))
+
+
 def _normalize_canvas(
     frames: list[np.ndarray], plate: np.ndarray | None
 ) -> tuple[list[np.ndarray], np.ndarray | None]:
-    norm_frames = [
-        f if (f.shape[1] == 640 and f.shape[0] == 360) else cv2.resize(f, (640, 360))
-        for f in frames
-    ]
-    norm_plate = None
-    if plate is not None:
-        norm_plate = (
-            plate if (plate.shape[1] == 640 and plate.shape[0] == 360) else cv2.resize(plate, (640, 360))
-        )
+    norm_frames = [_to_bgr_640x360(f) for f in frames]
+    norm_plate = _to_bgr_640x360(plate) if plate is not None else None
     return norm_frames, norm_plate
+
+
+def _select_anpr_obs(strike, f0: int, fps: float, width: int = 640) -> list[tuple[int, tuple]]:
+    """Select up to 8 sharpest-candidate vehicle observations in `[f0 - 2.0*fps .. f0 + 1.5*fps]`."""
+    lo_f = f0 - 2.0 * fps
+    hi_f = f0 + 1.5 * fps
+    windowed = [
+        (o.frame, o.box)
+        for o in strike.obs
+        if lo_f <= o.frame <= hi_f and o.box[0] > 2 and o.box[0] + o.box[2] < width - 2
+    ]
+    if not windowed:
+        windowed = [
+            (o.frame, o.box)
+            for o in strike.obs
+            if o.frame <= hi_f and o.box[0] > 2 and o.box[0] + o.box[2] < width - 2
+        ]
+    windowed.sort(key=lambda fb: abs(fb[0] - f0))
+    return sorted(windowed[:8], key=lambda fb: fb[0])
+
+
+def _match_offending_plate_iou(
+    frame: np.ndarray,
+    f_idx: int,
+    veh_box: tuple[int, int, int, int],
+    matched_boxes: list[tuple[int, tuple[int, int, int, int], tuple[int, int, int, int]]],
+    target_vrn: str | None,
+) -> tuple | None:
+    """Match verified offending plate across timeline frames via relative geometry + IoU (0 extra OCR calls)."""
+    if not target_vrn or not matched_boxes:
+        return None
+    for vf, p_box, _ in matched_boxes:
+        if vf == f_idx:
+            return p_box
+    rxs, rys, rws, rhs = [], [], [], []
+    for _, (px, py, pw, ph), (vx, vy, vw, vh) in matched_boxes:
+        rxs.append((px - vx) / max(1.0, float(vw)))
+        rys.append((py - vy) / max(1.0, float(vh)))
+        rws.append(pw / max(1.0, float(vw)))
+        rhs.append(ph / max(1.0, float(vh)))
+    bx, by, bw, bh = veh_box
+    proj_box = (
+        int(round(bx + float(np.mean(rxs)) * bw)),
+        int(round(by + float(np.mean(rys)) * bh)),
+        max(1, int(round(float(np.mean(rws)) * bw))),
+        max(1, int(round(float(np.mean(rhs)) * bh))),
+    )
+    cands = locate_plates(frame, veh_box)
+    if not cands:
+        return None
+    best = max(cands, key=lambda c: iou(c, proj_box))
+    if iou(best, proj_box) >= 0.20:
+        return best
+    return None
+
+
+_ANALYZE_CACHE: dict[tuple[str, str, int], dict] = {}
+_INSPECT_CACHE: dict[tuple[str, int, str, int], dict] = {}
+_CACHE_META_LOCK = threading.Lock()
+_KEY_LOCKS: dict[tuple, threading.Lock] = {}
+
+
+def _get_key_lock(key: tuple) -> threading.Lock:
+    with _CACHE_META_LOCK:
+        lk = _KEY_LOCKS.get(key)
+        if lk is None:
+            lk = threading.Lock()
+            _KEY_LOCKS[key] = lk
+        return lk
 
 
 def _verified_offending_plate(
@@ -119,11 +201,16 @@ def analyze(
     backend: str | None = None,
     save: bool | None = None,
     fold_idx: int | None = None,
+    upload_sha256: str | None = None,
 ) -> dict:
     t_all = time.perf_counter()
     lat: dict[str, float] = {}
-    if not frames:
-        raise ValueError("no decodable frames")
+    if not frames or len(frames) < 2:
+        raise ValueError("need at least 2 decodable frames")
+    fps_val = float(fps)
+    if not math.isfinite(fps_val) or fps_val <= 0.0:
+        raise ValueError("fps must be a finite positive number")
+    fps = fps_val
 
     norm_frames, norm_plate = _normalize_canvas(frames, plate)
     t = time.perf_counter()
@@ -134,7 +221,14 @@ def analyze(
 
     if det.name.startswith("yolo"):
         kin = analyze_dashcam(
-            norm_frames, fps, det=det, quality=q, fold_idx=fold_idx, max_yolo_steps=28, clip_id=clip_id
+            norm_frames,
+            fps,
+            det=det,
+            quality=q,
+            fold_idx=fold_idx,
+            max_yolo_steps=36,
+            clip_id=clip_id,
+            upload_sha256=upload_sha256,
         )
         stab = norm_frames
         all_tracks = kin["tracks"]
@@ -142,7 +236,7 @@ def analyze(
         temporal_model = kin["temporal_model"]
         lat["detect_track_ms"] = (time.perf_counter() - t) * 1000
         t = time.perf_counter()
-        step_tol = max(1, int(round(len(norm_frames) / 28.0)))
+        step_tol = max(1, int(round(len(norm_frames) / 36.0)))
     else:
         trk = ByteTrackLite(fps)
         stab = []
@@ -175,17 +269,17 @@ def analyze(
     hz = fire_smoke(stab, site_box, f0, fps)
     lat["kinematics_ms"] = (time.perf_counter() - t) * 1000
 
-    # M-07 ANPR: ONLY the offending (striking) vehicle, pre-impact crops
+    # M-07 ANPR: ONLY the offending (striking) vehicle, [f0 - 2.0*fps .. f0 + 1.5*fps] crops
     t = time.perf_counter()
     anpr = empty_anpr("NOT_RUN_NO_CRASH")
+    matched_plates: list[tuple[int, tuple[int, int, int, int], tuple[int, int, int, int]]] = []
     if is_crash:
         if strike is not None and f0 is not None:
-            pre = [
-                (o.frame, o.box)
-                for o in strike.obs
-                if o.frame <= f0 and o.box[0] > 2 and o.box[0] + o.box[2] < 638
-            ][-6:]
-            anpr = anpr_for_track(stab, pre) if pre else empty_anpr("HIT_AND_RUN_UNKNOWN_VRN")
+            pre = _select_anpr_obs(strike, f0, fps, width=640)
+            if pre:
+                anpr, matched_plates = anpr_for_track_with_boxes(stab, pre)
+            else:
+                anpr = empty_anpr("HIT_AND_RUN_UNKNOWN_VRN")
         else:
             anpr = empty_anpr("HIT_AND_RUN_UNKNOWN_VRN")
     lat["anpr_ms"] = (time.perf_counter() - t) * 1000
@@ -200,7 +294,9 @@ def analyze(
             ob = [o for o in strike.obs if abs(o.frame - k) <= step_tol]
             if ob:
                 nearest_ob = min(ob, key=lambda o: abs(o.frame - k))
-                keep = _verified_offending_plate(stab[k], nearest_ob.box, anpr["vrn"])
+                keep = _match_offending_plate_iou(stab[k], k, nearest_ob.box, matched_plates, anpr["vrn"])
+                if keep is None:
+                    keep = _verified_offending_plate(stab[k], nearest_ob.box, anpr["vrn"])
         red, info = redact(stab[k], keep)
         data, digest = encode_and_hash(red)
         item = dict(frame=k, t_s=round(k / fps, 2), sha256=digest, **info)
@@ -239,6 +335,7 @@ def analyze(
         "ens_prob": kin.get("ens_prob", conf_val),
         "oof_fold": kin.get("oof_fold"),
         "oof_prob": kin.get("oof_prob"),
+        "in_sample_fit": bool(kin.get("in_sample_fit", False)),
         "delta_v_kmh": dv,
         "peak_g": round(float(kin["peak_g"]), 2) if is_crash else 0.0,
         "rider_ejection_flag": ejection,
@@ -283,11 +380,52 @@ def analyze(
 def analyze_clip(clip_id: str, backend: str | None = None, save: bool | None = None) -> dict:
     from .video_io import load_clip
 
+    should_save = save if save is not None else config.SAVE_KEYFRAMES
+    p = clip_path(clip_id)
+    if not should_save and p.is_file():
+        det_name = make_detector(backend).name
+        cache_key = (clip_id, det_name, p.stat().st_mtime_ns)
+        with _CACHE_META_LOCK:
+            cached = _ANALYZE_CACHE.get(cache_key)
+        if cached is not None:
+            out = copy.deepcopy(cached)
+            log_dpdp(
+                f"clip:{clip_id}",
+                out["faces_blurred"],
+                out["plates_blurred"],
+                out["redacted_frame_sha256"],
+            )
+            out["cache_hit"] = True
+            return out
+        with _get_key_lock(("analyze", *cache_key)):
+            with _CACHE_META_LOCK:
+                cached = _ANALYZE_CACHE.get(cache_key)
+            if cached is not None:
+                out = copy.deepcopy(cached)
+                log_dpdp(
+                    f"clip:{clip_id}",
+                    out["faces_blurred"],
+                    out["plates_blurred"],
+                    out["redacted_frame_sha256"],
+                )
+                out["cache_hit"] = True
+                return out
+            frames, fps, plate = load_clip(clip_id)
+            cond = config.seed_clips().get(clip_id, {}).get("condition")
+            out = analyze(frames, fps, clip_id=clip_id, condition=cond, plate=plate, backend=backend, save=save)
+            manifest_clips = {c["clip_id"]: c for c in config.clips_manifest().get("clips", [])}
+            out["synthetic_clip"] = bool(manifest_clips.get(clip_id, {}).get("synthetic", False))
+            with _CACHE_META_LOCK:
+                _ANALYZE_CACHE[cache_key] = copy.deepcopy(out)
+            out["cache_hit"] = False
+            return out
+
     frames, fps, plate = load_clip(clip_id)
     cond = config.seed_clips().get(clip_id, {}).get("condition")
     out = analyze(frames, fps, clip_id=clip_id, condition=cond, plate=plate, backend=backend, save=save)
     manifest_clips = {c["clip_id"]: c for c in config.clips_manifest().get("clips", [])}
     out["synthetic_clip"] = bool(manifest_clips.get(clip_id, {}).get("synthetic", False))
+    out["cache_hit"] = False
     return out
 
 
@@ -300,6 +438,7 @@ def inspect_frames(
     plate: np.ndarray | None = None,
     backend: str | None = None,
     max_frames: int = 28,
+    upload_sha256: str | None = None,
 ) -> dict:
     """Interactive workbench inspector (`POST /inspect`).
 
@@ -307,8 +446,12 @@ def inspect_frames(
     frames, redacting EVERY exported timeline frame and forensic keyframe in RAM (`DPDP Sec 7(f)`).
     """
     t0_all = time.perf_counter()
-    if not frames:
-        raise ValueError("no decodable frames")
+    if not frames or len(frames) < 2:
+        raise ValueError("need at least 2 decodable frames")
+    fps_val = float(fps)
+    if not math.isfinite(fps_val) or fps_val <= 0.0:
+        raise ValueError("fps must be a finite positive number")
+    fps = fps_val
 
     norm_frames, norm_plate = _normalize_canvas(frames, plate)
     width, height = 640, 360
@@ -318,7 +461,15 @@ def inspect_frames(
     det = make_detector(backend or "yolo")
     det.prime(norm_frames, norm_plate)
     q = image_quality(norm_frames)
-    kin = analyze_dashcam(norm_frames, fps, det=det, quality=q, max_yolo_steps=max_f, clip_id=clip_id)
+    kin = analyze_dashcam(
+        norm_frames,
+        fps,
+        det=det,
+        quality=q,
+        max_yolo_steps=max_f,
+        clip_id=clip_id,
+        upload_sha256=upload_sha256,
+    )
     det_ms = (time.perf_counter() - t_det) * 1000
 
     is_crash = bool(kin["is_crash"])
@@ -339,14 +490,14 @@ def inspect_frames(
     hz = fire_smoke(norm_frames, site_box, f0, fps)
 
     anpr = empty_anpr("NOT_RUN_NO_CRASH")
+    matched_plates: list[tuple[int, tuple[int, int, int, int], tuple[int, int, int, int]]] = []
     if is_crash:
         if strike is not None and f0 is not None:
-            pre = [
-                (o.frame, o.box)
-                for o in strike.obs
-                if o.frame <= f0 and o.box[0] > 2 and o.box[0] + o.box[2] < width - 2
-            ][-6:]
-            anpr = anpr_for_track(norm_frames, pre) if pre else empty_anpr("HIT_AND_RUN_UNKNOWN_VRN")
+            pre = _select_anpr_obs(strike, f0, fps, width=width)
+            if pre:
+                anpr, matched_plates = anpr_for_track_with_boxes(norm_frames, pre)
+            else:
+                anpr = empty_anpr("HIT_AND_RUN_UNKNOWN_VRN")
         else:
             anpr = empty_anpr("HIT_AND_RUN_UNKNOWN_VRN")
 
@@ -396,7 +547,9 @@ def inspect_frames(
             ob_s = [o for o in strike.obs if abs(o.frame - f_idx) <= step_tol]
             if ob_s:
                 nearest_ob = min(ob_s, key=lambda o: abs(o.frame - f_idx))
-                keep_plate = _verified_offending_plate(norm_frames[f_idx], nearest_ob.box, anpr["vrn"])
+                keep_plate = _match_offending_plate_iou(
+                    norm_frames[f_idx], f_idx, nearest_ob.box, matched_plates, anpr["vrn"]
+                )
         red_img, red_info, red_zones = redact_with_boxes(norm_frames[f_idx], keep_plate)
         b64, sha = _encode_jpeg_b64(red_img, quality=70)
         redacted_cache[f_idx] = (b64, sha, red_info, red_zones)
@@ -448,7 +601,11 @@ def inspect_frames(
                 ob_kf = [o for o in strike.obs if abs(o.frame - kf) <= step_tol]
                 if ob_kf:
                     nearest_kf = min(ob_kf, key=lambda o: abs(o.frame - kf))
-                    keep_kf = _verified_offending_plate(norm_frames[kf], nearest_kf.box, anpr["vrn"])
+                    keep_kf = _match_offending_plate_iou(
+                        norm_frames[kf], kf, nearest_kf.box, matched_plates, anpr["vrn"]
+                    )
+                    if keep_kf is None:
+                        keep_kf = _verified_offending_plate(norm_frames[kf], nearest_kf.box, anpr["vrn"])
             red_img, r_info, r_zones = redact_with_boxes(norm_frames[kf], keep_kf)
             b64, sha = _encode_jpeg_b64(red_img, quality=72)
             redacted_cache[kf] = (b64, sha, r_info, r_zones)
@@ -503,6 +660,7 @@ def inspect_frames(
         "ens_prob": kin.get("ens_prob", conf_val),
         "oof_fold": kin.get("oof_fold"),
         "oof_prob": kin.get("oof_prob"),
+        "in_sample_fit": bool(kin.get("in_sample_fit", False)),
         "impact_t_s": round(f0 / max(fps, 1.0), 2) if (is_crash and f0 is not None) else None,
         "peak_t_s": round(ref_frame / max(fps, 1.0), 2),
         "duration_s": duration_s,
@@ -544,14 +702,66 @@ def inspect_frames(
 def inspect_clip(clip_id: str, max_frames: int = 28, backend: str | None = None) -> dict:
     from .video_io import load_clip
 
+    max_f = int(np.clip(max_frames or 28, 8, 48))
+    p = clip_path(clip_id)
+    if p.is_file():
+        det_name = make_detector(backend or "yolo").name
+        cache_key = (clip_id, max_f, det_name, p.stat().st_mtime_ns)
+        with _CACHE_META_LOCK:
+            cached = _INSPECT_CACHE.get(cache_key)
+        if cached is not None:
+            t_hit = time.perf_counter()
+            out = copy.deepcopy(cached)
+            log_dpdp(
+                f"inspect:{clip_id}",
+                out["faces_blurred"],
+                out["plates_blurred"],
+                out["redacted_frame_sha256"],
+            )
+            out["cache_hit"] = True
+            out["latency_ms"] = max(0.1, round((time.perf_counter() - t_hit) * 1000, 2))
+            return out
+        with _get_key_lock(("inspect", *cache_key)):
+            with _CACHE_META_LOCK:
+                cached = _INSPECT_CACHE.get(cache_key)
+            if cached is not None:
+                t_hit = time.perf_counter()
+                out = copy.deepcopy(cached)
+                log_dpdp(
+                    f"inspect:{clip_id}",
+                    out["faces_blurred"],
+                    out["plates_blurred"],
+                    out["redacted_frame_sha256"],
+                )
+                out["cache_hit"] = True
+                out["latency_ms"] = max(0.1, round((time.perf_counter() - t_hit) * 1000, 2))
+                return out
+            frames, fps, plate = load_clip(clip_id)
+            cond = config.seed_clips().get(clip_id, {}).get("condition")
+            out = inspect_frames(
+                frames,
+                fps,
+                clip_id=clip_id,
+                condition=cond,
+                plate=plate,
+                backend=backend,
+                max_frames=max_f,
+            )
+            with _CACHE_META_LOCK:
+                _INSPECT_CACHE[cache_key] = copy.deepcopy(out)
+            out["cache_hit"] = False
+            return out
+
     frames, fps, plate = load_clip(clip_id)
     cond = config.seed_clips().get(clip_id, {}).get("condition")
-    return inspect_frames(
+    out = inspect_frames(
         frames,
         fps,
         clip_id=clip_id,
         condition=cond,
         plate=plate,
         backend=backend,
-        max_frames=max_frames,
+        max_frames=max_f,
     )
+    out["cache_hit"] = False
+    return out

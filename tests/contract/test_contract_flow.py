@@ -169,11 +169,12 @@ def test_api12_api13_rah_veer_zero_pii(client: httpx.Client) -> None:
         "emt_ed25519_sig": emt.json()["emt_ed25519_sig"]})
     assert pk_hex not in str(tok), "raw bystander key must not be echoed; only its SHA-256"
     challenge = f"PFMS-{uuid.uuid4().hex}"
+    claim_msg = f"CHK-RAHVEER-CLAIM-v1|{tok['poa_token_id']}|{challenge}".encode()
     p13 = "/api/v1/rah-veer/verify-claim"
     claim = call(client, "POST", p13, p13, 200, {
         "poa_token_id": tok["poa_token_id"], "bystander_ephemeral_pubkey_hex": pk_hex,
         "pfms_challenge_nonce": challenge,
-        "challenge_ed25519_sig": sk_b.sign(challenge.encode()).signature.hex()})
+        "challenge_ed25519_sig": sk_b.sign(claim_msg).signature.hex()})
     assert claim.get("eligible", claim.get("rah_veer_eligible")) is True
     pii = client.post(p, json={"incident_id": inc, "bystander_ephemeral_pubkey_hex": pk_hex,
                                "phone": "9999999999", "emt_unit_id": "X", "handover_geohash7": gh7,
@@ -192,7 +193,9 @@ def test_api14_merkle_proof_and_pdf(client: httpx.Client) -> None:
 def test_api15_corridor_preempt(client: httpx.Client) -> None:
     p = "/api/v1/corridor/preempt"
     body = request_example(p, "post")
-    body.update({"ambulance_id": "OD-108-ALS-001", "incident_id": CTX["incident_id"], "distance_to_junction_meters": 280})
+    body.update(
+        {"ambulance_id": "OD-108-ALS-001", "incident_id": CTX["incident_id"], "distance_to_junction_meters": 280}
+    )
     call(client, "POST", p, p, 201, body)
 
 
@@ -222,9 +225,12 @@ def test_api18_sse_stream_emits(client: httpx.Client) -> None:
 
 def test_zz_companion_reads_and_ml_vision_contracts(client: httpx.Client) -> None:
     call(client, "GET", "/health", "/health", 200)
+    call(client, "GET", "/api/v1/incidents", "/api/v1/incidents", 200)
+    call(client, "GET", f"/api/v1/incidents/{CTX['incident_id']}", "/api/v1/incidents/{incident_id}", 200)
     call(client, "GET", "/api/v1/hospitals", "/api/v1/hospitals", 200)
     call(client, "GET", "/api/v1/ambulances", "/api/v1/ambulances", 200)
     call(client, "GET", "/api/v1/rakshaks", "/api/v1/rakshaks", 200)
+    call(client, "GET", "/api/v1/audio/manifest", "/api/v1/audio/manifest", 200)
     call(client, "GET", "/api/v1/eval/stratified", "/api/v1/eval/stratified", 200)
     call(client, "POST", "/api/v1/ml/survival-curve", "/api/v1/ml/survival-curve", 200, {})
     call(client, "POST", "/api/v1/ml/corridor-staging", "/api/v1/ml/corridor-staging", 200, {})

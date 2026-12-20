@@ -65,7 +65,7 @@ export const FOOTER_LINK_GROUPS: readonly FooterLinkGroup[] = [
         external: true,
       },
       { label: "Kavach-Tag hardware (/vision#kavach)", href: "/vision#kavach" },
-      { label: "Odisha Gazette 7662 (/#odisha-dpi)", href: "/#odisha-dpi" },
+      { label: "Odisha AI Policy-2025 (/#odisha-dpi)", href: "/#odisha-dpi" },
     ],
   },
 ] as const;
@@ -311,7 +311,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
               {FOOTER_LINK_GROUPS.map((group) => (
                 <div key={group.heading}>
                   <h3 className="text-[13.5px] leading-5 font-medium text-ink-muted">{group.heading}</h3>
-                  <ul className="mt-3.5 space-y-2">
+                  <ul className="mt-3 space-y-1 sm:mt-3.5 sm:space-y-2">
                     {group.links.map((item) => (
                       <li key={`${group.heading}-${item.label}`}>
                         {item.external ? (
@@ -319,7 +319,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                             href={item.href}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex min-h-[28px] items-center gap-1.5 rounded-pill py-1 text-[14.5px] leading-5 text-ink transition-colors duration-150 hover:text-ink-black"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-pill py-1 text-[14.5px] leading-5 text-ink transition-colors duration-150 hover:text-ink-black sm:min-h-[28px]"
                           >
                             <span>{item.label}</span>
                             <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
@@ -327,7 +327,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                         ) : (
                           <Link
                             href={item.href}
-                            className="inline-flex min-h-[28px] items-center rounded-pill py-1 text-[14.5px] leading-5 text-ink transition-colors duration-150 hover:text-ink-black"
+                            className="inline-flex min-h-[44px] items-center rounded-pill py-1 text-[14.5px] leading-5 text-ink transition-colors duration-150 hover:text-ink-black sm:min-h-[28px]"
                           >
                             {item.label}
                           </Link>
@@ -395,20 +395,20 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 href="/console"
-                className="inline-flex min-h-[32px] items-center transition-colors duration-150 hover:text-ink-black"
+                className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-ink-black sm:min-h-[32px]"
               >
                 Command console
               </Link>
               <Link
                 href="/benchmarks"
-                className="inline-flex min-h-[32px] items-center transition-colors duration-150 hover:text-ink-black"
+                className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-ink-black sm:min-h-[32px]"
               >
                 Rule 02 matrix
               </Link>
               <button
                 type="button"
                 onClick={openJudgeChecklist}
-                className="press inline-flex min-h-[32px] items-center font-mono tabular transition-colors duration-150 hover:text-ink-black"
+                className="press inline-flex min-h-[44px] items-center font-mono tabular transition-colors duration-150 hover:text-ink-black sm:min-h-[32px]"
               >
                 Jury verify (⌘J)
               </button>

@@ -41,6 +41,7 @@ class TriageState(TypedDict, total=False):
     require_8min_airway_pitstop: bool
     require_veera_extrication: bool
     veera_newly_requested: bool
+    veera_unit_id: str | None
     turn: dict[str, Any]
     actions: list[str]
     outbound: list[str]
@@ -51,7 +52,8 @@ def initial_state(incident_id: str, lang: str) -> TriageState:
     return TriageState(
         incident_id=incident_id, language_code=lang, node="Q1_AIRWAY", turn_index=0, airway_status="UNKNOWN",
         hemorrhage_severe=False, gcs_proxy_unconscious=False, entrapped=False, require_8min_airway_pitstop=False,
-        require_veera_extrication=False, veera_newly_requested=False, turn={}, actions=[], outbound=[], answered={},
+        require_veera_extrication=False, veera_newly_requested=False, veera_unit_id=None,
+        turn={}, actions=[], outbound=[], answered={},
     )
 
 
@@ -60,16 +62,30 @@ def _next(node: str) -> str:
 
 
 def apply_answer(state: TriageState) -> dict[str, Any]:
-    """Pure transition: typed answer for the CURRENT node only. Zero LLM involvement."""
+    """Pure transition: typed answer for the CURRENT node + deterministic out-of-turn hazard flags."""
     node = state.get("node", "Q1_AIRWAY")
-    answer = state.get("turn", {}).get("answer")
+    turn = state.get("turn", {})
+    answer = turn.get("answer")
     upd: dict[str, Any] = {"actions": [], "veera_newly_requested": False, "turn_index": state.get("turn_index", 0) + 1}
+    actions: list[str] = []
+
+    if turn.get("out_of_turn_airway_compromised") and state.get("airway_status") not in ("COMPROMISED", "OBSTRUCTED"):
+        upd["airway_status"] = "COMPROMISED"
+        upd["require_8min_airway_pitstop"] = True
+        actions.append("ATLS_ACT_JAW_THRUST")
+    if turn.get("out_of_turn_entrapped") and not state.get("entrapped"):
+        upd["entrapped"] = True
+        if not state.get("require_veera_extrication"):
+            upd["veera_newly_requested"] = True
+        upd["require_veera_extrication"] = True
+        actions.append("ATLS_ACT_DO_NOT_MOVE_ENTRAPPED")
+
     if node == "DONE" or answer not in ("YES", "NO"):
+        upd["actions"] = actions
         return upd
     answered = dict(state.get("answered", {}))
     answered[node] = answer
     upd["answered"] = answered
-    actions: list[str] = []
     if node == "Q1_AIRWAY":
         upd["airway_status"] = "CLEAR" if answer == "YES" else "COMPROMISED"
         if answer == "NO":
@@ -83,16 +99,17 @@ def apply_answer(state: TriageState) -> dict[str, Any]:
         upd["gcs_proxy_unconscious"] = answer == "YES"
         if answer == "YES":
             actions.append("ATLS_ACT_DO_NOT_REMOVE_HELMET")
-            if state.get("airway_status") == "COMPROMISED":
+            eff_airway = upd.get("airway_status") or state.get("airway_status")
+            if eff_airway == "COMPROMISED" and not (upd.get("entrapped") or state.get("entrapped")):
                 actions.append("ATLS_ACT_RECOVERY_POSITION")
     elif node == "Q4_ENTRAPPED":
         upd["entrapped"] = answer == "YES"
         if answer == "YES":
             actions.append("ATLS_ACT_DO_NOT_MOVE_ENTRAPPED")
-            if not state.get("require_veera_extrication"):
+            if not state.get("require_veera_extrication") and not upd.get("veera_newly_requested"):
                 upd["veera_newly_requested"] = True
             upd["require_veera_extrication"] = True
-    upd["actions"] = actions
+    upd["actions"] = list(dict.fromkeys(actions))
     upd["node"] = _next(node)
     return upd
 
@@ -172,10 +189,14 @@ class ClinicalTriageFSM:
             incident_id=incident_id, language_code=lang, node=node, turn_index=len(answered),
             airway_status=airway, hemorrhage_severe=bleed, gcs_proxy_unconscious=uncon, entrapped=entrap,
             require_8min_airway_pitstop=airway in ("COMPROMISED", "OBSTRUCTED"),
-            require_veera_extrication=entrap, veera_newly_requested=False,
+            require_veera_extrication=entrap, veera_newly_requested=False, veera_unit_id=row.get("veera_unit_id"),
             turn={}, actions=[], outbound=[], answered=answered,
         )
         self.graph.update_state(self._config(incident_id), st, as_node="r01_guard")
+
+    def set_veera_unit(self, incident_id: str, veera_unit_id: str | None) -> None:
+        if veera_unit_id and self.snapshot(incident_id) is not None:
+            self.graph.update_state(self._config(incident_id), {"veera_unit_id": veera_unit_id}, as_node="r01_guard")
 
     def turn(
         self, incident_id: str, lang: str, slots: TurnSlots, had_input: bool
@@ -189,6 +210,8 @@ class ClinicalTriageFSM:
             "guards": list(slots.guards),
             "prompt_injection_detected": slots.prompt_injection_detected,
             "had_input": had_input and slots.answer != "REPEAT",
+            "out_of_turn_airway_compromised": slots.out_of_turn_airway_compromised,
+            "out_of_turn_entrapped": slots.out_of_turn_entrapped,
         }
         state: TriageState = self.graph.invoke(update, cfg)  # type: ignore[assignment]
         messages = [self.catalog.message(pid, lang) for pid in state["outbound"]]

@@ -8,8 +8,9 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 
 from ..clock import iso
-from ..incidents import incident_detail, public_incident
-from ..problem import not_found
+from ..incidents import incident_detail, public_incident, set_status
+from ..problem import ProblemError, not_found
+from ..routing_service import release_ambulances_async
 from .common import get_ctx, require_uuid
 
 router = APIRouter()
@@ -29,10 +30,11 @@ def _parse_detected_utc(ts: Any) -> datetime:
 async def health(request: Request) -> dict[str, Any]:
     ctx = get_ctx(request)
     downstream = await ctx.ds.health()
-    return {
+    out: dict[str, Any] = {
         "status": "ok", "service": "chakadola-agent-orchestrator",
         "dpi_adapter_mode": ctx.settings.dpi_adapter_mode, "adapter_mode_serving": ctx.mode_served,
         "simulated_now_utc": iso(ctx.clock.now()),
+        "node_ed25519_pubkey": ctx.ds.last_router_pubkey,
         "live_ai": {"credentials_present": ctx.live.credentials_present(), "enabled": ctx.live.enabled(),
                     "adk_agents_built": ctx.adk_agents is not None, "degraded": bool(ctx.live.last_error)},
         "live_ai_degraded": bool(ctx.live.last_error),
@@ -45,6 +47,9 @@ async def health(request: Request) -> dict[str, Any]:
         "clock_offset_hours": round(ctx.clock.offset_hours, 3),
         "events": {"forwarded": ctx.bus.forwarded, "forward_failures": ctx.bus.forward_failures},
     }
+    if ctx.ds.last_router_dev_seed is not None:
+        out["dev_default_seed"] = ctx.ds.last_router_dev_seed
+    return out
 
 
 @router.get("/api/v1/incidents")
@@ -85,3 +90,26 @@ async def get_incident(incident_id: str, request: Request) -> dict[str, Any]:
     if inc is None:
         raise not_found("incident", iid)
     return incident_detail(ctx, inc)
+
+
+@router.post("/api/v1/incidents/{incident_id}/cancel")
+async def cancel_incident(incident_id: str, request: Request) -> dict[str, Any]:
+    ctx = get_ctx(request)
+    iid = require_uuid(incident_id)
+    inc = ctx.repo.incidents.get(iid)
+    if inc is None:
+        raise not_found("incident", iid)
+    case = ctx.repo.case_for_incident(iid)
+    if case and case.get("police_verified_at"):
+        raise ProblemError(
+            409, "INCIDENT_NOT_CANCELLABLE", "Cannot cancel police-verified incident",
+            "Incident already has a police-verified PM-RAHAT case.",
+        )
+    if inc["status"] not in ("DETECTED", "RAKSHAK_MOBILIZED", "TRIAGED", "CANCELLED_FALSE_ALARM"):
+        raise ProblemError(
+            409, "INCIDENT_NOT_CANCELLABLE", "Incident already in active transport or hospital care",
+            f"Incident in status {inc['status']} cannot be cancelled as a false alarm.",
+        )
+    await set_status(ctx, inc, "CANCELLED_FALSE_ALARM", ("DETECTED", "RAKSHAK_MOBILIZED", "TRIAGED"))
+    await release_ambulances_async(ctx, iid)
+    return public_incident(inc)

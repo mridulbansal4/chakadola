@@ -48,12 +48,12 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
     odiaTitle: "ଓଡ଼ିଶା ସରକାର",
     englishTitle: "Government of Odisha",
     shortName: "Odisha State Executive",
-    hook: "96 km NH-16 Balugaon–Bhubaneswar–Cuttack mesh & Gazette 7662",
+    hook: "96 km NH-16 Balugaon–Bhubaneswar–Cuttack mesh & AI Policy-2025",
     roleSummary:
       "Unifies Transport, Police, Health, and E&IT departments into a single Golden-Hour command loop across Odisha's 96 km NH-16 corridor without rip-and-replace capex.",
     statutoryMandate: [
       "PanIIT Odisha Summit 2027 host corridor (96 km NH-16 Balugaon–Tangi–Khordha–Bhubaneswar–Cuttack)",
-      "Odisha AI Procurement Gazette No. 7662: Sec 8.3 (₹10L direct PoC), Sec 8.4 (₹50L scale) & Clause 7.3.4 (100% startup IP)",
+      "Odisha AI Policy-2025 (Res. 3227/E&IT; Guidelines 30.03.2026): ₹8.40L excl. GST (₹9.91L incl. 18% GST) PoC & startup IP lock",
       "Odisha Development Commissioner Oct 2026 eDAR directive · State Road Safety Fund & NHM 10% Flexipool",
     ],
     endpoints: [
@@ -186,7 +186,7 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
     ],
     probeLabel: "Probe 18 NH-16 HFR bays",
     invariantMetric: "58m → 24m",
-    invariantDetail: "Modeled crash-to-definitive CT/OT resuscitation arrival on NH-16",
+    invariantDetail: "Peri-urban M-09 reference curve for crash-to-definitive CT/OT arrival on NH-16",
     workstationHref: "/er",
     workstationLabel: "Open Hospital ER trauma desk",
     secondaryHref: "/simulator?clip=B&run=1",
@@ -194,16 +194,16 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   },
   {
     id: "eit-ocac",
-    domainTag: "AI Gazette No. 7662",
+    domainTag: "Odisha AI Policy-2025",
     odiaTitle: "ଇଲେକ୍ଟ୍ରୋନିକ୍ସ ଓ ସୂଚନା ପ୍ରଯୁକ୍ତିବିଦ୍ୟା ବିଭାଗ · OCAC",
     englishTitle: "Electronics & IT Dept., Odisha · OCAC",
     shortName: "E&IT · OCAC",
-    hook: "Gazette No. 7662 PoC/Scale rails + DPDP Sec 7(f) RAM guard",
+    hook: "Res. 3227/E&IT PoC rails + DPDP Sec 7(f) RAM guard",
     roleSummary:
-      "Built natively for Odisha's sovereign cloud and March 2026 AI procurement pathway, enforcing in-RAM bystander face and plate Gaussian redaction and NIC NTP clock discipline.",
+      "Built natively for Odisha's sovereign cloud and Odisha AI Policy-2025 procurement pathway, enforcing in-RAM bystander face and plate Gaussian redaction and NIC NTP clock discipline.",
     statutoryMandate: [
-      "Odisha AI Procurement Gazette No. 7662 Clauses 8.3 (₹10L direct PoC) & 8.4 (₹50L scale)",
-      "Gazette No. 7662 Clause 7.3.4 guaranteeing 100% startup Intellectual Property retention",
+      "Odisha AI Policy-2025 (Res. 3227/E&IT dated 18.06.2025; Operational Guidelines 30.03.2026)",
+      "Startup Odisha / Odisha DFPR ₹8.40L excl. GST (₹9.91L incl. 18% GST) PoC within ₹10L ceiling & 100% startup IP",
       "DPDP Act 2023 Sec 7(f) vital-interest exemption & CERT-In samay1.nic.in NTP sync",
     ],
     endpoints: [
@@ -416,17 +416,21 @@ async function executeAuthorityProbe(id: OdishaBodyId): Promise<ProbeReadout> {
       };
     }
     if (id === "eit-ocac") {
-      const data = await apiGet<{ clips?: unknown[]; total_clips?: number }>(
-        "/api/v1/audio/manifest",
-        undefined,
-        5000,
-      );
+      const data = await apiGet<{
+        total_files?: number;
+        entries?: unknown[];
+        total_clips?: number;
+        clips?: unknown[];
+      }>("/api/v1/audio/manifest", undefined, 5000);
+      const entries = asArray(data, "entries");
       const count =
-        typeof data?.total_clips === "number"
-          ? data.total_clips
-          : Array.isArray(data?.clips)
-            ? data.clips.length
-            : 64;
+        typeof data?.total_files === "number"
+          ? data.total_files
+          : entries.length > 0
+            ? entries.length
+            : typeof data?.total_clips === "number"
+              ? data.total_clips
+              : asArray(data, "clips").length;
       const ms = Math.max(1, Math.round(performance.now() - t0));
       return {
         ok: true,
@@ -460,18 +464,27 @@ async function executeAuthorityProbe(id: OdishaBodyId): Promise<ProbeReadout> {
         false,
         5000,
       );
-      const matches = asArray(raw, "matches");
+      const facilities = asArray(raw, "facilities");
       const ms = Math.max(1, Math.round(performance.now() - t0));
       return {
         ok: true,
-        summary: `HTTP 200 · ${ms} ms · ${matches.length} e-RaktKosh O_NEG banks matched`,
+        summary: `HTTP 200 · ${ms} ms · ${facilities.length} e-RaktKosh O_NEG banks matched`,
       };
     }
-    const data = await apiGet<{ atls_catalog?: { prompts?: number } }>("/health", undefined, 5000);
+    const data = await apiGet<{
+      node_ed25519_pubkey?: string;
+      atls_catalog?: { prompts?: number };
+    }>("/health", undefined, 5000);
+    const pubkey =
+      typeof data?.node_ed25519_pubkey === "string" && data.node_ed25519_pubkey.length >= 16
+        ? `${data.node_ed25519_pubkey.slice(0, 12)}…`
+        : null;
     const ms = Math.max(1, Math.round(performance.now() - t0));
     return {
       ok: true,
-      summary: `HTTP 200 · ${ms} ms · Ed25519 zero-PII verifier & ${data?.atls_catalog?.prompts ?? 16} ATLS nodes ready`,
+      summary: pubkey
+        ? `HTTP 200 · ${ms} ms · Ed25519 key ${pubkey} · 0 PII in eDAR`
+        : `HTTP 200 · ${ms} ms · Ed25519 zero-PII verifier online · 0 PII in eDAR`,
     };
   } catch (err) {
     const ms = Math.max(1, Math.round(performance.now() - t0));
@@ -563,7 +576,7 @@ export function OdishaEcosystemSection() {
     <section
       id="odisha-dpi"
       aria-labelledby="odisha-dpi-heading"
-      className="relative scroll-mt-20 overflow-x-clip border-t border-hairline py-20 sm:py-28"
+      className="relative scroll-mt-24 overflow-x-clip border-t border-hairline py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1400px] px-6 sm:px-8 lg:px-12">
         {/* Clean Unboxed Institutional Header (zero eyebrow pills) */}
@@ -578,7 +591,7 @@ export function OdishaEcosystemSection() {
 
             <p className="mt-3 text-[16px] leading-6 text-ink-2 sm:text-[17px] sm:leading-7">
               Zero rip-and-replace overlay across 8 state and central authorities — aligned with
-              PanIIT Odisha Summit 2027 &amp; Odisha AI Procurement Gazette No. 7662.
+              PanIIT Odisha Summit 2027 &amp; Odisha AI Policy-2025 (Res. 3227/E&amp;IT).
             </p>
           </div>
 
@@ -587,7 +600,7 @@ export function OdishaEcosystemSection() {
             aria-expanded={dossierOpen}
             aria-controls="odisha-dpi-inspector-panel"
             onClick={() => setDossierOpen((open) => !open)}
-            className="press inline-flex min-h-11 shrink-0 self-start items-center gap-2 rounded-pill border border-hairline bg-surface px-4 text-[13px] font-medium text-ink-2 hover:bg-chip hover:text-ink-black sm:min-h-9 sm:self-auto"
+            className="press inline-flex min-h-[44px] shrink-0 self-start items-center gap-2 rounded-pill border border-hairline bg-surface px-4 text-[13px] font-medium text-ink-2 hover:bg-chip hover:text-ink-black sm:min-h-[36px] sm:self-auto"
           >
             <span>{dossierOpen ? "Minimize protocol dossier" : "Extend protocol dossier"}</span>
             <ChevronDown
@@ -726,6 +739,7 @@ export function OdishaEcosystemSection() {
                         href={activeBody.workstationHref}
                         tone="sky"
                         size="md"
+                        className="min-h-[44px] sm:min-h-10"
                         icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
                       >
                         {activeBody.workstationLabel}
@@ -734,6 +748,7 @@ export function OdishaEcosystemSection() {
                         href={activeBody.secondaryHref}
                         tone="chip"
                         size="md"
+                        className="min-h-[44px] sm:min-h-10"
                         icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
                       >
                         {activeBody.secondaryLabel}
@@ -787,6 +802,7 @@ export function OdishaEcosystemSection() {
                         <Pill
                           tone="ghost"
                           size="sm"
+                          className="min-h-[44px] sm:min-h-9"
                           busy={probingId === activeBody.id}
                           busyLabel="Probing..."
                           icon={<Activity size={16} strokeWidth={1.5} aria-hidden="true" />}

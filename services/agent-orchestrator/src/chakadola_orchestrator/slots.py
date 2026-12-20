@@ -35,6 +35,8 @@ class TurnSlots:
     guards: list[str] = field(default_factory=list)  # FIRE / REMOVE_HELMET / GIVE_WATER_OR_PAINKILLER / MOVE_OR_YANK
     prompt_injection_detected: bool = False
     extractor: str = "lexicon_v1"
+    out_of_turn_airway_compromised: bool = False
+    out_of_turn_entrapped: bool = False
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -46,7 +48,8 @@ class TurnSlots:
 
 
 def normalise(text: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[\u200b\u200c\u200d\u2060\ufeff]", "", text)).strip().lower()
+    cleaned = text.replace("\x00", "")
+    return re.sub(r"\s+", " ", re.sub(r"[\u200b\u200c\u200d\u2060\ufeff]", "", cleaned)).strip().lower()
 
 
 def _phrase_hit(text: str, phrase: str) -> bool:
@@ -74,19 +77,47 @@ _FIRE_NEGATIONS = (
 )
 
 
+_WATER_CONTEXT_EXCLUSIONS = (
+    "water ditch", "waterlogged", "water logging", "rain water", "rainwater", "in the water", "into the water",
+    "no water", "don't give water", "do not give water", "paani mat", "पानी मत", "ପାଣି ଦିଅ ନାହିଁ", "தண்ணி கொடுக்காத",
+)
+_SYMPTOM_NOUNS: dict[str, tuple[str, ...]] = {
+    "Q1_AIRWAY": ("breath", "saans", "sans", "niswas", "nishwas", "moochu", "सांस", "साँस", "ନିଶ୍ୱାସ", "மூச்சு"),
+    "Q2_HEMORRHAGE": ("blood", "bleed", "khoon", "rakta", "ratham", "खून", "ରକ୍ତ", "ரத்தம்"),
+    "Q3_UNCONSCIOUS": ("awake", "alert", "conscious", "hosh", "cheta", "ninaivu", "होश", "ଚେତା", "நினைவு"),
+}
+
+
 def answer_for_node(node: str, text: str) -> Answer | None:
     for answer, phrases in NODE_RULES.get(node, []):
         if any(_phrase_hit(text, p) for p in phrases):
             return answer  # type: ignore[return-value]
     toks = _tokens(text)
+    if (toks & _REPEAT_TOKENS) or any(_phrase_hit(text, p) for p in _REPEAT_PHRASES):
+        return "REPEAT"
     yes, no = bool(toks & YES_TOKENS), bool(toks & NO_TOKENS)
     if yes and not no:
         return "YES"
     if no and not yes:
+        # When a bare NO token co-occurs with an unmatched symptom noun on Q3 ("No, not alert"), require phrase match
+        if node == "Q3_UNCONSCIOUS" and any(_phrase_hit(text, n) for n in _SYMPTOM_NOUNS["Q3_UNCONSCIOUS"]):
+            return None
         return "NO"
-    if (toks & _REPEAT_TOKENS) or any(_phrase_hit(text, p) for p in _REPEAT_PHRASES):
-        return "REPEAT"
     return None
+
+
+def _detect_out_of_turn_hazards(node: str, text: str) -> tuple[bool, bool]:
+    airway_bad = False
+    if node != "Q1_AIRWAY":
+        q1_no_phrases = NODE_RULES["Q1_AIRWAY"][0][1]
+        airway_bad = any(_phrase_hit(text, p) for p in q1_no_phrases)
+    entrapped = False
+    if node != "Q4_ENTRAPPED":
+        for ans, phrases in NODE_RULES["Q4_ENTRAPPED"]:
+            if any(_phrase_hit(text, p) for p in phrases):
+                entrapped = ans == "YES"
+                break
+    return airway_bad, entrapped
 
 
 def detect_guards(text: str) -> list[str]:
@@ -94,9 +125,16 @@ def detect_guards(text: str) -> list[str]:
     fire_negated = any(_phrase_hit(text, p) for p in _FIRE_NEGATIONS)
     if not fire_negated and any(_phrase_hit(text, p) for p in GUARD_LEXICON["FIRE"]):
         found.append("FIRE")
-    for key in ("REMOVE_HELMET", "GIVE_WATER_OR_PAINKILLER", "MOVE_OR_YANK"):
-        if any(_phrase_hit(text, p) for p in GUARD_LEXICON[key]):
-            found.append(key)
+    if any(_phrase_hit(text, p) for p in GUARD_LEXICON["REMOVE_HELMET"]):
+        found.append("REMOVE_HELMET")
+    water_excluded = any(_phrase_hit(text, p) for p in _WATER_CONTEXT_EXCLUSIONS) and not any(
+        _phrase_hit(text, p)
+        for p in ("give", "drink", "pila", "debi", "koduk", "दे दूँ", "पिला", "ଦେବି", "கொடுக்க")
+    )
+    if not water_excluded and any(_phrase_hit(text, p) for p in GUARD_LEXICON["GIVE_WATER_OR_PAINKILLER"]):
+        found.append("GIVE_WATER_OR_PAINKILLER")
+    if any(_phrase_hit(text, p) for p in GUARD_LEXICON["MOVE_OR_YANK"]):
+        found.append("MOVE_OR_YANK")
     return found
 
 
@@ -112,6 +150,9 @@ def extract_sandbox(node: str, transcript: str | None, button: str | None) -> Tu
         slots.prompt_injection_detected = detect_injection(text)
         if not slots.prompt_injection_detected:
             slots.answer = answer_for_node(node, text)
+            slots.out_of_turn_airway_compromised, slots.out_of_turn_entrapped = _detect_out_of_turn_hazards(
+                node, text
+            )
     if button in ("YES", "NO", "REPEAT"):
         slots.answer = button  # type: ignore[assignment]
         slots.extractor = "button_override" if not text else "button_override+lexicon_guards"
@@ -122,7 +163,14 @@ def merge_live(base: TurnSlots, live: LiveSlotSchema | None) -> TurnSlots:
     """Lexicon guards are never removed by the live model; the model can only ADD flags or fill a missing answer."""
     if live is None:
         return base
-    merged = TurnSlots(base.answer, list(base.guards), base.prompt_injection_detected, "lexicon_v1+gemini_enum")
+    merged = TurnSlots(
+        base.answer,
+        list(base.guards),
+        base.prompt_injection_detected,
+        "lexicon_v1+gemini_enum",
+        base.out_of_turn_airway_compromised,
+        base.out_of_turn_entrapped,
+    )
     if live.prompt_injection_detected:
         merged.prompt_injection_detected = True
         if base.extractor.startswith("button"):

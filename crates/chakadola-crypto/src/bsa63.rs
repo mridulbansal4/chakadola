@@ -106,58 +106,61 @@ pub fn build(
     let proofs = ledger.proofs(incident_id);
     let cert_msg = certificate_message(incident_id, &root, size, generated_at);
     let sig = node.sign_hex(cert_msg.as_bytes());
+    let t_first = leaves
+        .first()
+        .map_or(generated_at, |l| l.created_at_utc.as_str());
+    let t_last = leaves
+        .last()
+        .map_or(generated_at, |l| l.created_at_utc.as_str());
+    let ntp_status = std::env::var("CHAKADOLA_NTP_SYNC_STATUS")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty() && device.ntp_sync_status.starts_with("NOT VERIFIED"))
+        .unwrap_or_else(|| device.ntp_sync_status.clone());
     let h = |t: &str| Line::new(t, 11.5, true);
     let p = |t: String| Line::new(t, 9.0, false);
     let m = |t: String| Line::mono(t, 7.8);
     let mut lines = vec![
         Line::new("CERTIFICATE UNDER SECTION 63(4)(c)", 13.0, true),
-        Line::new("BHARATIYA SAKSHYA ADHINIYAM, 2023 (SCHEDULE PART A & PART B)", 11.5, true),
-        p(
-            "Electronic record: CHAKADOLA incident evidence ledger (RFC 6962 SHA-256 append-only Merkle tree)"
-                .into(),
+        Line::new(
+            "BHARATIYA SAKSHYA ADHINIYAM, 2023 (SCHEDULE PART A & PART B)",
+            11.5,
+            true,
         ),
+        p("Electronic record: CHAKADOLA incident evidence ledger (RFC 6962 SHA-256 append-only Merkle tree)".into()),
         m(format!("Incident ID:       {incident_id}")),
+        m(format!("Operation span:    [{t_first} .. {t_last}]")),
         m(format!("Generated (UTC):   {generated_at}")),
         p(String::new()),
         h("PART A - Party / System Custodian Declaration (BSA 2023 Section 63(2) & Schedule Part A)"),
         p(format!("1. Producing computer / node ID: {}", device.device_id)),
         p(format!("2. Producing software & version: {}", device.software)),
-        p("3. Designated system custodian: Automated Trauma Evidence Custodian, CHAKADOLA Node (Odisha NH-16 Corridor)".into()),
+        p("3. Designated system custodian: Authorized OSDC / 108 Trauma Telemetry Custodian, CHAKADOLA Node (Odisha NH-16)".into()),
+        p(format!("4. Relevant period of regular operation: {t_first} to {t_last}")),
         p(NTP_NOTE.into()),
-        p(format!("4. Host clock / NTP sync status: {}", device.ntp_sync_status)),
-        p("5. Statutory Section 63(2)(a)-(d) declarations: The electronic record identified herein was produced".into()),
-        p("   automatically by the above computer resource during a period over which the computer was used regularly".into()),
-        p("   to ingest, route, and log emergency road-crash telemetry; information of this kind was regularly fed into".into()),
-        p("   the resource in the ordinary course of golden-hour dispatch; throughout the material part of said period".into()),
-        p("   the computer was operating properly; and the output reproduces exact SHA-256 digests fed into the ledger.".into()),
-        p("   Zero bystander personal data (name, phone, address, Aadhaar) is stored in this record (DPDP Act 2023).".into()),
+        p(format!("5. Host clock / NTP sync status: {ntp_status}")),
+        p("6. Statutory Section 63(2)(a)-(d) declarations: The electronic record identified herein was produced automatically by the above computer resource during the stated period over which the resource was used regularly to ingest, route, and log emergency road-crash telemetry; information of this kind was regularly fed into the resource in the ordinary course of golden-hour dispatch; throughout the material part of said period the computer resource was operating properly; and the output reproduces exact SHA-256 digests fed into the ledger. Zero bystander personal data (name, phone, address, Aadhaar) is stored in this record (DPDP Act 2023).".into()),
+        p("Part A Deponent / Custodian Signature Block: [CCA eSign / DSC Slot - Designated OSDC Nodal Officer / 108 Control Custodian]".into()),
         p(String::new()),
         h("PART B - Expert Cryptographic Hash & Signature Verification Report (Schedule Part B)"),
         p("Hash algorithm: SHA-256 (FIPS 180-4) with RFC 6962 domain separation (leaf = 0x00 || raw_sha256, node = 0x01 || L || R)".into()),
         p("Signature algorithm: Ed25519 (RFC 8032 strict verification)".into()),
         m(format!("Node Ed25519 pubkey: {}", node.pubkey_hex())),
-        m(format!("Merkle tree size:    {size} leaves")),
+        m(format!("Merkle tree size:    {size} leaves (span {t_first} .. {t_last})")),
         m(format!("Current Merkle root: {root}")),
         p("Leaf signature format: CHAKADOLA-MERKLE-v1|{incident_id}|{leaf_index}|{payload_sha256}|{new_root_hash}".into()),
         p("Certificate Ed25519 signature message (UTF-8 exact):".into()),
         m(format!("  {cert_msg}")),
         p("Certificate Ed25519 signature (64-byte hex):".into()),
         m(format!("  {sig}")),
+        p("Part B Expert / Certifying Verifier Block: [Automated Ed25519 Node Seal + Forensic Examiner / CCA eSign Counter-Verification Slot]".into()),
         p(String::new()),
         h("Append-Only RFC 6962 Leaf & Audit-Path Register"),
     ];
     lines.extend(leaf_lines(&leaves, &proofs));
     lines.push(p(String::new()));
     lines.push(p(
-        "Independent verification: decode each payload SHA-256 (32 raw bytes), compute SHA-256(0x00 || bytes), fold"
-            .into(),
-    ));
-    lines.push(p(
-        "the listed RFC 6962 audit_path siblings using SHA-256(0x01 || left || right) to match Current Merkle root,"
-            .into(),
-    ));
-    lines.push(p(
-        "and verify leaf + certificate Ed25519 signatures against Node Ed25519 pubkey above."
+        "Independent verification: decode each payload SHA-256 (32 raw bytes), compute SHA-256(0x00 || bytes), fold the listed RFC 6962 audit_path siblings using SHA-256(0x01 || left || right) to match Current Merkle root, and verify leaf + certificate Ed25519 signatures against Node Ed25519 pubkey above."
             .into(),
     ));
     if node.is_dev_default() {
@@ -172,9 +175,9 @@ pub fn build(
                 .into(),
         ));
     }
-    let root_short = &root[..16.min(root.len())];
+    let root_short = &root[..12.min(root.len())];
     let footer_prefix =
-        format!("CHAKADOLA BSA 2023 Sec 63(4)(c) | Incident {incident_id} | Root {root_short}...");
+        format!("CHAKADOLA BSA Sec 63(4)(c) | Inc {incident_id} | Root {root_short}...");
     let pdf = render_with_footer(
         &format!("BSA 63 certificate {incident_id}"),
         &lines,

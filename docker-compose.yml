@@ -9,27 +9,33 @@ x-common-env: &common-env
   ROUTER_URL: http://router:8082
   VISION_URL: http://vision:8083
   ORCHESTRATOR_URL: http://orchestrator:8080
+  PUBLIC_ORCHESTRATOR_URL: "${PUBLIC_ORCHESTRATOR_URL:-http://localhost:8080}"
+  CHAKADOLA_NTP_SYNC_STATUS: "${CHAKADOLA_NTP_SYNC_STATUS:-SANDBOX_HOST_CLOCK (OSDC production: chrony Stratum-1 sync to samay1.nic.in / samay2.nic.in)}"
 
 services:
   postgis:
     image: postgis/postgis:16-3.4
+    restart: unless-stopped
     environment:
       POSTGRES_DB: chakadola_postgis
       POSTGRES_USER: chakadola_app
       POSTGRES_PASSWORD: change_me_local_dev_only
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
     ports: ["127.0.0.1:${POSTGIS_HOST_PORT:-5432}:5432"]
     volumes:
       - ./db/migrations/0001_chakadola_core.sql:/docker-entrypoint-initdb.d/0001_chakadola_core.sql:ro
       - ./db/seed/0002_seed_odisha_nh16.sql:/docker-entrypoint-initdb.d/0002_seed_odisha_nh16.sql:ro
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U chakadola_app -d chakadola_postgis"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U chakadola_app -d chakadola_postgis"]
       interval: 3s
       timeout: 3s
       retries: 30
 
   ingestor:
     build: { context: ., dockerfile: crates/chakadola-ingestor/Dockerfile }
+    restart: unless-stopped
     environment:
       <<: *common-env
       CHAKADOLA_INGESTOR_BIND: 0.0.0.0:8081
@@ -37,6 +43,7 @@ services:
 
   router:
     build: { context: ., dockerfile: crates/chakadola-router/Dockerfile }
+    restart: unless-stopped
     environment:
       <<: *common-env
       CHAKADOLA_ROUTER_CRYPTO_BIND: 0.0.0.0:8082
@@ -45,6 +52,7 @@ services:
 
   vision:
     build: { context: ., dockerfile: services/vision-moi/Dockerfile }
+    restart: unless-stopped
     environment:
       <<: *common-env
       VISION_MOI_BIND: 0.0.0.0:8083
@@ -53,12 +61,13 @@ services:
 
   orchestrator:
     build: { context: ., dockerfile: services/agent-orchestrator/Dockerfile }
+    restart: unless-stopped
     environment:
       <<: *common-env
       AGENT_ORCHESTRATOR_BIND: 0.0.0.0:8080
       DATABASE_URL: postgresql://chakadola_app:change_me_local_dev_only@postgis:5432/chakadola_postgis
     tmpfs: ["/tmp:size=128m,mode=1777"]
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
       postgis: { condition: service_healthy }
       ingestor: { condition: service_healthy }
@@ -72,7 +81,8 @@ services:
       args:
         NEXT_PUBLIC_ORCHESTRATOR_API_URL: http://localhost:8080
         NEXT_PUBLIC_RAKSHAK_PWA_URL: http://localhost:3001
-    ports: ["3000:3000"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"]
     depends_on:
       orchestrator: { condition: service_healthy }
 
@@ -82,7 +92,8 @@ services:
       dockerfile: apps/rakshak-pwa/Dockerfile
       args:
         VITE_ORCHESTRATOR_API_URL: http://localhost:8080
-    ports: ["3001:3001"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3001"]
     depends_on:
       orchestrator: { condition: service_healthy }
 

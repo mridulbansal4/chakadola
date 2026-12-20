@@ -118,10 +118,28 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return Math.round(km * 100) / 100;
 }
 
-function formatUtcStamp(iso: string | null | undefined): string {
+const IST_CLOCK_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
+function formatIstStamp(iso: string | null | undefined): string {
   if (!iso) return "—";
+  const ms = Date.parse(iso);
+  if (!Number.isNaN(ms)) {
+    try {
+      return `${IST_CLOCK_FMT.format(new Date(ms))} IST`;
+    } catch {
+      const ist = new Date(ms + 5.5 * 3_600_000);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())}:${pad(ist.getUTCSeconds())} IST`;
+    }
+  }
   const match = /T(\d{2}:\d{2}:\d{2})/.exec(iso);
-  if (match?.[1]) return `${match[1]} UTC`;
+  if (match?.[1]) return `${match[1]} IST`;
   return iso.slice(0, 19);
 }
 
@@ -376,6 +394,13 @@ export function BloodUhiDrawer({
     return () => window.removeEventListener("chakadola:open-uhi-blood", onExternalOpen);
   }, [activePresetId, executeSearch, minUnits, radiusKm]);
 
+  useEffect(() => {
+    if (!defaultOpen) return;
+    setOpen(true);
+    void executeSearch(activePresetId, radiusKm, minUnits);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultOpen]);
+
   // Keep distances and regional blood availability aligned when the CMO switches /er bay while open.
   useEffect(() => {
     if (!open) return;
@@ -471,7 +496,7 @@ export function BloodUhiDrawer({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => handlePresetClick(preset.id)}
-                  className={`press h-9 cursor-pointer rounded-pill border px-3.5 text-xs font-medium whitespace-nowrap ${
+                  className={`press min-h-[44px] cursor-pointer rounded-pill border px-3.5 text-xs font-medium whitespace-nowrap sm:h-9 sm:min-h-0 ${
                     selected
                       ? "border-transparent bg-sky text-on-sky"
                       : "border-transparent bg-chip text-ink hover:bg-surface-subtle hover:text-ink-black"
@@ -487,7 +512,7 @@ export function BloodUhiDrawer({
             type="button"
             aria-expanded={open}
             onClick={handleToggleOpen}
-            className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black"
+            className="press inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-pill border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black sm:h-9 sm:min-h-0"
           >
             <span className="font-mono tabular">
               {result ? `${totals.count} banks` : open ? "Collapse" : "Ledger"}
@@ -523,7 +548,7 @@ export function BloodUhiDrawer({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleRadiusChange(opt)}
-                      className={`press h-8 cursor-pointer rounded-pill px-3 font-mono tabular text-xs font-medium ${
+                      className={`press min-h-[44px] cursor-pointer rounded-pill px-3 font-mono tabular text-xs font-medium sm:h-8 sm:min-h-0 ${
                         active
                           ? "bg-action text-on-action"
                           : "bg-chip text-ink hover:bg-surface-subtle hover:text-ink-black"
@@ -545,7 +570,7 @@ export function BloodUhiDrawer({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleMinUnitsChange(opt)}
-                      className={`press h-8 cursor-pointer rounded-pill px-3 font-mono tabular text-xs font-medium ${
+                      className={`press min-h-[44px] cursor-pointer rounded-pill px-3 font-mono tabular text-xs font-medium sm:h-8 sm:min-h-0 ${
                         active
                           ? "bg-action text-on-action"
                           : "bg-chip text-ink hover:bg-surface-subtle hover:text-ink-black"
@@ -562,7 +587,7 @@ export function BloodUhiDrawer({
                 disabled={busy}
                 aria-busy={busy || undefined}
                 onClick={() => void executeSearch(activePresetId, radiusKm, minUnits, true)}
-                className="press inline-grid h-8 cursor-pointer place-items-center rounded-pill border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black disabled:cursor-default disabled:opacity-50"
+                className="press inline-grid min-h-[44px] cursor-pointer place-items-center rounded-pill border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black disabled:cursor-default disabled:opacity-50 sm:h-8 sm:min-h-0"
               >
                 <span
                   className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${busy ? "invisible" : ""}`}
@@ -674,7 +699,7 @@ export function BloodUhiDrawer({
                   <button
                     type="button"
                     onClick={() => handleRadiusChange(80)}
-                    className="press h-8 cursor-pointer rounded-pill bg-sky px-3.5 text-xs font-medium text-on-sky"
+                    className="press min-h-[44px] cursor-pointer rounded-pill bg-sky px-3.5 text-xs font-medium text-on-sky sm:h-8 sm:min-h-0"
                   >
                     Expand radius to 80 km
                   </button>
@@ -702,7 +727,7 @@ export function BloodUhiDrawer({
                             <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono tabular text-ink-muted">
                               <span>{row.facility_id}</span>
                               {row.district ? <span>{row.district}</span> : null}
-                              <span>{formatUtcStamp(row.synced_at)}</span>
+                              <span>{formatIstStamp(row.synced_at)}</span>
                             </div>
                           </div>
                           <span className="shrink-0 font-mono tabular text-ink-2">
@@ -841,7 +866,7 @@ export function BloodUhiDrawer({
                             {row.ffp_units} u
                           </td>
                           <td className="px-5 py-3 text-right font-mono tabular text-ink-muted">
-                            {formatUtcStamp(row.synced_at)}
+                            {formatIstStamp(row.synced_at)}
                           </td>
                         </tr>
                       );

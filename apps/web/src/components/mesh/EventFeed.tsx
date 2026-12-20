@@ -15,8 +15,10 @@ import { EmptyState } from "@/components/ui/States";
 import { humanizeType, pad2, shortHash } from "@/lib/format";
 
 type FeedCategory = "all" | "clinical" | "routing" | "crypto";
+type EventBucket = "clinical" | "routing" | "crypto" | "other";
 
-function categoryOf(type: string): FeedCategory {
+function categoryOf(type: string): EventBucket {
+  if (type.startsWith("incident.") || type.startsWith("triage.")) return "clinical";
   if (type.startsWith("merkle.") || type.startsWith("pmrahat.") || type.startsWith("poa.")) return "crypto";
   if (
     type.startsWith("route.") ||
@@ -27,7 +29,7 @@ function categoryOf(type: string): FeedCategory {
   ) {
     return "routing";
   }
-  return "clinical";
+  return "other";
 }
 
 function formatCompactClock(tsMs: number): string {
@@ -178,7 +180,7 @@ export function EventFeed({
               type="button"
               aria-pressed={active}
               onClick={() => setCat(c.id)}
-              className={`inline-flex h-8 cursor-pointer items-center rounded-pill px-3 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+              className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-pill px-3 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8 ${
                 active
                   ? "bg-action text-on-action"
                   : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
@@ -195,7 +197,7 @@ export function EventFeed({
           <button
             type="button"
             onClick={jumpToLatest}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill bg-sky px-3.5 text-xs font-medium text-on-sky outline-none transition-[transform,opacity] duration-150 hover:opacity-92 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-pill bg-sky px-3.5 text-xs font-medium text-on-sky outline-none transition-[transform,opacity] duration-150 hover:opacity-92 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8"
           >
             <ArrowUp size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Jump to latest · {unseenCount} new</span>

@@ -12,6 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLive } from "@/components/live/LiveProvider";
 import { ActionPill } from "@/components/mesh/ActionPill";
 import { haversineKm } from "@/components/mesh/corridor-geometry";
 import { ApiError, apiGet, apiPost, asArray, describeError } from "@/lib/api";
@@ -23,6 +24,7 @@ export interface CorridorDpiActionsDrawerProps {
   lat?: number;
   lon?: number;
   entrapped?: boolean;
+  ambulanceUnitId?: string | null;
 }
 
 type LangCode = "or" | "ta" | "hi" | "en";
@@ -120,6 +122,8 @@ interface SignalLeaseItem {
   ttl_seconds: number;
   distance_to_junction_meters: number;
   trigger_veera_extrication: boolean;
+  veera_unit_id?: string | null;
+  veera_eta_seconds?: number | null;
   conflict_monitor_interlock: string;
   source: "live" | "seed-fallback";
 }
@@ -296,7 +300,9 @@ export function CorridorDpiActionsDrawer({
   lat,
   lon,
   entrapped = false,
+  ambulanceUnitId = null,
 }: CorridorDpiActionsDrawerProps) {
+  const live = useLive();
   const [open, setOpen] = useState(true);
   const [provisionedIncidentId, setProvisionedIncidentId] = useState<string | null>(null);
 
@@ -362,7 +368,64 @@ export function CorridorDpiActionsDrawer({
   );
 
   const nearestAlsId = useMemo(() => selectNearestAlsAmbulance(origin), [origin]);
+  const effectiveAlsId = useMemo(
+    () => (ambulanceUnitId && ambulanceUnitId.trim().length > 0 ? ambulanceUnitId.trim() : nearestAlsId),
+    [ambulanceUnitId, nearestAlsId],
+  );
   const nearestVeera = useMemo(() => selectNearestVeeraUnit(origin), [origin]);
+
+  // Merge active SSE signal leases from useLive() with local leases so cross-incident leases are badged & conflict-free
+  const mergedLeases = useMemo<SignalLeaseItem[]>(() => {
+    const byJunction = new Map<string, SignalLeaseItem>();
+    for (const item of leases) {
+      byJunction.set(item.junction_id, item);
+    }
+    for (const [key, raw] of Object.entries(live.state.leases)) {
+      const jid = typeof raw.junction_id === "string" ? raw.junction_id : key;
+      const reg = REGISTERED_ATCS_JUNCTIONS.find((j) => j.junction_id === jid);
+      if (!reg) continue;
+      const grantedIso = typeof raw.granted_at === "string" ? raw.granted_at : new Date().toISOString();
+      const grantedMs = Date.parse(grantedIso) || 0;
+      const ttl = typeof raw.ttl_seconds === "number" && Number.isFinite(raw.ttl_seconds) ? raw.ttl_seconds : 45;
+      const expMs =
+        typeof raw.expires_at === "string" && Number.isFinite(Date.parse(raw.expires_at))
+          ? Date.parse(raw.expires_at)
+          : grantedMs + ttl * 1000;
+      if (expMs <= nowMs) continue;
+      const existing = byJunction.get(jid);
+      if (existing && existing.granted_ms >= grantedMs) continue;
+      byJunction.set(jid, {
+        lease_id: typeof raw.lease_id === "string" ? raw.lease_id : key,
+        ambulance_id: typeof raw.ambulance_id === "string" ? raw.ambulance_id : effectiveAlsId,
+        incident_id: typeof raw.incident_id === "string" ? raw.incident_id : FALLBACK_INCIDENT_UUID,
+        junction_id: jid,
+        junction_name: typeof raw.junction_name === "string" ? raw.junction_name : reg.name,
+        phase_requested: typeof raw.phase_requested === "string" ? raw.phase_requested : "NB_THROUGH_GREEN_EXT",
+        granted_at: grantedIso,
+        granted_ms: grantedMs || nowMs,
+        ttl_seconds: Math.max(1, Math.round((expMs - (grantedMs || nowMs)) / 1000)),
+        distance_to_junction_meters:
+          typeof raw.distance_to_junction_meters === "number" ? raw.distance_to_junction_meters : 240,
+        trigger_veera_extrication: Boolean(raw.trigger_veera_extrication ?? raw.veera_dispatched),
+        veera_unit_id: typeof raw.veera_unit_id === "string" ? raw.veera_unit_id : null,
+        veera_eta_seconds: typeof raw.veera_eta_seconds === "number" ? raw.veera_eta_seconds : null,
+        conflict_monitor_interlock:
+          typeof raw.conflict_monitor_interlock === "string"
+            ? raw.conflict_monitor_interlock
+            : "ATCS_PLC_HARDWARE_ENFORCED_YELLOW_ALL_RED",
+        source: "live",
+      });
+    }
+    return [...byJunction.values()].sort((a, b) => b.granted_ms - a.granted_ms).slice(0, 4);
+  }, [leases, live.state.leases, nowMs, effectiveAlsId]);
+
+  const activeJunctionIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const l of mergedLeases) {
+      if (l.granted_ms + l.ttl_seconds * 1000 > nowMs) s.add(l.junction_id);
+    }
+    return s;
+  }, [mergedLeases, nowMs]);
 
   // Standby R-tree preview from deterministic NH-16 seed before live API-06 dispatch
   const standbyRakshaks = useMemo<RakshakResponderRow[]>(() => {
@@ -373,8 +436,8 @@ export function CorridorDpiActionsDrawer({
 
   // Tick 1s clock only while at least one granted ATCS signal lease is still within its TTL window
   const hasLiveLease = useMemo(
-    () => leases.some((l) => l.granted_ms + l.ttl_seconds * 1000 > nowMs),
-    [leases, nowMs],
+    () => mergedLeases.some((l) => l.granted_ms + l.ttl_seconds * 1000 > nowMs),
+    [mergedLeases, nowMs],
   );
 
   useEffect(() => {
@@ -570,6 +633,21 @@ export function CorridorDpiActionsDrawer({
     setAtcsStatus("busy");
     setAtcsError(null);
 
+    const existingOnJunction = mergedLeases.find(
+      (l) =>
+        l.junction_id === activeJunction.junction_id &&
+        l.granted_ms + l.ttl_seconds * 1000 > Date.now(),
+    );
+    if (existingOnJunction && existingOnJunction.ambulance_id !== effectiveAlsId) {
+      setNowMs(Date.now());
+      setAtcsStatus("done");
+      window.setTimeout(() => setAtcsStatus("idle"), 2600);
+      atcsBusyRef.current = false;
+      return;
+    }
+
+    const lookaheadM = Math.min(300, Math.max(60, Math.round(haversineKm(origin, activeJunction) * 1000)));
+
     try {
       const targetId =
         incidentId && UUID_RE.test(incidentId)
@@ -589,14 +667,17 @@ export function CorridorDpiActionsDrawer({
         ttl_seconds?: number;
         distance_to_junction_meters?: number;
         trigger_veera_extrication?: boolean;
+        veera_dispatched?: boolean;
+        veera_unit_id?: string | null;
+        veera_eta_seconds?: number | null;
         conflict_monitor_interlock?: string;
       }>(
         "/api/v1/corridor/preempt",
         {
-          ambulance_id: nearestAlsId,
+          ambulance_id: effectiveAlsId,
           incident_id: targetId,
           junction_id: activeJunction.junction_id,
-          distance_to_junction_meters: 240,
+          distance_to_junction_meters: lookaheadM,
           phase_requested: "NB_THROUGH_GREEN_EXT",
           ttl_seconds: 45,
           trigger_veera_extrication: veeraEnabled,
@@ -607,9 +688,15 @@ export function CorridorDpiActionsDrawer({
 
       const grantedIso = raw?.granted_at ?? new Date().toISOString();
       const grantedMs = Date.parse(grantedIso) || Date.now();
+      const defaultVeeraEta = Math.max(45, Math.round((nearestVeera.distanceKm / 55) * 3600));
+      const veeraTriggered =
+        typeof raw?.trigger_veera_extrication === "boolean"
+          ? raw.trigger_veera_extrication
+          : Boolean(raw?.veera_dispatched ?? veeraEnabled);
+
       const leaseItem: SignalLeaseItem = {
         lease_id: raw?.lease_id ?? `lease-${Date.now()}`,
-        ambulance_id: raw?.ambulance_id ?? nearestAlsId,
+        ambulance_id: raw?.ambulance_id ?? effectiveAlsId,
         incident_id: raw?.incident_id ?? targetId,
         junction_id: raw?.junction_id ?? activeJunction.junction_id,
         junction_name: raw?.junction_name ?? activeJunction.name,
@@ -618,9 +705,22 @@ export function CorridorDpiActionsDrawer({
         granted_ms: grantedMs,
         ttl_seconds: typeof raw?.ttl_seconds === "number" ? raw.ttl_seconds : 45,
         distance_to_junction_meters:
-          typeof raw?.distance_to_junction_meters === "number" ? raw.distance_to_junction_meters : 240,
-        trigger_veera_extrication:
-          typeof raw?.trigger_veera_extrication === "boolean" ? raw.trigger_veera_extrication : veeraEnabled,
+          typeof raw?.distance_to_junction_meters === "number"
+            ? raw.distance_to_junction_meters
+            : lookaheadM,
+        trigger_veera_extrication: veeraTriggered,
+        veera_unit_id:
+          typeof raw?.veera_unit_id === "string"
+            ? raw.veera_unit_id
+            : veeraTriggered
+              ? nearestVeera.unit_id
+              : null,
+        veera_eta_seconds:
+          typeof raw?.veera_eta_seconds === "number"
+            ? raw.veera_eta_seconds
+            : veeraTriggered
+              ? defaultVeeraEta
+              : null,
         conflict_monitor_interlock:
           raw?.conflict_monitor_interlock ?? "ATCS_PLC_HARDWARE_ENFORCED_YELLOW_ALL_RED",
         source: "live",
@@ -634,11 +734,16 @@ export function CorridorDpiActionsDrawer({
       setAtcsStatus("done");
       window.setTimeout(() => setAtcsStatus("idle"), 2600);
     } catch (err) {
-      if (err instanceof ApiError && err.unreachable) {
+      if (err instanceof ApiError && err.status === 409) {
+        setNowMs(Date.now());
+        setAtcsStatus("done");
+        window.setTimeout(() => setAtcsStatus("idle"), 2600);
+      } else if (err instanceof ApiError && err.unreachable) {
         const now = Date.now();
+        const defaultVeeraEta = Math.max(45, Math.round((nearestVeera.distanceKm / 55) * 3600));
         const fallbackLease: SignalLeaseItem = {
           lease_id: `seed-lease-${now}`,
-          ambulance_id: nearestAlsId,
+          ambulance_id: effectiveAlsId,
           incident_id: incidentId && UUID_RE.test(incidentId) ? incidentId : FALLBACK_INCIDENT_UUID,
           junction_id: activeJunction.junction_id,
           junction_name: activeJunction.name,
@@ -646,8 +751,10 @@ export function CorridorDpiActionsDrawer({
           granted_at: new Date(now).toISOString(),
           granted_ms: now,
           ttl_seconds: 45,
-          distance_to_junction_meters: 240,
+          distance_to_junction_meters: lookaheadM,
           trigger_veera_extrication: veeraEnabled,
+          veera_unit_id: veeraEnabled ? nearestVeera.unit_id : null,
+          veera_eta_seconds: veeraEnabled ? defaultVeeraEta : null,
           conflict_monitor_interlock: "ATCS_PLC_HARDWARE_ENFORCED_YELLOW_ALL_RED",
           source: "seed-fallback",
         };
@@ -732,8 +839,12 @@ export function CorridorDpiActionsDrawer({
 
   const anyLiveConfirmed =
     rakshakResult?.source === "live" ||
-    leases.some((l) => l.source === "live") ||
+    mergedLeases.some((l) => l.source === "live") ||
     geoSource === "live";
+
+  const latestVeeraLease = mergedLeases.find((l) => l.trigger_veera_extrication) ?? null;
+  const activeVeeraId = latestVeeraLease?.veera_unit_id ?? nearestVeera.unit_id;
+  const activeVeeraEta = latestVeeraLease?.veera_eta_seconds ?? null;
 
   return (
     <section
@@ -768,7 +879,7 @@ export function CorridorDpiActionsDrawer({
               ? `${rakshakResult.mobilized_count} Rakshaks alerted`
               : `${standbyRakshaks.length} Rakshaks in ring`}
             {" · "}
-            {leases.length > 0 ? `${leases.length} ATCS active` : "300m ATCS"}
+            {activeJunctionIds.size > 0 ? `${activeJunctionIds.size} ATCS active` : "300m ATCS"}
             {" · "}
             {`${featureCount} GeoJSON ${featureCount === 1 ? "feature" : "features"}`}
           </span>
@@ -780,7 +891,7 @@ export function CorridorDpiActionsDrawer({
           aria-expanded={open}
           aria-controls="corridor-dpi-grid-panel"
           onClick={() => setOpen((prev) => !prev)}
-          className="press inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-hairline bg-surface px-3 text-xs font-medium text-ink-2 outline-none hover:bg-surface-subtle hover:text-ink-black focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+          className="press inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-hairline bg-surface px-3 text-xs font-medium text-ink-2 outline-none hover:bg-surface-subtle hover:text-ink-black focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8"
         >
           <span>{open ? "Collapse dispatch bar" : "Expand dispatch bar"}</span>
           <ChevronDown
@@ -816,7 +927,7 @@ export function CorridorDpiActionsDrawer({
                     </h3>
                   </div>
                   <span className="shrink-0 font-mono tabular text-[11px] text-ink-muted">
-                    {rakshakResult ? `API-06 · <=${(rakshakResult.radius_meters / 1000).toFixed(1)} km` : "API-06 · <=1.5 km"}
+                    {rakshakResult ? `API-06 · ≤${(rakshakResult.radius_meters / 1000).toFixed(1)} km` : "API-06 · ≤1.5 km"}
                   </span>
                 </div>
 
@@ -834,7 +945,7 @@ export function CorridorDpiActionsDrawer({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleLanguage(opt.code)}
-                        className={`press inline-flex h-7 cursor-pointer items-center gap-1 rounded-pill px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                        className={`press inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-pill px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-7 ${
                           selected
                             ? "bg-action text-on-action"
                             : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
@@ -903,9 +1014,14 @@ export function CorridorDpiActionsDrawer({
                 />
                 {rakshakResult ? (
                   <p className="flex items-center justify-between gap-2 font-mono tabular text-[11px] text-ink-muted">
-                    <span className="truncate">
+                    <a
+                      href={rakshakResult.zero_login_pwa_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="min-w-0 truncate text-link underline decoration-dotted underline-offset-2 hover:text-ink-black"
+                    >
                       Zero-login PWA: {rakshakResult.zero_login_pwa_url.replace(/^https?:\/\//, "")}
-                    </span>
+                    </a>
                     <span className="shrink-0 text-p3">
                       {rakshakResult.source === "live" ? "Live R-tree" : "Seed fallback"}
                     </span>
@@ -948,11 +1064,11 @@ export function CorridorDpiActionsDrawer({
                     data-testid="dpi-atcs-junction-select"
                     value={activeJunction.junction_id}
                     onChange={(e) => setSelectedJunctionId(e.target.value)}
-                    className="h-7 min-w-0 flex-1 cursor-pointer rounded-pill border border-hairline bg-surface-subtle px-3 text-xs font-medium text-ink outline-none transition-colors duration-150 hover:bg-chip focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                    className="min-h-[44px] min-w-0 flex-1 cursor-pointer rounded-pill border border-hairline bg-surface-subtle px-3 text-[16px] font-medium text-ink outline-none transition-colors duration-150 hover:bg-chip focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8 sm:text-sm"
                   >
                     {REGISTERED_ATCS_JUNCTIONS.map((j) => (
                       <option key={j.junction_id} value={j.junction_id}>
-                        {j.name}
+                        {activeJunctionIds.has(j.junction_id) ? `${j.name} · active` : j.name}
                       </option>
                     ))}
                   </select>
@@ -962,7 +1078,7 @@ export function CorridorDpiActionsDrawer({
                     data-testid="dpi-toggle-veera"
                     aria-pressed={veeraEnabled}
                     onClick={() => setVeeraEnabled((prev) => !prev)}
-                    className={`press inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                    className={`press inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8 ${
                       veeraEnabled
                         ? "border-transparent bg-action text-on-action"
                         : "border-hairline bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
@@ -975,12 +1091,12 @@ export function CorridorDpiActionsDrawer({
 
                 {/* Granted signal leases + CoERS VEERA extrication status ledger */}
                 <div className="divide-y divide-border-subtle border-y border-border-subtle text-xs">
-                  {leases.length === 0 ? (
+                  {mergedLeases.length === 0 ? (
                     <div className="flex items-center justify-between gap-2 py-2.5">
                       <div className="min-w-0">
                         <p className="truncate font-medium text-ink">{activeJunction.name}</p>
                         <p className="mt-0.5 truncate font-mono tabular text-[11px] text-ink-muted">
-                          {nearestAlsId} · 240 m lookahead · 45s bounded green
+                          {effectiveAlsId} · ≤300 m lookahead · 45s bounded green
                         </p>
                       </div>
                       <span className="shrink-0 font-mono tabular text-[11px] text-ink-muted">
@@ -988,12 +1104,13 @@ export function CorridorDpiActionsDrawer({
                       </span>
                     </div>
                   ) : (
-                    leases.map((lease) => {
+                    mergedLeases.map((lease) => {
                       const remSec = Math.max(
                         0,
                         Math.ceil((lease.granted_ms + lease.ttl_seconds * 1000 - nowMs) / 1000),
                       );
                       const active = remSec > 0;
+                      const sharedByOther = active && lease.ambulance_id !== effectiveAlsId;
                       return (
                         <div key={lease.lease_id} className="flex items-center justify-between gap-2 py-2">
                           <div className="min-w-0">
@@ -1007,7 +1124,9 @@ export function CorridorDpiActionsDrawer({
                               <span className="truncate font-medium text-ink">{lease.junction_name}</span>
                             </div>
                             <p className="mt-0.5 truncate font-mono tabular text-[11px] text-ink-muted">
-                              {lease.ambulance_id} · {lease.phase_requested.replace(/_/g, " ").toLowerCase()}
+                              {lease.ambulance_id}
+                              {sharedByOther ? " (shared lease)" : ""} ·{" "}
+                              {lease.phase_requested.replace(/_/g, " ").toLowerCase()}
                             </p>
                           </div>
 
@@ -1029,20 +1148,22 @@ export function CorridorDpiActionsDrawer({
                     <span className="inline-flex min-w-0 items-center gap-1.5">
                       <Wrench size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
                       <span className="truncate font-medium text-ink-2">
-                        CoERS VEERA ({nearestVeera.unit_id})
+                        CoERS VEERA ({activeVeeraId})
                       </span>
                     </span>
                     <span
                       className={`shrink-0 font-mono tabular text-[11.5px] font-medium ${
-                        leases[0]?.trigger_veera_extrication
+                        latestVeeraLease
                           ? "text-p2"
                           : veeraEnabled
                             ? "text-ink"
                             : "text-ink-muted"
                       }`}
                     >
-                      {leases[0]?.trigger_veera_extrication
-                        ? "Extrication dispatched"
+                      {latestVeeraLease
+                        ? activeVeeraEta !== null
+                          ? `Dispatched · ETA ${formatEtaCompact(activeVeeraEta)}`
+                          : "Extrication dispatched"
                         : veeraEnabled
                           ? `Armed · ${nearestVeera.distanceKm.toFixed(1)} km`
                           : `Standby · ${nearestVeera.distanceKm.toFixed(1)} km`}
@@ -1065,9 +1186,9 @@ export function CorridorDpiActionsDrawer({
                 />
                 <p className="flex items-center justify-between gap-2 font-mono tabular text-[11px] text-ink-muted">
                   <span className="truncate">PLC conflict-monitor yellow/all-red guard</span>
-                  {leases[0] ? (
+                  {mergedLeases[0] ? (
                     <span className="shrink-0 text-p3">
-                      {leases[0].source === "live" ? "Live ATCS" : "Seed fallback"}
+                      {mergedLeases[0].source === "live" ? "Live ATCS" : "Seed fallback"}
                     </span>
                   ) : null}
                 </p>
@@ -1186,7 +1307,7 @@ export function CorridorDpiActionsDrawer({
                     aria-expanded={previewOpen}
                     aria-controls="dpi-sanjaya-preview-panel"
                     onClick={() => setPreviewOpen((prev) => !prev)}
-                    className={`press inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                    className={`press inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8 ${
                       previewOpen
                         ? "border-transparent bg-action text-on-action"
                         : "border-hairline bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
@@ -1202,7 +1323,7 @@ export function CorridorDpiActionsDrawer({
                     aria-label="Refresh Sanjaya and RATH GeoJSON feed"
                     disabled={refreshBusy}
                     onClick={() => void loadGeoJson()}
-                    className="press inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-pill border border-hairline bg-surface text-ink-icon outline-none hover:bg-surface-subtle hover:text-ink-black disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                    className="press inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill border border-hairline bg-surface text-ink-icon outline-none hover:bg-surface-subtle hover:text-ink-black disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:size-8"
                   >
                     <RefreshCw
                       size={16}

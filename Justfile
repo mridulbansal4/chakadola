@@ -10,21 +10,21 @@ setup:
     uv sync --directory services/agent-orchestrator
     uv sync --directory services/vision-moi
     pnpm install
-    python scripts/seed_odisha_nh16.py
+    uv run --no-project python scripts/seed_odisha_nh16.py
 
 # Regenerate deterministic NH-16 seed (JSON + SQL)
 seed:
-    python scripts/seed_odisha_nh16.py
+    uv run --no-project python scripts/seed_odisha_nh16.py
 
 # Full local stack, zero API keys (CoERS Rule 03)
 demo:
     docker compose up --build -d
-    python scripts/wait_for_stack.py
+    uv run --no-project python scripts/wait_for_stack.py
 
 down:
     docker compose down
 
-# Rust gate (auto-selects GNU toolchain on Windows when MSVC link.exe is absent)
+# Rust gate (auto-selects GNU toolchain on Windows when MSVC cl.exe is absent)
 [unix]
 rust:
     cargo fmt --all -- --check
@@ -33,7 +33,7 @@ rust:
 
 [windows]
 rust:
-    if (Test-Path 'C:\msys64\ucrt64\bin') { $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH" }; $tc = @(); where.exe link.exe *> $null; if ($LASTEXITCODE -ne 0) { $gnu = rustup toolchain list 2>$null | Select-String 'stable-x86_64-pc-windows-gnu'; if ($gnu) { $tc = @('+stable-x86_64-pc-windows-gnu') } }; cargo @tc fmt --all -- --check; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc clippy --workspace --all-targets -- -D warnings; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc test --workspace
+    if (Test-Path 'C:\msys64\ucrt64\bin') { $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH" }; $tc = @(); where.exe cl.exe *> $null; if ($LASTEXITCODE -ne 0) { $gnu = rustup toolchain list 2>$null | Select-String 'stable-x86_64-pc-windows-gnu'; if ($gnu) { $tc = @('+stable-x86_64-pc-windows-gnu') } }; cargo @tc fmt --all -- --check; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc clippy --workspace --all-targets -- -D warnings; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc test --workspace
 
 # Python gates (separate recipe lines ensure non-zero ruff exit codes are never masked in PowerShell)
 py:
@@ -68,11 +68,11 @@ bench:
 
 # Build Unstop #1849206 submission bundle in dist-submission/
 package-submission *FLAGS:
-    python scripts/package_unstop_submission.py {{FLAGS}}
+    uv run --no-project python scripts/package_unstop_submission.py {{FLAGS}}
 
 # Verify Unstop #1849206 submission bundle integrity & SHA-256 manifest
 verify-submission:
-    python scripts/package_unstop_submission.py --verify-only
+    uv run --no-project python scripts/package_unstop_submission.py --verify-only
 
 # Everything
 verify: rust py web

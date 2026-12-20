@@ -11,6 +11,7 @@ import {
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ensureServerIncidentId,
   postDemoEmtSign,
   postPoaHandshake,
   postVerifyClaim,
@@ -27,7 +28,14 @@ import {
   type Keypair,
   type PoaQrPayload,
 } from '../crypto/handshake';
-import { getOrCreateIdentity, loadIdentity, wipeIdentity } from '../crypto/keystore';
+import {
+  getOrCreateIdentity,
+  loadIdentity,
+  loadPoaState,
+  migrateIdentity,
+  savePoaState,
+  wipeIdentity,
+} from '../crypto/keystore';
 import { Badge, Button, Card } from './primitives';
 import { t } from './strings';
 
@@ -63,12 +71,16 @@ export function RahVeerPanel({
   kp,
   setKp,
   incidentId,
+  serverBound,
+  onServerIncident,
   online,
   lang,
 }: {
   kp: Keypair | null;
   setKp: (k: Keypair | null) => void;
   incidentId: string;
+  serverBound: boolean;
+  onServerIncident: (id: string) => void;
   online: boolean;
   lang: Lang;
 }) {
@@ -93,6 +105,18 @@ export function RahVeerPanel({
     void loadIdentity(incidentId).then((k) => {
       if (alive) setKp(k);
     });
+    void loadPoaState(incidentId).then((saved) => {
+      if (!alive) return;
+      if (saved) {
+        setToken(saved.poaTokenId);
+        setNonce(saved.nonce);
+      } else {
+        setToken('');
+        setNonce(randomNonceHex());
+      }
+      setClaim(null);
+      setEmtHandshake(null);
+    });
     return () => {
       alive = false;
     };
@@ -102,6 +126,8 @@ export function RahVeerPanel({
     if (!kp) {
       setHash(null);
       setQr(null);
+      setToken('');
+      setClaim(null);
       setEmtHandshake(null);
       return;
     }
@@ -115,6 +141,10 @@ export function RahVeerPanel({
     setMinting(true);
     try {
       const { kp: created } = await getOrCreateIdentity(incidentId);
+      setToken('');
+      setClaim(null);
+      setEmtHandshake(null);
+      setNonce(randomNonceHex());
       setKp(created);
     } finally {
       setMinting(false);
@@ -134,11 +164,19 @@ export function RahVeerPanel({
     emtLockRef.current = true;
     setEmtBusy(true);
     try {
+      const activeIncidentId = await ensureServerIncidentId(incidentId, serverBound, kp);
+      let activeQr = qr;
+      if (activeIncidentId !== incidentId) {
+        await migrateIdentity(incidentId, activeIncidentId);
+        onServerIncident(activeIncidentId);
+        activeQr = await buildPoaQr(kp, activeIncidentId);
+        setQr(activeQr);
+      }
       const ts = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
       const emtSig = await postDemoEmtSign(
         {
-          incident_id: qr.incident_id,
-          bystander_ephemeral_pubkey_hex: qr.pk_b,
+          incident_id: activeQr.incident_id,
+          bystander_ephemeral_pubkey_hex: activeQr.pk_b,
           emt_unit_id: DEMO_EMT_UNIT_ID,
           handover_geohash7: DEMO_HANDOVER_GEOHASH7,
           handover_timestamp_utc: ts,
@@ -147,13 +185,13 @@ export function RahVeerPanel({
       );
       const minted = await postPoaHandshake(
         {
-          incident_id: qr.incident_id,
-          bystander_ephemeral_pubkey_hex: qr.pk_b,
+          incident_id: activeQr.incident_id,
+          bystander_ephemeral_pubkey_hex: activeQr.pk_b,
           emt_unit_id: DEMO_EMT_UNIT_ID,
           handover_geohash7: DEMO_HANDOVER_GEOHASH7,
           handover_timestamp_utc: ts,
-          bystander_ed25519_sig: qr.sig_b,
-          bystander_nonce: qr.nonce,
+          bystander_ed25519_sig: activeQr.sig_b,
+          bystander_nonce: activeQr.nonce,
           emt_ed25519_sig: emtSig.emt_ed25519_sig,
           emt_ed25519_pubkey_hex: emtSig.emt_ed25519_pubkey_hex,
         },
@@ -161,6 +199,7 @@ export function RahVeerPanel({
       );
       setToken(minted.poa_token_id);
       setClaim(null);
+      await savePoaState(activeQr.incident_id, { poaTokenId: minted.poa_token_id, nonce });
       setEmtHandshake({ ok: true, msg: '108 EMT countersigned · PoA minted', tok: minted });
     } catch (e) {
       setEmtHandshake({ ok: false, msg: `API-12 unavailable: ${(e as Error).message}` });
@@ -183,7 +222,12 @@ export function RahVeerPanel({
     try {
       const claimBody = await buildClaimBodyAsync(kp, id, nonce.trim());
       const res = await postVerifyClaim(claimBody, kp);
-      setClaim({ ok: res.verified, msg: res.verified ? 'Verified' : 'Not verified', res });
+      const eligible = Boolean(res.verified && res.rah_veer_eligible);
+      setClaim({
+        ok: eligible,
+        msg: eligible ? 'Verified · Eligible' : res.reason ?? (res.verified ? 'Already claimed' : 'Not verified'),
+        res,
+      });
     } catch (e) {
       setClaim({
         ok: false,
@@ -193,6 +237,17 @@ export function RahVeerPanel({
       setBusy(false);
       claimLockRef.current = false;
     }
+  };
+
+  const handleWipeKey = async () => {
+    await wipeIdentity(incidentId);
+    setToken('');
+    setClaim(null);
+    setEmtHandshake(null);
+    setCopiedHash(false);
+    setCopiedJwt(false);
+    setNonce(randomNonceHex());
+    setKp(null);
   };
 
   const jwt = claim?.res?.pfms_settlement_attestation_jwt ?? '';
@@ -404,7 +459,11 @@ export function RahVeerPanel({
                     <dt>Eligible</dt>
                     <dd>{claim.res.rah_veer_eligible ? 'yes' : 'no'}</dd>
                     <dt>Disbursal</dt>
-                    <dd className="mono">₹{claim.res.reward_amount_inr.toLocaleString('en-IN')} PFMS</dd>
+                    <dd className="mono">
+                      {claim.res.rah_veer_eligible
+                        ? `₹${claim.res.reward_amount_inr.toLocaleString('en-IN')} PFMS`
+                        : `₹0 (${claim.res.reason ?? 'ineligible'})`}
+                    </dd>
                     <dt>CMO trauma</dt>
                     <dd>{String(claim.res.cmo_major_trauma_certified ?? 'n/a')}</dd>
                     {jwt.length > 0 && (
@@ -435,7 +494,7 @@ export function RahVeerPanel({
             <Button
               variant="ghost"
               lang={lang}
-              onClick={() => void wipeIdentity(incidentId).then(() => setKp(null))}
+              onClick={() => void handleWipeKey()}
               data-testid="wipe-key"
               icon={<Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />}
             >

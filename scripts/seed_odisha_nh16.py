@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Deterministic NH-16 Odisha seed generator (TASK-04).
 
 Writes:
@@ -158,7 +159,7 @@ def to_sql(d: dict) -> str:
             "completed_assists_count,contact_cipher_aes256) VALUES "
             f"('{r['rakshak_id']}','{r['district']}',{_pt(r['lat'], r['lon'])},ARRAY[{langs}],"
             f"'{r['active_status']}',{r['completed_assists_count']},decode('{cipher}','hex')) "
-            "ON CONFLICT (rakshak_id) DO NOTHING;")
+            "ON CONFLICT (rakshak_id) DO UPDATE SET district = EXCLUDED.district, languages = EXCLUDED.languages;")
     for a in d["ambulances"]:
         out.append(
             "INSERT INTO ambulance_units (unit_id,unit_class,current_geom,status) VALUES "

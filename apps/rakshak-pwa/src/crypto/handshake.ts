@@ -16,6 +16,7 @@ export interface Keypair {
 }
 
 export const POA_DOMAIN = 'CHAKADOLA-RAHVEER-POA|v1';
+export const CLAIM_DOMAIN = 'CHK-RAHVEER-CLAIM-v1';
 
 export const toHex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -114,6 +115,11 @@ export interface VerifyClaimBody {
   challenge_ed25519_sig: string;
 }
 
+/** Domain-separated API-13 claim message matching `crates/chakadola-crypto/src/rah_veer.rs::claim_message`. */
+export function claimMessage(poaTokenId: string, challengeNonce: string): string {
+  return `${CLAIM_DOMAIN}|${poaTokenId}|${challengeNonce}`;
+}
+
 /** Synchronous claim helper when raw secretKey is available (unit tests / fallback keypairs). */
 export function buildClaimBody(kp: Keypair, poaTokenId: string, challengeNonce: string): VerifyClaimBody {
   if (!kp.secretKey) throw new Error('use buildClaimBodyAsync for non-exportable CryptoKey keypairs');
@@ -121,7 +127,7 @@ export function buildClaimBody(kp: Keypair, poaTokenId: string, challengeNonce: 
     poa_token_id: poaTokenId,
     bystander_ephemeral_pubkey_hex: toHex(kp.publicKey),
     pfms_challenge_nonce: challengeNonce,
-    challenge_ed25519_sig: signHex(challengeNonce, kp.secretKey),
+    challenge_ed25519_sig: signHex(claimMessage(poaTokenId, challengeNonce), kp.secretKey),
   };
 }
 
@@ -131,7 +137,7 @@ export async function buildClaimBodyAsync(kp: Keypair, poaTokenId: string, chall
     poa_token_id: poaTokenId,
     bystander_ephemeral_pubkey_hex: toHex(kp.publicKey),
     pfms_challenge_nonce: challengeNonce,
-    challenge_ed25519_sig: await signMessageHex(kp, challengeNonce),
+    challenge_ed25519_sig: await signMessageHex(kp, claimMessage(poaTokenId, challengeNonce)),
   };
 }
 

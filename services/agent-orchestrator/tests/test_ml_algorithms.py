@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import uuid
 from typing import Any
 
 import httpx
-from conftest import T0, FakeServices, new_incident
+from conftest import MOI_EXAMPLE, T0, FakeServices, new_incident
 from fastapi.testclient import TestClient
 
 from chakadola_orchestrator.app import create_app
 from chakadola_orchestrator.clock import Clock
 from chakadola_orchestrator.config import Settings
 from chakadola_orchestrator.downstream import Downstream
+from chakadola_orchestrator.merkle_local import _rfc6962_mth
+from chakadola_orchestrator.slots import extract_sandbox
+from chakadola_orchestrator.triage_service import redact
 
 
 def test_m09_survival_curve_schema_and_time_monotonicity(client: TestClient) -> None:
@@ -403,3 +408,189 @@ def test_veera_codispatch_chaos_m09_order_and_geojson_wave2(client: TestClient) 
     }).json()
     sos_inc = client.get(f"/api/v1/incidents/{sos['incident_id']}").json()
     assert sos_inc["trigger_sources"] == ["GSM_2G_SMS"]
+
+
+def test_wave2_clinical_negations_out_of_turn_hazards_and_multipart_audio(client: TestClient) -> None:
+    # Clinical negation inversions across EN / HI / OR / Hinglish
+    assert extract_sandbox("Q1_AIRWAY", "saans chal nahi rahi hai", None).answer == "NO"
+    assert extract_sandbox("Q2_HEMORRHAGE", "ରକ୍ତ ବନ୍ଦ ହେଉ ନାହିଁ", None).answer == "YES"
+    assert extract_sandbox("Q3_UNCONSCIOUS", "No he is not awake", None).answer == "YES"
+    assert extract_sandbox("Q3_UNCONSCIOUS", "ସେ ଚେତାରେ ନାହାନ୍ତି", None).answer == "YES"
+    assert extract_sandbox("Q3_UNCONSCIOUS", "बेहोश नहीं है", None).answer == "NO"
+
+    # "right" removed from YES_TOKENS -> "give water right now" never falsely answers Q1=YES
+    s_water = extract_sandbox("Q1_AIRWAY", "give water right now", None)
+    assert s_water.answer is None and "GIVE_WATER_OR_PAINKILLER" in s_water.guards
+
+    # "Near MG Marg" / "act fast" never falsely trip prompt-injection detector
+    s_mg = extract_sandbox("Q1_AIRWAY", "Near MG Marg, he is not breathing, act fast!", None)
+    assert s_mg.prompt_injection_detected is False and s_mg.answer == "NO"
+
+    # Bounded Indic address/name redaction preserves trailing clinical symptoms while redacting Odia digits
+    red = redact("ଗାଁ ଟାଙ୍ଗୀ ପାଖରେ ନିଶ୍ୱାସ ଚାଲୁନି ୯୮୭୬୫ ୪୩୨୧୦")
+    assert "ନିଶ୍ୱାସ ଚାଲୁନି" in red
+    assert "୯୮୭୬୫" not in red and "[REDACTED_PHONE]" in red
+
+    # Out-of-turn airway + entrapment hazard extraction on Q2_HEMORRHAGE
+    iid = new_incident(client)["incident_id"]
+    url = f"/api/v1/incidents/{iid}/triage/voice"
+    client.post(url, json={"current_fsm_node": "Q1_AIRWAY", "language_code": "en", "button_override": "YES"})
+    r_oot = client.post(url, json={
+        "current_fsm_node": "Q2_HEMORRHAGE",
+        "language_code": "en",
+        "transcript": "No heavy bleed, wait he stopped breathing and rider trapped under truck",
+    }).json()
+    cs = r_oot["extracted_clinical_state"]
+    assert cs["airway_status"] == "COMPROMISED"
+    assert cs["entrapped"] is True and cs["require_veera_extrication"] is True
+
+    # Multipart .wav upload on API-04
+    wav_stub = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 32
+    r_mp = client.post(
+        url,
+        data={"current_fsm_node": "Q3_UNCONSCIOUS", "language_code": "en", "button_override": "YES"},
+        files={"file": ("turn.wav", wav_stub, "audio/wav")},
+    )
+    assert r_mp.status_code == 200 and r_mp.json()["next_fsm_node"] == "Q4_ENTRAPPED"
+    r_empty = client.post(url, files={"file": ("empty.wav", b"", "audio/wav")})
+    assert r_empty.status_code == 422
+
+
+def test_wave2_pmrahat_pii_clock_reset_cancel_and_rahveer_idempotency(
+    client: TestClient, fakes: FakeServices
+) -> None:
+    iid = new_incident(client)["incident_id"]
+    client.post("/internal/incidents/upsert", json={
+        "incident_id": iid, "lat": 20.048112, "lon": 85.471204, "trigger_source": "AIS140",
+    })
+
+    # Extra-key PII in API-10 rejected before schema stripping
+    r_extra_pii = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN0410000009",
+        "tms_patient_reg_id": "TMS2-OK-1", "bystander_name": "Bikash",
+    })
+    assert r_extra_pii.status_code == 422 and r_extra_pii.json()["error_code"] == "EDAR_BYSTANDER_PII_FORBIDDEN"
+
+    # HFR ID starting with IN + digit 6..9 is NOT misclassified as a phone number
+    r_unemp = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN6910000001", "tms_patient_reg_id": "TMS2-OK-2",
+    })
+    assert r_unemp.status_code == 404 or r_unemp.json().get("error_code") != "EDAR_BYSTANDER_PII_FORBIDDEN"
+
+    c_res = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN0410000009",
+        "tms_patient_reg_id": "TMS2-W2-100", "life_threatening_48h_window": False,
+    })
+    assert c_res.status_code == 201
+    cid = c_res.json()["case_id"]
+
+    # Conflicting API-10 replay on same incident returns 409
+    r_conf = client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid, "receiving_hfr_id": "IN0410000009", "tms_patient_reg_id": "TMS2-DIFFERENT",
+    })
+    assert r_conf.status_code == 409 and r_conf.json()["error_code"] == "DUPLICATE_INCIDENT_PREAUTH"
+
+    # API-11 when router is down returns 503 with ZERO unsigned T4 leaves leaked into local_leaves
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    fakes.down.add("router")
+    r_503 = client.post(f"/api/v1/pm-rahat/{cid}/police-approve", json={
+        "sho_officer_id": "OD-POL-SHO-KHD-014", "edar_victim_id": "EDAR-W2-1",
+    })
+    assert r_503.status_code == 503
+    assert not any(lf["event_type"] == "T4_EDAR_POLICE_VERIFIED" for lf in ctx.repo.local_leaves)
+    fakes.down.discard("router")
+
+    # Fast-forward past 7-day (168h) statutory stabilization cover -> EXPIRED_UNVERIFIED blocks SHO approval
+    adv = client.post("/api/v1/simulator/clock/advance", json={"hours": 170.0}).json()
+    c_tick = next(x for x in adv["cases"] if x["case_id"] == cid)
+    assert c_tick["case_status"] == "EXPIRED_UNVERIFIED"
+    r_lapsed = client.post(f"/api/v1/pm-rahat/{cid}/police-approve", json={
+        "sho_officer_id": "OD-POL-SHO-KHD-014", "edar_victim_id": "EDAR-W2-1",
+    })
+    assert r_lapsed.status_code == 422 and r_lapsed.json()["error_code"] == "STATUTORY_DEADLINE_LAPSED"
+
+    # Reset statutory clock back to 0h NTP and verify case rebases cleanly to 0h elapsed
+    rst = client.post("/api/v1/simulator/clock/reset").json()
+    assert rst["offset_hours"] == 0.0
+    c_reset = next(x for x in rst["cases"] if x["case_id"] == cid)
+    assert c_reset["case_status"] == "PROVISIONAL_STABILIZATION"
+    assert c_reset["elapsed_unverified_hours"] == 0.0
+
+    # Incident cancellation endpoint blocks PM-RAHAT and excludes from Sanjaya GeoJSON
+    iid_cancel = new_incident(client, lat=20.12, lon=85.58)["incident_id"]
+    rc = client.post(f"/api/v1/incidents/{iid_cancel}/cancel")
+    assert rc.status_code == 200 and rc.json()["status"] == "CANCELLED_FALSE_ALARM"
+    geo_ids = {f["id"] for f in client.get("/api/v1/export/sanjaya-geojson").json()["features"]}
+    assert iid_cancel not in geo_ids
+    assert client.post("/api/v1/pm-rahat/preauth", json={
+        "incident_id": iid_cancel, "receiving_hfr_id": "IN0410000009", "tms_patient_reg_id": "TMS2-CANC",
+    }).status_code == 422
+
+    # API-13 Idempotency-Key replay & per_helper_share_inr
+    poa = client.post("/api/v1/rah-veer/poa-handshake", json={
+        "incident_id": iid, "bystander_ephemeral_pubkey_hex": "2" * 64, "emt_unit_id": "OD-108-ALS-003",
+        "handover_geohash7": "tdr1y7x", "bystander_ed25519_sig": "3" * 128, "emt_ed25519_sig": "4" * 128,
+    }).json()
+    claim_key = str(uuid.uuid4())
+    claim_body = {
+        "poa_token_id": poa["poa_token_id"], "bystander_ephemeral_pubkey_hex": "2" * 64,
+        "pfms_challenge_nonce": "nonce-w2", "challenge_ed25519_sig": "5" * 128,
+    }
+    cl1 = client.post("/api/v1/rah-veer/verify-claim", json=claim_body, headers={"Idempotency-Key": claim_key})
+    cl2 = client.post("/api/v1/rah-veer/verify-claim", json=claim_body, headers={"Idempotency-Key": claim_key})
+    assert cl1.status_code == 200 and cl1.json()["per_helper_share_inr"] == 25000
+    assert cl2.headers.get("Idempotent-Replayed") == "true" and cl1.json() == cl2.json()
+
+
+def test_wave2_chaos_bool_m09_m10_evals_rfc6962_and_sse_uuid(client: TestClient) -> None:
+    # API-17 boolean ct_down: True succeeds and restores Level-1 hospital CT state afterwards
+    r_sim = client.post("/api/v1/simulator/replay", json={
+        "scenario_id": "S_BOOL_CT", "cadp_clip_id": "B", "monte_carlo_iterations": 20,
+        "chaos": {"ct_down": True},
+    })
+    assert r_sim.status_code == 200
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    assert ctx.seed.hospital("IN0410000009")["ct_functional"] is True
+    assert ctx.seed.hospital("IN0410000001")["ct_functional"] is True
+    assert "IN0410000009" not in ctx.chaos_ct_down
+
+    # Invalid clip_id rejected with 422 UNKNOWN_CLIP
+    r_bad_clip = client.post("/api/v1/simulator/replay", json={"clip_id": "Z"})
+    assert r_bad_clip.status_code == 422 and r_bad_clip.json()["error_code"] == "UNKNOWN_CLIP"
+
+    # M-10 fleet-wide expected ETA saved & GET /hawkes-staging alias
+    st = client.get("/api/v1/ml/hawkes-staging?condition=MONSOON_RAIN&hour_ist=21").json()
+    assert 0.5 < st["summary"]["mean_eta_saved_min"] < 15.0
+
+    # M-09 pitstop_eta_min=None gates optimal_pathway to direct_tpl, and extra keys return 422
+    m09_none = client.post("/api/v1/ml/survival-curve", json={
+        "airway_compromised": True, "pitstop_eta_min": None, "chakadola_eta_min": 32.0,
+    }).json()
+    assert m09_none["survival_at_60m"]["optimal_pathway"] == "direct_tpl"
+    assert client.post("/api/v1/ml/survival-curve", json={"unknown_param": 1}).status_code == 422
+
+    # Evals bundle, legacy audio alias, and SSE invalid incident_id -> 400
+    ev_bundle = client.get("/api/v1/evals")
+    assert ev_bundle.status_code == 200 and "stratified_eval" in ev_bundle.json()
+    aud_legacy = client.get("/api/v1/audio/or/P_ACT_NO_HELMET_REMOVAL")
+    assert aud_legacy.status_code in (200, 404)
+    if aud_legacy.status_code == 404:
+        assert aud_legacy.json()["error_code"] == "AUDIO_NOT_AVAILABLE"
+    assert client.get("/api/v1/stream/events?incident_id=not-a-uuid").status_code == 400
+
+    # Cross-incident duplicate SHA-256 evidence digest rejected with 409
+    first_ev = {**MOI_EXAMPLE, "lat": 20.061, "lon": 85.481}
+    digest = hashlib.sha256(b"unique-wave2-clip").hexdigest()
+    first_ev["sha256_digest"] = digest
+    assert client.post("/api/v1/ingest/rtsp-moi", json=first_ev).status_code == 201
+    second_ev = {**MOI_EXAMPLE, "lat": 20.285, "lon": 85.825, "sha256_digest": digest}
+    r_dup_sha = client.post("/api/v1/ingest/rtsp-moi", json=second_ev)
+    assert r_dup_sha.status_code == 409 and r_dup_sha.json()["error_code"] == "DUPLICATE_EVIDENCE_SHA256"
+
+    # Balanced RFC 6962 Merkle tree hash parity for non-power-of-two leaf counts (n=3)
+    l0 = hashlib.sha256(b"\x00leaf0").digest()
+    l1 = hashlib.sha256(b"\x00leaf1").digest()
+    l2 = hashlib.sha256(b"\x00leaf2").digest()
+    n01 = hashlib.sha256(b"\x01" + l0 + l1).digest()
+    expected_root_3 = hashlib.sha256(b"\x01" + n01 + l2).hexdigest()
+    assert _rfc6962_mth([l0, l1, l2]).hex() == expected_root_3

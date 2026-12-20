@@ -39,6 +39,11 @@ export function rahVeerEmtMessage(
   return `CHK-RAHVEER-POA-v1|${incidentId}|${pkBHashHex}|${emtUnitId}|${geohash7}|${tsUtc}`;
 }
 
+/** Domain-separated UTF-8 PFMS DBT claim message (`rah_veer.rs::claim_message`). */
+export function rahVeerClaimMessage(poaTokenId: string, nonce: string): string {
+  return `CHK-RAHVEER-CLAIM-v1|${poaTokenId}|${nonce}`;
+}
+
 /**
  * Verifies an RFC 8032 Ed25519 hex signature (`128` hex chars) against a raw hex public key (`64` hex chars)
  * over a UTF-8 message in the browser using native Web Crypto.

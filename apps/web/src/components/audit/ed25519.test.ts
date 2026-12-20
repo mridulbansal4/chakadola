@@ -3,6 +3,8 @@ import { hexToBytes } from "@/lib/merkle";
 import {
   flipFirstHexNibble,
   generateEphemeralEd25519,
+  rahVeerClaimMessage,
+  rahVeerQrMessage,
   verifyEd25519Hex,
 } from "./ed25519";
 import { decodeEdDsaSettlementJwt } from "./RahVeerLiveSimulator";
@@ -73,5 +75,24 @@ describe("Zero-PII Rah-Veer Ed25519 & RFC 8037 EdDSA settlement JWT", () => {
       flipFirstHexNibble(decoded!.signatureHex),
     );
     expect(tamperedStatus).toBe("failed");
+
+    // Domain-separated API-13 claim message prevents cross-protocol QR signature replay
+    const poaTokenId = "00000000-0000-4000-8000-000000000108";
+    const pfmsNonce = "PFMS-CHALLENGE-2026-OD";
+    const claimMsg = rahVeerClaimMessage(poaTokenId, pfmsNonce);
+    expect(claimMsg).toBe(`CHK-RAHVEER-CLAIM-v1|${poaTokenId}|${pfmsNonce}`);
+    const claimSig = await bystander.signUtf8(claimMsg);
+    expect(await verifyEd25519Hex(bystander.publicKeyHex, claimMsg, claimSig)).toBe("verified");
+
+    const qrMsg = rahVeerQrMessage(
+      "00000000-0000-4000-8000-000000000999",
+      bystander.publicKeyHex,
+      "tgs5x9m",
+      "2026-12-20T12:00:00Z",
+    );
+    const qrSig = await bystander.signUtf8(qrMsg);
+    expect(
+      await verifyEd25519Hex(bystander.publicKeyHex, rahVeerClaimMessage(poaTokenId, qrMsg), qrSig),
+    ).toBe("failed");
   });
 });

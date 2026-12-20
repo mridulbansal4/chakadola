@@ -67,7 +67,10 @@ def validate_response(path: str, method: str, status: int, body: Any) -> None:
 
 def _reroot(node: Any) -> Any:
     if isinstance(node, dict):
-        return {k: (URN + v if k == "$ref" and isinstance(v, str) and v.startswith("#") else _reroot(v)) for k, v in node.items()}
+        return {
+            k: (URN + v if k == "$ref" and isinstance(v, str) and v.startswith("#") else _reroot(v))
+            for k, v in node.items()
+        }
     if isinstance(node, list):
         return [_reroot(x) for x in node]
     return node

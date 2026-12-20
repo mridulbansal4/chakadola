@@ -7,9 +7,11 @@ import {
   FlaskConical,
   MessageSquare,
   Radio,
+  RotateCcw,
   Send,
   ShieldAlert,
   Siren,
+  Smartphone,
   Waves,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -156,7 +158,7 @@ export function CrashPanel({
               aria-expanded={specsOpen}
               onClick={() => setSpecsOpen((v) => !v)}
             >
-              <span>Sensor parameters · 100Hz · 2.8 g gate</span>
+              <span>Sensor parameters · 100Hz · 2.4 g gate</span>
               <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
             </button>
             <div className="disclosure-collapse" data-open={specsOpen ? 'true' : 'false'}>
@@ -168,7 +170,7 @@ export function CrashPanel({
                   </div>
                   <div className="telemetry-cell">
                     <span className="telemetry-k">Wake gate</span>
-                    <span className="telemetry-v mono">2.8 g</span>
+                    <span className="telemetry-v mono">2.4 g</span>
                   </div>
                   <div className="telemetry-cell">
                     <span className="telemetry-k">Audio</span>
@@ -217,6 +219,18 @@ export function CrashPanel({
               {t('simPothole', lang)}
             </Button>
           </div>
+
+          <Button
+            variant="secondary"
+            size="field"
+            lang={lang}
+            haptic
+            onClick={() => void simulate('phone_drop')}
+            data-testid="sim-drop"
+            icon={<Smartphone size={18} strokeWidth={1.5} aria-hidden="true" />}
+          >
+            {t('simDrop', lang)}
+          </Button>
 
           {d && (
             <div className="verdict-box" data-testid="detection-result">
@@ -370,7 +384,7 @@ function Chk1GatewayPreview({
   const previewGeo = flow.geo ?? PREVIEW_GEO;
 
   const preview = useMemo(() => {
-    const det = flow.lastDetection;
+    const det = flow.lastDetection?.isCrash ? flow.lastDetection : null;
     return buildSms(
       {
         detection: det,
@@ -531,7 +545,18 @@ function SosResult({
             </div>
           </div>
 
-          <p className="note">Open the Coach tab for deterministic Platinum-10 triage</p>
+          <div className="verdict-head">
+            <p className="note">Open the Coach tab for deterministic Platinum-10 triage</p>
+            <Button
+              variant="ghost"
+              className="copy-mini"
+              onClick={flow.reset}
+              data-testid="reset-sos"
+              icon={<RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />}
+            >
+              Reset
+            </Button>
+          </div>
         </Card.Body>
       </Card>
     );
@@ -584,6 +609,42 @@ function SosResult({
             icon={<Copy size={18} strokeWidth={1.5} aria-hidden="true" />}
           >
             {copied ? 'Copied text' : 'Copy CHK1 text'}
+          </Button>
+        </div>
+
+        <div>
+          <button
+            type="button"
+            className="disclosure-bar"
+            aria-expanded={chkOpen}
+            onClick={() => setChkOpen((v) => !v)}
+          >
+            <span>2G SMS gateway replay (API-03)</span>
+            <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+          </button>
+          <div className="disclosure-collapse" data-open={chkOpen ? 'true' : 'false'}>
+            <div className="disclosure-inner">
+              <Chk1GatewayPreview
+                flow={flow}
+                lang={lang}
+                online={online}
+                kp={kp}
+                onIncident={onIncident}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="verdict-head">
+          <span className="note">Outbox auto-syncs when 4G returns</span>
+          <Button
+            variant="ghost"
+            className="copy-mini"
+            onClick={flow.reset}
+            data-testid="reset-sos"
+            icon={<RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />}
+          >
+            Reset
           </Button>
         </div>
       </Card.Body>

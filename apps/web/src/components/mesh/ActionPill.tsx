@@ -13,8 +13,8 @@ const TONE_CLASS: Record<ActionPillTone, string> = {
 };
 
 const SIZE_CLASS = {
-  md: "h-10 px-4 text-sm",
-  sm: "h-8 px-3 text-xs",
+  md: "min-h-[44px] sm:min-h-0 sm:h-10 px-4 text-sm",
+  sm: "min-h-[44px] sm:min-h-0 sm:h-8 px-3 text-xs",
 } as const;
 
 const INTERACTIVE_BASE =

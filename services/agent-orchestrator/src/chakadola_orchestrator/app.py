@@ -147,6 +147,9 @@ def create_app(
             log.warning("persistence: memory (DATABASE_URL not set)")
         log.warning("DPI_ADAPTER_MODE=%s serving=%s", ctx.settings.dpi_adapter_mode, ctx.mode_served)
         yield
+        close_fn = getattr(ctx.repo.pg, "close", None)
+        if callable(close_fn):
+            close_fn()
         await ctx.voice.aclose()
         await ctx.ds.aclose()
 
@@ -159,11 +162,17 @@ def create_app(
     app.state.ctx = ctx
     app.add_middleware(_SecurityHeadersMiddleware)
     app.add_middleware(
-        CORSMiddleware, allow_origins=list(ctx.settings.cors_origins), allow_credentials=True,
-        allow_methods=["*"], allow_headers=["*"],
+        CORSMiddleware,
+        allow_origins=list(ctx.settings.cors_origins),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=[
+            "Accept", "Authorization", "Cache-Control", "Content-Type", "Idempotency-Key",
+            "Last-Event-ID", "X-Chakadola-Hmac-Sha256", "X-Ed25519-Pubkey", "X-Ed25519-Signature",
+        ],
         expose_headers=[
             "X-Chakadola-Source", "X-Chakadola-Degraded", "X-Chakadola-Solver",
-            "X-Chakadola-Voice-Tier", "Idempotent-Replayed",
+            "X-Chakadola-Voice-Tier", "Idempotent-Replayed", "X-Merkle-Root", "X-Generation-Micros",
         ],
     )
     install_problem_handlers(app)

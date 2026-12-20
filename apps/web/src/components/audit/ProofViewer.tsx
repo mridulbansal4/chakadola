@@ -22,6 +22,23 @@ import { useVerification } from "./use-verification";
 import { Verdict } from "./Verdict";
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
+const DOCKER_INTERNAL_HOSTS = new Set(["orchestrator", "router", "ingestor", "vision", "0.0.0.0"]);
+
+function resolveBrowserBsaPdfHref(incidentId: string, candidateUrl?: string | null): string {
+  const canonical = apiUrl(`/api/v1/incidents/${encodeURIComponent(incidentId)}/bsa63.pdf`);
+  if (!candidateUrl || !candidateUrl.startsWith("http")) {
+    return canonical;
+  }
+  try {
+    const parsed = new URL(candidateUrl);
+    if (DOCKER_INTERNAL_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return canonical;
+    }
+    return candidateUrl;
+  } catch {
+    return canonical;
+  }
+}
 
 export const CANONICAL_STAGES = [
   { code: "T0_CRASH_DETECTED", short: "T0 crash", detail: "Multi-sensor MOI" },
@@ -43,7 +60,7 @@ const STAGE_HUMAN: Record<string, string> = {
 };
 
 const PILL_GRID_BTN =
-  "press inline-grid h-9 cursor-pointer place-items-center rounded-pill border px-4 text-xs font-semibold leading-none " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-9 cursor-pointer place-items-center rounded-pill border px-4 text-xs font-semibold leading-none " +
   "whitespace-nowrap disabled:cursor-default disabled:opacity-50";
 
 export function CopyHashRow({
@@ -205,9 +222,7 @@ export function ProofViewer({
     onSelectLeaf?.(idx);
   };
 
-  const pdfHref = proof.bsa_sec63_pdf_url?.startsWith("http")
-    ? proof.bsa_sec63_pdf_url
-    : apiUrl(`/api/v1/incidents/${encodeURIComponent(proof.incident_id)}/bsa63.pdf`);
+  const pdfHref = resolveBrowserBsaPdfHref(proof.incident_id, proof.bsa_sec63_pdf_url);
 
   const triggerRerun = () => {
     if (verifyGuardRef.current || v.status === "running") return;

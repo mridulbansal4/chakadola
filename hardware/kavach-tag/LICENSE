@@ -1,0 +1,87 @@
+CERN Open Hardware Licence Version 2 - Permissive (CERN-OHL-P-2.0)
+SPDX-License-Identifier: CERN-OHL-P-2.0
+
+Copyright (c) 2026 CHAKADOLA (ଚକାଡୋଳା) Contributors — F-16 Kavach-Tag & Rakshak-Box Open-Hardware Pack
+
+Preamble
+--------
+CERN has developed this licence to promote collaboration among hardware
+designers and to provide a legal tool which supports the freedom to use,
+study, modify, share and distribute hardware designs and products based on
+those designs. Version 2 of the CERN Open Hardware Licence comes in three
+variants: CERN-OHL-P (permissive), CERN-OHL-W (weakly reciprocal) and
+CERN-OHL-S (strongly reciprocal). This file is the CERN-OHL-P v2.0 variant.
+
+1 Definitions
+-------------
+1.1 'Licence' means this CERN-OHL-P-2.0 licence.
+1.2 'Covered Source' means any Hardware Design or firmware/netlist/BOM
+    documentation explicitly released under this Licence, including
+    kicad_pinout_netlist.json, bom_robu_inr690.csv, platformio.ini,
+    README.md, and src/main.cpp inside hardware/kavach-tag/.
+1.3 'Product' means any physical device, PCB, module, or complete assembly
+    (such as Kavach-Tag or Rakshak-Box) manufactured using Covered Source.
+1.4 'Licensor' means any natural or legal person who creates or modifies
+    Covered Source and grants rights under this Licence.
+1.5 'You' means any natural or legal person exercising rights granted by
+    this Licence.
+1.6 'Notice' means copyright, attribution, SPDX identifier, and disclaimer
+    notices included in Covered Source.
+
+2 Copying, Modifying and Distributing Covered Source
+----------------------------------------------------
+2.1 You may copy, modify, and distribute Covered Source, whether modified
+    or unmodified, in any medium, provided that You:
+    (a) retain all Notices in all copies of Covered Source;
+    (b) clearly indicate if You have modified Covered Source, including the
+        date and nature of any modifications; and
+    (c) do not use the names, trademarks, or emblems of any Licensor to
+        endorse or promote Your modifications or Products without prior
+        written permission.
+2.2 You may distribute modified Covered Source under this Licence or under
+    different licence terms, provided You comply with Section 2.1 for the
+    unmodified portions.
+
+3 Making and Distributing Products
+----------------------------------
+3.1 You may make Products or have Products made for You, and You may use,
+    sell, lease, or otherwise distribute Products without restriction and
+    without obligation to disclose accompanying assembly modifications,
+    provided that any Covered Source distributed alongside Products complies
+    with Section 2.
+
+4 Patent Licence
+----------------
+4.1 Each Licensor grants to You a worldwide, royalty-free, non-exclusive,
+    irrevocable (except as stated in Section 4.2) patent licence, under
+    patent claims owned or licensable by that Licensor that are necessarily
+    infringed by making, using, selling, offering for sale, or importing
+    Covered Source or Products as contributed by that Licensor.
+4.2 If You institute patent litigation (including a cross-claim or
+    counterclaim) alleging that Covered Source or a Product constitutes
+    direct or contributory patent infringement, then any patent licences
+    granted to You under this Licence shall terminate as of the date such
+    litigation is filed.
+
+5 Disclaimer of Warranties and Limitation of Liability
+------------------------------------------------------
+5.1 Covered Source and any information provided with it are provided 'AS IS'
+    without warranty of any kind, express or implied, including but not
+    limited to warranties of merchantability, fitness for a safety-critical
+    medical or automotive purpose, RF regulatory approval, or
+    non-infringement. Deployers in India must verify WPC G.S.R. 564(E)
+    865-867 MHz ETA compliance, BIS IS 16046-2 battery certification, and
+    AIS-004-3 installation rules prior to public highway field operation.
+5.2 To the maximum extent permitted by applicable law, no Licensor shall be
+    liable for any direct, indirect, incidental, special, exemplary, or
+    consequential damages arising in any way out of the use of Covered
+    Source or Products, even if advised of the possibility of such damage.
+
+6 General
+---------
+6.1 If any provision of this Licence is invalid or unenforceable under
+    applicable law, that shall not affect the validity or enforceability of
+    the remainder of this Licence.
+6.2 Your rights under this Licence terminate automatically if You fail to
+    comply with any of its terms and fail to cure such breach within thirty
+    (30) days of becoming aware of it.

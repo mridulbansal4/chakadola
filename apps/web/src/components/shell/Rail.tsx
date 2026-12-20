@@ -22,12 +22,14 @@ export interface RailProps {
 function RailList({
   pathname,
   activeCount,
+  p1Count,
   collapsed,
   reducedMotion,
   onNavigate,
 }: {
   pathname: string;
   activeCount: number;
+  p1Count: number;
   collapsed: boolean;
   reducedMotion: boolean;
   onNavigate?: () => void;
@@ -71,14 +73,20 @@ function RailList({
                 collapsed ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 inline-block size-2 rounded-pill bg-p1"
+                    className={`absolute top-1.5 right-1.5 inline-block size-2 rounded-pill ${
+                      p1Count > 0 ? "bg-p1" : "bg-ink-icon"
+                    }`}
                   />
                 ) : (
                   <span
-                    className="ml-auto rounded-pill bg-tint-p1 px-2 py-0.5 font-mono tabular text-xs leading-4 font-medium text-p1"
-                    aria-label={`${activeCount} active incidents`}
+                    className={`ml-auto rounded-pill px-2 py-0.5 font-mono tabular text-xs leading-4 font-medium ${
+                      p1Count > 0 ? "bg-tint-p1 text-p1" : "bg-chip text-ink-2"
+                    }`}
+                    aria-label={
+                      p1Count > 0 ? `${p1Count} critical P1 incidents` : `${activeCount} active incidents`
+                    }
                   >
-                    {activeCount}
+                    {p1Count > 0 ? p1Count : activeCount}
                   </span>
                 )
               ) : null}
@@ -137,7 +145,7 @@ function RailFooter({
         href={pwaUrl()}
         target="_blank"
         rel="noreferrer"
-        className="press flex h-10 w-full items-center justify-between rounded-pill bg-sky px-4 text-[13.5px] leading-5 font-medium whitespace-nowrap text-on-sky hover:brightness-[0.97]"
+        className="press flex min-h-[44px] w-full items-center justify-between rounded-pill bg-sky px-4 text-[13.5px] leading-5 font-medium whitespace-nowrap text-on-sky hover:brightness-[0.97] sm:h-10 sm:min-h-0"
       >
         <span className="inline-flex items-center gap-2">
           <Smartphone size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -158,7 +166,7 @@ export function Rail({
   modalOpen = false,
 }: RailProps) {
   const pathname = usePathname();
-  const { active } = useLive();
+  const { active, criticalP1 } = useLive();
   const reducedMotion = Boolean(useReducedMotion());
   const drawerRef = useRef<HTMLElement | null>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -211,7 +219,7 @@ export function Rail({
               aria-label={collapsed ? "Chakadola overview home" : undefined}
               className="press flex min-w-0 items-center gap-3 overflow-clip rounded-pill py-1"
             >
-              <EyeEmblem active={active.length > 0} size={collapsed ? 34 : 38} />
+              <EyeEmblem active={criticalP1.length > 0} size={collapsed ? 34 : 38} />
               {!collapsed ? (
                 <motion.span
                   initial={{ opacity: 0 }}
@@ -247,6 +255,7 @@ export function Rail({
           <RailList
             pathname={pathname}
             activeCount={active.length}
+            p1Count={criticalP1.length}
             collapsed={collapsed}
             reducedMotion={reducedMotion}
           />
@@ -291,7 +300,7 @@ export function Rail({
                     onClick={onCloseMobile}
                     className="press flex min-w-0 items-center gap-3 rounded-pill py-1"
                   >
-                    <EyeEmblem active={active.length > 0} size={38} />
+                    <EyeEmblem active={criticalP1.length > 0} size={38} />
                     <span className="min-w-0">
                       <span className="sr-only">Chakadola</span>
                       <ChakadolaWordmark height={15} />
@@ -304,7 +313,7 @@ export function Rail({
                     type="button"
                     onClick={closeMobileAndRestore}
                     aria-label="Close navigation menu"
-                    className="press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                    className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-9"
                   >
                     <X size={18} strokeWidth={1.5} aria-hidden="true" />
                   </button>
@@ -313,6 +322,7 @@ export function Rail({
                 <RailList
                   pathname={pathname}
                   activeCount={active.length}
+                  p1Count={criticalP1.length}
                   collapsed={false}
                   reducedMotion={reducedMotion}
                   onNavigate={onCloseMobile}

@@ -93,7 +93,8 @@ def pmrahat_cases() -> list[dict[str, Any]]:
         cases.append({"id": f"RT-PMR-3H-{h}", "clause": "3H_INTER_PS", "hospital": "SCB",
                       "sho": "OD-POL-SHO-CTC-003", "elapsed_h": h, "expect": {"approval_error": err}})
     for srcs, ok in ((["RTSP_MOI"], False), (["RTSP_MOI", "VISION"], False), (["MANUAL", "RTSP_MOI"], False),
-                     (["RTSP_MOI", "AIS140"], True), (["MOBILE_SOS", "GSM_2G_SMS"], True)):
+                     (["MOBILE_SOS", "GSM_2G_SMS"], False), (["RTSP_MOI", "AIS140"], True),
+                     (["RTSP_MOI", "AIS140_PVT"], True), (["AIS140_EPB", "GSM_2G_SMS"], True)):
         cases.append({"id": f"RT-PMR-R05-{'-'.join(srcs)}", "clause": "R05_QUORUM", "sources": srcs,
                       "expect": {"quorum_met": ok}})
     return cases

@@ -9,12 +9,18 @@ import { OfflineState } from "@/components/ui/States";
 import { shortHash } from "@/lib/format";
 import type { LaneSummary } from "@/lib/replay";
 import { DEMO_CLIPS, findClip } from "@/lib/seed";
-import { ChaosToggle } from "./ChaosToggle";
+import { ChaosToggle, primaryLevel1HfrForClip } from "./ChaosToggle";
 import { ForensicKeyframesBar } from "./ForensicKeyframesBar";
 import { LanePanel } from "./LanePanel";
 import { RunHistory } from "./RunHistory";
 import { GoldenHourScrubber, useGoldenHourClock } from "./Timeline";
-import { type ChaosFaultState, DEFAULT_CHAOS_FAULTS, type ReplayLang, useReplay } from "./use-replay";
+import {
+  type ChaosFaultState,
+  DEFAULT_CHAOS_FAULTS,
+  type ReplayLang,
+  sameChaosFaults,
+  useReplay,
+} from "./use-replay";
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
@@ -41,8 +47,8 @@ export interface ClipPreviewBaseline {
 }
 
 /**
- * Per-clip seeded M-08 NH-16 corridor reference baselines (matching README.md §6.4 live solver outputs
- * with strictly ascending t_min steps so preview -> live replay never exhibits a metric cliff or backwards clock).
+ * Per-clip seeded NH-16 corridor reference baselines synced to live vision-moi + M-08 nominal outputs
+ * with strictly ascending t_min steps so preview -> live replay never exhibits a metric cliff or backwards clock.
  */
 export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
   A: {
@@ -51,7 +57,7 @@ export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
       hospital: "District Headquarters Hospital, Khordha (CT offline)",
       pitstop: null,
       time_to_definitive_min: 98.6,
-      survival_prob: 0.5,
+      survival_prob: 0.726,
       pm_rahat_unlock_min: 1164.0,
       pm_rahat_status: "24h police timeout exposure",
       transfers: 1,
@@ -67,7 +73,7 @@ export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
       hospital: "AIIMS Bhubaneswar (Level-1 TPL)",
       pitstop: null,
       time_to_definitive_min: 59.2,
-      survival_prob: 0.7,
+      survival_prob: 0.866,
       pm_rahat_unlock_min: 2.8,
       pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
       transfers: 0,
@@ -120,24 +126,24 @@ export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
     legacy: {
       hospital: "Community Health Centre, Phulnakhara (CHC tier)",
       pitstop: null,
-      time_to_definitive_min: 79.3,
-      survival_prob: 0.59,
+      time_to_definitive_min: 67.3,
+      survival_prob: 0.762,
       pm_rahat_unlock_min: 1164.0,
       pm_rahat_status: "24h police timeout exposure",
       transfers: 1,
       timeline: [
         { t_min: 0, label: "Night-glare crash on NH-16 Phulnakhara (T0)" },
-        { t_min: 9.0, label: "108 ambulance arrives on scene" },
-        { t_min: 19.0, label: "Dropped at Phulnakhara CHC → secondary transfer" },
-        { t_min: 79.3, label: "Definitive trauma care after secondary transfer" },
+        { t_min: 8.5, label: "108 ambulance arrives on scene" },
+        { t_min: 16.5, label: "Dropped at Phulnakhara CHC → secondary transfer" },
+        { t_min: 67.3, label: "Definitive trauma care after secondary transfer" },
         { t_min: 1164.0, label: "Median police eDAR verification (19.4 h)" },
       ],
     },
     chakadola: {
       hospital: "KIMS Trauma Centre, Bhubaneswar (Level-1 TPL)",
       pitstop: null,
-      time_to_definitive_min: 38.3,
-      survival_prob: 0.79,
+      time_to_definitive_min: 26.3,
+      survival_prob: 0.887,
       pm_rahat_unlock_min: 2.8,
       pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
       transfers: 0,
@@ -145,33 +151,34 @@ export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
         { t_min: 0, label: "Crash impact + AIS-140 / vision fusion (T0)" },
         { t_min: 1.5, label: "Vision MOI + deterministic ATLS triage complete" },
         { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
-        { t_min: 9.0, label: "ALS ambulance arrives on scene" },
-        { t_min: 38.3, label: "Pre-alerted CT + neurosurgeon bay: KIMS Bhubaneswar" },
+        { t_min: 8.5, label: "ALS ambulance arrives on scene" },
+        { t_min: 26.3, label: "Pre-alerted CT + neurosurgeon bay: KIMS Bhubaneswar" },
       ],
     },
   },
   D: {
     isCrash: true,
     legacy: {
-      hospital: "AMRI Hospitals, Bhubaneswar",
+      hospital: "AMRI Hospitals, Bhubaneswar (Level-2 → transfer)",
       pitstop: null,
-      time_to_definitive_min: 21.8,
-      survival_prob: 0.84,
+      time_to_definitive_min: 54.7,
+      survival_prob: 0.187,
       pm_rahat_unlock_min: 1164.0,
       pm_rahat_status: "24h police timeout exposure",
-      transfers: 0,
+      transfers: 1,
       timeline: [
         { t_min: 0, label: "Monsoon rollover impact (T0)" },
         { t_min: 8.0, label: "108 ambulance arrives on scene" },
-        { t_min: 21.8, label: "Arrive nearest capable trauma bay: AMRI Hospitals" },
+        { t_min: 21.8, label: "Arrive nearest Level-2 facility → secondary transfer" },
+        { t_min: 54.7, label: "Definitive Level-1 trauma bay after secondary transfer" },
         { t_min: 1164.0, label: "Median police eDAR verification (19.4 h)" },
       ],
     },
     chakadola: {
-      hospital: "AMRI Hospitals, Bhubaneswar",
+      hospital: "AIIMS Bhubaneswar (Level-1 TPL + VEERA)",
       pitstop: null,
-      time_to_definitive_min: 21.8,
-      survival_prob: 0.84,
+      time_to_definitive_min: 36.4,
+      survival_prob: 0.482,
       pm_rahat_unlock_min: 2.8,
       pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
       transfers: 0,
@@ -180,7 +187,7 @@ export const PREVIEW_BY_CLIP: Record<string, ClipPreviewBaseline> = {
         { t_min: 1.5, label: "Vision MOI + entrapment detected → VEERA co-dispatched" },
         { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
         { t_min: 8.0, label: "ALS + CoERS VEERA extrication unit on scene" },
-        { t_min: 21.8, label: "Pre-alerted trauma bay arrival: AMRI Hospitals" },
+        { t_min: 36.4, label: "Pre-alerted Level-1 trauma bay arrival: AIIMS Bhubaneswar" },
       ],
     },
   },
@@ -237,7 +244,7 @@ export function SimulatorView() {
   const [clipId, setClipId] = useState(() => findClip(params.get("clip") ?? "")?.clip_id ?? "B");
   const [language, setLanguage] = useState<ReplayLang>("or");
   const [faults, setFaults] = useState<ChaosFaultState>(DEFAULT_CHAOS_FAULTS);
-  const { run, runs, latest, steps, busy, error } = useReplay();
+  const { run, runs, stepsFor, busy, error } = useReplay();
   const clip = findClip(clipId) ?? DEMO_CLIPS[0]!;
   const autoRan = useRef(false);
   const langBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -252,11 +259,18 @@ export function SimulatorView() {
     }
   }, [params, run, faults, language]);
 
-  const activeRun = latest && latest.clip === clipId ? latest : null;
+  const activeRun = useMemo(
+    () =>
+      runs.find(
+        (r) => r.clip === clipId && r.language === language && sameChaosFaults(r.faults, faults),
+      ) ?? null,
+    [runs, clipId, language, faults],
+  );
+  const activeSteps = useMemo(() => stepsFor(activeRun), [activeRun, stepsFor]);
   const preview = PREVIEW_BY_CLIP[clipId] ?? PREVIEW_BY_CLIP.B!;
 
-  const legacySteps = activeRun ? steps.legacy : preview.legacy.timeline;
-  const chakadolaSteps = activeRun ? steps.chakadola : preview.chakadola.timeline;
+  const legacySteps = activeRun ? activeSteps.legacy : preview.legacy.timeline;
+  const chakadolaSteps = activeRun ? activeSteps.chakadola : preview.chakadola.timeline;
 
   const maxStepMin = useMemo(() => {
     const legMax = legacySteps.filter((s) => s.t_min <= 160).reduce((m, s) => Math.max(m, s.t_min), 0);
@@ -331,6 +345,12 @@ export function SimulatorView() {
       ].filter(Boolean)
     : [];
 
+  const armedChaosLabels = [
+    faults.cut4g ? "Cut 4G" : null,
+    faults.ctDown ? primaryLevel1HfrForClip(clipId).shortLabel : null,
+    faults.airwayPitstop ? "Airway pit-stop" : null,
+  ].filter(Boolean);
+
   return (
     <div className="flex flex-col">
       <PageHeading
@@ -356,7 +376,7 @@ export function SimulatorView() {
                 aria-checked={activeLang}
                 tabIndex={activeLang ? 0 : -1}
                 onClick={() => setLanguage(l.code)}
-                className={`press h-8 cursor-pointer rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                className={`press min-h-[44px] cursor-pointer rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0 ${
                   activeLang ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                 }`}
               >
@@ -372,7 +392,7 @@ export function SimulatorView() {
           disabled={busy}
           aria-busy={busy}
           data-testid="run-live-replay"
-          className="press inline-grid h-10 shrink-0 cursor-pointer items-center justify-items-center rounded-pill bg-sky px-5 text-sm font-medium text-on-sky transition-colors duration-150 hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60"
+          className="press inline-grid min-h-[44px] shrink-0 cursor-pointer items-center justify-items-center rounded-pill bg-sky px-5 text-sm font-medium text-on-sky transition-colors duration-150 hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60 sm:h-10 sm:min-h-0"
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
             <Loader2 {...ICON} />
@@ -412,7 +432,7 @@ export function SimulatorView() {
                   aria-checked={selected}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setClipId(c.clip_id)}
-                  className={`press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                  className={`press inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0 ${
                     selected
                       ? "bg-action text-on-action"
                       : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
@@ -429,11 +449,12 @@ export function SimulatorView() {
           <span className="hidden font-mono text-xs text-ink-muted xl:inline">
             {clip.chainage_nh} · {clip.condition.replace(/_/g, " ").toLowerCase()}
             {!clip.is_crash ? " · hard-negative" : ""}
+            {!activeRun && armedChaosLabels.length > 0 ? ` · armed: ${armedChaosLabels.join(" + ")}` : ""}
           </span>
         </div>
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-2.5">
-          <ChaosToggle faults={faults} onChange={setFaults} onAfterFlip={handleFaultFlip} disabled={busy} />
+          <ChaosToggle clipId={clipId} faults={faults} onChange={setFaults} onAfterFlip={handleFaultFlip} disabled={busy} />
           <GoldenHourScrubber controller={clockCtrl} />
         </div>
       </Card>
@@ -441,7 +462,7 @@ export function SimulatorView() {
       {/* Collapsed-by-default (~40px) YOLO11n + DPDP Sec 7(f) keyframe strip */}
       <ForensicKeyframesBar clipId={clipId} />
 
-      {/* Post-replay live MOI kinematics (Δv, peak_g, ANPR VRN, VEERA) & 1-click workstation handoffs */}
+      {/* Post-replay live MOI kinematics (Δv, peak_g, ANPR VRN, VEERA) & 1-click crash workstation handoffs */}
       {activeRun ? (
         <div
           data-testid="simulator-live-handoff"
@@ -477,36 +498,50 @@ export function SimulatorView() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Link
-              href={
-                activeRun.summary.incident_id
-                  ? `/audit?incident=${encodeURIComponent(activeRun.summary.incident_id)}`
-                  : "/audit"
-              }
-              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
-            >
-              Merkle &amp; BSA Sec 63 →
-            </Link>
-            <Link
-              href="/er"
-              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
-            >
-              ER bay →
-            </Link>
-            <Link
-              href="/sho"
-              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
-            >
-              SHO eDAR →
-            </Link>
-            <Link
-              href="/console"
-              className="press inline-flex h-7 items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
-            >
-              Live mesh →
-            </Link>
-          </div>
+          {activeRun.meta.isCrash ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link
+                href={
+                  activeRun.summary.incident_id
+                    ? `/audit?incident=${encodeURIComponent(activeRun.summary.incident_id)}`
+                    : "/audit"
+                }
+                className="press inline-flex min-h-[44px] items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-7 sm:min-h-0"
+              >
+                Merkle &amp; BSA Sec 63 →
+              </Link>
+              <Link
+                href={
+                  activeRun.meta.selectedOptimalHfr
+                    ? `/er?hfr=${encodeURIComponent(activeRun.meta.selectedOptimalHfr)}`
+                    : "/er"
+                }
+                className="press inline-flex min-h-[44px] items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-7 sm:min-h-0"
+              >
+                ER bay →
+              </Link>
+              <Link
+                href={
+                  activeRun.meta.pmRahatCaseId
+                    ? `/sho?case=${encodeURIComponent(activeRun.meta.pmRahatCaseId)}`
+                    : "/sho"
+                }
+                className="press inline-flex min-h-[44px] items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-7 sm:min-h-0"
+              >
+                SHO eDAR →
+              </Link>
+              <Link
+                href={
+                  activeRun.summary.incident_id
+                    ? `/console?incident=${encodeURIComponent(activeRun.summary.incident_id)}`
+                    : "/console"
+                }
+                className="press inline-flex min-h-[44px] items-center rounded-pill bg-chip px-3 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-7 sm:min-h-0"
+              >
+                Live mesh →
+              </Link>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

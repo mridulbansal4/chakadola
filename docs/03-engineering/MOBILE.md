@@ -12,11 +12,11 @@ When a lone two-wheeler skids off NH-16 near Tangi at `2:15 AM` (`Persona P-05`)
 2. **Cloud-only LLM voice bots fail 100% when 4G drops to 0 bars—or worse, hallucinate lethal cervical-spine advice (`R-01`).**
 3. **33% of bystanders walk away if the app demands their phone number or Aadhaar for police `eDAR` records (`Rah-Veer` Clause 7.1 PII trap, `R-06`).**
 
-`apps/rakshak-pwa` solves all three constraints as an **ultra-lightweight (`9.40 MB` total offline footprint), zero-login, offline-capable Progressive Web App** built on **Vite `6.0` + React `19` + Workbox `7.3` + `onnxruntime-web` (WASM SIMD) + `tweetnacl` (`Ed25519`)**.
+`apps/rakshak-pwa` solves all three constraints as an **ultra-lightweight (`5.69 MB` total offline precache `< 12.0 MB` budget), zero-login, offline-capable Progressive Web App** built on **Vite `6.0` + React `19` + Workbox `7.3` + `onnxruntime-web` (WASM SIMD) + `tweetnacl` (`Ed25519`)**.
 
 | Scope | Mobile Execution Capabilities |
 | :--- | :--- |
-| **MVP (Hackathon Live — `apps/rakshak-pwa` on `:3001`)** | 1-tap QR/link instant launch with **zero login**, full Workbox offline precaching (`9.40 MB` incl. `or`/`ta`/`hi`/`en` Opus ATLS voice bank + `85 KB` `1D-TCN` INT8 WASM crash classifier), live `100 Hz` `DeviceMotionEvent` + `16 kHz` `WebAudio` transient detector, 15s `105 dB` local cancel window, automatic **`HTTPS -> sms:112?body=CHK1:... (160B) -> BLE/Outbox`** connectivity cascade, bloody-hand `>= 64px` ATLS coach, and offline Zero-PII `Ed25519` `Rah-Veer` dynamic QR + WebBluetooth EMT handshake. |
+| **MVP (Hackathon Live — `apps/rakshak-pwa` on `:3001`)** | 1-tap QR/link instant launch with **zero login**, full Workbox offline precaching (`5.69 MB` raw / `3.02 MB` gzip incl. `64` `or`/`ta`/`hi`/`en` `8 kHz` WAV ATLS voice prompts [`4.89 MB`] + `22.6 KB` [`22,604 B`] `1D-TCN` INT8 ONNX crash classifier), live `100 Hz` `DeviceMotionEvent` + `16 kHz` `WebAudio` transient detector (`2.4g` wake), 15s `105 dB` local cancel window, automatic **`HTTPS -> sms:112?body=CHK1|...|<crc16> (<=160B) -> BLE/Outbox`** connectivity cascade, bloody-hand `>= 64px` ATLS coach, and offline Zero-PII `Ed25519` `Rah-Veer` dynamic QR + domain-separated `CHK-RAHVEER-CLAIM-v1|` claim signature. |
 | **v1 (Production Pilot — Odisha STA `30,000 Rakshaks`)** | Play Store Trusted Web Activity (`TWA`) + optional `2.1 MB` native Android Foreground Service wrapper (`PARTIAL_WAKE_LOCK` screen-off pocket ride guard + Android `SmsManager` zero-tap background 2G SMS dispatch with explicit rider opt-in + Cell-ID/LAC tower triangulation when GPS sky-view is blocked). |
 
 ---
@@ -72,9 +72,9 @@ Rural `Rakshaks` delete heavy apps to free photo storage. `sw.ts` uses Workbox `
 | **App Shell (React 19 + Tailwind v4 Tokens + UI)** | **`190 KB`** (gzip) | `CacheFirst` (immutable content-hashed chunks) — zero network dependency after first visit. |
 | **Subset Indic Fonts (`Noto Sans Oriya/Tamil/Devanagari` + `Plus Jakarta Sans`)** | **`175 KB`** (WOFF2) | `CacheFirst` — ensures Odia/Tamil/Hindi *matras* render crisply on budget ROMs lacking clean Indic fonts. |
 | **`onnxruntime-web` WASM SIMD Runtime** | **`1,350 KB`** (br/gz) | `CacheFirst` — executes `1D-TCN` locally on ARM Cortex-A73 (`Snapdragon 680`) NEON SIMD in `< 9 ms`. |
-| **`M-03` `CrashAudioIMU-1DTCN-INT8` Model** | **`85 KB`** | `CacheFirst` — INT8 quantized temporal convolutional network weights. |
-| **4-Language Deterministic ATLS Opus Audio Bank (`or`, `ta`, `hi`, `en`)** | **`7,600 KB`** (`< 8 MB`) | `CacheFirst` — `8` verified ATLS prompts × `4` languages (`32` clips, `8–14s` each encoded at `24 kbps` VoIP Opus). |
-| **TOTAL OFFLINE PRECACHE FOOTPRINT** | **`9.40 MB`** (**Hard Ceiling: `< 12.0 MB`**) | **`2.60 MB` safety headroom**; installs over 4G in `< 3.5 seconds` and runs forever with `0` bars! |
+| **`M-03` `crash_imu_tcn.onnx` INT8 Model** | **`22.6 KB`** (`22,604 B`) | `CacheFirst` — INT8 quantized dilated temporal convolutional network weights (`0/797` real negative FPR). |
+| **4-Language Deterministic ATLS WAV Audio Bank (`or`, `ta`, `hi`, `en`)** | **`4,891 KB`** (`4.89 MB`) | `CacheFirst` — `16` verified ATLS prompts × `4` languages (`64` clips, `8 kHz` mono PCM WAV). |
+| **TOTAL OFFLINE PRECACHE FOOTPRINT (`90` entries)** | **`5.69 MB`** (`3.02 MB` gzip · **Hard Ceiling: `< 12.0 MB`**) | **`6.31 MB` safety headroom**; installs over 4G in `< 2.5 seconds` and runs forever with `0` bars! |
 
 ---
 
@@ -87,9 +87,9 @@ flowchart LR
     IMU["DeviceMotionEvent\n100 Hz Accel + Gyro\n(5s Ring Buffer)"] --> GateA
     MIC["WebAudio Worklet\n16 kHz Mono PCM\n(Spectral Crunch Flux)"] --> GateA
 
-    GateA{"Stage A: Cheap Wake\n|a| > 2.8g OR\nAudio Crest > +18 dB\n+ Pre-Impact Ride Harmonics?"}
+    GateA{"Stage A: Cheap Wake\n|a| >= 2.4g OR\nAudio Crest > +18 dB\n+ Pre-Impact Ride Harmonics?"}
     GateA -->|No: <0.6% CPU| Idle["Continue Passive Ring"]
-    GateA -->|Yes| GateB{"Stage B: 85 KB 1D-TCN\nWASM (<9ms) P(crash) >= 0.82\n+ Post-Impact Velocity Collapse?"}
+    GateA -->|Yes| GateB{"Stage B: 22.6 KB 1D-TCN\nWASM (<5ms) P(crash) >= 0.82\n+ Post-Impact Velocity Collapse?"}
     GateB -->|No: Pothole / Phone Drop| Idle
     GateB -->|Yes| GateC{"Stage C: 15-Second\n105 dB Siren + Voice/Tap\nCancel Countdown"}
     GateC -->|Rider Taps 'I AM SAFE'| Idle
@@ -117,9 +117,9 @@ When the 15-second cancel countdown expires (or a bystander taps **`REPORT CRASH
 2. **Tier 2 — Zero-Data `160-Byte` GSM SMS Fallback URI (`navigator.onLine === false` or Tier 1 Timeout):**
    - Immediately surfaces a high-contrast 1-tap full-pill trigger launching the native OS dialer/SMS intent over `2G GSM` control channels (which penetrate `12–18 dB` deeper into rural forest culverts than 4G LTE data):
    ```text
-   sms:112?body=CHK1:tunbe8kx19.9214,85.3942|V2W|G74|DV58|F1011|T1797691500|K8f3a9c12e4b07d11|S9b2e44a1*C7
+   sms:112?body=CHK1|19.85123|85.33012|9.4|87|03|1797606000|B29E
    ```
-   - *(Automatically adapts separator to `sms:112&body=...` on iOS WebKit vs. `sms:112?body=...` on Android Chromium; guaranteed `<= 160` GSM-7 ASCII characters so it transmits as a **single atomic SMS segment** to the `chakadola-ingestor` SMS gateway webhook `API-03`.)*
+   - *(Exact 8-field `|`-delimited GSM-7 ASCII payload `< 70` chars [`<= 160` ceiling] with CRC-16/CCITT-FALSE hex trailer `B29E`, accepted natively as `application/json` `sms_frame` or `text/plain` body on `POST /api/v1/ingest/mobile-sos` `API-03`.)*
 3. **Tier 3 — IndexedDB Durable Outbox + Workbox `BackgroundSync`:**
    - Queues the signed SOS and subsequent local ATLS `TriageAssessment` (`E-04`) updates in IndexedDB; the Service Worker flushes them automatically the instant a passing vehicle hotspot or ambulance corridor restores 2G/4G packets.
 

@@ -340,7 +340,7 @@ export function normalizeVisionInspect(raw: unknown, fallbackClipId?: string | n
 export async function inspectClip(
   clipId: ClipId,
   signal?: AbortSignal,
-  timeoutMs = 30_000,
+  timeoutMs = 45_000,
 ): Promise<VisionInspectionResponse> {
   const raw = await apiRequest<unknown>("/api/v1/vision/inspect", {
     method: "POST",
@@ -354,7 +354,7 @@ export async function inspectClip(
 export async function inspectUploadedMp4(
   file: File,
   signal?: AbortSignal,
-  timeoutMs = 30_000,
+  timeoutMs = 45_000,
 ): Promise<VisionInspectionResponse> {
   const ctrl = new AbortController();
   let timedOut = false;
@@ -1156,6 +1156,7 @@ export function normalizeImuLab(raw: unknown): {
 
 export interface SurvivalParams {
   delta_v_kmh: number;
+  peak_g?: number;
   airway_compromised: boolean;
   severe_hemorrhage: boolean;
   unconscious_tbi: boolean;
@@ -1211,7 +1212,10 @@ export function computeFallbackSurvivalCurve(params: SurvivalParams): SurvivalRe
   const extricationLag = entrapped ? 5.0 : 0.0;
   const dvClamped = Math.max(15, Math.min(120, params.delta_v_kmh));
   const dvFactor = (dvClamped / 50) ** 1.65 * (ejection ? 1.16 : 1) * (rollover ? 1.12 : 1);
-  const peakG = Number((dvClamped * 0.14 * (ejection ? 1.15 : 1)).toFixed(1));
+  const peakG =
+    typeof params.peak_g === "number" && Number.isFinite(params.peak_g) && params.peak_g > 0
+      ? Number(params.peak_g.toFixed(1))
+      : Number((dvClamped * 0.14 * (ejection ? 1.15 : 1)).toFixed(1));
   const rakshakMin = 4.5;
   const pitstopMin = 9.0 + extricationLag * 0.6;
   const pitstopDepartMin = pitstopMin + 8.0;
@@ -1704,7 +1708,7 @@ export function sampleClipMp4Url(clipId: ClipId): string {
 export async function fetchSampleClipMp4File(
   clipId: ClipId,
   signal?: AbortSignal,
-  timeoutMs = 15_000,
+  timeoutMs = 20_000,
 ): Promise<File> {
   const ctrl = new AbortController();
   let timedOut = false;
@@ -1821,21 +1825,42 @@ export function normalizeDpdpLog(raw: unknown): { count: number; records: DpdpLo
         : Array.isArray(raw)
           ? raw
           : [];
-  const records: DpdpLogRecord[] = arr
+  const parsedRows = arr
     .filter((item): item is Obj => Boolean(item && typeof item === "object"))
-    .slice(-8)
-    .reverse()
-    .map((r, idx) => ({
-      log_id: str(r.log_id ?? r.id, `dpdp-${idx + 1}`),
-      legal_basis_code: str(r.legal_basis_code ?? r.legal_basis, "DPDP_SEC_7F_MEDICAL_EMERGENCY"),
-      invoked_at: str(r.invoked_at ?? r.ts_utc ?? r.timestamp, "NIC NTP synced"),
-      auto_purge_scheduled_at: str(r.auto_purge_scheduled_at, "+30d WORM retention"),
-      faces_blurred: Math.max(0, Math.round(num(r.faces_blurred, 0))),
-      plates_blurred: Math.max(0, Math.round(num(r.plates_blurred, 0))),
-      sha256_digest: str(r.sha256_digest ?? r.frame_sha256),
-    }));
+    .map((r, idx) => {
+      const invokedRaw = str(r.invoked_at ?? r.ts_utc ?? r.timestamp, "");
+      const parsedTs = invokedRaw ? Date.parse(invokedRaw) : Number.NaN;
+      const faces = Math.max(0, Math.round(num(r.faces_blurred, 0)));
+      const plates = Math.max(0, Math.round(num(r.plates_blurred, 0)));
+      const rawPurge = str(r.auto_purge_scheduled_at, "");
+      return {
+        idx,
+        tsMs: Number.isFinite(parsedTs) ? parsedTs : -1,
+        redactedTotal: faces + plates,
+        rec: {
+          log_id: str(r.log_id ?? r.id, `dpdp-${idx + 1}`),
+          legal_basis_code: str(r.legal_basis_code ?? r.legal_basis, "DPDP_SEC_7F_MEDICAL_EMERGENCY"),
+          invoked_at: invokedRaw || "NIC NTP synced",
+          auto_purge_scheduled_at:
+            rawPurge && !rawPurge.includes("+24h") ? rawPurge : "+30d WORM retention",
+          faces_blurred: faces,
+          plates_blurred: plates,
+          sha256_digest: str(r.sha256_digest ?? r.frame_sha256),
+        } satisfies DpdpLogRecord,
+      };
+    });
+
+  parsedRows.sort((a, b) => {
+    const aHasRedaction = a.redactedTotal > 0 ? 1 : 0;
+    const bHasRedaction = b.redactedTotal > 0 ? 1 : 0;
+    if (aHasRedaction !== bHasRedaction) return bHasRedaction - aHasRedaction;
+    if (a.tsMs !== b.tsMs) return b.tsMs - a.tsMs;
+    return b.idx - a.idx;
+  });
+
+  const records = parsedRows.slice(0, 8).map((x) => x.rec);
   return {
-    count: Math.max(records.length, Math.round(num(o.count, records.length))),
+    count: Math.max(parsedRows.length, Math.round(num(o.count, parsedRows.length))),
     records,
   };
 }
@@ -1887,7 +1912,7 @@ export function normalizeTriageTurn(raw: unknown, fallbackLang: AtlsVoiceLang): 
         prompt_id: pid,
         language_code: lc,
         text: str(m.text, ATLS_AUDITION_PROMPTS[0]!.text[lc]),
-        audio_url: str(m.audio_url, atlsAudioUrl(lc, pid)),
+        audio_url: atlsAudioUrl(lc, pid),
       };
     });
 

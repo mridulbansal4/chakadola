@@ -158,6 +158,38 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
     if !matches!(gps_raw, "0" | "1" | "A" | "V") {
         return Err(bad("gps_fix", gps_raw));
     }
+    let date_raw = f[7];
+    if date_raw.len() != 8 || !date_raw.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad("date_ddmmyyyy", date_raw));
+    }
+    let dd: u16 = date_raw[..2]
+        .parse()
+        .map_err(|_| bad("date_ddmmyyyy", date_raw))?;
+    let mm: u16 = date_raw[2..4]
+        .parse()
+        .map_err(|_| bad("date_ddmmyyyy", date_raw))?;
+    let yyyy: u16 = date_raw[4..8]
+        .parse()
+        .map_err(|_| bad("date_ddmmyyyy", date_raw))?;
+    if !(1..=31).contains(&dd) || !(1..=12).contains(&mm) || !(2000..=2100).contains(&yyyy) {
+        return Err(bad("date_ddmmyyyy", date_raw));
+    }
+    let time_raw = f[8];
+    if time_raw.len() != 6 || !time_raw.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad("time_hhmmss", time_raw));
+    }
+    let hh: u16 = time_raw[..2]
+        .parse()
+        .map_err(|_| bad("time_hhmmss", time_raw))?;
+    let min: u16 = time_raw[2..4]
+        .parse()
+        .map_err(|_| bad("time_hhmmss", time_raw))?;
+    let ss: u16 = time_raw[4..6]
+        .parse()
+        .map_err(|_| bad("time_hhmmss", time_raw))?;
+    if hh > 23 || min > 59 || ss > 59 {
+        return Err(bad("time_hhmmss", time_raw));
+    }
     let speed_kmh: f64 = f[13].parse().map_err(|_| bad("speed", f[13]))?;
     if !speed_kmh.is_finite() || !(0.0..=400.0).contains(&speed_kmh) {
         return Err(bad("speed", f[13]));
@@ -178,6 +210,34 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
             u32::from_str_radix(hex_part, 16).ok()
         })
     };
+    let mcc = match opt(15) {
+        Some(v) => {
+            let parsed: u16 = v.parse().map_err(|_| bad("mcc", v))?;
+            if !(1..=999).contains(&parsed) {
+                return Err(bad("mcc", v));
+            }
+            Some(parsed)
+        }
+        None => None,
+    };
+    let mnc = match opt(16) {
+        Some(v) => {
+            let parsed: u16 = v.parse().map_err(|_| bad("mnc", v))?;
+            if parsed > 999 {
+                return Err(bad("mnc", v));
+            }
+            Some(parsed)
+        }
+        None => None,
+    };
+    let lac = match opt(17) {
+        Some(v) => Some(parse_u32_dec_or_hex(v).ok_or_else(|| bad("lac", v))?),
+        None => None,
+    };
+    let cell_id = match opt(18) {
+        Some(v) => Some(parse_u32_dec_or_hex(v).ok_or_else(|| bad("cell_id", v))?),
+        None => None,
+    };
     Ok(Ais140Frame {
         packet_type,
         vendor_id: f[1],
@@ -186,16 +246,16 @@ pub fn parse(raw: &str) -> Result<Ais140Frame<'_>, ParseError> {
         imei,
         vrn,
         gps_fix: matches!(gps_raw, "1" | "A"),
-        date_ddmmyyyy: f[7],
-        time_hhmmss: f[8],
+        date_ddmmyyyy: date_raw,
+        time_hhmmss: time_raw,
         lat: coord(f[9], f[10], 'N', 'S', 90.0, "lat")?,
         lon: coord(f[11], f[12], 'E', 'W', 180.0, "lon")?,
         speed_kmh,
         alert_id: f[14].parse().map_err(|_| bad("alert_id", f[14]))?,
-        mcc: opt(15).and_then(|v| v.parse().ok()),
-        mnc: opt(16).and_then(|v| v.parse().ok()),
-        lac: opt(17).and_then(parse_u32_dec_or_hex),
-        cell_id: opt(18).and_then(parse_u32_dec_or_hex),
+        mcc,
+        mnc,
+        lac,
+        cell_id,
         checksum_declared: declared,
         checksum_computed: computed,
     })
@@ -275,6 +335,27 @@ mod tests {
         assert!(matches!(
             parse(&bad_imei),
             Err(ParseError::BadField { field: "imei", .. })
+        ));
+        let bad_date = seal_frame(&BODY.replace("18122026", "BADDATE!"));
+        assert!(matches!(
+            parse(&bad_date),
+            Err(ParseError::BadField {
+                field: "date_ddmmyyyy",
+                ..
+            })
+        ));
+        let bad_time = seal_frame(&BODY.replace("145812", "999999"));
+        assert!(matches!(
+            parse(&bad_time),
+            Err(ParseError::BadField {
+                field: "time_hhmmss",
+                ..
+            })
+        ));
+        let bad_lac = seal_frame(&BODY.replace("4182", "ZZZZ"));
+        assert!(matches!(
+            parse(&bad_lac),
+            Err(ParseError::BadField { field: "lac", .. })
         ));
     }
 

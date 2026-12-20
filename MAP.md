@@ -9,6 +9,7 @@
 ```text
 chakadola/
 ├── README.md                                        # CoERS 8-Section Front Door + Honest Rule 02 OOF Failure Matrix
+├── LICENSE                                          # Full Apache License 2.0 text for original CHAKADOLA source code
 ├── NOTICE.md                                        # CoERS Rule 01 & FAQ #15 Third-Party Datasets, ONNX & OSS Attribution
 ├── MAP.md                                           # This file: Master navigation map, "Where do I find...?" & reading orders
 ├── DESIGN.md                                        # Locked v2.0 Design Spec (Gemini Pro × Apple Fluid × Anduril × Sarvam)
@@ -23,7 +24,7 @@ chakadola/
 ├── .env.example                                     # Complete grouped env template (defaults to offline sandbox_local)
 │
 ├── api/
-│   └── openapi.yaml                                 # OpenAPI 3.1.0 spec (41 live public routes; API-01..API-18 + E-01..E-14)
+│   └── openapi.yaml                                 # OpenAPI 3.1.0 spec (47 live public paths; API-01..API-18 + E-01..E-14)
 │
 ├── .github/workflows/
 │   ├── ci.yml                                       # CI: Rust clippy/tests + Python uv/ruff/pytest + Web/PWA + contract + a11y
@@ -36,6 +37,8 @@ chakadola/
 │   │   ├── PROJECT_BRIEF.md                         # SINGLE SOURCE OF TRUTH (F-01..16, P-01..05, E-01..14, API-01..18, M-01..08, R-01..12)
 │   │   ├── VISION.md                                # 1/5/10-yr trajectory, Jagannath Chakadola ethos & Bezos Working-Backwards PR/FAQ
 │   │   ├── PITCH.md                                 # Unstop Card 01 (8-pt Idea), 10-Slide Novelty-First Deck, 120s Video Script & 25 Q&As
+│   │   ├── DEMO_120S_LIVE_RUNBOOK.md                # Frame-accurate 120.0s (20s-70s-30s) live repository capture cue sheet
+│   │   ├── R11_INCOGNITO_CHECKLIST.md               # Unstop #1849206 8-file Drive manifest & cellular incognito verification
 │   │   ├── HACKATHON_PLAN.md                        # 7-Phase execution plan & 100-Point CoERS Rubric verification matrix
 │   │   └── SKILLS_AND_EXECUTION_PLAYBOOK.md         # Friend Handoff Bible: 12+ Skill GitHub Repos, 1-click installers & Phase 0-7 prompts
 │   │
@@ -50,7 +53,7 @@ chakadola/
 │   │   └── COMPETITIVE_ANALYSIS.md                  # 9-way comparison (112, 108, BIMSTEC RoadSoS, RapidSOS, Apple/Google) & DPI moat
 │   │
 │   ├── 02-design/
-│   │   ├── DESIGN_SYSTEM.md                         # Sarvam Snow/Indigo + Gemini 288px Rail/64px Pill + Apple Springs + Night #0B0D12
+│   │   ├── DESIGN_SYSTEM.md                         # Sarvam Snow/Indigo + Gemini 288px Rail/64px Pill + Apple Springs + Night #090B10
 │   │   ├── UI_SPEC.md                               # ASCII wireframes & 5 runtime states across all 7 Command, ER, SHO & PWA screens
 │   │   ├── ACCESSIBILITY.md                         # WCAG 2.2 AA/AAA, bloody-hand 64px targets, cracked-screen voice & GIGW 3.0 / RPwD
 │   │   └── LOCALIZATION.md                          # Odia (or), Tamil (ta), Hindi (hi), English (en) fonts & 3-tier Opus/Sarvam/Bhashini voice
@@ -61,14 +64,14 @@ chakadola/
 │   │   ├── DATA_MODEL.md                            # PostgreSQL 16 + PostGIS 3.4 DDL for E-01..E-14, Firestore mirror & DPDP PII tiers
 │   │   ├── API_SPEC.md                              # Full REST/SSE payloads for API-01..API-18, RFC 9457 errors & 4 DPI webhooks
 │   │   ├── INTEGRATIONS.md                          # CoERS eDAR/TPL/Sanjaya/RATH, NHA TMS 2.0, ABDM HFR, e-RaktKosh UHI, Sarvam, Bhashini
-│   │   ├── FRONTEND.md                              # Next.js 15.1 App Router, MapLibre NH-16 vector layers, 21st/Hallmark build flow
+│   │   ├── FRONTEND.md                              # Next.js 15.5 App Router, MapLibre NH-16 vector layers, 21st/Hallmark build flow
 │   │   ├── BACKEND.md                               # Rust crates (ingestor, router, crypto) + Python (google-adk 2.17.1 + langgraph 1.3.4)
 │   │   ├── MOBILE.md                                # <12 MB Offline Rakshak PWA, WASM 1D-TCN, 160B 2G-SMS URI & Ed25519 QR handshake
 │   │   ├── HARDWARE.md                              # Optional ₹690 Kavach-Tag (LSM6DS3 + A7670C + 865MHz LoRa) & ₹1,450 LiFePO4 Rakshak-Box
 │   │   ├── CODING_STANDARDS.md                      # Rust clippy, Python ruff/mypy, TS biome/oxlint & PII-redacted logging rules
 │   │   ├── GIT_WORKFLOW.md                          # Trunk/feature cadence, Conventional Commits & Unstop Google Drive ZIP packager
 │   │   ├── TESTING.md                               # cargo nextest/proptest, pytest, hurl API contracts, Playwright & 10-step Judge Script
-│   │   ├── PERFORMANCE.md                           # <1.8ms ingest, <4ms router, <18ms Opus voice, <45ms Typst PDF & oha >10k req/s proof
+│   │   ├── PERFORMANCE.md                           # <1.89ms ingest, <4ms router, <18ms WAV/Opus voice, <1ms PDF 1.4 & oha >100k req/s proof
 │   │   ├── ENVIRONMENT_SETUP.md                     # Windows 11 PowerShell, macOS & Linux setup + seed data bootstrap
 │   │   └── adr/
 │   │       ├── ADR-0000-template.md                 # MADR decision template
@@ -110,7 +113,7 @@ chakadola/
 │   │   ├── GTM.md                                   # NH-16 Bhubaneswar-Cuttack-Khordha 120km beachhead -> CoERS DDHI 100 Districts
 │   │   ├── FINANCIALS.md                            # ₹96,257 Cr MACT backlog math (15x-25x insurer ROI per saved TBI) & 3-yr P&L
 │   │   ├── IMPACT.md                                # Platinum-10 & Golden-Hour survival curves, SDG 3.6 & TRISS evaluation
-│   │   └── PROCUREMENT.md                           # Odisha AI Gazette No. 7662 (₹10L/₹50L PoC-to-Pilot, 100% IP retention) & GeM GFR 170/173
+│   │   └── PROCUREMENT.md                           # Odisha AI Policy-2025 (Res. 3227/E&IT; ₹8.40L PoC -> ₹50L Scale, 100% IP) & GeM GFR 170/173
 │   │
 │   └── 08-project/
 │       ├── BACKLOG.md                               # 7 Epics -> TASK-01..TASK-42 atomic tickets for GitHub Issues & @pageai/ralph-loop
@@ -118,14 +121,14 @@ chakadola/
 │       └── GLOSSARY.md                              # 68-term Odia/CoERS/Trauma/DPI/Crypto authoritative dictionary
 │
 ├── apps/
-│   ├── web/                                         # Next.js 16 (:3000) — 9 routes (/, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
+│   ├── web/                                         # Next.js 15.5 (:3000) — 9 routes (/, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
 │   │   └── src/
 │   │       ├── app/page.tsx                         # / Antigravity platform overview, 3D architecture & Odisha DPI landing
 │   │       ├── app/console/page.tsx                 # /console Live NH-16 Golden-Hour Trauma Mesh command workstation
 │   │       └── components/landing/                  # LandingHeader, VortexParticleCanvas, HeroVortexSection, Chakadola3DOrbitalStage, ManifestoMeaningSection, OdishaEmblems, OdishaEcosystemSection, FeatureExplorerSection, TrainingEvolutionSlider, LaunchBannerFooter
-│   └── rakshak-pwa/                                 # Offline Vite React PWA (:3001) — 22.6 KB 1D-TCN WASM, 64-WAV 4-lang ATLS, CHK1 2G SMS, Ed25519 QR
+│   └── rakshak-pwa/                                 # Offline Vite React PWA (:3001, 5.69 MB precache) — 22.6 KB 1D-TCN WASM, 64-WAV 4-lang ATLS, CHK1 2G SMS, Ed25519 QR
 ├── crates/
-│   ├── chakadola-ingestor/                          # Rust Axum (:8081 + TCP :9140) — AIS-140 $EPB/$PVT, CHK1 SMS, 150m/30s fusion, SSE bus
+│   ├── chakadola-ingestor/                          # Rust Axum (:8081 + TCP :9140) — AIS-140 $EPB/$PVT, CHK1 SMS, 150m/90s fusion, SSE bus
 │   ├── chakadola-router/                            # Rust Axum (:8082) — M-08 survival solver + 8-min CHC pit-stop, Rakshak R*-tree, ATCS, UHI blood
 │   └── chakadola-crypto/                            # Rust library — RFC 6962 SHA-256 Merkle ledger, Ed25519 Zero-PII Rah-Veer, in-process PDF 1.4 BSA Sec 63
 ├── services/
@@ -135,13 +138,13 @@ chakadola/
 │   ├── design-tokens/                               # Canonical DESIGN.md CSS custom properties (tokens.css, tailwind-theme.css, brand SVGs)
 │   └── shared-schemas/                              # TypeScript OpenAPI types generated from api/openapi.yaml
 ├── db/
-│   ├── migrations/0001_chakadola_core.sql           # PostgreSQL 16 + PostGIS 3.4 DDL (E-01..E-14, DEFAULT partition, immutable Merkle trigger)
-│   └── seed/0002_seed_odisha_nh16.sql               # Deterministic 18 NH-16 HFR hospitals, blood stock, 24 ambulances, 120 Rakshaks
+│   ├── migrations/0001_chakadola_core.sql           # PostgreSQL 16 + PostGIS 3.4 DDL (E-01..E-14, DEFAULT partition, immutable Merkle WORM trigger)
+│   └── seed/0002_seed_odisha_nh16.sql               # Deterministic 18 NH-16 HFR hospitals, blood stock, 12 ambulances, 30 Rakshaks
 ├── data/
-│   ├── audio_bank/                                  # 64 pre-rendered 8 kHz mono WAV ATLS prompts (or, ta, hi, en) + manifest.json
-│   ├── demo_clips/                                  # 6 real CC BY-NC 4.0 dashcam clips (clip_A..F.mp4) + MANIFEST.json
-│   ├── models/                                      # yolo11n.onnx, dashcam_crash_net*.onnx, crash_imu_tcn*.onnx, stratified_eval.json
-│   └── seed/odisha_nh16.json                        # NH-16 corridor polyline, hospitals, blood stock, ambulances & Rakshaks
+│   ├── audio_bank/                                  # 64 pre-rendered 8 kHz mono WAV ATLS prompts (or, ta, hi, en; 4.89 MB) + manifest.json
+│   ├── demo_clips/                                  # 6 real CC BY-NC 4.0 dashcam clips (clip_A..F.mp4; 3.40 MB) + MANIFEST.json
+│   ├── models/                                      # yolo11n.onnx, dashcam_crash_net.onnx, crash_imu_tcn*.onnx, stratified_eval.json
+│   └── seed/odisha_nh16.json                        # NH-16 corridor polyline, 18 hospitals, blood stock, 12 ambulances & 30 Rakshaks
 ├── infra/terraform-gcp/                             # Least-privilege GCP asia-south1 Mumbai Cloud Run v2, Cloud SQL, WORM GCS & Secret Manager HCL
 ├── scripts/
 │   ├── seed_odisha_nh16.py                          # Deterministic NH-16 JSON + SQL seed generator
@@ -209,7 +212,7 @@ flowchart TD
 2. [`docs/00-overview/PITCH.md`](./docs/00-overview/PITCH.md) *(Novelty-first thesis + 100-mark alignment)*
 3. [`docs/03-engineering/ARCHITECTURE.md`](./docs/03-engineering/ARCHITECTURE.md) *(Native plug-in to `eDAR`, `TPL`, `VEERA`, `Sanjaya` & Odisha `RATH`)*
 4. [`docs/06-security-compliance/COMPLIANCE.md`](./docs/06-security-compliance/COMPLIANCE.md) *(`PM-RAHAT` `S.O. 2489(E)`, `Rah-Veer` Sec 134A, `BSA Sec 63`, `DPDP Sec 7(f)`)*
-5. [`docs/07-business/FINANCIALS.md`](./docs/07-business/FINANCIALS.md) & [`PROCUREMENT.md`](./docs/07-business/PROCUREMENT.md) *(`15×–25×` Motor TP insurer ROI & Odisha AI Gazette 7662 pilot path)*
+5. [`docs/07-business/FINANCIALS.md`](./docs/07-business/FINANCIALS.md) & [`PROCUREMENT.md`](./docs/07-business/PROCUREMENT.md) *(`15×–25×` Motor TP insurer ROI & Odisha AI Policy-2025 Res. 3227/E&IT pilot path)*
 
 ### C. For an AI Coding Agent (`Cursor` / `Claude Code` / `Ralph Loop`)
 1. [`CLAUDE.md`](./CLAUDE.md) → 2. [`DESIGN.md`](./DESIGN.md) → 3. [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) → 4. [`api/openapi.yaml`](./api/openapi.yaml) → 5. Assigned `TASK-xx` spec in [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md).

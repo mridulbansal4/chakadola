@@ -35,7 +35,10 @@
   --radius: 1.5rem;
 }
 
-.dark {
+:root.dark,
+:root[data-theme="night-command"],
+.dark,
+[data-theme="night-command"] {
   --background: #090B10;
   --foreground: #F5F7FA;
   --card: #111621;

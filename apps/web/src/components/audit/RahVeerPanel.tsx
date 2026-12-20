@@ -18,6 +18,7 @@ import { ApiError, apiGet, apiPost, describeError } from "@/lib/api";
 import { formatClock, formatInr, shortHash } from "@/lib/format";
 import {
   generateEphemeralEd25519,
+  rahVeerClaimMessage,
   rahVeerEmtMessage,
   rahVeerQrMessage,
   verifyEd25519Hex,
@@ -105,22 +106,22 @@ interface LocalMintedRecord {
 }
 
 const SKY_GRID_BTN =
-  "press inline-grid h-10 w-full cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 w-full cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
   "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
 const CHIP_GUARD_BTN =
-  "press inline-grid h-9 w-full cursor-pointer place-items-center rounded-pill border border-hairline bg-chip px-4 text-xs font-medium " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-9 w-full cursor-pointer place-items-center rounded-pill border border-hairline bg-chip px-4 text-xs font-medium " +
   "leading-none whitespace-nowrap text-ink hover:bg-surface-subtle " +
   "disabled:cursor-default disabled:opacity-50";
 
 const ACTION_GRID_BTN =
-  "press inline-grid h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-xs font-semibold " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-xs font-semibold " +
   "leading-none whitespace-nowrap text-on-action hover:opacity-92 " +
   "disabled:cursor-default disabled:opacity-50";
 
 const INPUT_CLASS =
-  "mt-1 block h-9 w-full rounded-pill border border-hairline bg-surface-subtle px-3.5 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs";
+  "mt-1 block min-h-[44px] sm:min-h-0 sm:h-9 w-full rounded-pill border border-hairline bg-surface-subtle px-3.5 font-mono text-[16px] text-ink placeholder:text-ink-muted sm:text-xs";
 
 const ZERO_PII_PILLS = [
   "0 name stored",
@@ -335,7 +336,7 @@ export function RahVeerPanel({
       );
 
       const pfmsNonce = `PFMS-OD-${Date.now().toString(16)}`;
-      const pfmsSig = await identity.signUtf8(pfmsNonce);
+      const pfmsSig = await identity.signUtf8(rahVeerClaimMessage(minted.poa_token_id, pfmsNonce));
       const claim = await apiPost<ClaimVerifyResponse>("/api/v1/rah-veer/verify-claim", {
         poa_token_id: minted.poa_token_id,
         bystander_ephemeral_pubkey_hex: identity.publicKeyHex,
@@ -615,7 +616,7 @@ export function RahVeerPanel({
           aria-expanded={claimOpen}
           aria-controls="rv-external-claim-panel"
           onClick={() => setClaimOpen((open) => !open)}
-          className="press flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink"
+          className="press flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink sm:min-h-0"
         >
           <span className="inline-flex items-center gap-2">
             <BadgeCheck {...ICON} className="text-ink-icon" />

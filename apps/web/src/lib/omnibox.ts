@@ -45,7 +45,7 @@ export const OMNIBOX_PRESETS: readonly OmniboxPreset[] = [
   {
     command: "ais140",
     description: "Inject live AIS-140 $EPB emergency frame (API-02)",
-    keywords: "epb vltd sta packet ingest api-02",
+    keywords: "epb vltd sta packet frame ingest api-02",
   },
   {
     command: "dispatch rakshak",
@@ -55,7 +55,7 @@ export const OMNIBOX_PRESETS: readonly OmniboxPreset[] = [
   {
     command: "preempt veera",
     description: "Request 300m ATCS green-wave & VEERA extrication (API-15)",
-    keywords: "corridor preempt green wave atcs veera extrication api-15",
+    keywords: "corridor preempt green wave traffic signal atcs veera extrication api-15",
   },
   {
     command: "sanjaya geojson",
@@ -75,7 +75,7 @@ export const OMNIBOX_PRESETS: readonly OmniboxPreset[] = [
   {
     command: "open blood",
     description: "Open ER bay & ABDM UHI e-RaktKosh blood search (API-09)",
-    keywords: "er trauma hospital blood raktkosh uhi o-neg api-09",
+    keywords: "er trauma hospital search blood raktkosh uhi o-neg api-09",
   },
   {
     command: "open sho",
@@ -97,6 +97,11 @@ export const OMNIBOX_PRESETS: readonly OmniboxPreset[] = [
     description: "Inspect ₹690 Kavach-Tag hardware & CHK1 2G SMS (F-16)",
     keywords: "kavach tag hardware esp32 chk1 2g sms f-16 api-03",
   },
+  {
+    command: "odisha policy",
+    description: "Inspect Odisha AI Policy-2025 (Res. 3227/E&IT) & NH-16 pilot",
+    keywords: "odisha ai policy 2025 res 3227 dpi rule 04",
+  },
 ];
 
 export function filterPresets(query: string, defaultLimit = 9): readonly OmniboxPreset[] {
@@ -112,7 +117,11 @@ export function filterPresets(query: string, defaultLimit = 9): readonly Omnibox
 
 const NAV: Array<[RegExp, string, string]> = [
   [/^(overview|platform(?:\s+overview)?|home|landing)$/, "/", "Platform overview"],
-  [/^(gazette(?:\s+7662)?|odisha\s+dpi|rule\s*0?4)$/, "/#odisha-dpi", "Odisha AI Gazette 7662"],
+  [
+    /^(odisha(?:\s+(?:ai\s+)?policy(?:-?2025)?|\s+dpi)|(?:ai\s+)?policy(?:-?2025)?|res(?:olution)?\s*3227|gazette(?:\s+7662)?|rule\s*0?4)$/,
+    "/#odisha-dpi",
+    "Odisha AI Policy-2025",
+  ],
   [/^(mesh|live(?:\s+mesh)?|console|dashboard|corridor|map)$/, "/console", "Live mesh"],
   [
     /^(vision(?:\s*(?:&|and)?\s*ml)?(?:\s+lab)?|yolo(?:11n?)?|imu(?:\s+lab)?|staging|ml(?:\s+lab)?)$/,
@@ -123,7 +132,11 @@ const NAV: Array<[RegExp, string, string]> = [
   [/^(bystander(?:\s+mobile)?|rakshak(?:\s+pwa)?|phone|mobile)$/, "/bystander", "Bystander mobile"],
   [/^(sim|simulator|judge|replay)$/, "/simulator", "Judge simulator"],
   [/^(er|trauma|hospital)$/, "/er", "ER trauma desk"],
-  [/^(blood|e?-?raktkosh|uhi(?:\s+blood)?|api-?0?9)$/, "/er", "ER trauma & e-RaktKosh"],
+  [
+    /^(blood(?:\s+(?:search|bank|stock))?|e?-?raktkosh|uhi(?:\s+blood)?|o-?neg(?:ative)?|api-?0?9)$/,
+    "/er?blood=1",
+    "ER blood & UHI search",
+  ],
   [/^(sho|police|edar|pm-?rahat|api-?11)$/, "/sho", "SHO eDAR desk"],
   [/^(audit|merkle|ledger)$/, "/audit", "Audit explorer"],
   [/^(rah-?veer|rah\s+veer|poa|good\s+samaritan|api-?12|api-?13)$/, "/audit", "Rah-Veer & Merkle ledger"],
@@ -137,7 +150,7 @@ export const OMNIBOX_EXAMPLES = [
   "dispatch rakshak",
   "preempt veera",
   "sanjaya geojson",
-  "ct down SCB",
+  "open blood",
   "bsa63",
 ];
 
@@ -150,12 +163,16 @@ export function parseCommand(input: string): Intent {
     return { kind: "judge_verify" };
   }
 
-  if (/^(?:(?:inject|send|test)\s+)?(?:\$?epb|ais-?140(?:\s+\$?epb)?|api-?0?2)$/.test(lower)) {
+  if (
+    /^(?:(?:inject|send|test|simulate|fire)\s+)?(?:live\s+)?(?:\$?epb|ais-?140(?:\s+\$?epb)?|api-?0?2)(?:\s+(?:frame|packet|alert|emr))?$/.test(
+      lower,
+    )
+  ) {
     return { kind: "ais140" };
   }
 
   if (
-    /^(?:(?:dispatch|mobiliz[es]|alert|nearest)\s+rakshaks?|rakshaks?\s+(?:dispatch|rtree|r-tree|nearest)|api-?0?6)$/.test(
+    /^(?:(?:dispatch|mobiliz[es]|alert|nearest|ping)\s+(?:(?:\d+\s+|nearest\s+|odisha\s+)*)rakshaks?|rakshaks?\s+(?:dispatch|rtree|r-tree|nearest)|api-?0?6)$/.test(
       lower,
     )
   ) {
@@ -163,22 +180,36 @@ export function parseCommand(input: string): Intent {
   }
 
   if (
-    /^(?:(?:corridor\s+)?preempt(?:\s+veera)?|green[\s-]wave(?:\s+veera)?|atcs(?:\s+preempt)?|veera(?:\s+extrication)?|extrication|api-?15)$/.test(
+    /^(?:(?:request|trigger|activate|open|run)\s+)?(?:(?:corridor|300m|atcs|traffic)\s+)?(?:preempt(?:ion)?|green[\s-]?(?:wave|corridor)|traffic\s+signal(?:s)?|atcs(?:\s+preempt)?|veera(?:\s+extrication)?|extrication|api-?15)(?:\s+(?:traffic\s+signal(?:s)?|green[\s-]?wave|veera|extrication|lease))*$/.test(
       lower,
     )
   ) {
     return { kind: "preempt", triggerVeera: /veera|extricat/.test(lower) };
   }
 
-  if (/^(?:(?:export|open|download)\s+)?(?:sanjaya(?:[\s/-]*rath)?(?:\s+geojson)?|rath(?:\s+geojson)?|geojson|api-?16)$/.test(lower)) {
+  if (
+    /^(?:(?:export|open|download|show|inspect|fetch)\s+)?(?:coers\s+)?(?:sanjaya(?:[\s/-]*rath)?(?:\s+geojson)?|rath(?:\s+geojson)?|geojson|api-?16)$/.test(
+      lower,
+    )
+  ) {
     return { kind: "sanjaya" };
   }
 
-  let m = /^(?:bsa[\s-]?63|court\s+pdf|sec(?:tion)?\s*63|api-?14)(?:\s+(\S+))?$/i.exec(text);
+  let m =
+    /^(?:(?:open|download|export|show|view|get)\s+)?(?:bsa[\s-]?63(?:\s+pdf)?|court\s+pdf|sec(?:tion)?\s*63(?:\s+pdf)?|api-?14)(?:\s+(\S+))?$/i.exec(
+      text,
+    );
   if (m) return { kind: "bsa63", incidentId: m[1] };
 
   m = /^(?:replay|run|play)\s+(?:clip\s+)?([a-f])$/i.exec(text);
   if (m) return { kind: "replay", clip: m[1]!.toUpperCase() };
+
+  if (/^(?:replay|run|play)\s+(?:nh-?16\s+)?(?:tangi(?:\s+2w)?(?:\s+ejection)?|2w\s+ejection)$/.test(lower)) {
+    return { kind: "replay", clip: "B" };
+  }
+  if (/^(?:replay|run|play)\s+(?:nh-?16\s+)?(?:khordha|phulnakhara|night\s+p1)$/.test(lower)) {
+    return { kind: "replay", clip: "C" };
+  }
 
   m = /^ct\s+(down|up|off|on|fail(?:ed)?|ok|restore)\s+(.+)$/i.exec(text);
   if (m) {
@@ -192,7 +223,7 @@ export function parseCommand(input: string): Intent {
   m = /^(?:audit|verify|proof)\s+(\S+)$/i.exec(text);
   if (m) return { kind: "audit", incidentId: m[1]! };
 
-  m = /^(?:open|go(?:\s+to)?|show|inspect)\s+(.+)$/i.exec(lower);
+  m = /^(?:open|go(?:\s+to)?|show|inspect|search|find|query|check|view)\s+(.+)$/i.exec(lower);
   const target = (m ? m[1]! : lower).trim();
   if (/^(?:judge\s+verify|rubric|checklist)$/.test(target)) {
     return { kind: "judge_verify" };

@@ -21,6 +21,16 @@ SARVAM_LANG = {"or": "od-IN", "ta": "ta-IN", "hi": "hi-IN", "en": "en-IN"}
 SARVAM_BASE = "https://api.sarvam.ai"
 
 
+def _sniff_audio_format(audio: bytes) -> tuple[str, str, str]:
+    if audio.startswith(b"RIFF") and audio[8:12] == b"WAVE":
+        return "wav", "turn.wav", "audio/wav"
+    if audio.startswith(b"\x1a\x45\xdf\xa3"):
+        return "webm", "turn.webm", "audio/webm"
+    if audio.startswith((b"OggS", b"Opus")):
+        return "ogg", "turn.ogg", "audio/ogg"
+    return "wav", "turn.wav", "audio/wav"
+
+
 class AudioBank:
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -49,14 +59,15 @@ class SarvamClient:
     def configured(self) -> bool:
         return bool(self.api_key)
 
-    async def transcribe(self, audio: bytes, lang: str, filename: str = "turn.ogg") -> str | None:
+    async def transcribe(self, audio: bytes, lang: str, filename: str | None = None) -> str | None:
         if not self.configured:
             return None
+        _, sniff_name, sniff_mime = _sniff_audio_format(audio)
         try:
             r = await self.client.post(
                 "/speech-to-text", headers={"api-subscription-key": str(self.api_key)},
                 data={"model": self.stt_model, "language_code": SARVAM_LANG.get(lang, "unknown")},
-                files={"file": (filename, audio, "audio/ogg")},
+                files={"file": (filename or sniff_name, audio, sniff_mime)},
             )
             r.raise_for_status()
             return str(r.json().get("transcript") or "") or None
@@ -94,7 +105,9 @@ class BhashiniClient:
     async def transcribe(self, audio: bytes, lang: str) -> str | None:
         if not self.configured:
             return None
-        fmt = "ogg" if audio.startswith((b"OggS", b"Opus")) else "wav"
+        fmt, _, _ = _sniff_audio_format(audio)
+        if fmt == "webm":
+            fmt = "ogg"
         body = {"pipelineTasks": [{"taskType": "asr", "config": {"language": {"sourceLanguage": lang},
                                                                   "audioFormat": fmt, "samplingRate": 16000}}],
                 "inputData": {"audio": [{"audioContent": base64.b64encode(audio).decode()}]}}

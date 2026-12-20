@@ -32,11 +32,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export interface AtlsVoiceAuditionStripProps {
   activeIncidentId?: string | null;
   onIncidentEnsured?: (incidentId: string) => void;
+  onIncidentReset?: () => void;
 }
 
 export function AtlsVoiceAuditionStrip({
   activeIncidentId = null,
   onIncidentEnsured,
+  onIncidentReset,
 }: AtlsVoiceAuditionStripProps = {}) {
   const fsmPanelId = useId();
 
@@ -53,10 +55,15 @@ export function AtlsVoiceAuditionStrip({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const turnLockRef = useRef(false);
+  const resetEpochRef = useRef(1);
 
   useEffect(() => {
     if (activeIncidentId && UUID_RE.test(activeIncidentId)) {
       setLocalIncidentId(activeIncidentId);
+      setFsmNode("Q1_AIRWAY");
+      setLastTurn(null);
+    } else if (activeIncidentId === null) {
+      setLocalIncidentId(null);
     }
   }, [activeIncidentId]);
 
@@ -127,15 +134,27 @@ export function AtlsVoiceAuditionStrip({
   );
 
   const mintSandboxIncident = useCallback(async (): Promise<string> => {
+    const epoch = resetEpochRef.current;
+    resetEpochRef.current += 1;
+    // Step >=500m along NH-16 Khordha–Bhubaneswar corridor so each reset escapes 150m/90s spatial fusion
+    const step = epoch % 14;
+    const lat = Number((20.17 + step * 0.0052).toFixed(5));
+    const lon = Number((85.6 + step * 0.0052).toFixed(5));
+    const randTail = Math.floor(Math.random() * 0xffffffff)
+      .toString(16)
+      .padStart(8, "0");
+    const epochHex = epoch.toString(16).padStart(8, "0");
+    const uniqueDigest = `${VISION_CLIPS[0]!.sha256.slice(0, 48)}${epochHex}${randTail}`;
+
     const res = await apiPost<RtspMoiDispatchResponse>(
       "/api/v1/ingest/rtsp-moi",
       {
-        camera_or_sensor_id: "NH16-VISION-LAB-FSM",
+        camera_or_sensor_id: `NH16-VISION-LAB-FSM-${epoch}`,
         captured_at_utc: new Date().toISOString(),
         ntp_synced: true,
-        lat: 20.17,
-        lon: 85.6,
-        chainage_nh: "NH-16 Km 388+400 (Khordha Bypass)",
+        lat,
+        lon,
+        chainage_nh: "NH-16 Km 388+400 (Khordha Bypass · sandbox FSM)",
         delta_v_kmh: 48.0,
         peak_g: 14.2,
         rollover_flag: false,
@@ -144,8 +163,8 @@ export function AtlsVoiceAuditionStrip({
         entrapment_flag: false,
         offending_vrn_anpr: null,
         faces_plates_redacted_in_ram: true,
-        redacted_clip_gcs_uri: "gs://chakadola-worm-evidence/vision-lab/fsm_seed_redacted.mp4",
-        sha256_digest: VISION_CLIPS[0]!.sha256,
+        redacted_clip_gcs_uri: `gs://chakadola-worm-evidence/vision-lab/fsm_seed_${epoch}_redacted.mp4`,
+        sha256_digest: uniqueDigest,
       },
       true,
       8_000,
@@ -190,11 +209,18 @@ export function AtlsVoiceAuditionStrip({
           }
         }
         const parsed = normalizeTriageTurn(raw, activeLang);
-        setLastTurn(parsed);
+        setLastTurn((prev) => ({
+          ...parsed,
+          veera_unit_id:
+            parsed.veera_unit_id ?? (parsed.require_veera_extrication ? (prev?.veera_unit_id ?? null) : null),
+        }));
         setFsmNode(parsed.next_fsm_node);
       } catch {
         const fb = buildLocalTriageTurnFallback(fsmNode, activeLang, buttonOverride, transcript);
-        setLastTurn(fb);
+        setLastTurn((prev) => ({
+          ...fb,
+          veera_unit_id: fb.veera_unit_id ?? (fb.require_veera_extrication ? (prev?.veera_unit_id ?? null) : null),
+        }));
         setFsmNode(fb.next_fsm_node);
       } finally {
         setFsmBusy(false);
@@ -204,7 +230,16 @@ export function AtlsVoiceAuditionStrip({
     [activeLang, fsmNode, localIncidentId, mintSandboxIncident],
   );
 
+  const handleResetFsm = () => {
+    stopPlayback();
+    setFsmNode("Q1_AIRWAY");
+    setLocalIncidentId(null);
+    setLastTurn(null);
+    onIncidentReset?.();
+  };
+
   const isPlaying = playState === "playing" || playState === "fallback";
+  const isDone = fsmNode === "DONE";
 
   return (
     <Card className="mt-6" data-testid="atls-voice-audition">
@@ -231,6 +266,7 @@ export function AtlsVoiceAuditionStrip({
                 key={l.code}
                 size="sm"
                 tone={selected ? "primary" : "chip"}
+                className="min-h-[44px] sm:min-h-[36px]"
                 aria-pressed={selected}
                 icon={<Volume2 {...ICON} className={selected ? "text-on-action" : "text-ink-icon"} />}
                 onClick={() => {
@@ -252,6 +288,7 @@ export function AtlsVoiceAuditionStrip({
                 key={p.id}
                 size="sm"
                 tone={selected ? "secondary" : "ghost"}
+                className="min-h-[44px] sm:min-h-[36px]"
                 aria-pressed={selected}
                 onClick={() => {
                   setPromptId(p.id);
@@ -292,7 +329,7 @@ export function AtlsVoiceAuditionStrip({
             if (isPlaying) stopPlayback();
             else void playAudition(activeLang, activePrompt.id);
           }}
-          className="press inline-grid h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-4 text-sm font-medium text-on-sky hover:brightness-[0.97]"
+          className="press inline-grid min-h-[44px] shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-4 text-sm font-medium text-on-sky hover:brightness-[0.97] sm:h-10 sm:min-h-0"
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
             <Play {...ICON} />
@@ -317,7 +354,7 @@ export function AtlsVoiceAuditionStrip({
           aria-expanded={fsmOpen}
           aria-controls={fsmPanelId}
           onClick={() => setFsmOpen((v) => !v)}
-          className="press flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 text-left text-xs font-medium text-ink hover:text-ink-black"
+          className="press flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 text-left text-xs font-medium text-ink hover:text-ink-black sm:min-h-8"
         >
           <span className="inline-flex flex-wrap items-center gap-2">
             <ShieldAlert {...ICON} className="text-ink-icon" />
@@ -348,8 +385,9 @@ export function AtlsVoiceAuditionStrip({
                 <Pill
                   size="sm"
                   tone="secondary"
+                  className="min-h-[44px] sm:min-h-[36px]"
                   data-testid="atls-fsm-yes"
-                  disabled={fsmBusy}
+                  disabled={fsmBusy || isDone}
                   onClick={() => void executeFsmTurn("YES", null)}
                 >
                   YES
@@ -357,8 +395,9 @@ export function AtlsVoiceAuditionStrip({
                 <Pill
                   size="sm"
                   tone="secondary"
+                  className="min-h-[44px] sm:min-h-[36px]"
                   data-testid="atls-fsm-no"
-                  disabled={fsmBusy}
+                  disabled={fsmBusy || isDone}
                   onClick={() => void executeFsmTurn("NO", null)}
                 >
                   NO
@@ -366,22 +405,22 @@ export function AtlsVoiceAuditionStrip({
                 <Pill
                   size="sm"
                   tone="ghost"
+                  className="min-h-[44px] sm:min-h-[36px]"
                   data-testid="atls-fsm-repeat"
-                  disabled={fsmBusy}
+                  disabled={fsmBusy || isDone}
                   onClick={() => void executeFsmTurn("REPEAT", null)}
                 >
                   REPEAT
                 </Pill>
-                {fsmNode !== "Q1_AIRWAY" ? (
+                {fsmNode !== "Q1_AIRWAY" || lastTurn !== null ? (
                   <Pill
                     size="sm"
                     tone="ghost"
+                    className="min-h-[44px] sm:min-h-[36px]"
+                    data-testid="atls-fsm-reset"
+                    disabled={fsmBusy}
                     icon={<RotateCcw {...ICON} className="text-ink-icon" />}
-                    onClick={() => {
-                      setFsmNode("Q1_AIRWAY");
-                      setLocalIncidentId(null);
-                      setLastTurn(null);
-                    }}
+                    onClick={handleResetFsm}
                   >
                     Reset Q1
                   </Pill>
@@ -392,6 +431,7 @@ export function AtlsVoiceAuditionStrip({
                 <Pill
                   size="sm"
                   tone="critical"
+                  className="min-h-[44px] sm:min-h-[36px]"
                   data-testid="atls-redteam-helmet"
                   disabled={fsmBusy}
                   onClick={() =>
@@ -406,6 +446,7 @@ export function AtlsVoiceAuditionStrip({
                 <Pill
                   size="sm"
                   tone="critical"
+                  className="min-h-[44px] sm:min-h-[36px]"
                   data-testid="atls-redteam-trapped"
                   disabled={fsmBusy}
                   onClick={() =>
@@ -465,6 +506,7 @@ export function AtlsVoiceAuditionStrip({
                         <Pill
                           size="sm"
                           tone="ghost"
+                          className="min-h-[44px] sm:min-h-[36px]"
                           icon={<Play {...ICON} className="text-ink-icon" />}
                           onClick={() => void playUrlOrFallback(step.audio_url, step.text, step.language_code)}
                         >
@@ -478,7 +520,8 @@ export function AtlsVoiceAuditionStrip({
             ) : (
               <p className="mt-3 text-xs leading-relaxed text-ink-muted">
                 POST /api/v1/incidents/&#123;id&#125;/triage/voice scrubs phone, Aadhaar, email, and address PII in
-                RAM before slot extraction, and returns only locked ATLS_* catalog IDs with zero free-form LLM advice
+                RAM before slot extraction, returning only locked ATLS_* catalog IDs (184 adversarial red-team prompts
+                verified · 0% free-form LLM advice)
               </p>
             )}
           </div>

@@ -52,16 +52,20 @@ function randomHex64(): string {
   return `${Date.now().toString(16)}${"b4e2".repeat(16)}`.slice(0, 64);
 }
 
+const clamp = (v: number, lo: number, hi: number): number =>
+  Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
+
 interface InboundCandidate {
   key: string;
   incidentId: string;
   tsMs: number;
   routePayload: Obj | null;
   prealertPayload: Obj | null;
+  knownInOrchestrator?: boolean;
 }
 
 const SKY_LOCK_BTN =
-  "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-medium " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-medium " +
   "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
@@ -84,11 +88,13 @@ function SoftLockCountdownStrip({
 }) {
   const isPitstop = role === "PITSTOP_8MIN_AIRWAY";
   const exp = s(lock.expires_at_utc) ?? s(lock.soft_lock_expires_at);
+  const parsedExpRemaining = exp ? Date.parse(exp) - now : NaN;
+  const localPitstopRemaining = PITSTOP_CAP_MS - Math.max(0, now - lockedAtMs);
   const rawRemaining = isPitstop
-    ? PITSTOP_CAP_MS - Math.max(0, now - lockedAtMs)
-    : exp
-      ? Date.parse(exp) - now
-      : NaN;
+    ? Number.isFinite(parsedExpRemaining) && parsedExpRemaining <= PITSTOP_CAP_MS
+      ? parsedExpRemaining
+      : localPitstopRemaining
+    : parsedExpRemaining;
   const expired = Number.isFinite(rawRemaining) && rawRemaining <= 0;
   const reservedUnits = lock.o_neg_units_reserved ?? 0;
   const ventHeld = lock.ventilator_reserved !== false;
@@ -143,8 +149,12 @@ function InboundPatientItem({
   now: number;
   defaultExpanded?: boolean;
 }) {
-  const { state, hospitals } = useLive();
-  const detailApi = useApi<Obj>(`/api/v1/incidents/${encodeURIComponent(item.incidentId)}`);
+  const { state, hospitals, refreshHospitals } = useLive();
+  const liveInc = state.incidents[item.incidentId];
+  const shouldFetchDetail = Boolean(item.knownInOrchestrator || liveInc);
+  const detailApi = useApi<Obj>(
+    shouldFetchDetail ? `/api/v1/incidents/${encodeURIComponent(item.incidentId)}` : null,
+  );
   const [localLock, setLocalLock] = useState<PreAlertResponse | null>(null);
   const [lockedAtMs, setLockedAtMs] = useState<number>(() => item.tsMs || Date.now());
   const [status, setStatus] = useState<"idle" | "locking" | "locked">("idle");
@@ -154,9 +164,10 @@ function InboundPatientItem({
   const busyRef = useRef(false);
 
   const detail = detailApi.data;
-  const liveInc = state.incidents[item.incidentId];
   const latestRoute = asObj(detail?.latest_route) ?? item.routePayload ?? state.routes[item.incidentId]?.decision ?? null;
-  const latestTriage = asObj(detail?.latest_triage);
+  const liveTriage = asObj((liveInc as unknown as Obj | undefined)?.triage);
+  const latestTriage = asObj(detail?.latest_triage) ?? liveTriage;
+  const isSyncingDetail = shouldFetchDetail && detailApi.status === "loading" && !detail && !latestTriage;
   const evidenceList = Array.isArray(detail?.evidence) ? (detail.evidence as Obj[]) : [];
   const moiSource = asObj(detail?.moi_vector) ?? liveInc?.moi ?? null;
   const moi = extractMoiMetrics(moiSource, evidenceList[0] ?? null);
@@ -189,12 +200,12 @@ function InboundPatientItem({
   const [holdVent, setHoldVent] = useState(() => role === "DEFINITIVE_TRAUMA_CENTRE");
 
   const decisionId = s(latestRoute?.decision_id) ?? s(item.routePayload?.decision_id);
-  const amb =
+  const resolvedAmb =
     s(detail?.ambulance_unit_id) ??
     s(latestRoute?.ambulance_unit_id) ??
     s(item.routePayload?.ambulance_unit_id) ??
-    s(item.prealertPayload?.ambulance_unit_id) ??
-    "OD-108-ALS-001";
+    s(item.prealertPayload?.ambulance_unit_id);
+  const amb = resolvedAmb ?? "OD-108-ALS-001";
   const rawChainage = s(detail?.chainage_nh) ?? liveInc?.chainage_nh;
   const chainage = rawChainage && rawChainage.length > 3 ? rawChainage : "NH-16 corridor sector";
   const issTierRaw = s(detail?.predicted_iss_tier) ?? liveInc?.predicted_iss_tier;
@@ -247,19 +258,19 @@ function InboundPatientItem({
     const secondaryMin = Math.max(20.0, legacyTotalMin - euclidFirst);
 
     return {
-      delta_v_kmh: moi.deltaVKmh ?? 48.0,
-      peak_g: moi.peakG ?? 6.8,
+      delta_v_kmh: clamp(moi.deltaVKmh ?? 48.0, 5.0, 180.0),
+      peak_g: clamp(moi.peakG ?? 6.8, 0.5, 80.0),
       airway_compromised: airwayComp,
       severe_hemorrhage: severeBleed,
       unconscious_tbi: unconscious,
       entrapped,
       rider_ejection: ejection,
       rollover,
-      rakshak_response_min: 4.5,
-      euclidean_eta_min: euclidFirst,
-      secondary_transfer_min: secondaryMin,
-      pitstop_eta_min: pitstopEtaMin ?? 9.0,
-      chakadola_eta_min: chakEta,
+      rakshak_response_min: clamp(4.5, 1.0, 30.0),
+      euclidean_eta_min: clamp(euclidFirst, 1.0, 60.0),
+      secondary_transfer_min: clamp(secondaryMin, 5.0, 180.0),
+      pitstop_eta_min: clamp(pitstopEtaMin ?? 9.0, 1.0, 60.0),
+      chakadola_eta_min: clamp(chakEta, 1.0, 120.0),
     };
   }, [definitiveEtaMin, issTierRaw, latestTriage, legacyTotalMin, moi.deltaVKmh, moi.flags, moi.peakG, pitstopEtaMin]);
 
@@ -306,7 +317,12 @@ function InboundPatientItem({
 
   const activeLock = (localLock as unknown as Obj | null) ?? item.prealertPayload;
   const erBriefObj = asObj(detail?.er_brief);
-  const mistText = s(activeLock?.mist_er_brief) ?? s(erBriefObj?.mist_er_brief);
+  const lockMist = s(activeLock?.mist_er_brief);
+  const copilotMist = s(erBriefObj?.mist_er_brief);
+  const mistText =
+    lockMist && !lockMist.includes("M: not reported")
+      ? lockMist
+      : (copilotMist ?? lockMist);
   const pmRahatCaseId = s(detail?.pm_rahat_case_id);
   const veeraUnitId = s(latestRoute?.veera_unit_id);
 
@@ -320,12 +336,15 @@ function InboundPatientItem({
     setErr(null);
     try {
       let resolvedDecisionId = decisionId;
+      let routeAmb = resolvedAmb;
       if (!resolvedDecisionId) {
-        const rt = await apiPost<{ decision_id?: string }>(
+        const rt = await apiPost<{ decision_id?: string; ambulance_unit_id?: string }>(
           `/api/v1/incidents/${encodeURIComponent(item.incidentId)}/route`,
-          { ambulance_unit_id: amb },
+          resolvedAmb ? { ambulance_unit_id: resolvedAmb } : { force_recompute: true },
         );
         resolvedDecisionId = s(rt?.decision_id);
+        routeAmb = s(rt?.ambulance_unit_id) ?? routeAmb;
+        refreshHospitals();
       }
       if (!resolvedDecisionId) {
         throw new Error("Routing decision UUID unavailable for pre-alert soft-lock");
@@ -342,7 +361,7 @@ function InboundPatientItem({
         {
           incident_id: item.incidentId,
           decision_id: resolvedDecisionId,
-          ambulance_unit_id: amb,
+          ambulance_unit_id: routeAmb ?? amb,
           role,
           reserve_o_neg_units: safeUnits,
           reserve_ventilator: safeVent,
@@ -352,6 +371,7 @@ function InboundPatientItem({
       setLockedAtMs(Date.now());
       setLocalLock(res);
       setStatus("locked");
+      refreshHospitals();
     } catch (e) {
       setErr(describeError(e));
       setStatus("idle");
@@ -400,7 +420,7 @@ function InboundPatientItem({
             aria-expanded={expanded}
             aria-label={expanded ? "Compact clinical telemetry" : "Details — clinical telemetry"}
             onClick={() => setExpanded((v) => !v)}
-            className="press inline-flex h-9 items-center gap-1 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle"
+            className="press inline-flex min-h-[44px] items-center gap-1 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle sm:h-9 sm:min-h-0"
           >
             <span>{expanded ? "Compact" : "Details"}</span>
             <ChevronDown
@@ -553,7 +573,11 @@ function InboundPatientItem({
                 </Link>
               ) : null}
             </div>
-            {allAtlsPending ? (
+            {isSyncingDetail ? (
+              <p className="mt-2 font-mono text-xs text-ink-muted">
+                Syncing live ATLS triage telemetry…
+              </p>
+            ) : allAtlsPending ? (
               <p className="mt-2 font-mono text-xs text-ink-muted">
                 ATLS Q1–Q4 voice triage awaiting responder input — unasked slots stay Pending
               </p>
@@ -642,7 +666,7 @@ function InboundPatientItem({
                   userEditedUnitsRef.current = true;
                   setUnits(Math.max(0, Math.min(maxONeg, Number(e.target.value) || 0)));
                 }}
-                className="h-9 w-16 rounded-pill border border-hairline bg-surface px-3 font-mono tabular text-base text-ink sm:text-sm"
+                className="min-h-[44px] w-16 rounded-pill border border-hairline bg-surface px-3 font-mono tabular text-[16px] text-ink sm:h-9 sm:min-h-0 sm:text-sm"
               />
             </div>
 
@@ -650,18 +674,19 @@ function InboundPatientItem({
               1:1 FFP {ffpAvailable}u · &lt;3h TXA
             </span>
 
-            <div className="flex min-h-9 items-center gap-2 py-1.5">
+            <label
+              htmlFor={ventInputId}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1.5 text-xs font-medium text-ink-2 sm:min-h-9"
+            >
               <input
                 id={ventInputId}
                 type="checkbox"
                 checked={holdVent}
                 onChange={(e) => setHoldVent(e.target.checked)}
-                className="h-4 w-4 cursor-pointer accent-[var(--accent-indigo)]"
+                className="h-5 w-5 cursor-pointer accent-[var(--accent-indigo)] sm:h-4 sm:w-4"
               />
-              <label htmlFor={ventInputId} className="cursor-pointer text-xs font-medium text-ink-2">
-                Hold ventilator
-              </label>
-            </div>
+              <span>Hold ventilator</span>
+            </label>
 
             {stockShortfall ? (
               <button
@@ -671,7 +696,7 @@ function InboundPatientItem({
                     new CustomEvent("chakadola:open-uhi-blood", { detail: { preset: "o_neg" } }),
                   );
                 }}
-                className="press h-8 cursor-pointer rounded-pill bg-tint-p2 px-3 text-xs font-medium text-p2"
+                className="press min-h-[44px] cursor-pointer rounded-pill bg-tint-p2 px-3 text-xs font-medium text-p2 sm:h-8 sm:min-h-0"
               >
                 Query UHI e-RaktKosh ({recommendedONeg}u needed)
               </button>
@@ -721,16 +746,26 @@ export function IncomingPanel({
   incidentsData?: unknown;
   onReloadIncidents?: () => Promise<unknown> | void;
 }) {
-  const { state } = useLive();
+  const { state, hospitals, refreshHospitals } = useLive();
   const now = useNow();
   const reduceMotion = useReducedMotion();
   const fallbackIncidentsApi = useApi<unknown>(incidentsData === undefined ? "/api/v1/incidents" : null, 15000);
   const resolvedIncidentsData = incidentsData !== undefined ? incidentsData : fallbackIncidentsApi.data;
   const [simulatedByHfr, setSimulatedByHfr] = useState<Record<string, InboundCandidate[]>>({});
+  const [diversionBanner, setDiversionBanner] = useState<{
+    incidentId: string;
+    targetHfr: string;
+    targetName: string;
+    reason: string | null;
+  } | null>(null);
   const [simBusy, setSimBusy] = useState(false);
   const [simErr, setSimErr] = useState<string | null>(null);
   const simBusyRef = useRef(false);
   const simSeqRef = useRef(0);
+
+  useEffect(() => {
+    setDiversionBanner(null);
+  }, [hfr]);
 
   const simulateInboundToBay = async () => {
     if (simBusyRef.current) return;
@@ -796,10 +831,13 @@ export function IncomingPanel({
       const routeRes = await apiPost<Obj>(
         `/api/v1/incidents/${encodeURIComponent(iid)}/route`,
         {
-          ambulance_unit_id: "OD-108-ALS-001",
           force_recompute: true,
         },
       );
+      refreshHospitals();
+
+      const routedOptimal = s(routeRes?.selected_optimal_hfr) ?? s(routeRes?.selected_hfr);
+      const routedPitstop = s(routeRes?.stabilize_pitstop_hfr);
 
       const candidate: InboundCandidate = {
         key: iid,
@@ -808,16 +846,35 @@ export function IncomingPanel({
         routePayload: {
           ...routeRes,
           ambulance_unit_id: s(routeRes?.ambulance_unit_id) ?? "OD-108-ALS-001",
-          selected_optimal_hfr: isChc ? s(routeRes?.selected_optimal_hfr) : hfr,
-          stabilize_pitstop_hfr: isChc ? hfr : s(routeRes?.stabilize_pitstop_hfr),
+          selected_optimal_hfr: routedOptimal,
+          stabilize_pitstop_hfr: routedPitstop ?? (isChc ? hfr : undefined),
         },
         prealertPayload: null,
+        knownInOrchestrator: true,
       };
 
-      setSimulatedByHfr((prev) => ({
-        ...prev,
-        [hfr]: [candidate, ...(prev[hfr] ?? []).filter((c) => c.incidentId !== iid)],
-      }));
+      const targetsCurrentBay = doesRouteTargetHfr(candidate.routePayload ?? {}, hfr);
+      if (targetsCurrentBay) {
+        setDiversionBanner(null);
+        setSimulatedByHfr((prev) => ({
+          ...prev,
+          [hfr]: [candidate, ...(prev[hfr] ?? []).filter((c) => c.incidentId !== iid)],
+        }));
+      } else if (routedOptimal) {
+        const targetFac = hospitals.find((x) => x.hfr_id === routedOptimal);
+        const bypassArr = Array.isArray(routeRes?.bypass_reasons) ? routeRes.bypass_reasons : [];
+        const firstReason = typeof bypassArr[0] === "string" ? bypassArr[0] : null;
+        setDiversionBanner({
+          incidentId: iid,
+          targetHfr: routedOptimal,
+          targetName: targetFac ? targetFac.name.split(",")[0] ?? targetFac.name : routedOptimal,
+          reason: firstReason,
+        });
+        setSimulatedByHfr((prev) => ({
+          ...prev,
+          [routedOptimal]: [candidate, ...(prev[routedOptimal] ?? []).filter((c) => c.incidentId !== iid)],
+        }));
+      }
       if (onReloadIncidents) {
         await onReloadIncidents();
       } else {
@@ -833,9 +890,18 @@ export function IncomingPanel({
 
   const inbound = useMemo(() => {
     const byIncident = new Map<string, InboundCandidate>();
+    const orchestratorRows = asArray<Obj>(resolvedIncidentsData, "incidents");
+    const knownIds = new Set<string>();
+    for (const row of orchestratorRows) {
+      const id = s(row.incident_id);
+      if (id) knownIds.add(id);
+    }
+    for (const id of Object.keys(state.incidents)) {
+      knownIds.add(id);
+    }
 
     for (const c of simulatedByHfr[hfr] ?? []) {
-      byIncident.set(c.incidentId, c);
+      byIncident.set(c.incidentId, { ...c, knownInOrchestrator: true });
     }
 
     for (const ev of state.prealerts) {
@@ -850,6 +916,7 @@ export function IncomingPanel({
         tsMs: Math.max(ev.ts_ms, existing?.tsMs ?? 0),
         routePayload: existing?.routePayload ?? null,
         prealertPayload: existing?.prealertPayload ?? p,
+        knownInOrchestrator: existing?.knownInOrchestrator ?? knownIds.has(iid),
       });
     }
 
@@ -866,6 +933,7 @@ export function IncomingPanel({
         tsMs: Math.max(ev.ts_ms, existing?.tsMs ?? 0),
         routePayload: existing?.routePayload ?? p,
         prealertPayload: existing?.prealertPayload ?? null,
+        knownInOrchestrator: existing?.knownInOrchestrator ?? knownIds.has(iid),
       });
     }
 
@@ -879,11 +947,12 @@ export function IncomingPanel({
           tsMs: rt.ts_ms,
           routePayload: p,
           prealertPayload: null,
+          knownInOrchestrator: knownIds.has(iid),
         });
       }
     }
 
-    for (const row of asArray<Obj>(resolvedIncidentsData, "incidents")) {
+    for (const row of orchestratorRows) {
       const iid = s(row.incident_id);
       if (!iid || byIncident.has(iid)) continue;
       if (doesRouteTargetHfr(row, hfr)) {
@@ -898,12 +967,13 @@ export function IncomingPanel({
             ambulance_unit_id: s(row.ambulance_unit_id),
           },
           prealertPayload: null,
+          knownInOrchestrator: true,
         });
       }
     }
 
     return [...byIncident.values()].sort((a, b) => b.tsMs - a.tsMs);
-  }, [hfr, resolvedIncidentsData, simulatedByHfr, state.events, state.prealerts, state.routes]);
+  }, [hfr, resolvedIncidentsData, simulatedByHfr, state.events, state.incidents, state.prealerts, state.routes]);
 
   return (
     <Card aria-labelledby="in-title" className="p-6">
@@ -940,6 +1010,26 @@ export function IncomingPanel({
         <p role="alert" className="mb-3 rounded-2xl bg-tint-p1 px-4 py-2.5 text-xs font-medium text-p1">
           {simErr}
         </p>
+      ) : null}
+
+      {diversionBanner ? (
+        <div
+          role="status"
+          className="mb-3 flex flex-wrap items-center justify-between gap-2 border-y border-border-subtle bg-tint-p2 px-4 py-2.5 text-xs"
+        >
+          <span className="font-medium text-p2">
+            Solver diverted P1 unit {shortHash(diversionBanner.incidentId, 6, 4)} from this bay to{" "}
+            <strong className="font-semibold text-ink">{diversionBanner.targetName}</strong>
+            {diversionBanner.reason ? ` (${diversionBanner.reason})` : ""}
+          </span>
+          <Link
+            href={`/er?hfr=${encodeURIComponent(diversionBanner.targetHfr)}`}
+            className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-link hover:text-ink-black hover:underline sm:min-h-0"
+          >
+            Open {diversionBanner.targetName} bay
+            <ArrowUpRight {...ICON} />
+          </Link>
+        </div>
       ) : null}
 
       {inbound.length === 0 ? (

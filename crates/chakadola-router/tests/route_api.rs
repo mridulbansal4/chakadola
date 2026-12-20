@@ -19,7 +19,9 @@ fn airway_tbi() -> Value {
 async fn health_ok() {
     let (app, _) = app();
     let r = call(&app, "GET", "/health", None).await;
-    assert_eq!(r.json()["service"], "chakadola-router");
+    let v = r.json();
+    assert_eq!(v["service"], "chakadola-router");
+    assert_eq!(v["node_ed25519_pubkey"].as_str().unwrap().len(), 64);
 }
 
 #[tokio::test]
@@ -192,6 +194,7 @@ fn solve_timing_under_4ms() {
         iss_hat: 33.0,
         airway_compromised: true,
         entrapped: true,
+        hemorrhage_severe: true,
     };
     let inp = SolveInput {
         severity: sev,
@@ -227,10 +230,29 @@ async fn release_endpoint_drops_incident_soft_locks() {
     });
     let r = call(&app, "POST", "/internal/route", Some(body)).await;
     assert_eq!(r.status, axum::http::StatusCode::OK);
+    let dispatched_unit = r.json()["ambulance_unit_id"].as_str().unwrap().to_string();
+    let ambs_during = call(&app, "GET", "/internal/ambulances", None).await.json();
+    let unit_during = ambs_during
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["unit_id"] == dispatched_unit)
+        .unwrap();
+    assert_eq!(unit_during["status"], "DISPATCHED");
     let uri = format!("/internal/incidents/{incident}/release");
     let r = call(&app, "POST", &uri, None).await;
     assert_eq!(r.status, axum::http::StatusCode::OK);
-    assert!(r.json()["soft_locks_released"].as_u64().unwrap_or(0) >= 1);
+    let rel = r.json();
+    assert!(rel["soft_locks_released"].as_u64().unwrap_or(0) >= 1);
+    assert!(rel["ambulances_released"].as_u64().unwrap_or(0) >= 1);
+    let ambs_after = call(&app, "GET", "/internal/ambulances", None).await.json();
+    let unit_after = ambs_after
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["unit_id"] == dispatched_unit)
+        .unwrap();
+    assert_eq!(unit_after["status"], "AVAILABLE");
 }
 
 #[tokio::test]

@@ -103,6 +103,10 @@ def _native_ego_shockwave(
             diff = np.abs(curr_patch - prev_patch) / 255.0
             mc_diff[i] = float(np.percentile(diff, 96) / dt)
 
+    if n >= 2:
+        vx[0] = vx[1]
+        vy[0] = vy[1]
+        mc_diff[0] = mc_diff[1]
     cam_acc = np.zeros(n, dtype=np.float32)
     cam_jerk = np.zeros(n, dtype=np.float32)
     if n >= 3:
@@ -110,11 +114,11 @@ def _native_ego_shockwave(
         ay = np.diff(vy, prepend=vy[0]) / dt
         # Vertical pitch jolt weighted 1.25x (curb/bumper impacts pitch dashcams sharply)
         cam_acc = np.hypot(ax, 1.25 * ay).astype(np.float32)
-        cam_acc[0] = 0.0
+        cam_acc[:2] = 0.0
         jx = np.diff(ax, prepend=ax[0]) / dt
         jy = np.diff(ay, prepend=ay[0]) / dt
         cam_jerk = np.hypot(jx, 1.25 * jy).astype(np.float32)
-        cam_jerk[:2] = 0.0
+        cam_jerk[:3] = 0.0
     return cam_acc, cam_jerk, mc_diff, grays
 
 
@@ -301,7 +305,8 @@ def extract_dashcam_signals(
             if tr.tid in trk_hist:
                 _, t_prev, cx_p, cy_p, s_p, ar_p, vx_p, vy_p = trk_hist[tr.tid]
                 dt_tr = max(float(t_s[k]) - t_prev, 1e-3)
-                if dt_tr <= 1.0:
+                max_dt_tr = max(1.0, 2.5 / max(eff_step_fps, 0.25))
+                if dt_tr <= max_dt_tr:
                     vx_c = (cx_n - cx_p) / dt_tr
                     vy_c = (cy_n - cy_p) / dt_tr
                     ds_dt = (s_n - s_p) / dt_tr
@@ -474,12 +479,33 @@ def dashcam_model_ready() -> bool:
     return config.DASHCAM_MODEL_PATH.is_file()
 
 
-def resolve_clip_oof_meta(clip_id: str | None) -> tuple[int | None, float | None]:
-    """Return `(oof_fold, oof_prob)` from the 5-fold CV manifest when `clip_id` is a bundled benchmark clip."""
-    if not clip_id:
-        return None, None
-    manifest_map = {c.get("clip_id"): c for c in config.clips_manifest().get("clips", [])}
-    src_rel = manifest_map.get(clip_id, {}).get("source_file")
+def resolve_clip_oof_meta(
+    clip_id: str | None = None,
+    upload_sha256: str | None = None,
+) -> tuple[int | None, float | None]:
+    """Return `(oof_fold, oof_prob)` from the 5-fold CV manifest for bundled or SHA-256-matched benchmark clips."""
+    src_rel: str | None = None
+    manifest_clips = config.clips_manifest().get("clips", [])
+    if clip_id:
+        manifest_map = {c.get("clip_id"): c for c in manifest_clips}
+        src_rel = manifest_map.get(clip_id, {}).get("source_file")
+    if not src_rel and upload_sha256:
+        sha_norm = upload_sha256.strip().lower()
+        for c in manifest_clips:
+            if str(c.get("sha256", "")).lower() == sha_norm:
+                src_rel = c.get("source_file")
+                break
+        if not src_rel:
+            raw_manifest_p = config.REPO_ROOT / "ai" / "datasets" / "vision_raw" / "download_manifest.json"
+            if raw_manifest_p.is_file():
+                try:
+                    rm = json.loads(raw_manifest_p.read_text(encoding="utf-8"))
+                    for rc in rm.get("clips", []):
+                        if str(rc.get("sha256", "")).lower() == sha_norm:
+                            src_rel = rc.get("rel")
+                            break
+                except (OSError, ValueError):
+                    pass
     if not src_rel:
         return None, None
     dm = dashcam_metrics()
@@ -545,8 +571,9 @@ def analyze_dashcam(
     det=None,
     quality: float = 1.0,
     fold_idx: int | None = None,
-    max_yolo_steps: int = 28,
+    max_yolo_steps: int = 36,
     clip_id: str | None = None,
+    upload_sha256: str | None = None,
 ) -> dict:
     """Full YOLO11n + ByteTrackLite + Optical-Flow + M-02b DashcamCrashNet kinematic analysis."""
     sig = extract_dashcam_signals(frames, fps, det=det, max_yolo_steps=max_yolo_steps)
@@ -555,21 +582,35 @@ def analyze_dashcam(
     prob, model_curve, thr, ens_prob, fold_vec = predict_dashcam_crash_detail(
         sig["seq_features"], sig["clip_features"], n_steps=k_steps, fold_idx=fold_idx
     )
-    oof_fold, oof_prob = resolve_clip_oof_meta(clip_id)
+    oof_fold, oof_prob = resolve_clip_oof_meta(clip_id, upload_sha256=upload_sha256)
     if oof_fold is None and fold_idx is not None:
         oof_fold = int(fold_idx)
     if oof_prob is None and oof_fold is not None and fold_vec is not None and 0 <= oof_fold < len(fold_vec):
         oof_prob = round(float(fold_vec[oof_fold]), 4)
+    in_sample_fit = bool(oof_prob is not None and oof_prob < thr <= ens_prob)
 
-    # Blend temporal attention curve with physical surge so per-frame waveform peaks sharply at impact T0
-    surge_norm = 1.0 / (1.0 + np.exp(-(sig["composite_surge"] - 1.8) * 0.75))
-    raw_curve = 0.60 * model_curve + 0.40 * surge_norm
+    # Blend temporal attention curve with physical surge so per-frame waveform peaks sharply at impact T0.
+    # Suppress Conv1d zero-padding / codec-cut boundary transient in the initial warmup (< min(1.0s, 18% span)).
+    dur_s = float(sig["t_s"][-1]) if k_steps > 0 else (len(frames) / max(fps, 1.0))
+    warmup_s = min(1.0, 0.18 * max(dur_s, 0.5))
+    k_warmup = int(np.searchsorted(sig["t_s"], warmup_s)) if k_steps > 5 else 1
+    k_warmup = int(np.clip(k_warmup, 1, max(1, k_steps // 3)))
+
+    surge_norm = 1.0 / (1.0 + np.exp(-(sig["composite_surge"] - 1.5) * 0.85))
+    raw_curve = (0.45 * model_curve + 0.55 * surge_norm).astype(np.float32)
+    if k_warmup > 0 and k_steps > 4:
+        taper = np.linspace(0.25, 0.65, k_warmup, dtype=np.float32)
+        raw_curve[:k_warmup] *= taper
     peak_c = max(float(raw_curve.max()), 1e-4)
     # Calibrate curve peak toward clip crash probability for coherent UI display
     crash_curve = np.clip(raw_curve * (max(prob, 0.08) / peak_c), 0.01, 0.995).astype(np.float32)
 
     is_crash = bool(prob >= thr)
-    k_impact = (1 + int(np.argmax(crash_curve[1:]))) if k_steps > 3 else int(np.argmax(crash_curve))
+    k_impact = (
+        (k_warmup + int(np.argmax(crash_curve[k_warmup:])))
+        if k_steps > k_warmup + 1
+        else int(np.argmax(crash_curve))
+    )
     f0 = int(step_idx[k_impact])
     confirm_k = min(k_steps - 1, k_impact + max(1, int(round(0.6 * sig["eff_step_fps"]))))
     confirm_frame = int(step_idx[confirm_k])
@@ -623,6 +664,7 @@ def analyze_dashcam(
         "ens_prob": round(float(ens_prob), 4),
         "oof_fold": oof_fold,
         "oof_prob": oof_prob,
+        "in_sample_fit": in_sample_fit,
         "decision_threshold": round(thr, 3),
         "kinematic_mode": "optical_flow_looming_proxy",
         "temporal_model": (

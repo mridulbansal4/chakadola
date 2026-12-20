@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { Card, CardTitle, PageHeading } from "@/components/ui/Card";
 import { PillLink } from "@/components/ui/Pill";
@@ -107,6 +107,23 @@ export function formatFailureBreakdown(
   return `${failures.length} error ${failures.length === 1 ? "case" : "cases"}`;
 }
 
+/**
+ * Sums strictly disjoint real negative IMU cohorts (47 STRIDE pothole + 597 STRIDE normal + 153 Austin TX = 797),
+ * excluding `stride-aggressive` which is a >=2g hard-braking subset of STRIDE normal driving.
+ */
+export function countUniqueRealNegativeWindows(
+  slices: ReadonlyArray<{ id: string; windows: number; fusedFalseCrash: number }>,
+): { uniqueWindows: number; uniqueFusedFalseCrashes: number } {
+  let uniqueWindows = 0;
+  let uniqueFusedFalseCrashes = 0;
+  for (const s of slices) {
+    if (s.id === "stride-aggressive") continue;
+    uniqueWindows += s.windows;
+    uniqueFusedFalseCrashes += s.fusedFalseCrash;
+  }
+  return { uniqueWindows, uniqueFusedFalseCrashes };
+}
+
 /** Verified fallback matching data/models/crash_imu_tcn.metrics.json byte-for-byte. */
 const STATIC_IMU_BENCHMARK: RealImuBenchmark = {
   modelTitle: "M-03 CrashAudioIMU 1D-TCN (dilations 1,2,4,8; 24 ch)",
@@ -143,8 +160,8 @@ const STATIC_IMU_BENCHMARK: RealImuBenchmark = {
     },
     {
       id: "stride-aggressive",
-      cohort: "Aggressive hard braking / cornering (>= 2g)",
-      provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out session 2)",
+      cohort: "Aggressive hard braking / cornering (≥ 2g subset)",
+      provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (subset of held-out session 2)",
       windows: 65,
       peakGMax: 2.794,
       rawModelFalseCrash: 9,
@@ -244,8 +261,8 @@ function parseImuLab(raw: unknown): RealImuBenchmark {
       },
       {
         id: "stride-aggressive",
-        cohort: "Aggressive hard braking / cornering (>= 2g)",
-        provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out session 2)",
+        cohort: "Aggressive hard braking / cornering (≥ 2g subset)",
+        provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (subset of held-out session 2)",
         windows: numOrNull(a.n_windows) ?? 65,
         peakGMax: numOrNull(a.peak_g_max) ?? 2.794,
         rawModelFalseCrash: numOrNull(a.model_argmax_false_crash) ?? 9,
@@ -392,6 +409,8 @@ export function BenchmarksView() {
   const imuApi = useApi<unknown>("/api/v1/vision/imu-lab");
   const { health: liveHealth } = useLive();
   const reloadLockRef = useRef(false);
+  const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [refreshHold, setRefreshHold] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(true);
   const [openMisses, setOpenMisses] = useState<Record<string, boolean>>({});
 
@@ -411,26 +430,34 @@ export function BenchmarksView() {
   }, [table, diag, imuApi.data]);
   const health = useMemo(() => parseHealth(liveHealth.data), [liveHealth.data]);
 
+  useEffect(() => {
+    return () => {
+      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+    };
+  }, []);
+
+  const isRefreshing = api.status === "loading" || refreshHold;
+
   const handleReload = () => {
-    if (reloadLockRef.current || api.status === "loading") return;
+    if (reloadLockRef.current || isRefreshing) return;
     reloadLockRef.current = true;
+    setRefreshHold(true);
     api.reload();
     imuApi.reload();
-    setTimeout(() => {
+    if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+    reloadTimerRef.current = setTimeout(() => {
       reloadLockRef.current = false;
-    }, 300);
+      setRefreshHold(false);
+      reloadTimerRef.current = null;
+    }, 320);
   };
 
   const toggleMissRow = (condition: string) => {
     setOpenMisses((prev) => ({ ...prev, [condition]: !prev[condition] }));
   };
 
-  const totalRealNonCrashWindows = useMemo(
-    () => imuBench.slices.reduce((sum, s) => sum + s.windows, 0),
-    [imuBench.slices],
-  );
-  const totalFusedFalseCrashes = useMemo(
-    () => imuBench.slices.reduce((sum, s) => sum + s.fusedFalseCrash, 0),
+  const { uniqueWindows: totalRealNonCrashWindows, uniqueFusedFalseCrashes: totalFusedFalseCrashes } = useMemo(
+    () => countUniqueRealNegativeWindows(imuBench.slices),
     [imuBench.slices],
   );
 
@@ -492,9 +519,9 @@ export function BenchmarksView() {
         <button
           type="button"
           onClick={handleReload}
-          disabled={api.status === "loading"}
-          aria-busy={api.status === "loading"}
-          className="press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60"
+          disabled={isRefreshing}
+          aria-busy={isRefreshing}
+          className="press inline-grid min-h-[44px] cursor-pointer items-center justify-items-center rounded-pill bg-chip px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60 sm:h-10 sm:min-h-0"
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
             <Loader2 {...ICON} />
@@ -505,16 +532,16 @@ export function BenchmarksView() {
             Refresh eval
           </span>
           <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
-            {api.status === "loading" ? (
+            {isRefreshing ? (
               <Loader2 {...ICON} className="spin text-ink-icon" />
             ) : (
               <RefreshCw {...ICON} className="text-ink-icon" />
             )}
-            {api.status === "loading" ? "Refreshing…" : "Refresh eval"}
+            {isRefreshing ? "Refreshing…" : "Refresh eval"}
           </span>
         </button>
 
-        <PillLink href="/vision" tone="sky" icon={<ScanEye {...ICON} />}>
+        <PillLink href="/vision" tone="sky" icon={<ScanEye {...ICON} />} className="min-h-[44px] sm:min-h-0">
           Inspect live OOF clips &amp; IMU traces
         </PillLink>
       </PageHeading>
@@ -563,7 +590,7 @@ export function BenchmarksView() {
             ruleOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
           }`}
         >
-          <div className="min-h-0 overflow-clip">
+          <div className="min-h-0 min-w-0 overflow-clip">
             <div className="border-t border-hairline bg-surface-subtle px-5 py-3.5 text-xs leading-relaxed text-ink-2">
               <p>
                 {diag?.honestyNote ??
@@ -601,7 +628,7 @@ export function BenchmarksView() {
             aside={
               <Link
                 href="/vision?tab=yolo"
-                className="press inline-flex h-8 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0"
               >
                 <ScanEye {...ICON} className="text-ink-icon" />
                 <span>Inspect clips</span>
@@ -762,7 +789,7 @@ export function BenchmarksView() {
                             type="button"
                             aria-expanded={overallMissOpen}
                             onClick={() => toggleMissRow("__OVERALL__")}
-                            className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill px-2 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-pill px-2.5 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:min-h-7 sm:px-2"
                           >
                             <span>{formatFailureBreakdown(overallOof.failures, overallOof.fn, overallOof.fp)}</span>
                             <ChevronDown
@@ -790,7 +817,7 @@ export function BenchmarksView() {
                             overallMissOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
                           }`}
                         >
-                          <div className="min-h-0 overflow-clip">
+                          <div className="min-h-0 min-w-0 overflow-clip">
                             <ul className="mt-1.5 space-y-0.5 border-l border-hairline pl-2.5 font-mono text-[11px] text-ink-muted">
                               {overallOof.failures.map((f) => (
                                 <li key={f}>{f}</li>
@@ -900,7 +927,7 @@ export function BenchmarksView() {
                               type="button"
                               aria-expanded={missOpen}
                               onClick={() => toggleMissRow(r.condition)}
-                              className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill px-2 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-pill px-2.5 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:min-h-7 sm:px-2"
                             >
                               <span>{formatFailureBreakdown(extra.failures, extra.fn, extra.fp)}</span>
                               <ChevronDown
@@ -934,7 +961,7 @@ export function BenchmarksView() {
                               missOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
                             }`}
                           >
-                            <div className="min-h-0 overflow-clip">
+                            <div className="min-h-0 min-w-0 overflow-clip">
                               <ul className="mt-1.5 space-y-0.5 border-l border-hairline pl-2.5 font-mono text-[11px] text-ink-muted">
                                 {extra.failures.map((f) => (
                                   <li key={f}>{f}</li>
@@ -973,7 +1000,7 @@ export function BenchmarksView() {
 
               <Link
                 href="/vision?tab=imu"
-                className="press inline-flex h-8 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0"
               >
                 <Smartphone {...ICON} className="text-ink-icon" />
                 <span>50 Hz IMU scope</span>

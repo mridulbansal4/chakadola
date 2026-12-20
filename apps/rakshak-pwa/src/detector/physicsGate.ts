@@ -6,7 +6,7 @@
  */
 import { SAMPLE_HZ } from './ringBuffer';
 
-export const WAKE_G = 2.8;
+export const WAKE_G = 2.4;
 export const CRASH_HORIZONTAL_G = 6.5;
 export const RIDE_MIN_STD_G = 0.03;
 /** Post-impact angular stillness ceiling: 0.3 rad/s (~17.2 deg/s in DeviceMotion rotationRate units). */
@@ -17,6 +17,7 @@ export type DetectionLabel = 'CRASH' | 'POTHOLE_OR_SPEEDBUMP' | 'PHONE_DROP' | '
 
 export interface PhysicsFeatures {
   peakIdx: number;
+  peakResultantG: number;
   peakG: number;
   peakHorizontalG: number;
   peakVerticalG: number;
@@ -45,14 +46,14 @@ function median(xs: number[]): number {
   return s[Math.floor(s.length / 2)] ?? 0;
 }
 
-/** Index of max deviation of |a| from 1 g (the wake transient). */
+/** Index of maximum resultant |a| (matching `services/vision-moi/src/vision_moi/imu.py:59`). */
 export function findPeak(rows: Float32Array[]): number {
-  let best = 0;
+  let best = -1;
   let idx = 0;
   rows.forEach((r, i) => {
-    const d = Math.abs(mag(r) - 1);
-    if (d > best) {
-      best = d;
+    const m = mag(r);
+    if (m > best) {
+      best = m;
       idx = i;
     }
   });
@@ -70,6 +71,7 @@ export function extractFeatures(rows: Float32Array[]): PhysicsFeatures {
   const gNorm = Math.hypot(g[0] ?? 0, g[1] ?? 0, g[2] ?? 0) || 1;
   const gHat = g.map((v) => v / gNorm);
 
+  let peakResultantG = 0;
   let peakG = 0;
   let peakH = 0;
   let peakV = 0;
@@ -78,6 +80,7 @@ export function extractFeatures(rows: Float32Array[]): PhysicsFeatures {
   const hi = Math.min(rows.length, peakIdx + 30);
   for (let i = lo; i < hi; i++) {
     const r = rows[i] as Float32Array;
+    peakResultantG = Math.max(peakResultantG, mag(r));
     const dyn = [0, 1, 2].map((c) => (r[c] ?? 0) - (g[c] ?? 0));
     const v = dyn.reduce((a, d, c) => a + d * (gHat[c] ?? 0), 0);
     const h = Math.hypot(...dyn.map((d, c) => d - v * (gHat[c] ?? 0)));
@@ -107,6 +110,7 @@ export function extractFeatures(rows: Float32Array[]): PhysicsFeatures {
 
   return {
     peakIdx,
+    peakResultantG,
     peakG,
     peakHorizontalG: peakH,
     peakVerticalG: peakV,
@@ -129,7 +133,9 @@ export interface GateDecision {
 }
 
 export function physicsDecision(f: PhysicsFeatures): GateDecision {
-  if (f.peakG < WAKE_G) return { label: 'NORMAL', confidence: 0.99, reason: `peak ${f.peakG.toFixed(1)} g below ${WAKE_G} g wake` };
+  if (f.peakResultantG < WAKE_G) {
+    return { label: 'NORMAL', confidence: 0.99, reason: `resultant ${f.peakResultantG.toFixed(1)} g below ${WAKE_G} g wake` };
+  }
   if (!f.rideHarmonicsPre)
     return { label: 'PHONE_DROP', confidence: 0.9, reason: 'no pre-impact ride harmonics (stationary drop)' };
   if (f.peakVerticalG > f.peakHorizontalG && !f.velocityCollapse)

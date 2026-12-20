@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import email.policy
+import hashlib
 import json
 import math
 import re
 import time
+import weakref
 from email.parser import BytesHeaderParser
 from functools import lru_cache
+from typing import Literal
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, field_validator
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import config, imu
 from . import eval as strat_eval
@@ -38,6 +43,88 @@ app = FastAPI(
 MAX_UPLOAD = 64 * 1024 * 1024
 MAX_JSON_BODY = 256 * 1024
 _HEADER_PARSER = BytesHeaderParser(policy=email.policy.default)
+DetectorChoice = Literal["auto", "yolo", "classical"]
+_ALLOWED_DETECTORS: tuple[DetectorChoice, ...] = ("auto", "yolo", "classical")
+_INFER_SEMS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = weakref.WeakKeyDictionary()
+_PROBLEM_MAP: dict[int, tuple[str, str]] = {
+    400: ("Bad Request", "BAD_REQUEST"),
+    404: ("Not Found", "NOT_FOUND"),
+    413: ("Payload Too Large", "PAYLOAD_TOO_LARGE"),
+    415: ("Unsupported Media Type", "UNSUPPORTED_MEDIA_TYPE"),
+    422: ("Unprocessable Content", "VALIDATION_FAILED"),
+}
+
+
+def _get_infer_sem() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    sem = _INFER_SEMS.get(loop)
+    if sem is None:
+        sem = asyncio.Semaphore(2)
+        _INFER_SEMS[loop] = sem
+    return sem
+
+
+def _validate_detector(val: object) -> DetectorChoice | None:
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise HTTPException(422, "detector must be one of 'auto', 'yolo', or 'classical'")
+    norm = val.strip().lower()
+    if norm == "":
+        return None
+    if norm not in _ALLOWED_DETECTORS:
+        raise HTTPException(422, f"invalid detector {val!r}; must be one of 'auto', 'yolo', or 'classical'")
+    return norm  # type: ignore[return-value]
+
+
+def _validate_condition(val: object) -> str | None:
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise HTTPException(422, "condition must be a string")
+    norm = val.strip().upper()
+    return norm or None
+
+
+@app.exception_handler(HTTPException)
+async def _http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    status = int(exc.status_code)
+    title, err_code = _PROBLEM_MAP.get(status, ("Request Error", f"HTTP_{status}"))
+    detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+    return JSONResponse(
+        status_code=status,
+        media_type="application/problem+json",
+        content={
+            "type": f"https://chakadola.gov.in/problems/{err_code.lower().replace('_', '-')}",
+            "title": title,
+            "status": status,
+            "detail": detail,
+            "error_code": err_code,
+            "instance": str(request.url.path),
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    msgs: list[str] = []
+    for err in exc.errors():
+        loc = ".".join(str(p) for p in err.get("loc", ()))
+        msg = str(err.get("msg", "validation error"))
+        msgs.append(f"{loc}: {msg}" if loc else msg)
+    detail = "; ".join(msgs[:5]) if msgs else "Request validation failed"
+    return JSONResponse(
+        status_code=422,
+        media_type="application/problem+json",
+        content={
+            "type": "https://chakadola.gov.in/problems/validation-failed",
+            "title": "Unprocessable Content",
+            "status": 422,
+            "detail": detail,
+            "error_code": "VALIDATION_FAILED",
+            "instance": str(request.url.path),
+        },
+    )
 
 
 @app.middleware("http")
@@ -118,6 +205,8 @@ def parse_multipart_in_ram(raw_body: bytes, content_type: str) -> tuple[bytes | 
 
 
 class IMURequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     accel: list[list[float]] = Field(
         ..., min_length=4, max_length=12_000, description="[[ax,ay,az], ...] in g (incl. gravity)"
     )
@@ -157,7 +246,7 @@ class IMURequest(BaseModel):
 
 
 @app.get("/health")
-def health() -> dict:
+async def health() -> dict:
     return dict(
         status="ok",
         service="vision-moi",
@@ -250,15 +339,33 @@ async def analyze_endpoint(request: Request) -> dict:
         del raw_body
         if data is None or len(data) == 0:
             raise HTTPException(422, "multipart field 'file' (video) is required")
-        try:
-            frames, fps, how = await run_in_threadpool(decode_bytes, data)
-        except ValueError as e:
-            raise HTTPException(422, str(e)) from e
-        finally:
-            del data  # raw bytes dropped as soon as frames are in RAM
-        if len(frames) < 10:
-            raise HTTPException(422, "could not decode >= 10 frames from upload")
-        out = await run_in_threadpool(analyze, frames, fps, None, fields.get("condition"), None, fields.get("detector"))
+        det_choice = _validate_detector(fields.get("detector"))
+        cond_choice = _validate_condition(fields.get("condition"))
+        upload_sha = hashlib.sha256(data).hexdigest()
+        async with _get_infer_sem():
+            try:
+                frames, fps, how = await run_in_threadpool(decode_bytes, data)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
+            finally:
+                del data  # raw bytes dropped as soon as frames are in RAM
+            if len(frames) < 10:
+                raise HTTPException(422, "could not decode >= 10 frames from upload")
+            try:
+                out = await run_in_threadpool(
+                    analyze,
+                    frames,
+                    fps,
+                    None,
+                    cond_choice,
+                    None,
+                    det_choice,
+                    None,
+                    None,
+                    upload_sha,
+                )
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
         out["decode_mode"] = how
     else:
         raw_json = await read_bounded_body(request, MAX_JSON_BODY)
@@ -266,13 +373,21 @@ async def analyze_endpoint(request: Request) -> dict:
             body = json.loads(raw_json.decode("utf-8")) if raw_json else None
         except (UnicodeDecodeError, ValueError) as e:
             raise HTTPException(422, 'send multipart \'file\' or JSON {"clip_id": "A".."F"}') from e
-        cid = str(body.get("clip_id", "")).upper() if isinstance(body, dict) else ""
+        if not isinstance(body, dict):
+            raise HTTPException(422, 'send multipart \'file\' or JSON {"clip_id": "A".."F"}')
+        raw_cid = body.get("clip_id")
+        cid = raw_cid.strip().upper() if isinstance(raw_cid, str) else ""
         if not re.fullmatch(r"[A-F]", cid):
             raise HTTPException(422, "clip_id must be one of A..F")
+        det_choice = _validate_detector(body.get("detector"))
         if not clip_path(cid).exists():
             raise HTTPException(404, f"clip {cid} missing - run scripts/fetch_real_vision_data.py --transcode-demo")
-        out = await run_in_threadpool(analyze_clip, cid, body.get("detector"))
-    out["request_latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        async with _get_infer_sem():
+            try:
+                out = await run_in_threadpool(analyze_clip, cid, det_choice)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
+    out["request_latency_ms"] = max(0.1, round((time.perf_counter() - t0) * 1000, 2))
     return out
 
 
@@ -285,31 +400,41 @@ async def inspect_endpoint(request: Request) -> dict:
         del raw_body
         if data is None or len(data) == 0:
             raise HTTPException(422, "multipart field 'file' (video) is required")
+        det_choice = _validate_detector(fields.get("detector"))
+        cond_choice = _validate_condition(fields.get("condition"))
         raw_max = fields.get("max_frames")
         try:
             max_frames = int(raw_max) if raw_max is not None else 28
-        except (TypeError, ValueError):
-            max_frames = 28
+        except (TypeError, ValueError) as e:
+            raise HTTPException(422, "max_frames must be an integer") from e
+        if max_frames < 4 or max_frames > 120:
+            raise HTTPException(422, "max_frames must be in 4..120")
         upload_title = fname or "Uploaded dashcam clip"
-        try:
-            frames, fps, how = await run_in_threadpool(decode_bytes, data)
-        except ValueError as e:
-            raise HTTPException(422, str(e)) from e
-        finally:
-            del data  # DPDP Sec 7(f): raw unredacted bytes never persisted
-        if len(frames) < 4:
-            raise HTTPException(422, "could not decode >= 4 frames from upload")
-        out = await run_in_threadpool(
-            inspect_frames,
-            frames,
-            fps,
-            None,
-            upload_title,
-            fields.get("condition"),
-            None,
-            fields.get("detector"),
-            max_frames,
-        )
+        upload_sha = hashlib.sha256(data).hexdigest()
+        async with _get_infer_sem():
+            try:
+                frames, fps, how = await run_in_threadpool(decode_bytes, data)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
+            finally:
+                del data  # DPDP Sec 7(f): raw unredacted bytes never persisted
+            if len(frames) < 4:
+                raise HTTPException(422, "could not decode >= 4 frames from upload")
+            try:
+                out = await run_in_threadpool(
+                    inspect_frames,
+                    frames,
+                    fps,
+                    None,
+                    upload_title,
+                    cond_choice,
+                    None,
+                    det_choice,
+                    max_frames,
+                    upload_sha,
+                )
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
         out["decode_mode"] = how
         return out
 
@@ -320,16 +445,27 @@ async def inspect_endpoint(request: Request) -> dict:
         raise HTTPException(422, 'send multipart \'file\' or JSON {"clip_id": "A".."F", "max_frames": 28}') from e
     if not isinstance(body, dict):
         raise HTTPException(422, "JSON body must be an object")
-    cid = str(body.get("clip_id", "")).upper()
+    raw_cid = body.get("clip_id")
+    cid = raw_cid.strip().upper() if isinstance(raw_cid, str) else ""
     if not re.fullmatch(r"[A-F]", cid):
         raise HTTPException(422, "clip_id must be one of A..F")
+    det_choice = _validate_detector(body.get("detector"))
     if not clip_path(cid).exists():
         raise HTTPException(404, f"clip {cid} missing")
+    raw_max = body.get("max_frames", 28)
+    if isinstance(raw_max, bool):
+        raise HTTPException(422, "max_frames must be an integer")
     try:
-        max_frames = int(body.get("max_frames", 28))
+        max_frames = int(raw_max)
     except (TypeError, ValueError) as e:
         raise HTTPException(422, "max_frames must be an integer") from e
-    return await run_in_threadpool(inspect_clip, cid, max_frames, body.get("detector"))
+    if max_frames < 4 or max_frames > 120:
+        raise HTTPException(422, "max_frames must be in 4..120")
+    async with _get_infer_sem():
+        try:
+            return await run_in_threadpool(inspect_clip, cid, max_frames, det_choice)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
 
 
 @app.post("/imu/classify")
@@ -434,6 +570,11 @@ async def eval_stratified() -> dict:
 
 
 @app.get("/privacy/dpdp-log")
-def dpdp_log() -> dict:
-    records, count = get_dpdp_records(50)
-    return dict(records=records, count=count)
+async def dpdp_log() -> dict:
+    records, total_count = get_dpdp_records(50)
+    return dict(
+        records=records,
+        count=len(records),
+        total_logged=total_count,
+        legal_basis="DPDP_SEC_7F_MEDICAL_EMERGENCY",
+    )

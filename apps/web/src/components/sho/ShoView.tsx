@@ -157,12 +157,13 @@ export function ShoView() {
       const lat = Number((spot.lat + ((idx % 17) + 1) * 0.0026 + Math.random() * 0.0006).toFixed(6));
       const lon = Number((spot.lon + ((idx % 11) + 1) * 0.0019).toFixed(6));
       const nonce = `${Date.now().toString(36).slice(-6)}${idx}`;
+      const simCaptureIso = new Date(Date.now() + clockOffsetHours * 3_600_000).toISOString();
 
       const rtsp = await apiPost<{ incident_id: string }>(
         "/api/v1/ingest/rtsp-moi",
         {
           camera_or_sensor_id: spot.cam,
-          captured_at_utc: new Date().toISOString(),
+          captured_at_utc: simCaptureIso,
           ntp_synced: true,
           lat,
           lon,
@@ -211,7 +212,6 @@ export function ShoView() {
       const routeRes = await apiPost<{ selected_optimal_hfr?: string }>(
         `/api/v1/incidents/${encodeURIComponent(incidentId)}/route`,
         {
-          ambulance_unit_id: "OD-108-ALS-001",
           force_recompute: true,
         },
       );
@@ -274,7 +274,7 @@ export function ShoView() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setDraftScenario(scId)}
-                  className={`press h-7 cursor-pointer rounded-pill px-2.5 text-xs font-medium ${
+                  className={`press min-h-[44px] cursor-pointer rounded-pill px-3 text-xs font-medium sm:h-7 sm:min-h-0 sm:px-2.5 ${
                     active ? "bg-action text-on-action" : "text-ink-2 hover:text-ink"
                   }`}
                 >
@@ -298,7 +298,7 @@ export function ShoView() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setWindow48h(w.value)}
-                  className={`press h-7 cursor-pointer rounded-pill px-2.5 font-mono tabular text-xs font-medium ${
+                  className={`press min-h-[44px] cursor-pointer rounded-pill px-3 font-mono tabular text-xs font-medium sm:h-7 sm:min-h-0 sm:px-2.5 ${
                     active ? "bg-action text-on-action" : "text-ink-2 hover:text-ink"
                   }`}
                 >
@@ -311,6 +311,7 @@ export function ShoView() {
           <Pill
             tone="sky"
             size="sm"
+            className="min-h-[44px] sm:min-h-0"
             icon={<FilePlus2 {...ICON} />}
             busy={draftBusy}
             busyLabel="Drafting dossier…"
@@ -390,7 +391,7 @@ export function ShoView() {
                   type="button"
                   aria-pressed={filter === tab.id}
                   onClick={() => setFilter(tab.id)}
-                  className={`press h-8 cursor-pointer rounded-pill px-3.5 text-xs font-medium ${
+                  className={`press min-h-[44px] cursor-pointer rounded-pill px-3.5 text-xs font-medium sm:h-8 sm:min-h-0 ${
                     filter === tab.id ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                   }`}
                 >
@@ -435,7 +436,11 @@ export function ShoView() {
                     typeof startIso === "string" ? startIso : null,
                   );
                   const active = current?.case_id === c.case_id;
-                  const ps = deriveJurisdictionDefaults(c);
+                  const ps = deriveJurisdictionDefaults(
+                    c as PMRahatPreAuthCase & { elapsed_unverified_hours?: number },
+                    null,
+                    effectiveNowMs,
+                  );
                   const mvaf = describeMvafBucket(c.mvaf_account_bucket, c.vahan_insurer_code);
 
                   return (
@@ -504,7 +509,10 @@ export function ShoView() {
                 c={current}
                 now={now}
                 clockOffsetHours={clockOffsetHours}
-                onApproved={(next) => setOverrides((prev) => ({ ...prev, [next.case_id]: next }))}
+                onApproved={(next) => {
+                  setOverrides((prev) => ({ ...prev, [next.case_id]: next }));
+                  void api.reload();
+                }}
               />
             </motion.div>
           ) : null}
@@ -514,6 +522,8 @@ export function ShoView() {
       {/* Gazette S.O. 2489(E) Sandbox Clock Fast-Forward & E-13 DPDP Sec 7(f) Inspector */}
       <StatutoryClockControl
         caseId={current?.case_id}
+        activeCase={current}
+        clockOffsetHours={clockOffsetHours}
         onUpdated={() => {
           void api.reload();
           void healthApi.reload();

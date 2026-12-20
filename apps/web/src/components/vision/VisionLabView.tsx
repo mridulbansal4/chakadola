@@ -85,7 +85,13 @@ export function VisionLabView() {
         title="Vision & ML lab"
         lede="Live YOLO11n ONNX video kinematics, 22.6 KB 1D-TCN sensor oscilloscope, and Golden-Hour survival models"
       >
-        <PillLink href="/benchmarks" tone="chip" size="sm" icon={<BarChart3 {...ICON} className="text-ink-icon" />}>
+        <PillLink
+          href="/benchmarks"
+          tone="chip"
+          size="sm"
+          className="min-h-[44px] sm:min-h-[36px]"
+          icon={<BarChart3 {...ICON} className="text-ink-icon" />}
+        >
           Rule 02 benchmarks
         </PillLink>
       </PageHeading>
@@ -112,7 +118,7 @@ export function VisionLabView() {
               tabIndex={selected ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`press inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-pill px-4 text-sm whitespace-nowrap ${
+              className={`press inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-pill px-4 text-sm whitespace-nowrap sm:h-10 sm:min-h-0 ${
                 selected
                   ? "bg-surface font-[540] text-ink shadow-card"
                   : "bg-transparent font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink"
@@ -162,6 +168,7 @@ export function VisionLabView() {
       <AtlsVoiceAuditionStrip
         activeIncidentId={activeIncidentId}
         onIncidentEnsured={setActiveIncidentId}
+        onIncidentReset={() => setActiveIncidentId(null)}
       />
     </div>
   );

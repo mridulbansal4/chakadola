@@ -111,7 +111,7 @@ class ClassicalDetector:
             self.prime([frame])
         frame = self.stabilise(frame)
         fg = self.mog.apply(frame, learningRate=0.001)
-        fg = np.where(fg > 200, 255, 0).astype(np.uint8)  # drop MOG2 shadow label (127)
+        fg = (fg > 200).astype(np.uint8) * 255  # drop MOG2 shadow label (127) without int64 intermediate
         fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, self.k_open)
         fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, self.k_close)
         contours, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -139,7 +139,7 @@ def _onnx_session(weights_path: str):
     import onnxruntime as ort
 
     so = ort.SessionOptions()
-    so.intra_op_num_threads = 1
+    so.intra_op_num_threads = min(4, os.cpu_count() or 2)
     so.inter_op_num_threads = 1
     return ort.InferenceSession(weights_path, so, providers=["CPUExecutionProvider"])
 
@@ -276,13 +276,19 @@ def yolo_available() -> bool:
 
 
 def make_detector(backend: str | None = None):
-    req = (backend or DETECTOR_BACKEND or "auto").lower()
+    if backend is not None and not isinstance(backend, str):
+        raise ValueError("detector backend must be one of 'auto', 'yolo', or 'classical'")
+    raw = backend if (backend is not None and backend.strip() != "") else (DETECTOR_BACKEND or "auto")
+    req = raw.strip().lower()
+    if req not in ("auto", "yolo", "classical", "yolo11-onnx", "onnx"):
+        raise ValueError(f"unsupported detector backend {backend!r}; expected 'auto', 'yolo', or 'classical'")
     if req == "classical":
         return ClassicalDetector()
-    if req in ("auto", "yolo", "yolo11-onnx", "onnx"):
-        onnx_path = find_yolo_onnx()
-        if onnx_path is not None and importlib.util.find_spec("onnxruntime") is not None:
-            return YoloOnnxDetector(onnx_path)
-        if importlib.util.find_spec("ultralytics") is not None and YOLO_WEIGHTS.exists():
-            return YoloDetector()
+    onnx_path = find_yolo_onnx()
+    if onnx_path is not None and importlib.util.find_spec("onnxruntime") is not None:
+        return YoloOnnxDetector(onnx_path)
+    if importlib.util.find_spec("ultralytics") is not None and YOLO_WEIGHTS.exists():
+        return YoloDetector()
+    if req in ("yolo", "yolo11-onnx", "onnx"):
+        raise ValueError("YOLO weights/runtime unavailable on this host")
     return ClassicalDetector()

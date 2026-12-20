@@ -136,7 +136,9 @@ function SurfaceActionLinks({
   darkStage?: boolean;
   compact?: boolean;
 }) {
-  const heightCls = compact ? "min-h-[36px] px-3.5 text-[13px]" : "min-h-[40px] px-4 text-[13.5px]";
+  const heightCls = compact
+    ? "min-h-[44px] sm:min-h-[36px] px-3.5 text-[13px]"
+    : "min-h-[44px] sm:min-h-[40px] px-4 text-[13.5px]";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +185,9 @@ function CommandDashboardStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
         <div className="flex min-w-0 items-center gap-3">
           <EyeEmblem active={true} size={28} />
           <div className="min-w-0">
-            <p className="truncate text-[14.5px] font-medium text-ink">NH-16 Tangi–Bhubaneswar–Cuttack survival mesh</p>
+            <p className="text-[14.5px] leading-snug font-medium text-ink sm:truncate">
+              NH-16 Tangi–Bhubaneswar–Cuttack survival mesh
+            </p>
             <p className="font-mono tabular text-xs text-ink-muted">
               96 km corridor · 18 HFR bays · ATCS + VEERA + Rakshak ≤1.5 km
             </p>
@@ -328,38 +332,38 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
           />
 
           <rect
-            x="148"
-            y="50"
-            width="156"
+            x="112"
+            y="48"
+            width="164"
             height="88"
             rx="6"
             fill="none"
             stroke="var(--logo-vermilion-hi)"
             strokeWidth="1.75"
           />
-          <text x="148" y="42" style={{ fill: "var(--logo-vermilion-hi)", fontSize: "14px", fontWeight: 500 }}>
+          <text x="112" y="36" style={{ fill: "var(--logo-vermilion-hi)", fontSize: "14px", fontWeight: 500 }}>
             YOLO11n car 0.92 · Δv 46.2 km/h
           </text>
 
           <rect
-            x="338"
-            y="66"
-            width="112"
+            x="352"
+            y="72"
+            width="118"
             height="80"
             rx="6"
             fill="none"
             stroke="var(--accent-gemini-sky)"
             strokeWidth="1.5"
           />
-          <text x="338" y="58" style={{ fill: "var(--accent-gemini-sky)", fontSize: "14px", fontWeight: 500 }}>
+          <text x="352" y="64" style={{ fill: "var(--accent-gemini-sky)", fontSize: "14px", fontWeight: 500 }}>
             2W rider 0.89 · Track 07
           </text>
 
-          <line x1="234" y1="90" x2="296" y2="76" stroke="var(--logo-gold-hi)" strokeWidth="2" />
+          <line x1="224" y1="90" x2="296" y2="76" stroke="var(--logo-gold-hi)" strokeWidth="2" />
           <circle cx="296" cy="76" r="2.8" fill="var(--logo-gold-hi)" />
 
           <rect
-            x="178"
+            x="156"
             y="108"
             width="86"
             height="22"
@@ -368,12 +372,12 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
             stroke="var(--stage-obsidian-border)"
             strokeWidth="1"
           />
-          <text x="188" y="124" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "14px", fontWeight: 500 }}>
+          <text x="166" y="124" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "14px", fontWeight: 500 }}>
             VRN blur
           </text>
           <rect
-            x="360"
-            y="74"
+            x="374"
+            y="80"
             width="58"
             height="22"
             rx="9"
@@ -381,7 +385,7 @@ function VisionStudioStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
             stroke="var(--stage-obsidian-border)"
             strokeWidth="1"
           />
-          <text x="371" y="90" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "14px", fontWeight: 500 }}>
+          <text x="385" y="96" style={{ fill: "var(--stage-obsidian-ink)", fontSize: "14px", fontWeight: 500 }}>
             Face
           </text>
         </svg>
@@ -670,7 +674,7 @@ export function FeatureExplorerSection() {
       ref={sectionRef}
       id="surfaces"
       aria-labelledby="surfaces-heading"
-      className="relative scroll-mt-20 overflow-x-clip border-t border-hairline py-20 sm:py-24"
+      className="relative scroll-mt-24 overflow-x-clip border-t border-hairline py-20 sm:py-24"
     >
       <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-10">
         <div className="max-w-[740px]">
@@ -750,7 +754,7 @@ export function FeatureExplorerSection() {
                           : "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease",
                       }}
                     >
-                      <div className="min-h-0 overflow-clip">
+                      <div className="min-h-0 min-w-0 overflow-clip">
                         <div className="space-y-4 px-3 pt-1 pb-5 pl-8">
                           <p className="text-[14.5px] leading-[1.6] text-ink-2">{surface.summary}</p>
                           <ul className="space-y-1.5 text-[13.5px] leading-snug text-ink-2">

@@ -8,7 +8,7 @@ use tokio::sync::broadcast;
 use uuid::Uuid;
 
 pub const BUS_CAPACITY: usize = 4096;
-pub const REPLAY_CAPACITY: usize = 512;
+pub const REPLAY_CAPACITY: usize = 4096;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Envelope {
@@ -71,17 +71,19 @@ impl EventBus {
         env
     }
 
+    /// Replay envelopes published strictly after `last_event_id`, returning `None` if `last_event_id`
+    /// is missing / evicted from the ring so SSE can emit `stream.lagged`.
+    #[must_use]
+    pub fn try_replay_after(&self, last_event_id: Uuid) -> Option<Vec<Arc<Envelope>>> {
+        let ring = self.recent.lock().ok()?;
+        let pos = ring.iter().position(|e| e.event_id == last_event_id)?;
+        Some(ring.iter().skip(pos + 1).cloned().collect())
+    }
+
     /// Replay envelopes published strictly after `last_event_id` if still in the hot ring.
     #[must_use]
     pub fn replay_after(&self, last_event_id: Uuid) -> Vec<Arc<Envelope>> {
-        let Ok(ring) = self.recent.lock() else {
-            return Vec::new();
-        };
-        if let Some(pos) = ring.iter().position(|e| e.event_id == last_event_id) {
-            ring.iter().skip(pos + 1).cloned().collect()
-        } else {
-            Vec::new()
-        }
+        self.try_replay_after(last_event_id).unwrap_or_default()
     }
 
     #[must_use]

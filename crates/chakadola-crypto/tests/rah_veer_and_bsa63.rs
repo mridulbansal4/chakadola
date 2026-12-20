@@ -51,6 +51,7 @@ fn poa_mint_and_claim_round_trip() {
         bystander_ephemeral_pubkey_hex: req.bystander_ephemeral_pubkey_hex.clone(),
         pfms_challenge_nonce: nonce.into(),
         challenge_ed25519_sig: hex::encode(sk_b.sign(msg.as_bytes()).to_bytes()),
+        cmo_trauma_verified: None,
     };
     let ok = rah_veer::verify_claim(&token, &claim);
     assert!(ok.verified && ok.eligible);
@@ -107,18 +108,38 @@ fn poa_accepts_pwa_nonce_message_format() {
 }
 
 #[test]
-fn claim_signature_is_over_raw_nonce_bytes() {
+fn claim_signature_is_domain_separated_and_blocks_qr_replay() {
     let node = NodeKey::from_seed([9; 32]);
     let sk_b = SigningKey::from_bytes(&[78; 32]);
     let req = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-004");
     let token = rah_veer::mint(&req, &node, "t").unwrap();
+    let nonce = "nonce-abcdef";
+    let domain_msg = rah_veer::claim_message(&token.poa_token_id, nonce);
+    assert!(domain_msg.starts_with("CHK-RAHVEER-CLAIM-v1|"));
     let claim = ClaimRequest {
         poa_token_id: token.poa_token_id,
         bystander_ephemeral_pubkey_hex: req.bystander_ephemeral_pubkey_hex.clone(),
-        pfms_challenge_nonce: "nonce-abcdef".into(),
-        challenge_ed25519_sig: hex::encode(sk_b.sign(b"nonce-abcdef").to_bytes()),
+        pfms_challenge_nonce: nonce.into(),
+        challenge_ed25519_sig: hex::encode(sk_b.sign(domain_msg.as_bytes()).to_bytes()),
+        cmo_trauma_verified: None,
     };
     assert!(rah_veer::verify_claim(&token, &claim).eligible);
+
+    // Cross-protocol replay of QR payload + bystander_ed25519_sig from API-12 must fail!
+    let qr_payload = rah_veer::qr_message(
+        &req.incident_id,
+        &req.bystander_ephemeral_pubkey_hex,
+        &req.handover_geohash7,
+        req.handover_timestamp_utc.as_deref().unwrap(),
+    );
+    let replay_claim = ClaimRequest {
+        poa_token_id: token.poa_token_id,
+        bystander_ephemeral_pubkey_hex: req.bystander_ephemeral_pubkey_hex.clone(),
+        pfms_challenge_nonce: qr_payload,
+        challenge_ed25519_sig: req.bystander_ed25519_sig.clone(),
+        cmo_trauma_verified: None,
+    };
+    assert!(!rah_veer::verify_claim(&token, &replay_claim).verified);
 }
 
 #[test]
@@ -165,6 +186,13 @@ fn poa_rejects_bad_signatures() {
         rah_veer::mint(&req5, &node, "t"),
         Err(PoaError::Invalid(_))
     ));
+
+    // Stale handover_timestamp_utc (>120s skew) is rejected when now_rfc3339 is RFC 3339.
+    let req6 = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-001");
+    assert!(matches!(
+        rah_veer::mint(&req6, &node, "2026-12-18T15:10:00Z"),
+        Err(PoaError::Invalid(_))
+    ));
 }
 
 #[test]
@@ -194,5 +222,8 @@ fn bsa63_pdf_is_valid_and_fast() {
     assert!(!text.contains("<root>"));
     assert!(text.contains("/BaseFont /Courier"));
     assert!(text.contains("Page 1 of "));
+    assert!(text.contains("Part A Deponent / Custodian Signature Block"));
+    assert!(text.contains("Part B Expert / Certifying Verifier Block"));
+    assert!(text.contains("/F3 6.8 Tf"));
     assert!(bsa63::build(&ledger, &node, &Uuid::new_v4(), &device, "x").is_none());
 }

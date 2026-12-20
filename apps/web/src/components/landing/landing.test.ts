@@ -45,6 +45,7 @@ interface StratifiedEvalJson {
     recall: number;
     fpr: number;
     latency_ms_p50: number;
+    onnx_head_ms_p50: number;
   };
   strata: {
     DAY: { recall: number; fpr: number };
@@ -147,6 +148,7 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     expect(TRAINING_METRICS_LOCK.visionRainRecall).toBe(stratified.strata.MONSOON_RAIN.recall);
     expect(TRAINING_METRICS_LOCK.visionRainFpr).toBe(stratified.strata.MONSOON_RAIN.fpr);
     expect(TRAINING_METRICS_LOCK.visionLatencyP50Ms).toBe(stratified.overall_vision_oof.latency_ms_p50);
+    expect(TRAINING_METRICS_LOCK.visionOnnxHeadLatencyP50Ms).toBe(stratified.overall_vision_oof.onnx_head_ms_p50);
 
     // Model binary byte sizes on disk
     expect(TRAINING_METRICS_LOCK.yolo11nBytes).toBe(statSync(path.join(repoRoot, "data/models/yolo11n.onnx")).size);
@@ -179,12 +181,14 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     expect(TRAINING_EVOLUTION_CARDS[0]!.conclusion).toContain("47.1%");
     expect(TRAINING_EVOLUTION_CARDS[0]!.conclusion).toContain("8/17");
     expect(TRAINING_EVOLUTION_CARDS[0]!.conclusion).toContain("0.4706");
+    expect(TRAINING_EVOLUTION_CARDS[0]!.conclusion).toContain("9887.2 ms");
+    expect(TRAINING_EVOLUTION_CARDS[0]!.conclusion).toContain("5.559 ms");
     expect(TRAINING_EVOLUTION_CARDS[1]!.whatChanged).toContain("52.9%");
     expect(TRAINING_EVOLUTION_CARDS[1]!.whatChanged).toContain("25.0%");
     expect(TRAINING_EVOLUTION_CARDS[2]!.conclusion).toContain("0 / 47 (0.0%)");
     expect(TRAINING_EVOLUTION_CARDS[3]!.conclusion).toContain("31% to 89%");
     expect(TRAINING_EVOLUTION_CARDS[4]!.conclusion).toContain("64");
-    expect(TRAINING_EVOLUTION_CARDS[4]!.conclusion).toContain("183");
+    expect(TRAINING_EVOLUTION_CARDS[4]!.conclusion).toContain("184");
     expect(TRAINING_EVOLUTION_CARDS[5]!.whatChanged).toContain("19.3%");
     expect(TRAINING_EVOLUTION_CARDS[5]!.conclusion).toContain("₹25,000");
   });
@@ -286,7 +290,7 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     expect(footerHtml).toContain("Launch vision &amp; ML studio");
     expect(footerHtml).toContain("Run 8-point jury checklist (⌘J)");
     expect(footerHtml).toContain("Sanjaya/RATH GeoJSON (API-16)");
-    expect(footerHtml).toContain("Odisha Gazette 7662");
+    expect(footerHtml).toContain("Odisha AI Policy-2025");
     expect(footerHtml).toContain("Every highway, unblinking");
     expect(footerHtml).toContain("ଚକାଡୋଳା");
     expect(footerHtml).toContain("Unstop #1849206");

@@ -155,13 +155,13 @@ pub fn solve(inp: &SolveInput<'_>) -> Option<SolveOutput> {
                 lon: hs[p].lon,
             };
             for &h in &capable {
-                let leg = model_minutes(
-                    pit_ll,
-                    LatLon {
-                        lat: hs[h].lat,
-                        lon: hs[h].lon,
-                    },
-                );
+                let dest_ll = LatLon {
+                    lat: hs[h].lat,
+                    lon: hs[h].lon,
+                };
+                let model_direct = model_minutes(inp.scene, dest_ll).max(0.1);
+                let congestion_factor = (inp.eta_scene_min[h] / model_direct).clamp(1.0, 3.0);
+                let leg = model_minutes(pit_ll, dest_ll) * congestion_factor;
                 if !pitstop::on_the_way(inp.eta_scene_min[p], leg, inp.eta_scene_min[h]) {
                     continue;
                 }

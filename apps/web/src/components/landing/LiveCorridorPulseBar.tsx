@@ -11,10 +11,12 @@ import {
 import React, {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
 } from "react";
+import { useLive } from "@/components/live/LiveProvider";
 import { apiGet, asArray } from "@/lib/api";
 import { apiUrl } from "@/lib/config";
 import { capabilityOf, mergeHospitals } from "@/lib/hospitals";
@@ -69,7 +71,9 @@ export const SOVEREIGN_ATLS_LANGUAGES: readonly SovereignLanguageSpec[] = [
 ] as const;
 
 /** Byte-identical R-01 locked transcripts from ai/prompts/atls_protocol.json. */
-export const ATLS_SCENE_SAFETY_SCRIPT: Readonly<Record<SovereignAtlsLang, string>> = {
+export const ATLS_SCENE_SAFETY_SCRIPT: Readonly<
+  Record<SovereignAtlsLang, string>
+> = {
   or: "ସାହାଯ୍ୟ ଆସୁଛି। ପ୍ରଥମେ ନିଶ୍ଚିତ କରନ୍ତୁ ଯେ ଆପଣ ଗାଡ଼ି ଚଳାଚଳରୁ ସୁରକ୍ଷିତ ଅଛନ୍ତି। ପ୍ରତ୍ୟେକ ପ୍ରଶ୍ନର ଉତ୍ତର ହଁ କିମ୍ବା ନା ରେ ଦିଅନ୍ତୁ।",
   ta: "உதவி வந்துகொண்டிருக்கிறது. முதலில் நீங்கள் வாகனப் போக்குவரத்திலிருந்து பாதுகாப்பாக இருப்பதை உறுதி செய்யுங்கள். ஒவ்வொரு கேள்விக்கும் ஆம் அல்லது இல்லை என்று பதில் சொல்லுங்கள்.",
   hi: "मदद आ रही है। पहले ध्यान रखें कि आप ट्रैफ़िक से सुरक्षित हैं। हर सवाल का जवाब हाँ या ना में दें।",
@@ -78,11 +82,6 @@ export const ATLS_SCENE_SAFETY_SCRIPT: Readonly<Record<SovereignAtlsLang, string
 
 interface HealthProbePayload {
   status?: string;
-  dpi_adapter_mode?: string;
-  adapter_mode_serving?: string;
-  atls_catalog?: {
-    prompts?: number;
-  };
 }
 
 export interface CorridorPulseSnapshot {
@@ -113,6 +112,15 @@ export function lockedAtlsAudioPath(lang: SovereignAtlsLang): string {
   return `/api/v1/audio/${lang}/${ATLS_SCENE_SAFETY_PROTOCOL_ID}`;
 }
 
+/** SSR-safe read of LiveProvider so standalone renderToStaticMarkup tests work cleanly. */
+function useOptionalLive() {
+  try {
+    return useLive();
+  } catch {
+    return null;
+  }
+}
+
 export interface LiveCorridorPulseBarProps {
   className?: string;
 }
@@ -120,7 +128,10 @@ export interface LiveCorridorPulseBarProps {
 export function LiveCorridorPulseBar({
   className = "",
 }: LiveCorridorPulseBarProps = {}) {
-  const [pulse, setPulse] = useState<CorridorPulseSnapshot>(INITIAL_PULSE_SNAPSHOT);
+  const liveCtx = useOptionalLive();
+  const [fallbackPulse, setFallbackPulse] = useState<CorridorPulseSnapshot>(
+    INITIAL_PULSE_SNAPSHOT,
+  );
   const [activeLang, setActiveLang] = useState<SovereignAtlsLang>("or");
   const [voiceTrayOpen, setVoiceTrayOpen] = useState<boolean>(true);
   const [playState, setPlayState] = useState<
@@ -147,8 +158,11 @@ export function LiveCorridorPulseBar({
 
   useEffect(() => () => stopPlayback(), [stopPlayback]);
 
+  const hasLiveProvider = liveCtx !== null;
+
+  // Standalone fallback probe strictly when rendered outside <LiveProvider>
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (hasLiveProvider || typeof window === "undefined") return;
 
     let activeController: AbortController | null = null;
 
@@ -200,14 +214,14 @@ export function LiveCorridorPulseBar({
           typeof performance !== "undefined" ? performance.now() : Date.now();
         const latencyMs = Math.max(1, Math.round(finishedAt - startedAt));
 
-        setPulse({
+        setFallbackPulse({
           probeState: "live",
           totalHospitals: merged.length,
           readyHospitals: readyCount,
           probeLatencyMs: latencyMs,
         });
       } else {
-        setPulse({
+        setFallbackPulse({
           probeState: "offline",
           totalHospitals: SEED_HOSPITALS.length,
           readyHospitals: SEED_READY_HOSPITALS,
@@ -227,7 +241,29 @@ export function LiveCorridorPulseBar({
       activeController?.abort();
       window.removeEventListener("online", onOnline);
     };
-  }, []);
+  }, [hasLiveProvider]);
+
+  const pulse = useMemo<CorridorPulseSnapshot>(() => {
+    if (!liveCtx) return fallbackPulse;
+    const readyCount = liveCtx.hospitals.filter(
+      (h) => capabilityOf(h) === "ready",
+    ).length;
+    const isLive =
+      liveCtx.stream === "live" ||
+      liveCtx.health.ok ||
+      liveCtx.hospitalsSource === "live";
+    const probeState: CorridorPulseSnapshot["probeState"] = isLive
+      ? "live"
+      : liveCtx.health.checked
+        ? "offline"
+        : "standby";
+    return {
+      probeState,
+      totalHospitals: liveCtx.hospitals.length,
+      readyHospitals: readyCount,
+      probeLatencyMs: null,
+    };
+  }, [fallbackPulse, liveCtx]);
 
   const playAudition = useCallback(
     async (lang: SovereignAtlsLang) => {
@@ -358,9 +394,9 @@ export function LiveCorridorPulseBar({
     <section
       data-testid="landing-live-pulse"
       aria-label="Live NH-16 corridor telemetry and Indic ATLS voice sovereignty"
-      className={`w-full border-y border-border-subtle bg-surface/85 backdrop-blur-md ${className}`.trim()}
+      className={`glass w-full border-y border-border-subtle ${className}`.trim()}
     >
-      {/* Hairline Row 1: Live NH-16 Corridor Status + Odisha AI Gazette No. 7662 Pilot Badge */}
+      {/* Hairline Row 1: Live NH-16 Corridor Status + Odisha AI Policy-2025 Pilot Badge */}
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 text-[13px] leading-5 sm:px-6 lg:px-8">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-2 font-medium text-ink-black">
@@ -431,13 +467,14 @@ export function LiveCorridorPulseBar({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {/* min-w-0 max-w-full allows clean wrap on 320px/360px/390px phones */}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <span
             data-testid="gazette-7662-pilot-badge"
-            className="inline-flex min-h-9 items-center gap-2 rounded-pill bg-chip px-3 py-1 text-[12.5px] leading-5 font-medium tabular text-ink-black"
+            className="inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-pill bg-chip px-3 py-1 text-[12.5px] leading-5 font-medium tabular text-ink-black"
           >
             <Scale {...ICON_PROPS} className="shrink-0 text-ink-icon" />
-            <span>Odisha AI Gazette No. 7662 pilot</span>
+            <span className="truncate">Odisha AI Policy-2025 pilot</span>
           </span>
 
           <button
@@ -445,7 +482,7 @@ export function LiveCorridorPulseBar({
             aria-expanded={voiceTrayOpen}
             aria-controls="landing-live-pulse-voice-tray"
             onClick={() => setVoiceTrayOpen((open) => !open)}
-            className="press inline-grid min-h-11 place-items-center rounded-pill px-3 text-[12.5px] leading-5 font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink-black sm:min-h-9"
+            className="press inline-grid min-h-[44px] place-items-center rounded-pill px-3 text-[12.5px] leading-5 font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink-black sm:min-h-[36px]"
           >
             <span
               aria-hidden="true"
@@ -474,18 +511,18 @@ export function LiveCorridorPulseBar({
         </div>
       </div>
 
-      {/* Hairline Row 2: Smooth min-h-0 CSS Grid 0fr <-> 1fr 4-Language Indic Voice & Native Script Strip */}
+      {/* Hairline Row 2: Smooth min-h-0 min-w-0 CSS Grid 0fr <-> 1fr 4-Language Indic Voice Strip */}
       <div
         id="landing-live-pulse-voice-tray"
         aria-hidden={!voiceTrayOpen}
         inert={!voiceTrayOpen || undefined}
-        className={`grid w-full transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`grid w-full grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           voiceTrayOpen
             ? "grid-rows-[1fr] border-t border-border-subtle opacity-100"
             : "pointer-events-none grid-rows-[0fr] opacity-0"
         }`}
       >
-        <div className="min-h-0 overflow-clip">
+        <div className="min-h-0 min-w-0 overflow-clip">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 divide-y divide-border-subtle lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:divide-x lg:divide-y-0">
               {/* Segment 1: 4-Language Indic Sovereignty Switcher */}
@@ -508,7 +545,7 @@ export function LiveCorridorPulseBar({
                       data-testid={`landing-voice-lang-${langItem.code}`}
                       onClick={() => selectLanguage(langItem.code)}
                       onKeyDown={(e) => handleLanguageKeyDown(e, idx)}
-                      className={`press inline-flex min-h-11 items-center justify-center rounded-pill px-3 text-[13px] leading-5 font-medium whitespace-nowrap sm:min-h-9 ${
+                      className={`press inline-flex min-h-[44px] items-center justify-center rounded-pill px-3 text-[13px] leading-5 font-medium whitespace-nowrap sm:min-h-[36px] ${
                         langItem.fontClass
                       } ${
                         selected
@@ -540,7 +577,9 @@ export function LiveCorridorPulseBar({
                     <span>R-01 locked catalog</span>
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span data-testid="landing-atls-audio-route">{audioRoute}</span>
+                  <span data-testid="landing-atls-audio-route">
+                    {audioRoute}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>{playbackMeta}</span>
                 </div>
@@ -559,7 +598,7 @@ export function LiveCorridorPulseBar({
                       void playAudition(activeSpec.code);
                     }
                   }}
-                  className="press inline-grid min-h-11 shrink-0 place-items-center rounded-pill bg-sky px-4 text-[13.5px] leading-5 font-medium text-on-sky hover:opacity-92 sm:min-h-9"
+                  className="press inline-grid min-h-[44px] shrink-0 place-items-center rounded-pill bg-sky px-4 text-[13.5px] leading-5 font-medium text-on-sky hover:opacity-92 sm:min-h-[36px]"
                 >
                   <span
                     aria-hidden="true"

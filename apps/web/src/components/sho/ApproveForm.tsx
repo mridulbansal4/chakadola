@@ -6,13 +6,13 @@ import { PillLink } from "@/components/ui/Pill";
 import { OFFICER_KEY } from "@/components/shell/use-omnibox";
 import { apiPost, describeError } from "@/lib/api";
 import { apiUrl } from "@/lib/config";
-import { deriveJurisdictionDefaults } from "./sho-helpers";
+import { deriveJurisdictionDefaults, type JurisdictionTransferHint } from "./sho-helpers";
 
 const INPUT_CLASS =
-  "mt-1 block h-10 w-full rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs";
+  "mt-1 block min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-[16px] text-ink placeholder:text-ink-muted sm:text-xs";
 
 const SKY_SUBMIT_PILL =
-  "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
   "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
@@ -20,12 +20,17 @@ const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 export function ApproveForm({
   c,
+  effectiveNowMs,
   quorumMet = true,
   deadlineLapsed = false,
   dcEscalated = false,
   onApproved,
 }: {
-  c: PMRahatPreAuthCase;
+  c: PMRahatPreAuthCase & {
+    inter_ps_transfer?: JurisdictionTransferHint | null;
+    elapsed_unverified_hours?: number;
+  };
+  effectiveNowMs?: number;
   quorumMet?: boolean;
   deadlineLapsed?: boolean;
   dcEscalated?: boolean;
@@ -38,17 +43,17 @@ export function ApproveForm({
   const busyRef = useRef(false);
   const submitBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  const defaults = deriveJurisdictionDefaults(c);
+  const defaults = deriveJurisdictionDefaults(c, null, effectiveNowMs);
 
   useEffect(() => {
     const saved = typeof window !== "undefined" ? window.localStorage.getItem(OFFICER_KEY) : null;
-    const resolved = deriveJurisdictionDefaults(c, saved);
+    const resolved = deriveJurisdictionDefaults(c, saved, effectiveNowMs);
     setOfficer(resolved.defaultOfficerId);
     setEdar(resolved.defaultEdarId);
     setStatus("idle");
     setMsg(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [c.case_id, c.jurisdiction_ps_code, c.edar_victim_id]);
+  }, [c.case_id, c.jurisdiction_ps_code, c.edar_victim_id, defaults.districtCode, defaults.handoffUnlocked]);
 
   // Alt+A focuses the primary Approve eDAR victim ID pill (ACCESSIBILITY.md §5.1)
   useEffect(() => {
@@ -153,6 +158,7 @@ export function ApproveForm({
           external
           tone="chip"
           size="md"
+          className="min-h-[44px] sm:min-h-0"
           icon={<FileDown {...ICON} />}
         >
           BSA Sec 63 PDF

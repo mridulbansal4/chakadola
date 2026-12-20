@@ -3,6 +3,7 @@
 use crate::service::ingest_frame;
 use crate::state::AppState;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
@@ -12,9 +13,36 @@ const MAX_LINE: usize = 1024;
 const MAX_DRAIN_BYTES: usize = 65_536;
 const MAX_CONNECTIONS: usize = 512;
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 const DRAIN_TIMEOUT: Duration = Duration::from_millis(250);
 
+struct ListeningGuard(Arc<std::sync::atomic::AtomicBool>);
+impl Drop for ListeningGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
+}
+
+struct ActiveConnGuard(Arc<std::sync::atomic::AtomicUsize>);
+impl Drop for ActiveConnGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+async fn write_reply(w: &mut tokio::net::tcp::OwnedWriteHalf, reply: &str) -> std::io::Result<()> {
+    tokio::time::timeout(WRITE_TIMEOUT, async {
+        w.write_all(reply.as_bytes()).await?;
+        w.write_all(b"\n").await?;
+        w.flush().await
+    })
+    .await
+    .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "AIS-140 TCP write timeout"))?
+}
+
 pub async fn serve(listener: TcpListener, state: AppState) {
+    state.tcp_listening.store(true, Ordering::Relaxed);
+    let _listening_guard = ListeningGuard(Arc::clone(&state.tcp_listening));
     let sem = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     loop {
         let Ok(permit) = Arc::clone(&sem).acquire_owned().await else {
@@ -23,8 +51,11 @@ pub async fn serve(listener: TcpListener, state: AppState) {
         match listener.accept().await {
             Ok((sock, peer)) => {
                 let st = state.clone();
+                st.tcp_active_connections.fetch_add(1, Ordering::Relaxed);
+                let conn_guard = ActiveConnGuard(Arc::clone(&st.tcp_active_connections));
                 tokio::spawn(async move {
                     let _permit = permit;
+                    let _conn_guard = conn_guard;
                     if let Err(e) = handle(sock, &st, &peer.to_string()).await {
                         tracing::debug!(%peer, error = %e, "AIS-140 TCP session ended");
                     }
@@ -68,9 +99,7 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
                 "error": "frame exceeds 1024 bytes"
             })
             .to_string();
-            w.write_all(reply.as_bytes()).await?;
-            w.write_all(b"\n").await?;
-            w.flush().await?;
+            write_reply(&mut w, &reply).await?;
             // Drain finite oversized lines up to MAX_DRAIN_BYTES so a single noisy VLTD frame
             // does not drop a healthy persistent TCP stream; close immediately on stalled/DoS input.
             let mut drained = 0usize;
@@ -114,8 +143,7 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
                 "error": "frame exceeds 1024 bytes"
             })
             .to_string();
-            w.write_all(reply.as_bytes()).await?;
-            w.write_all(b"\n").await?;
+            write_reply(&mut w, &reply).await?;
             if !has_newline {
                 let _ = w.shutdown().await;
                 break;
@@ -128,8 +156,7 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
                 "error": "frame is not valid UTF-8"
             })
             .to_string();
-            w.write_all(reply.as_bytes()).await?;
-            w.write_all(b"\n").await?;
+            write_reply(&mut w, &reply).await?;
             if !has_newline {
                 break;
             }
@@ -148,8 +175,7 @@ async fn handle(sock: TcpStream, state: &AppState, peer: &str) -> std::io::Resul
                 serde_json::json!({"error_code": e.code(), "error": e.to_string()}).to_string()
             }
         };
-        w.write_all(reply.as_bytes()).await?;
-        w.write_all(b"\n").await?;
+        write_reply(&mut w, &reply).await?;
         if !has_newline {
             break;
         }

@@ -5,6 +5,8 @@ mod common;
 use axum::http::StatusCode;
 use chakadola_crypto::geohash;
 use chakadola_crypto::ledger::{InclusionProof, verify_hex_proof};
+use chakadola_crypto::rah_veer;
+use chrono::{SecondsFormat, Utc};
 use common::{app, assert_problem, call};
 use ed25519_dalek::{Signer, SigningKey};
 use serde_json::{Value, json};
@@ -14,15 +16,27 @@ async fn handshake_body(app: &axum::Router, inc: Uuid, sk_b: &SigningKey) -> Val
     let pk = hex::encode(sk_b.verifying_key().to_bytes());
     let gh = geohash::encode(20.048112, 85.471204, 7);
     let nonce = "qr-nonce-001";
+    let ts = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
     let by_sig = hex::encode(
         sk_b.sign(format!("CHAKADOLA-RAHVEER-POA|v1|{inc}|{nonce}").as_bytes())
             .to_bytes(),
     );
-    let emt = call(app, "POST", "/internal/rah-veer/demo-emt-sign", Some(json!({"incident_id": inc,
-        "bystander_ephemeral_pubkey_hex": pk, "emt_unit_id": "OD-108-ALS-042", "handover_geohash7": gh,
-        "handover_timestamp_utc": "2026-12-18T14:58:12Z"}))).await.json();
+    let emt = call(
+        app,
+        "POST",
+        "/internal/rah-veer/demo-emt-sign",
+        Some(json!({
+            "incident_id": inc,
+            "bystander_ephemeral_pubkey_hex": pk,
+            "emt_unit_id": "OD-108-ALS-042",
+            "handover_geohash7": gh,
+            "handover_timestamp_utc": ts
+        })),
+    )
+    .await
+    .json();
     json!({"incident_id": inc, "bystander_ephemeral_pubkey_hex": pk, "emt_unit_id": "OD-108-ALS-042",
-           "handover_geohash7": gh, "handover_timestamp_utc": "2026-12-18T14:58:12Z", "bystander_nonce": nonce,
+           "handover_geohash7": gh, "handover_timestamp_utc": ts, "bystander_nonce": nonce,
            "bystander_ed25519_sig": by_sig, "emt_ed25519_sig": emt["emt_ed25519_sig"]})
 }
 
@@ -81,9 +95,24 @@ async fn rah_veer_mint_claim_and_zero_pii() {
         "BYSTANDER_SIGNATURE_INVALID",
     );
 
+    // Duplicate handshake for the same ephemeral pubkey is rejected with 409 POA_ALREADY_MINTED.
+    assert_problem(
+        &call(
+            &app,
+            "POST",
+            "/api/v1/rah-veer/poa-handshake",
+            Some(body.clone()),
+        )
+        .await,
+        StatusCode::CONFLICT,
+        "POA_ALREADY_MINTED",
+    );
+
     let nonce = "pfms-challenge-8842";
+    let tok_uuid = Uuid::parse_str(tok["poa_token_id"].as_str().unwrap()).unwrap();
+    let claim_msg = rah_veer::claim_message(&tok_uuid, nonce);
     let claim = json!({"poa_token_id": tok["poa_token_id"], "bystander_ephemeral_pubkey_hex": body["bystander_ephemeral_pubkey_hex"],
-        "pfms_challenge_nonce": nonce, "challenge_ed25519_sig": hex::encode(sk_b.sign(nonce.as_bytes()).to_bytes())});
+        "pfms_challenge_nonce": nonce, "challenge_ed25519_sig": hex::encode(sk_b.sign(claim_msg.as_bytes()).to_bytes())});
     let v = call(
         &app,
         "POST",
@@ -119,13 +148,45 @@ async fn rah_veer_mint_claim_and_zero_pii() {
         StatusCode::UNPROCESSABLE_ENTITY,
         "PII_FORBIDDEN",
     );
-    let mut missing = claim;
-    missing["poa_token_id"] = json!(Uuid::new_v4());
+    let missing_poa = {
+        let mut m = claim.clone();
+        m["poa_token_id"] = json!(Uuid::new_v4());
+        m
+    };
     assert_problem(
-        &call(&app, "POST", "/api/v1/rah-veer/verify-claim", Some(missing)).await,
+        &call(
+            &app,
+            "POST",
+            "/api/v1/rah-veer/verify-claim",
+            Some(missing_poa),
+        )
+        .await,
         StatusCode::NOT_FOUND,
         "NOT_FOUND",
     );
+
+    // Rehydrate PoA token into a fresh router and verify claim works across restarts.
+    let (fresh_app, _) = common::app();
+    let mut unclaim = tok.clone();
+    unclaim["claimed_via_pfms"] = json!(false);
+    let reh_poa = call(
+        &fresh_app,
+        "POST",
+        "/internal/rah-veer/rehydrate-poa",
+        Some(json!({"tokens": [unclaim]})),
+    )
+    .await
+    .json();
+    assert_eq!(reh_poa["rehydrated_count"], 1);
+    let v_after_restart = call(
+        &fresh_app,
+        "POST",
+        "/api/v1/rah-veer/verify-claim",
+        Some(claim),
+    )
+    .await
+    .json();
+    assert_eq!(v_after_restart["rah_veer_eligible"], true);
 }
 
 #[tokio::test]

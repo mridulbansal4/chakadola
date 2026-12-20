@@ -99,6 +99,8 @@ paths:
       security:
         - EdgeMutualTLS: []
         - EdgeHMAC: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -122,6 +124,12 @@ paths:
                 $ref: '#/components/schemas/AIS140IngestResponse'
         '400':
           $ref: '#/components/responses/ProblemBadRequest'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '413':
+          $ref: '#/components/responses/ProblemPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/ingest/mobile-sos:
     post:
@@ -154,6 +162,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MobileSOSResponse'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/incidents/{incident_id}/triage/voice:
     post:
@@ -173,6 +187,24 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/VoiceTriageTurnRequest'
+            example:
+              current_fsm_node: ATLS_Q1_AIRWAY
+              language_code: or
+              button_override: "YES"
+              audio_opus_base64: null
+          multipart/form-data:
+            schema:
+              type: object
+              required: [current_fsm_node, language_code]
+              properties:
+                current_fsm_node:
+                  type: string
+                language_code:
+                  type: string
+                  enum: [or, ta, hi, en]
+                audio:
+                  type: string
+                  contentEncoding: binary
       responses:
         '200':
           description: Deterministic LangGraph ATLS state updated and pre-verified Opus prompt selected
@@ -180,6 +212,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TriageAssessmentResponse'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/incidents/{incident_id}/route:
     post:
@@ -210,6 +248,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoutingDecision'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/incidents/{incident_id}/rakshak-dispatch:
     post:
@@ -250,6 +294,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RakshakDispatchResponse'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/hospitals/{hfr_id}/tpl-heartbeat:
     post:
@@ -273,6 +323,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HospitalFacilityTPL'
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/hospitals/{hfr_id}/pre-alert:
     post:
@@ -297,8 +353,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PreAlertResponse'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
         '409':
           $ref: '#/components/responses/ProblemConflict'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/uhi/blood-stock/search:
     post:
@@ -353,6 +413,8 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/BloodStockSnapshot'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/pm-rahat/preauth:
     post:
@@ -390,6 +452,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PMRahatPreAuthCase'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
         '422':
           $ref: '#/components/responses/ProblemUnprocessable'
 
@@ -431,6 +497,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PMRahatPreAuthCase'
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/rah-veer/poa-handshake:
     post:
@@ -454,6 +528,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GoodSamaritanPoAToken'
+        '401':
+          $ref: '#/components/responses/ProblemUnauthorized'
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/rah-veer/verify-claim:
     post:
@@ -461,9 +543,11 @@ paths:
       x-api-id: API-13
       tags: [PMRahatAndRahVeer]
       summary: API-13 — Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08)
-      description: "Verifies proof-of-possession of `sk_B` matching `SHA-256(pk_B)` over `pfms_challenge_nonce` plus EMT and node Ed25519 countersignatures, issuing a 15-min EdDSA `settlement_jwt` (`aud: pfms-dbt-rah-veer`) for ₹25,000 DBT."
+      description: "Verifies proof-of-possession of `sk_B` matching `SHA-256(pk_B)` over domain-separated `CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{pfms_challenge_nonce}` plus EMT and node Ed25519 countersignatures, issuing a 15-min EdDSA `settlement_jwt` (`aud: pfms-dbt-rah-veer`) for ₹25,000 DBT."
       security:
         - Ed25519Signature: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -504,10 +588,18 @@ paths:
                   reward_amount_inr:
                     type: integer
                     const: 25000
+                  per_helper_share_inr:
+                    type: integer
                   cmo_major_trauma_certified:
                     type: boolean
                   pfms_settlement_attestation_jwt:
                     type: string
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/incidents/{incident_id}/merkle-proof:
     get:
@@ -543,6 +635,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/MerkleAuditLeaf'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
 
   /api/v1/corridor/preempt:
     post:
@@ -591,6 +687,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GreenCorridorSignalLease'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/export/sanjaya-geojson:
     get:
@@ -626,6 +728,8 @@ paths:
                     type: array
                     items:
                       type: object
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/simulator/replay:
     post:
@@ -647,7 +751,12 @@ paths:
                   example: NH16_TANGI_NIGHT_2W_TBI_CT_DOWN
                 cadp_clip_id:
                   type: string
-                  example: cadp_000412_night_highway_2w
+                  example: C
+                clip_id:
+                  type: string
+                  enum: [A, B, C, D, E, F]
+                chaos:
+                  type: object
                 monte_carlo_iterations:
                   type: integer
                   minimum: 1
@@ -668,6 +777,8 @@ paths:
                     type: object
                   chakadola_orchestrated:
                     type: object
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
 
   /api/v1/stream/events:
     get:
@@ -683,13 +794,21 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
-          description: Server-Sent Events stream (or HTTP 101 WebSocket Upgrade)
+          description: Server-Sent Events stream
           content:
             text/event-stream:
               schema:
                 type: string
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
 
   /health:
     get:
@@ -731,6 +850,8 @@ paths:
                     type: object
                   clock_offset_hours:
                     type: number
+                  node_ed25519_pubkey:
+                    type: [string, 'null']
                   events:
                     type: object
 
@@ -801,11 +922,58 @@ paths:
                       latest_route:
                         type: [object, 'null']
                       er_brief:
-                        type: [string, 'null']
+                        type: [object, string, 'null']
+                        properties:
+                          mist_er_brief:
+                            type: string
+                          word_count:
+                            type: integer
+                          audience:
+                            type: string
+                          mechanism:
+                            type: string
+                          injuries:
+                            type: string
+                          signs:
+                            type: string
+                          treatment:
+                            type: string
                       dpdp_log:
                         type: [object, 'null']
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
         '404':
           $ref: '#/components/responses/ProblemNotFound'
+
+  /api/v1/incidents/{incident_id}/cancel:
+    post:
+      operationId: cancelFalseAlarmIncident
+      tags: [TriageAndDispatch]
+      summary: Cancel a false-alarm incident within the responder cancellation workflow
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Incident marked CANCELLED_FALSE_ALARM and resources released
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
 
   /api/v1/incidents/{incident_id}/bsa63.pdf:
     get:
@@ -1027,10 +1195,17 @@ paths:
               properties:
                 hours:
                   type: number
-                  default: 18.5
+                  default: 0
                 minutes:
                   type: number
                   default: 0
+                reset:
+                  type: boolean
+                  default: false
+            example:
+              hours: 0
+              minutes: 0
+              reset: false
       responses:
         '200':
           description: Updated simulated UTC clock and recomputed PM-RAHAT case statuses
@@ -1051,6 +1226,48 @@ paths:
                       type: object
         '403':
           $ref: '#/components/responses/ProblemForbidden'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/simulator/clock/reset:
+    post:
+      operationId: resetSimulatorStatutoryClock
+      tags: [AuditCorridorAndSim]
+      summary: Reset simulated statutory clock offset back to 0.0 hours (NTP wall-clock parity)
+      responses:
+        '200':
+          description: Statutory clock reset to 0.0h offset
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [now_utc, offset_hours]
+                properties:
+                  now_utc:
+                    type: string
+                    format: date-time
+                  offset_hours:
+                    type: number
+                  cases:
+                    type: array
+                    items:
+                      type: object
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+
+  /api/v1/evals:
+    get:
+      operationId: getEvalAlias
+      tags: [SystemAndReads]
+      security: []
+      summary: Alias for /api/v1/eval/stratified returning CoERS Rule 02 evaluation report
+      responses:
+        '200':
+          description: Stratified evaluation report
+          content:
+            application/json:
+              schema:
+                type: object
 
   /api/v1/eval/stratified:
     get:
@@ -1100,12 +1317,18 @@ paths:
               schema:
                 type: object
                 properties:
-                  languages:
+                  catalog_version:
+                    type: string
+                  catalog_sha256:
+                    type: string
+                  total_files:
+                    type: integer
+                  voices_used:
+                    type: object
+                  entries:
                     type: array
                     items:
-                      type: string
-                  prompts:
-                    type: object
+                      type: object
                   voice_tiers:
                     type: object
 
@@ -1127,7 +1350,7 @@ paths:
           required: true
           schema:
             type: string
-            example: P_ACT_NO_HELMET_REMOVAL
+            example: ATLS_ACT_DO_NOT_REMOVE_HELMET
       responses:
         '200':
           description: Pre-verified WAV audio stream
@@ -1287,6 +1510,25 @@ paths:
                   summary:
                     type: object
 
+  /api/v1/ml/hawkes-staging:
+    post:
+      operationId: solveHawkesCorridorStagingAlias
+      tags: [VisionAndML]
+      summary: Alias for /api/v1/ml/corridor-staging (M-10 Hawkes 108 staging solver)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Optimal NH-16 ambulance standby staging locations
+          content:
+            application/json:
+              schema:
+                type: object
+
   /api/v1/vision/clips:
     get:
       operationId: listVisionDemoClips
@@ -1419,6 +1661,20 @@ paths:
                     type: boolean
                   dpdp_sec7f_logged:
                     type: boolean
+                  ens_prob:
+                    type: number
+                  oof_prob:
+                    type: [number, 'null']
+                  oof_fold:
+                    type: [integer, 'null']
+                  anpr:
+                    type: [object, 'null']
+                  faces_blurred:
+                    type: integer
+                  plates_blurred:
+                    type: integer
+                  sha256_digest:
+                    type: string
                   timeline:
                     type: array
                     items:
@@ -1435,6 +1691,48 @@ paths:
           $ref: '#/components/responses/ProblemPayloadTooLarge'
         '422':
           $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/vision/upload:
+    post:
+      operationId: uploadVisionMp4Alias
+      tags: [VisionAndML]
+      summary: Alias for /api/v1/vision/inspect multipart MP4 upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentEncoding: binary
+      responses:
+        '200':
+          description: Redacted frame inspection output
+          content:
+            application/json:
+              schema:
+                type: object
+        '413':
+          $ref: '#/components/responses/ProblemPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/imu/lab:
+    get:
+      operationId: getImuLabAlias
+      tags: [VisionAndML]
+      security: []
+      summary: Alias for /api/v1/vision/imu-lab
+      responses:
+        '200':
+          description: M-03 benchmark summary and waveform presets
+          content:
+            application/json:
+              schema:
+                type: object
 
   /api/v1/vision/imu-lab:
     get:
@@ -1503,6 +1801,19 @@ paths:
                   minimum: 10
                   maximum: 2000
                   default: 50
+            example:
+              accel:
+                - [0.02, -0.01, 1.00]
+                - [8.40, -2.10, 1.35]
+                - [12.10, -3.40, 2.20]
+                - [0.15, 0.04, 0.98]
+              gyro:
+                - [0.5, -0.2, 0.1]
+                - [145.0, -62.0, 38.0]
+                - [210.0, -88.0, 54.0]
+                - [4.2, -1.1, 0.8]
+              audio_rms: [0.02, 0.78, 0.84, 0.05]
+              sample_hz: 50
       responses:
         '200':
           description: 4-class crash vs pothole/drop/normal probabilities and physics-gate breakdown
@@ -1862,6 +2173,14 @@ components:
           type: integer
         raw_frame_hash:
           type: string
+        checksum_valid:
+          type: boolean
+        crash_alert:
+          type: boolean
+        trigger_quorum_count:
+          type: [integer, 'null']
+        packet:
+          $ref: '#/components/schemas/AIS140PacketLog'
 
     MobileSOSInput:
       type: object
@@ -1892,7 +2211,7 @@ components:
           type: string
           maxLength: 160
           description: Compact 8-field `CHK1|lat|lon|peak_g|tcn_pct|flags|unix_ts|crc16` 2G GSM fallback frame
-          example: CHK1|19.85123|85.33012|9.4|87|03|1797606000|5A1C
+          example: CHK1|19.85123|85.33012|9.4|87|03|1797606000|B29E
 
     MobileSOSResponse:
       type: object
@@ -2026,6 +2345,22 @@ components:
         last_heartbeat_at:
           type: string
           format: date-time
+        lat:
+          type: number
+        lon:
+          type: number
+        kind:
+          type: string
+        airway_bay_ready:
+          type: boolean
+        blood_stock:
+          type: object
+        o_neg_available_after_softlocks:
+          type: integer
+        icu_ventilators_available_after_softlocks:
+          type: integer
+        active_soft_locks:
+          type: integer
 
     TPLHeartbeatInput:
       type: object
@@ -2042,8 +2377,12 @@ components:
           minimum: 0
         ot_available:
           type: boolean
+        airway_bay_ready:
+          type: boolean
         shift_nurse_or_cmo_code:
           type: string
+        simulated_age_hours:
+          type: number
 
     # E-06: BloodStockSnapshot
     BloodStockSnapshot:
@@ -2066,6 +2405,14 @@ components:
         synced_at:
           type: string
           format: date-time
+        distance_km:
+          type: number
+        lat:
+          type: number
+        lon:
+          type: number
+        matched_units:
+          type: object
 
     # E-07: AmbulanceUnit
     AmbulanceUnit:
@@ -2134,6 +2481,28 @@ components:
           type: [string, 'null']
         veera_eta_to_scene_min:
           type: [number, 'null']
+        chakadola_eta_min:
+          type: number
+        route_polyline:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+        route_polyline_latlon:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+        bypassed:
+          type: array
+          items:
+            type: object
+        o_neg_units_soft_locked:
+          type: integer
+        ventilator_soft_locked:
+          type: boolean
 
     # E-09: RakshakResponder
     RakshakResponder:
@@ -2211,10 +2580,14 @@ components:
           format: date-time
         o_neg_units_reserved:
           type: integer
+        ventilator_reserved:
+          type: boolean
         mist_er_brief:
           type: string
         merkle_leaf_index:
           type: integer
+        merkle_root_hash:
+          type: string
 
     # E-10: GoodSamaritanPoAToken
     GoodSamaritanPoAToken:
@@ -2303,6 +2676,22 @@ components:
         case_status:
           type: string
           enum: [PROVISIONAL_STABILIZATION, POLICE_VERIFIED_ACTIVE, DC_ESCALATED_T18H, EXPIRED_UNVERIFIED, DISCHARGED_SETTLED]
+        receiving_hfr_id:
+          type: [string, 'null']
+        sho_officer_id:
+          type: [string, 'null']
+        vrn:
+          type: [string, 'null']
+        clauses_applied:
+          type: array
+          items:
+            type: string
+        quorum_met:
+          type: boolean
+        edar_bystander_pii_bytes:
+          type: integer
+        vahan_result:
+          type: [object, 'null']
 
     # E-12: MerkleAuditLeaf
     MerkleAuditLeaf:

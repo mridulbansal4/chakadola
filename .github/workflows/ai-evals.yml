@@ -3,10 +3,10 @@ name: CHAKADOLA clinical + statutory red-team gate
 on:
   push:
     branches: [main]
-    paths: ["ai/**", "services/agent-orchestrator/**", ".github/workflows/ai-evals.yml"]
+    paths: ["ai/**", "data/audio_bank/**", "services/agent-orchestrator/**", ".github/workflows/ai-evals.yml"]
   pull_request:
     branches: [main]
-    paths: ["ai/**", "services/agent-orchestrator/**"]
+    paths: ["ai/**", "data/audio_bank/**", "services/agent-orchestrator/**", ".github/workflows/ai-evals.yml"]
   workflow_dispatch:
 
 permissions:

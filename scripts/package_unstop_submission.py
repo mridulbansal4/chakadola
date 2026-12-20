@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Build and verify the Unstop #1849206 submission bundle (CoERS Rules 01-05 & R-11).
 
 Output: dist-submission/
@@ -32,16 +33,22 @@ MAX_VIDEO_S = 120.0
 
 EXCLUDED_ZIP_PATTERNS = [
     re.compile(r"^chakadola/\.agent(?:/|$)"),
+    re.compile(r"^chakadola/\.21st(?:/|$)"),
+    re.compile(r"^chakadola/\.playwright-cli(?:/|$)"),
+    re.compile(r"^chakadola/output(?:/|$)"),
     re.compile(r"^chakadola/packages/design-tokens/brand/png/.*-2400w\.png$"),
     re.compile(r"^chakadola/apps/web/\.dockerignore\.note$"),
 ]
 
 FORBIDDEN_ZIP_PATTERNS = [
     re.compile(r"^chakadola/\.agent(?:/|$)"),
+    re.compile(r"^chakadola/\.21st(?:/|$)"),
+    re.compile(r"^chakadola/\.playwright-cli(?:/|$)"),
+    re.compile(r"^chakadola/output(?:/|$)"),
     re.compile(r"^chakadola/(?:.*/)?\.env(?:\.(?!example$).*)?$"),
     re.compile(r"^chakadola/ai/datasets/(?!\.gitkeep$).+"),
     re.compile(r"^chakadola/data/(?:raw|downloads|processed)/.+"),
-    re.compile(r"^chakadola/(?:.*/)?(?:node_modules|target|\.venv|dist-submission)/"),
+    re.compile(r"^chakadola/(?:.*/)?(?:node_modules|target|\.venv|dist-submission|\.next)/"),
     re.compile(r"\.(?:pt|pth|ckpt|safetensors|onnx\.data)$"),
     re.compile(r"\.tfstate(?:\.|$)"),
     re.compile(r"^chakadola/packages/design-tokens/brand/png/.*-2400w\.png$"),
@@ -62,8 +69,9 @@ IDEA_POINTS: list[tuple[str, str]] = [
         "ambulances route by shortest Euclidean distance, dropping severe TBI and shock victims at clinics without CT, "
         "neurosurgeon, or O-Negative blood; (2) The 19.3% PM-RAHAT Cashless Police-Timeout Cliff — under Gazette S.O. "
         "2489(E), Rs. 1.5 Lakh NHA TMS 2.0 surgical cover expires if local Police fail to verify eDAR within 24h/48h, "
-        "causing 4,332 of 22,481 victims (19.3%, Lok Sabha AU3077, July 2026) to lose cashless care; and (3) Rah-Veer "
-        "Clause 7.1 PII Fear — capturing bystander name, phone, and address deters 33% of Good Samaritans.",
+        "causing 4,332 of 22,481 victims (19.3%: 3,674 police verification timeouts + 658 rejections, Lok Sabha AU3077, "
+        "July 2026) to lose cashless care; and (3) Rah-Veer Clause 7.1 PII Fear — capturing bystander name, phone, and "
+        "address deters 33% of Good Samaritans.",
     ),
     (
         "3. Road Users & Place",
@@ -71,17 +79,17 @@ IDEA_POINTS: list[tuple[str, str]] = [
         "Odisha STA Rakshaks & Good Samaritans on budget Android phones (P-01), 108 EMAS pilots/EMTs & VEERA extrication "
         "crews (P-02), Hospital ER CMOs & billing desks (P-03), and Jurisdictional Police SHOs operating eDAR (P-04). "
         "Beachhead corridor: 96 km seeded (120 km administrative) NH-16 Balugaon-Tangi-Khordha-Bhubaneswar-SCB Cuttack "
-        "stretch anchored by 18 public and private HFR facilities.",
+        "stretch anchored by 18 public and private HFR facilities, 12 seeded 108/VEERA units, and 30 seeded Rakshaks.",
     ),
     (
         "4. Proposed Solution",
         "CHAKADOLA is an open-standard cyber-physical Golden-Hour OS built in Rust (Axum: chakadola-ingestor, "
         "chakadola-router, chakadola-crypto), Python (FastAPI + Google ADK 2.17.1 + LangGraph 1.3.4 + ONNX Runtime), "
-        "Next.js 16 (9 routes: /, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + Cmd+J "
-        "Judge Verify modal), an offline <6 MB precache Vite PWA (:3001), and PostGIS (E-01..E-14). It fuses roadside "
+        "Next.js 15.5 (9 routes: /, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + Cmd+J "
+        "Judge Verify modal), an offline 5.69 MB precache Vite PWA (:3001), and PostGIS (E-01..E-14). It fuses roadside "
         "YOLO11n + M-02b dashcam/CCTV kinematics (with in-RAM DPDP Sec 7(f) face/plate blur), <1.89 ms p99 AIS-140 $EPB "
         "packets, and a 22.6 KB INT8 1D-TCN crash gate with 8-field CHK1| 160B 2G SMS fallback; mobilizes 3 nearest "
-        "Rakshaks with 64 offline 4-language ATLS WAV prompts (0% LLM first-aid generation); solves <4 ms (~4 us) "
+        "Rakshaks with 64 offline 4-language ATLS WAV prompts (4.89 MB, 0% LLM first-aid generation); solves <4 ms (~4 us) "
         "CoERS TPL + e-RaktKosh survival routing with an 8-minute CHC airway pit-stop & VEERA co-dispatch; and packages "
         "RFC 6962 Merkle + BSA 2023 Sec 63 PDF 1.4 dossiers for 1-tap SHO eDAR approval and Zero-PII Ed25519 Rah-Veer.",
     ),
@@ -109,22 +117,24 @@ IDEA_POINTS: list[tuple[str, str]] = [
         "Vision evaluated on 58 real Australian_Roads_Dashcam_Driving clips (CC BY-NC 4.0) via YOLO11n ONNX + M-02b "
         "DashcamCrashNet strict 5-Fold Stratified Out-of-Fold CV: overall recall 47.1% (8/17 detected; 9/17 = 52.9% "
         "subtle crashes missed), overall FPR 12.2% (5/41); DAY 50.0% recall / 25.0% FPR (5/20 near-crash false alarms), "
-        "NIGHT_GLARE 33.3% recall / 0.0% FPR, MONSOON_RAIN 50.0% recall / 0.0% FPR, DENSE_FOG=0 (N/A), p50 1081.8 ms "
-        "(uncalibrated fixed-CCTV homography baseline scored 0.0% [0/17] on moving dashcams) — directly justifying R-04/"
-        "R-05 multi-sensor physical quorum. M-03 IMU (22.6 KB INT8 ONNX) achieves 0/47 (0.0%) held-out real STRIDE "
-        "pothole FPR, 0/597 (0.0%) normal driving FPR, and 0/12 + 0/141 warstad11/pothole FPR; CRASH/PHONE_DROP are "
-        "physics-synthetic (97.8% synthetic recall; real-world crash IMU recall unmeasured). 64/64 ATLS WAVs use "
-        "synthetic neural demo voices pending clinical review; hfr_ids are demo surrogates.",
+        "NIGHT_GLARE 33.3% recall / 0.0% FPR, MONSOON_RAIN 50.0% recall / 0.0% FPR, DENSE_FOG=0 (N/A), p50 9887.2 ms "
+        "4-thread CPU video decode+flow (5.56 ms ONNX head; uncalibrated fixed-CCTV homography baseline scored 0.0% "
+        "[0/17] on moving dashcams) — directly justifying R-04/R-05 multi-sensor physical quorum. M-03 IMU (22.6 KB INT8 "
+        "ONNX) achieves 0.0% (0/797) fused FPR across unique real negative windows (0/47 STRIDE potholes + 0/597 STRIDE "
+        "normal drives [incl. 65 >=2g subset] + 0/12 + 0/141 warstad11/pothole); CRASH/PHONE_DROP are physics-synthetic "
+        "(97.8% synthetic recall; real-world crash IMU recall unmeasured). 64/64 ATLS WAVs use synthetic neural demo "
+        "voices pending clinical review; hfr_ids are demo surrogates; 184/184 red-team/fuzz checks pass.",
     ),
     (
-        "8. Feasibility & Post-Pilot Ownership (Rule 04 — Odisha AI Gazette No. 7662)",
+        "8. Feasibility & Post-Pilot Ownership (Rule 04 — Odisha AI Policy-2025 Res. 3227/E&IT)",
         "100% runnable offline in one command (`docker compose up --build -d` / `just demo`, zero API keys required in "
         "sandbox_local mode). Operated post-pilot as a zero-capex overlay by Odisha Health & Family Welfare Dept / NHM "
-        "(108 EMAS), Odisha STA (AIS-140 VLTD + 12,865+ highway Rakshaks), and Odisha Police (eDAR), with scientific "
-        "stewardship by IIT Madras CoERS (TPL, VEERA, Sanjaya, RATH). Procurable on Day 1 under Odisha AI Procurement "
-        "Gazette No. 7662 (12 March 2026) Section 8.3 (up to Rs. 10 Lakh direct 90-day PoC work order via OCAC + DHS) "
-        "and Section 8.4 (up to Rs. 50 Lakh post-pilot scale award) with 100% startup IP retention under Clause 7.3.4 "
-        "at Rs. 18,000/km/yr (<Rs. 0.80 variable compute/SMS cost per incident).",
+        "(108 EMAS), Odisha STA (AIS-140 VLTD + 12,865+ highway Rakshaks), Odisha Police (eDAR), and NHAI RO Bhubaneswar "
+        "(1033), with scientific stewardship by IIT Madras CoERS (TPL, VEERA, Sanjaya, RATH). Procurable on Day 1 under "
+        "Odisha Artificial Intelligence Policy-2025 (Res. 3227/E&IT dated 18.06.2025; Operational Guidelines 30.03.2026) "
+        "& Startup Odisha PoC rules via a Rs. 8.40 Lakh excl. GST (Rs. 9.91 Lakh incl. 18% GST, strictly inside the "
+        "Rs. 10.0 Lakh ceiling) direct 90-day PoC work order (OCAC + DHS) -> up to Rs. 50 Lakh post-pilot scale award "
+        "with 100% startup core IP retention at Rs. 18,000/km/yr (Rs. 0.78 marginal / Rs. 1.82 all-in cost per incident).",
     ),
 ]
 
@@ -156,7 +166,7 @@ PITCH_SLIDES: list[tuple[str, str, list[str]]] = [
             "Rust Hot Path: chakadola-ingestor (:8081/:9140, AIS-140 p99 1.89 ms), chakadola-router (:8082, ~4 us M-08 solve), chakadola-crypto.",
             "Vision & TinyML (:8083): YOLO11n ONNX + M-02b 5-Fold DashcamCrashNet + M-03 22.6 KB INT8 1D-TCN + in-RAM DPDP Sec 7(f) blur.",
             "Orchestrator (:8080): FastAPI + Google ADK 2.17.1 + LangGraph 1.3.4 deterministic ATLS & S.O. 2489(E) FSMs + PostGIS E-01..E-14.",
-            "9-Route Next.js 16 Console (:3000 + Cmd+J Judge Verify) + 5.67 MB Offline Rakshak PWA (:3001) + 18/18 live OpenAPI 3.1 contracts.",
+            "9-Route Next.js 15.5 Console (:3000 + Cmd+J Judge Verify) + 5.69 MB Offline Rakshak PWA (:3001) + 18/18 live OpenAPI 3.1 contracts.",
         ],
     ),
     (
@@ -174,8 +184,8 @@ PITCH_SLIDES: list[tuple[str, str, list[str]]] = [
         "Uninflated Out-of-Fold Benchmarks Directly Justify Multi-Sensor Quorum (R-04 / R-05)",
         [
             "58 real Australian_Roads_Dashcam_Driving clips (CC BY-NC 4.0), strict 5-Fold OOF: 47.1% recall (8/17; 52.9% subtle crashes missed).",
-            "Strata: DAY 50.0% recall / 25.0% FPR (5/20 near-crashes), NIGHT_GLARE 33.3% / 0.0% FPR, MONSOON_RAIN 50.0% / 0.0% FPR, p50 1081.8 ms.",
-            "M-03 22.6 KB INT8 1D-TCN: 0/47 (0.0%) held-out real STRIDE pothole FPR, 0/597 normal driving FPR (real crash IMU recall unmeasured).",
+            "Strata: DAY 50.0% recall / 25.0% FPR (5/20 near-crashes), NIGHT_GLARE 33.3% / 0.0% FPR, MONSOON_RAIN 50.0% / 0.0% FPR, p50 9887.2 ms.",
+            "M-03 22.6 KB INT8 1D-TCN: 0/797 (0.0%) unique real negative FPR across STRIDE + warstad11/pothole (real crash IMU recall unmeasured).",
             "Orthogonal Failover: Camera blind -> AIS-140 $EPB -> 1D-TCN + 160B CHK1| 2G SMS -> Rs. 690 SX1262 865 MHz LoRa Kavach-Tag.",
         ],
     ),
@@ -193,8 +203,8 @@ PITCH_SLIDES: list[tuple[str, str, list[str]]] = [
         "SLIDE 07 · OFFLINE RAKSHAK PWA & KAVACH-TAG HARDWARE",
         "Built for Zero-4G Rural Highway Ditches & Rs. 8,000 Android Phones",
         [
-            "5.67 MB Service-Worker precache (<12 MB budget) bundles 64 locked 8 kHz WAV prompts (or, ta, hi, en) + 22.6 KB ONNX 1D-TCN.",
-            "R-01 Clinical Safety Lock: 183-case adversarial red-team & fuzz suite verifies 0.0% generative LLM medical text output.",
+            "5.69 MB Service-Worker precache (<12 MB budget) bundles 64 locked 8 kHz WAV prompts (or, ta, hi, en) + 22.6 KB ONNX 1D-TCN.",
+            "R-01 Clinical Safety Lock: 184-case adversarial red-team & fuzz suite verifies 0.0% generative LLM medical text output.",
             "Tiered SOS Cascade: HTTPS API-03 (2.5s) -> 8-field CHK1|lat|lon|peak_g|tcn_pct|flags|unix_ts|crc16 2G SMS -> Workbox outbox.",
             "Optional F-16 Hardware (hardware/kavach-tag/): Rs. 690 ESP32-C3 + LSM6DS3TR-C + A7670C 4G/2G + SX1262 865MHz LoRa + 32650 LiFePO4.",
         ],
@@ -213,20 +223,20 @@ PITCH_SLIDES: list[tuple[str, str, list[str]]] = [
         "SLIDE 09 · UNIT ECONOMICS & INSURER ACTUARIAL ROI",
         "Zero Highway Capex · Rs. 18,000/km/yr SaaS · 15x-25x MACT Loss Reduction",
         [
-            "Variable compute/SMS cost per orchestrated incident: Rs. 0.78; citizen, bystander, and government hospital fee: Rs. 0.",
-            "96-120 km killer highway corridor covered for ~Rs. 21.6 Lakh/yr (<1.2% of existing state 108 ambulance fleet opex).",
-            "Motor TP insurers face Rs. 96,257 Cr pending MACT claims: each prevented fatality saves Rs. 15-25L in MACT awards.",
+            "Variable marginal cloud/SMS cost per incident: Rs. 0.78 (Rs. 1.82 all-in w/ WORM); citizen, bystander, and govt hospital fee: Rs. 0.",
+            "96-120 km killer highway corridor covered for ~Rs. 21.6 Lakh/yr (<1% of statewide 108 ambulance fleet opex).",
+            "Motor TP insurers face Rs. 96,257 Cr pending MACT claims: each prevented fatality saves Rs. 10-25L in Pranay Sethi (-1/3) awards.",
             "Cryptographic multi-sensor BSA Sec 63 Merkle proofs block staged-crash and domestic-fall MACT/NAFU insurance fraud.",
         ],
     ),
     (
-        "SLIDE 10 · 90-DAY ODISHA NH-16 PILOT & GAZETTE NO. 7662",
+        "SLIDE 10 · 90-DAY ODISHA NH-16 PILOT & ODISHA AI POLICY-2025",
         "Day-1 Legal Sanction Path After the 9 January 2027 Bhubaneswar Finale",
         [
-            "Odisha AI Procurement Gazette No. 7662 (12 March 2026) Sec 8.3: direct PoC work order up to Rs. 10 Lakh via OCAC + DHS Odisha.",
-            "Sec 8.4: expedited post-pilot scale award up to Rs. 50 Lakh upon 90-day CoERS audit; Clause 7.3.4: 100% startup IP retention.",
-            "Days 1-30: STA AIS-140 read-only tap + 18 NH-16 hospital TPL shadow mode (Balugaon -> Khordha -> AIIMS BBSR -> SCB Cuttack).",
-            "Days 31-90: 500 STA Rakshaks + 18 108 ALS/VEERA units + 8 Police Stations live eDAR/PM-RAHAT verification with IITM CoERS.",
+            "Odisha AI Policy-2025 (Res. 3227/E&IT; Operational Guidelines 30.03.2026): Rs. 8.40L excl. GST (Rs. 9.91L incl. GST <= Rs. 10L) PoC.",
+            "Expedited post-pilot scale award up to Rs. 50 Lakh upon 90-day CoERS audit; 100% startup core IP & model weight retention.",
+            "Days 1-30: STA AIS-140 tap + NHAI 1033 MoU + AIIMS/SCB IEC gate + 18 NH-16 hospital TPL shadow mode (Balugaon -> SCB Cuttack).",
+            "Days 31-90: 500 STA Rakshaks (Days 31-60) + 8 Police Stations live eDAR/PM-RAHAT verification (Days 61-90) with IITM CoERS.",
         ],
     ),
 ]
@@ -258,7 +268,8 @@ def build_loose_drive_readme(raw_readme: str) -> str:
     header_banner = (
         "> **Unstop `#1849206` · IIT Madras CoERS Road Safety Hackathon 2027 (Theme 03) — Loose Submission README**\n"
         "> Companion folder artifacts: `CARD_01_IDEA_SUBMISSION.pdf` · `CARD_02_DEMO_VIDEO_120S.mp4` · "
-        "`chakadola_repo.zip` · `README.md` · `CARD_04_PITCH_DECK_10_SLIDES.pdf` · `SHA256SUMS.txt`.\n\n"
+        "`chakadola_repo.zip` · `README.md` · `CARD_04_PITCH_DECK_10_SLIDES.pdf` · `IDEA_CARD.md` · "
+        "`DEMO_120S_LIVE_RUNBOOK.md` · `R11_INCOGNITO_CHECKLIST.md` · `SHA256SUMS.txt`.\n\n"
     )
     cleaned = re.sub(
         r"<p align=\"center\">\s*<picture>.*?</picture>\s*</p>\s*",
@@ -266,6 +277,17 @@ def build_loose_drive_readme(raw_readme: str) -> str:
         raw_readme,
         count=1,
         flags=re.DOTALL,
+    )
+    # Rewrite relative repo links `[label](./path)` so standalone Google Drive preview has zero dead links.
+    cleaned = re.sub(
+        r"\[!\[([^\]]+)\]\((https?://[^\s)]+)\)\]\(\./([^)]+)\)",
+        r"![\1](\2)",
+        cleaned,
+    )
+    cleaned = re.sub(
+        r"\[([^\[\]]+)\]\(\./([^)]+)\)",
+        lambda m: f"{m.group(1)} (`chakadola/{m.group(2)}` in `chakadola_repo.zip`)",
+        cleaned,
     )
     return header_banner + cleaned
 
@@ -443,6 +465,9 @@ def verify_bundle(out_dir: Path, video_arg: Path | None = None) -> int:
     if "<picture>" in loose_readme:
         print("ERROR: loose dist-submission/README.md still contains relative <picture> tag", file=sys.stderr)
         return 1
+    if "](" + "./" in loose_readme:
+        print("ERROR: loose dist-submission/README.md still contains broken relative ./ markdown links", file=sys.stderr)
+        return 1
 
     card_md = (out_dir / "IDEA_CARD.md").read_text(encoding="utf-8")
     for heading, _ in IDEA_POINTS:
@@ -480,6 +505,45 @@ def verify_bundle(out_dir: Path, video_arg: Path | None = None) -> int:
     return 0
 
 
+def _has_git_repo() -> bool:
+    if not (ROOT / ".git").exists():
+        return False
+    res = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    return res.returncode == 0
+
+
+def _build_working_tree_zip(zip_path: Path) -> None:
+    """Fallback archive builder when running from an extracted archive without `.git`."""
+    skip_dirs = {
+        ".git",
+        ".agent",
+        ".21st",
+        ".playwright-cli",
+        "output",
+        "node_modules",
+        "target",
+        ".venv",
+        ".next",
+        "dist-submission",
+        "__pycache__",
+        ".pytest_cache",
+        ".ruff_cache",
+    }
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted(ROOT.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(ROOT)
+            if any(part in skip_dirs for part in rel.parts):
+                continue
+            arcname = f"chakadola/{rel.as_posix()}"
+            if any(pat.search(arcname) for pat in EXCLUDED_ZIP_PATTERNS) or any(
+                pat.search(arcname) for pat in FORBIDDEN_ZIP_PATTERNS
+            ):
+                continue
+            zf.write(path, arcname)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Package and verify clean Unstop #1849206 submission bundle.")
     parser.add_argument(
@@ -509,39 +573,49 @@ def main(argv: list[str] | None = None) -> int:
     if args.verify_only:
         return verify_bundle(OUT, args.video)
 
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    if dirty and not args.allow_dirty:
-        print(
-            "ERROR: working tree has uncommitted or untracked changes; `git archive HEAD` would omit them "
-            "(CoERS Rule 03 hazard). Commit/clean all changes first, or pass --allow-dirty explicitly:\n"
-            + "\n".join(f"  {line}" for line in dirty.splitlines()[:25]),
-            file=sys.stderr,
-        )
-        return 2
-    if dirty:
-        print(
-            "warning: --allow-dirty set; working tree has uncommitted changes and zip contains HEAD only",
-            file=sys.stderr,
-        )
-
-    assert not re.search(
-        r"(?m)^\.env$",
-        subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout,
-    ), ".env must never be committed"
-
     OUT.mkdir(exist_ok=True)
     zip_path = OUT / "chakadola_repo.zip"
-    subprocess.run(
-        ["git", "archive", "--format=zip", "--prefix=chakadola/", "-o", str(zip_path), "HEAD"],
-        cwd=ROOT,
-        check=True,
-    )
-    dropped = strip_excluded_entries(zip_path)
-    if dropped:
-        print(f"filtered {dropped} excluded internal/high-res asset(s) from {zip_path.name}")
+
+    if _has_git_repo():
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if dirty and not args.allow_dirty:
+            print(
+                "ERROR: working tree has uncommitted or untracked changes; `git archive HEAD` would omit them "
+                "(CoERS Rule 03 hazard). Commit/clean all changes first, or pass --allow-dirty explicitly:\n"
+                + "\n".join(f"  {line}" for line in dirty.splitlines()[:25]),
+                file=sys.stderr,
+            )
+            return 2
+        if dirty:
+            print(
+                "warning: --allow-dirty set; working tree has uncommitted changes and zip contains HEAD only",
+                file=sys.stderr,
+            )
+
+        assert not re.search(
+            r"(?m)^\.env$",
+            subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout,
+        ), ".env must never be committed"
+
+        subprocess.run(
+            ["git", "archive", "--format=zip", "--prefix=chakadola/", "-o", str(zip_path), "HEAD"],
+            cwd=ROOT,
+            check=True,
+        )
+        dropped = strip_excluded_entries(zip_path)
+        if dropped:
+            print(f"filtered {dropped} excluded internal/high-res asset(s) from {zip_path.name}")
+    else:
+        print("info: .git directory absent; building chakadola_repo.zip from filtered working tree", file=sys.stderr)
+        _build_working_tree_zip(zip_path)
 
     raw_readme = (ROOT / "README.md").read_text(encoding="utf-8")
     (OUT / "README.md").write_text(build_loose_drive_readme(raw_readme), encoding="utf-8")
+
+    for companion_name in ("DEMO_120S_LIVE_RUNBOOK.md", "R11_INCOGNITO_CHECKLIST.md"):
+        src_doc = ROOT / "docs/00-overview" / companion_name
+        if src_doc.is_file():
+            shutil.copy2(src_doc, OUT / companion_name)
 
     card = [
         "# CHAKADOLA (ଚକାଡୋଳା) — Card 01 (8-Point Idea Submission Document)",

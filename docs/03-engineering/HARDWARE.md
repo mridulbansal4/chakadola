@@ -17,7 +17,7 @@ To close this final physical gap for CSR / State Transport Authority (`STA`) / i
 
 | Scope | Hardware Deliverables |
 | :--- | :--- |
-| **MVP (Hackathon Repo)** | Complete verified Dec 2026 Indian BOMs (`Robu.in` / `Probots.co.in` in [`hardware/kavach-tag/bom_robu_inr690.csv`](../../hardware/kavach-tag/bom_robu_inr690.csv)), pin-level netlist ([`kicad_pinout_netlist.json`](../../hardware/kavach-tag/kicad_pinout_netlist.json)), `ESP-IDF` / PlatformIO firmware ([`src/main.cpp`](../../hardware/kavach-tag/src/main.cpp)) running the identical `22.6 KB` (`22,604 B`) `1D-TCN` INT8 crash gate (`M-03`) & 8-field `CHK1|` CRC-16 packet encoder into `chakadola-ingestor`. |
+| **MVP (Hackathon Repo)** | Complete verified Dec 2026 Indian BOMs (`Robu.in` / `Probots.co.in` in [`hardware/kavach-tag/bom_robu_inr690.csv`](../../hardware/kavach-tag/bom_robu_inr690.csv)), pin-level netlist ([`kicad_pinout_netlist.json`](../../hardware/kavach-tag/kicad_pinout_netlist.json)), CERN-OHL-P-2.0 [`LICENSE`](../../hardware/kavach-tag/LICENSE), and host-selftested `ESP-IDF` / PlatformIO firmware ([`src/main.cpp`](../../hardware/kavach-tag/src/main.cpp)) running a zero-heap deterministic 5-term physics+kinematic crash gate (calibrated to `M-03`'s `>=0.82` trigger threshold with live `L76K` NavIC NMEA + `INMP441` I2S acoustic RMS + GNSS-denied IMU horizontal `Δv` fallback) & 8-field `CHK1|` CRC-16 packet encoder into `chakadola-ingestor`. |
 | **v1 (Field Pilot — 250 NH-16 Blackspot Bikes & 25 Dhabas)** | `2-layer FR4` JLCPCB/LionCircuits PCBs in IP67 conformal-coated enclosures, WPC ETA-certified RF modules, and Odisha STA `Rakshak` dhaba wall-mounts every `4 km` along the Tangi–Cuttack corridor. |
 
 ---
@@ -136,7 +136,7 @@ stateDiagram-v2
     DITCH_BEACON_LOOP --> [*]: 105 dB Siren Chirp + 3W Strobe every 4s until EMT Reset
 ```
 
-- **Zero-Allocation TinyML Inference:** The exact `22.6 KB` (`22,604 B`) INT8 `1D-TCN` weights (`M-03`) compile into flash (`rodata`) via `TFLite Micro` / `esp-nn`, executing in **`<15 ms`** on the `160 MHz` `ESP32-C3` RISC-V core using only `38 KB` static tensor arena RAM.
+- **Zero-Allocation TinyML & Kinematic Gate:** In MVP (`hardware/kavach-tag/src/main.cpp`), `compute_tcn_confidence_pct()` executes a zero-heap deterministic 5-term physics+kinematic crash scorer (`peak_g` impulse, `INMP441` I2S acoustic RMS, `L76K` GNSS/IMU horizontal `Δv` velocity collapse, post-impact stillness, and `>58°` bike tilt) calibrated to `M-03`'s `>=0.82` (`82%`) trigger gate; in v1 field production, the exact `22.6 KB` (`22,604 B`) INT8 `1D-TCN` weights (`M-03`) compile directly into flash (`rodata`) via `TFLite Micro` / `esp-nn` (`<15 ms` on `160 MHz` `ESP32-C3` using `38 KB` static tensor arena RAM).
 - **Store-Carry-Forward Mesh Resilience (`R-07`):** Even if **both** 4G and 2G are `0` bars inside a deep concrete ditch, the `SX1262` `865.4 MHz` LoRa chirp (`SF10`, `146 dB` link budget) reaches either the nearest `4 km` dhaba `Rakshak-Box` OR any passing `108` ambulance / `AIS-140` commercial truck gateway, which immediately forwards the `CHK1|` packet to `crates/chakadola-ingestor`!
 
 ---

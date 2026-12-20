@@ -16,7 +16,7 @@ import { RahVeerPanel } from "./RahVeerPanel";
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const SKY_SEARCH_BTN =
-  "press inline-grid h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
   "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
@@ -203,7 +203,7 @@ export function AuditView() {
               onChange={(e) => setDraft(e.target.value)}
               list="incident-ids"
               placeholder="Paste or select incident UUID"
-              className="h-10 min-w-0 flex-1 rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs"
+              className="min-h-[44px] min-w-0 flex-1 rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-[16px] text-ink placeholder:text-ink-muted sm:h-10 sm:min-h-0 sm:text-xs"
             />
             <datalist id="incident-ids">
               {list.map((i) => (
@@ -230,7 +230,7 @@ export function AuditView() {
                     type="button"
                     aria-current={active ? "true" : undefined}
                     onClick={() => selectIncident(inc.incident_id)}
-                    className={`press h-9 cursor-pointer whitespace-nowrap rounded-pill px-3.5 font-mono tabular text-xs font-medium ${
+                    className={`press min-h-[44px] cursor-pointer whitespace-nowrap rounded-pill px-3.5 font-mono tabular text-xs font-medium sm:h-9 sm:min-h-0 ${
                       active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                     }`}
                   >

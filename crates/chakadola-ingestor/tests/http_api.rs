@@ -82,12 +82,35 @@ async fn ais140_crash_alert_creates_then_fuses_incident() {
     assert_eq!(first.event_type, "incident.detected");
     assert_eq!(rx.recv().await.unwrap().event_type, "ais140.packet");
 
-    // SOS button 50 m away fuses into the same incident.
+    // SOS button 50 m away from the SAME IMEI fuses into the same incident without inflating quorum.
     let body2 =
         json!({"source_gateway": "TAP2", "raw_ascii_frame": crash_frame(20.048562, 85.471204, 10)});
     let (_, _, v2) = call(&app, "POST", "/api/v1/ingest/ais140", Some(body2)).await;
     assert_eq!(v2["fused_incident_id"].as_str().unwrap(), id);
+    assert_eq!(v2["trigger_quorum_count"], 1);
     assert_eq!(rx.recv().await.unwrap().event_type, "incident.updated");
+    let _ = rx.recv().await.unwrap(); // ais140.packet
+
+    // Second distinct VLTD IMEI raises quorum to 2.
+    let second_imei_frame = build_epb_frame(
+        "864209059999999",
+        "OD02BX4819",
+        20.048400,
+        85.471204,
+        64.0,
+        19,
+        "18122026",
+        "145815",
+    );
+    let (_, _, v3) = call(
+        &app,
+        "POST",
+        "/api/v1/ingest/ais140",
+        Some(json!({"source_gateway": "TAP2", "raw_ascii_frame": second_imei_frame})),
+    )
+    .await;
+    assert_eq!(v3["fused_incident_id"].as_str().unwrap(), id);
+    assert_eq!(v3["trigger_quorum_count"], 2);
 }
 
 #[tokio::test]
@@ -188,6 +211,47 @@ async fn mobile_sos_json_and_sms_paths() {
     let (s, _, _) = call(&app, "POST", "/api/v1/ingest/mobile-sos", Some(json!({"transport_channel": "CARRIER_PIGEON",
         "lat": 19.0, "lon": 85.0, "peak_g": 3.0, "tcn_crash_confidence": 0.9, "cancel_window_15s_elapsed": true}))).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Null-Island (0,0) and bystander PII fields are rejected with 422.
+    let (s_null, _, v_null) = call(
+        &app,
+        "POST",
+        "/api/v1/ingest/mobile-sos",
+        Some(json!({"transport_channel": "HTTPS_PWA", "lat": 0.0, "lon": 0.0, "peak_g": 9.0, "tcn_crash_confidence": 0.9, "cancel_window_15s_elapsed": true})),
+    )
+    .await;
+    assert_eq!(s_null, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v_null["error_code"], "NULL_ISLAND_COORDINATES");
+
+    let (s_pii, _, v_pii) = call(
+        &app,
+        "POST",
+        "/api/v1/ingest/mobile-sos",
+        Some(json!({"transport_channel": "HTTPS_PWA", "lat": 19.9, "lon": 85.4, "peak_g": 9.0, "tcn_crash_confidence": 0.9, "cancel_window_15s_elapsed": true, "phone": "9876543210"})),
+    )
+    .await;
+    assert_eq!(s_pii, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v_pii["error_code"], "PII_FORBIDDEN");
+
+    // Bystander CHK1 SMS (flags=0x09 = CANCEL_ELAPSED | BYSTANDER, tcn=0, peak_g=0) triggers DETECTED.
+    let bystander_sms = sms_codec::encode(&SmsSos {
+        lat: 19.91,
+        lon: 85.46,
+        peak_g: 0.0,
+        tcn_pct: 0,
+        flags: 0x09,
+        unix_ts: ts,
+    });
+    let (s_by, _, v_by) = call(
+        &app,
+        "POST",
+        "/api/v1/ingest/mobile-sos",
+        Some(json!({"sms_body": bystander_sms})),
+    )
+    .await;
+    assert_eq!(s_by, StatusCode::CREATED);
+    assert_eq!(v_by["status"], "DETECTED");
+    assert!(v_by["incident_id"].is_string());
 }
 
 #[tokio::test]

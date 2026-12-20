@@ -240,6 +240,7 @@ export function ImuOscilloscopeTab() {
                 key={p.id}
                 size="sm"
                 tone={active ? "primary" : "chip"}
+                className="min-h-[44px] sm:min-h-[36px]"
                 aria-pressed={active}
                 onClick={() => {
                   setSelectedId(p.id);
@@ -265,7 +266,7 @@ export function ImuOscilloscopeTab() {
             step={0.05}
             value={scaleG}
             onChange={(e) => setScaleG(Number(e.target.value))}
-            className="min-h-6 w-28 cursor-pointer accent-[var(--accent-link)]"
+            className="min-h-[44px] w-28 cursor-pointer text-[16px] accent-[var(--accent-link)] sm:min-h-[28px] sm:text-sm"
           />
           <span className="w-12 font-mono text-xs font-medium tabular text-ink">
             {scaleG.toFixed(2)}x
@@ -275,7 +276,7 @@ export function ImuOscilloscopeTab() {
               type="button"
               onClick={() => setScaleG(1.0)}
               title="Reset g-force scale to 1.0x"
-              className="press inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill bg-chip px-3 py-1 text-xs font-medium text-ink hover:bg-surface"
+              className="press inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-pill bg-chip px-3 py-1 text-xs font-medium text-ink hover:bg-surface sm:min-h-7"
             >
               <RotateCcw {...ICON} className="text-ink-icon" />
               Reset
@@ -315,6 +316,7 @@ export function ImuOscilloscopeTab() {
                     key={g.id}
                     size="sm"
                     tone={on ? "secondary" : "ghost"}
+                    className="min-h-[44px] sm:min-h-[36px]"
                     aria-pressed={on}
                     icon={
                       g.id === "audio" ? (
@@ -568,7 +570,7 @@ export function ImuOscilloscopeTab() {
               </span>
               <a
                 href="#kavach"
-                className="inline-flex min-h-6 items-center gap-1 font-medium text-link hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1 font-medium text-link hover:underline sm:min-h-[28px]"
               >
                 <span>Inspect F-16 Kavach-Tag &amp; CHK1 2G wire</span>
                 <ArrowDown {...ICON} className="text-link" />
@@ -699,7 +701,8 @@ export function ImuOscilloscopeTab() {
               </tbody>
             </table>
             <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink-muted">
-              STRIDE DOI 10.6084/m9.figshare.25460755.v4 · zero session overlap
+              0/797 unique real-road negative windows triggered a false crash · STRIDE DOI
+              10.6084/m9.figshare.25460755.v4 (65 aggressive &gt;=2g windows are the high-g STRIDE subset)
             </p>
             <p data-testid="imu-honesty-note" className="mt-2 text-xs leading-relaxed text-ink-2">
               {metrics.honestyNote}
@@ -713,7 +716,7 @@ export function ImuOscilloscopeTab() {
               aria-expanded={matrixOpen}
               aria-controls={matrixPanelId}
               onClick={() => setMatrixOpen((v) => !v)}
-              className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black sm:min-h-8"
             >
               <span>Synthetic 4-class test matrix (n = 6,000; real crash recall unmeasured)</span>
               <ChevronDown

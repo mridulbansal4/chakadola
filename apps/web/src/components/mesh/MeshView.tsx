@@ -95,6 +95,10 @@ export function MeshView() {
     if (storedView === "schematic" || storedView === "map") {
       setViewMode(storedView);
     }
+    const qInc = new URLSearchParams(window.location.search).get("incident");
+    if (qInc && qInc.trim().length > 0) {
+      setSelected(qInc.trim());
+    }
   }, []);
 
   const fallbackStaging = useMemo(
@@ -226,8 +230,8 @@ export function MeshView() {
             />
           )}
 
-          {/* Top corner HUD: concise 1-line target pill on left, M-10 staging + Map/Schematic + Fit NH-16 on right */}
-          <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2">
+          {/* Top corner HUD: concise 1-line target pill on left, M-10 + Map/Schematic + Tiles + Fit NH-16 on right */}
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-1.5 sm:inset-x-4 sm:top-4 sm:gap-2">
             <div className="glass pointer-events-auto hidden min-w-0 max-w-[36%] items-center gap-2 rounded-pill border border-hairline px-3 py-1.5 text-xs text-ink md:flex lg:max-w-[42%]">
               <Navigation size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
               <span className="truncate font-medium">
@@ -237,32 +241,33 @@ export function MeshView() {
               </span>
             </div>
 
-            <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1.5">
+            <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 data-testid="toggle-m10-staging"
                 aria-pressed={stagingEnabled}
                 onClick={toggleStaging}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium outline-none transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-pill border px-2.5 text-xs font-medium outline-none transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8 sm:px-3 ${
                   stagingEnabled
                     ? "border-transparent bg-sky text-on-sky"
                     : "glass border-hairline text-ink hover:bg-surface hover:text-ink-black"
                 }`}
               >
                 <Crosshair size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span>M-10 staging</span>
+                <span className="sm:hidden">M-10</span>
+                <span className="hidden sm:inline">M-10 staging</span>
               </button>
 
               <div
                 role="group"
                 aria-label="Corridor display mode"
-                className="glass inline-flex h-8 items-center gap-0.5 rounded-pill border border-hairline p-0.5"
+                className="glass inline-flex min-h-[44px] items-center gap-0.5 rounded-pill border border-hairline p-0.5 sm:min-h-0 sm:h-8"
               >
                 <button
                   type="button"
                   aria-pressed={viewMode === "map"}
                   onClick={() => selectViewMode("map")}
-                  className={`inline-flex h-7 cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                  className={`inline-flex min-h-[40px] cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-7 ${
                     viewMode === "map" ? "bg-action text-on-action" : "text-ink-2 hover:bg-chip hover:text-ink-black"
                   }`}
                 >
@@ -272,7 +277,7 @@ export function MeshView() {
                   type="button"
                   aria-pressed={viewMode === "schematic"}
                   onClick={() => selectViewMode("schematic")}
-                  className={`inline-flex h-7 cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                  className={`inline-flex min-h-[40px] cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-7 ${
                     viewMode === "schematic" ? "bg-action text-on-action" : "text-ink-2 hover:bg-chip hover:text-ink-black"
                   }`}
                 >
@@ -287,19 +292,19 @@ export function MeshView() {
                     onClick={toggleTiles}
                     aria-pressed={tiles}
                     title={tiles ? "Tiles — hide street raster" : "Tiles — show street raster"}
-                    className="glass hidden h-8 cursor-pointer items-center gap-1.5 rounded-pill border border-hairline px-2.5 text-xs font-medium text-ink outline-none transition-[transform,background-color,color] duration-150 hover:bg-surface hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] md:inline-flex"
+                    className="glass inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-pill border border-hairline px-2 text-xs font-medium text-ink outline-none transition-[transform,background-color,color] duration-150 hover:bg-surface hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:h-8 sm:px-2.5"
                   >
                     <Layers size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />
-                    <span>Tiles</span>
+                    <span className="sr-only sm:not-sr-only">Tiles</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setFitTrigger((n) => n + 1)}
                     title="Fit NH-16 — reset zoom to full corridor"
-                    className="glass hidden h-8 cursor-pointer items-center gap-1.5 rounded-pill border border-hairline px-2.5 text-xs font-medium text-ink outline-none transition-[transform,background-color,color] duration-150 hover:bg-surface hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:inline-flex"
+                    className="glass inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-pill border border-hairline px-2 text-xs font-medium text-ink outline-none transition-[transform,background-color,color] duration-150 hover:bg-surface hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:h-8 sm:px-2.5"
                   >
                     <Compass size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />
-                    <span>Fit NH-16</span>
+                    <span className="sr-only sm:not-sr-only">Fit NH-16</span>
                   </button>
                 </>
               ) : null}
@@ -308,7 +313,7 @@ export function MeshView() {
 
           {/* Compact 1-line floating M-10 Hawkes staging summary pill when enabled */}
           {activeStaging ? (
-            <div className="pointer-events-none absolute inset-x-4 top-14 z-10 flex">
+            <div className="pointer-events-none absolute inset-x-3 top-16 z-10 flex sm:inset-x-4 sm:top-14">
               <p
                 data-testid="m10-staging-summary"
                 role="status"
@@ -352,6 +357,11 @@ export function MeshView() {
         lat={current?.position?.lat}
         lon={current?.position?.lon}
         entrapped={Boolean(current?.moi?.entrapment_flag)}
+        ambulanceUnitId={
+          typeof currentRoute?.decision?.ambulance_unit_id === "string"
+            ? currentRoute.decision.ambulance_unit_id
+            : null
+        }
       />
 
       {/* Below Stage: 7 cols Hospital Capability Matrix + 5 cols Live SSE Event Stream */}

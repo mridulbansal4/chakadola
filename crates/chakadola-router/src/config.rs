@@ -17,6 +17,8 @@ pub struct Config {
     pub dpi_adapter_mode: String,
     /// Optional registered 108 EMT unit Ed25519 verifying keys (`CHAKADOLA_EMT_PUBKEYS_JSON`).
     pub emt_pubkeys: HashMap<String, String>,
+    pub internal_token: Option<String>,
+    pub ntp_sync_status: Option<String>,
 }
 
 impl Config {
@@ -45,6 +47,8 @@ impl Config {
                 .map(|m| m.trim().to_string())
                 .unwrap_or_else(|| "sandbox_local".into()),
             emt_pubkeys,
+            internal_token: env("CHAKADOLA_INTERNAL_TOKEN").map(|v| v.trim().to_string()),
+            ntp_sync_status: env("CHAKADOLA_NTP_SYNC_STATUS").map(|v| v.trim().to_string()),
             bind,
         }
     }
@@ -62,6 +66,8 @@ impl Config {
             device_id: "CHAKADOLA-TEST-NODE".into(),
             dpi_adapter_mode: "sandbox_local".into(),
             emt_pubkeys: HashMap::new(),
+            internal_token: None,
+            ntp_sync_status: None,
         }
     }
 

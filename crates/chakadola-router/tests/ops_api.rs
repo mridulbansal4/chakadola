@@ -119,18 +119,51 @@ async fn pre_alert_soft_locks_and_appends_merkle_leaf() {
         StatusCode::CONFLICT,
         "O_NEG_INSUFFICIENT",
     );
-    let chc_vent = json!({"incident_id": Uuid::new_v4(), "decision_id": Uuid::new_v4(), "ambulance_unit_id": "X", "role": "DEFINITIVE_TRAUMA_CENTRE"});
+    let chc_def = json!({"incident_id": Uuid::new_v4(), "decision_id": Uuid::new_v4(), "ambulance_unit_id": "X", "role": "DEFINITIVE_TRAUMA_CENTRE", "reserve_ventilator": false});
     assert_problem(
         &call(
             &app,
             "POST",
             "/api/v1/hospitals/IN0410000214/pre-alert",
-            Some(chc_vent),
+            Some(chc_def),
         )
         .await,
         StatusCode::CONFLICT,
-        "VENT_FULL",
+        "TIER_INSUFFICIENT_CHC",
     );
+    // Explicit CMO override on pre-alert (e.g. 4 -> 1 O-neg, reserve_ventilator: false) is honored.
+    let override_req = json!({
+        "incident_id": inc,
+        "decision_id": Uuid::new_v4(),
+        "ambulance_unit_id": "OD-108-ALS-001",
+        "role": "DEFINITIVE_TRAUMA_CENTRE",
+        "reserve_o_neg_units": 1,
+        "reserve_ventilator": false
+    });
+    let ov = call(
+        &app,
+        "POST",
+        "/api/v1/hospitals/IN0410000009/pre-alert",
+        Some(override_req),
+    )
+    .await
+    .json();
+    assert_eq!(ov["o_neg_units_reserved"], 1);
+    assert_eq!(ov["ventilator_reserved"], false);
+
+    // LEVEL_4_CHC heartbeat clamps CT/Neuro/OT/vents to false/0.
+    let chc_hb = call(
+        &app,
+        "POST",
+        "/api/v1/hospitals/IN0410000214/tpl-heartbeat",
+        Some(json!({"ct_functional": true, "neurosurgeon_on_call": true, "ortho_on_call": true, "icu_ventilators_free": 4, "ot_available": true})),
+    )
+    .await
+    .json();
+    assert_eq!(chc_hb["ct_functional"], false);
+    assert_eq!(chc_hb["neurosurgeon_on_call"], false);
+    assert_eq!(chc_hb["ot_available"], false);
+    assert_eq!(chc_hb["icu_ventilators_free"], 0);
     let pit = json!({"incident_id": Uuid::new_v4(), "decision_id": Uuid::new_v4(), "ambulance_unit_id": "X", "role": "PITSTOP_8MIN_AIRWAY"});
     assert_eq!(
         call(
@@ -186,6 +219,19 @@ async fn blood_search_sorted_filtered_and_signed() {
     ] {
         assert!(!f[0][k].is_null(), "{k}");
     }
+    let ffp_resp = call(
+        &app,
+        "POST",
+        "/api/v1/uhi/blood-stock/search",
+        Some(json!({"lat": 20.2961, "lon": 85.8245, "radius_km": 45, "blood_groups": ["O_NEG"], "component": "FFP", "min_units": 2})),
+    )
+    .await
+    .json();
+    let ffp_facs = ffp_resp["facilities"].as_array().unwrap();
+    assert!(!ffp_facs.is_empty());
+    assert!(ffp_facs[0]["matched_units"]["UNGROUPED_FFP"].is_u64());
+    assert!(ffp_facs[0]["matched_units"].get("O_NEG").is_none());
+
     let bad = json!({"lat": 20.0, "lon": 85.0, "radius_km": 45, "blood_groups": ["Z_POS"]});
     assert_problem(
         &call(&app, "POST", "/api/v1/uhi/blood-stock/search", Some(bad)).await,
@@ -200,7 +246,7 @@ async fn blood_search_sorted_filtered_and_signed() {
             Some(json!({"lat": 95.0, "lon": 85.0, "radius_km": 45, "blood_groups": ["O_NEG"]})),
         )
         .await,
-        StatusCode::BAD_REQUEST,
+        StatusCode::UNPROCESSABLE_ENTITY,
         "INVALID_COORDINATES",
     );
 }
@@ -245,7 +291,7 @@ async fn corridor_preempt_bounded_lease() {
             "distance_to_junction_meters": 210.0,
             "phase_requested": "NB_THROUGH_GREEN_EXT",
             "ttl_seconds": 45,
-            "trigger_veera_extrication": true
+            "entrapped": true
         })),
     )
     .await
@@ -255,6 +301,17 @@ async fn corridor_preempt_bounded_lease() {
             .as_str()
             .unwrap()
             .starts_with("OD-VEERA-")
+    );
+    assert_problem(
+        &call(
+            &app,
+            "POST",
+            "/api/v1/corridor/preempt",
+            Some(req(&"A".repeat(65), 100.0, 45)),
+        )
+        .await,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "INVALID_FIELD_LENGTH",
     );
     assert_problem(
         &call(

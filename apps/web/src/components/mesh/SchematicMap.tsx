@@ -53,7 +53,10 @@ export function SchematicMap({
   const pulseActive = useVisibilityGate(figRef);
   const [inspected, setInspected] = useState<{ title: string; detail: string } | null>(null);
 
-  const b = boundsOf([...NH16_POLYLINE, ...layers.hospitals], 0.035);
+  const inCorridorIncidents = layers.incidents.filter(
+    (i) => i.lat >= 19.5 && i.lat <= 20.7 && i.lon >= 85.0 && i.lon <= 86.2,
+  );
+  const b = boundsOf([...NH16_POLYLINE, ...layers.hospitals, ...inCorridorIncidents], 0.035);
   const xy = (p: LatLon) => projectPadded(p, b.minLat, b.maxLat, b.minLon, b.maxLon);
   const polyPath = (pts: readonly LatLon[]) =>
     pts.map((p, i) => `${i === 0 ? "M" : "L"}${xy(p).x.toFixed(1)},${xy(p).y.toFixed(1)}`).join(" ");
@@ -78,7 +81,7 @@ export function SchematicMap({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="h-full w-full"
-        role="img"
+        role="group"
         aria-label="Tactical schematic of NH-16 trauma corridor from Balugaon km 0 to SCB Cuttack km 96"
       >
         <title>NH-16 sovereign tactical corridor schematic</title>
@@ -553,9 +556,16 @@ export function SchematicMap({
           );
         })}
 
-        {/* Active crash incidents */}
+        {/* Active crash incidents (off-viewBox coordinates clamped & non-focusable) */}
         {layers.incidents.map((inc) => {
-          const p = xy(inc);
+          const rawP = xy(inc);
+          const inBounds = rawP.x >= 12 && rawP.x <= W - 12 && rawP.y >= 12 && rawP.y <= H - 12;
+          if (!inBounds) {
+            return (
+              <g key={inc.id} tabIndex={-1} aria-hidden="true" style={{ display: "none" }} />
+            );
+          }
+          const p = rawP;
           const isSelected = inc.id === (selectedIncidentId ?? activeIncidentPoint?.id);
           return (
             <g
@@ -580,10 +590,12 @@ export function SchematicMap({
               <title>{`${inc.label} (${inc.detail ?? "active"})`}</title>
               <circle
                 r={isSelected ? 17 : 13}
+                pointerEvents="none"
                 className={pulseActive && isSelected ? "eye-pulse" : undefined}
                 style={{
                   fill: "var(--state-p1-critical)",
                   fillOpacity: 0.24,
+                  pointerEvents: "none",
                   animationPlayState: pulseActive ? "running" : "paused",
                 }}
               />

@@ -95,9 +95,17 @@ export function resample(rows: Float32Array[], fromHz: number, toHz: number): Fl
 
 const resultant = (r: Float32Array) => Math.hypot(r[0] ?? 0, r[1] ?? 0, r[2] ?? 0);
 
+/** Symmetric reflection index helper matching `vision_moi/imu.py` so short buffers preserve ride harmonics. */
+export function reflectIndex(idx: number, len: number): number {
+  if (len <= 1) return 0;
+  const period = 2 * (len - 1);
+  const m = ((idx % period) + period) % period;
+  return m < len ? m : period - m;
+}
+
 /**
  * Builds the model tensor per the io spec: resample to the model rate, centre the window so the peak
- * resultant |a| sits at `triggerIndex` (edge-padded), map + unit-convert channels, then layout.
+ * resultant |a| sits at `triggerIndex` (reflection-padded), map + unit-convert channels, then layout.
  */
 export function buildTensor(rows: Float32Array[], spec: TcnIoSpec): Float32Array {
   const T = spec.timesteps;
@@ -114,7 +122,7 @@ export function buildTensor(rows: Float32Array[], spec: TcnIoSpec): Float32Array
   const map = spec.channels.map(channelSource);
   const data = new Float32Array(T * C);
   for (let t = 0; t < T; t++) {
-    const r = src[Math.min(src.length - 1, Math.max(0, start + t))] ?? new Float32Array(CHANNELS.length);
+    const r = src.length > 0 ? (src[reflectIndex(start + t, src.length)] ?? new Float32Array(CHANNELS.length)) : new Float32Array(CHANNELS.length);
     for (let c = 0; c < C; c++) {
       const { index, scale } = map[c] ?? { index: -1, scale: 1 };
       let v = index >= 0 ? (r[index] ?? 0) * scale : 0;
@@ -134,8 +142,31 @@ export function softmax(xs: number[]): number[] {
   return e.map((v) => v / z);
 }
 
+/**
+ * Pre-warms Workbox's `ort-runtime` CacheStorage with `/ort/ort-wasm-simd-threaded.{mjs,wasm}`
+ * so offline reloads keep `tcn-onnx-wasm` active even if `loadTcnClassifier()` ran before SW claimed the page.
+ */
+export async function warmOrtRuntimeCache(base = import.meta.env.BASE_URL): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  try {
+    const cache = await caches.open('ort-runtime');
+    const assets = [`${base}ort/ort-wasm-simd-threaded.mjs`, `${base}ort/ort-wasm-simd-threaded.wasm`];
+    await Promise.all(
+      assets.map(async (url) => {
+        if (await cache.match(url)) return;
+        const res = await fetch(url);
+        if (res.ok) await cache.put(url, res);
+      }),
+    );
+  } catch {
+    /* ignore cache quota / offline errors */
+  }
+}
+
 export async function loadTcnClassifier(base = import.meta.env.BASE_URL): Promise<Classifier | null> {
   try {
+    void warmOrtRuntimeCache(base);
     const [ioRes, modelRes] = await Promise.all([
       fetch(`${base}models/crash_imu_tcn.io.json`),
       fetch(`${base}models/crash_imu_tcn.onnx`),

@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::convert::Infallible;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
@@ -27,6 +28,9 @@ pub async fn health(State(state): State<AppState>) -> Json<Value> {
         "service": "chakadola-ingestor",
         "sse_subscribers": state.bus.subscriber_count(),
         "checksum_mode": if state.config.checksum_strict { "strict" } else { "lenient" },
+        "tcp_9140_listening": state.tcp_listening.load(Ordering::Relaxed),
+        "tcp_active_connections": state.tcp_active_connections.load(Ordering::Relaxed),
+        "tcp_port": state.config.tcp_port,
     }))
 }
 
@@ -49,13 +53,31 @@ pub async fn stream_events(
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     let filter = q.incident_id;
     let rx = state.bus.subscribe();
-    let replayed: Vec<Arc<Envelope>> = headers
+    let last_event_id = headers
         .get("last-event-id")
         .and_then(|v| v.to_str().ok())
-        .and_then(|s| Uuid::parse_str(s.trim()).ok())
-        .map(|id| state.bus.replay_after(id))
-        .unwrap_or_default();
+        .and_then(|s| Uuid::parse_str(s.trim()).ok());
+    let (replayed, missed_id): (Vec<Arc<Envelope>>, Option<Uuid>) = match last_event_id {
+        Some(id) => match state.bus.try_replay_after(id) {
+            Some(items) => (items, None),
+            None => (Vec::new(), Some(id)),
+        },
+        None => (Vec::new(), None),
+    };
     let mut seen: HashSet<Uuid> = replayed.iter().map(|e| e.event_id).collect();
+    let lagged_preamble: Vec<Result<Event, Infallible>> = missed_id
+        .into_iter()
+        .map(|id| {
+            Ok(Event::default().event("stream.lagged").data(
+                json!({
+                    "type": "stream.lagged",
+                    "reason": "last_event_id_not_in_ring",
+                    "last_event_id": id,
+                })
+                .to_string(),
+            ))
+        })
+        .collect();
     let replay_stream = tokio_stream::iter(replayed).filter_map(move |env| match filter {
         Some(id) if env.incident_id != Some(id) => None,
         _ => Some(Ok(to_event(&env))),
@@ -74,7 +96,12 @@ pub async fn stream_events(
             .event("stream.lagged")
             .data(json!({"type": "stream.lagged", "skipped": skipped}).to_string()))),
     });
-    Sse::new(replay_stream.chain(live_stream)).keep_alive(
+    Sse::new(
+        tokio_stream::iter(lagged_preamble)
+            .chain(replay_stream)
+            .chain(live_stream),
+    )
+    .keep_alive(
         KeepAlive::new()
             .interval(Duration::from_secs(15))
             .text("keepalive"),

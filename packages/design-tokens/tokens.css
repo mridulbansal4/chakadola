@@ -66,12 +66,37 @@
   --aura-card-glow: radial-gradient(75% 75% at 50% 0%, rgba(157, 210, 255, 0.18) 0%, transparent 100%);
   --cursor-spectral: linear-gradient(180deg, var(--vortex-sky) 0%, var(--vortex-vermilion) 52%, var(--vortex-amber) 100%);
 
+  /* Sacred-Tech Motif & Optical Material Stops (Day Civic Defaults — placed BEFORE Night overrides) */
+  --brand-vermilion: #D9381E;
+  --brand-gold: #E09F1F;
+  --logo-bezel-hi: #4A5060;
+  --logo-bezel-mid: #252830;
+  --logo-bezel-lo: #15171C;
+  --logo-rim-glint: rgba(255, 255, 255, 0.28);
+  --logo-vermilion-hi: #FF6647;
+  --logo-vermilion-mid: #D9381E;
+  --logo-vermilion-lo: #961B09;
+  --logo-gold-hi: #FFE494;
+  --logo-gold-mid: #E09F1F;
+  --logo-gold-lo: #9E6806;
+  --logo-sclera-hi: #FFFFFF;
+  --logo-sclera-mid: #FAF9F6;
+  --logo-sclera-lo: #E4E1D8;
+  --logo-sclera-rim: #14171F;
+  --logo-pupil-hi: #273147;
+  --logo-pupil-mid: #0E121B;
+  --logo-pupil-lo: #040507;
+  --logo-sapphire-glint: rgba(157, 210, 255, 0.58);
+  --logo-aperture: #FAF9F9;
+  --logo-pedestal-hi: #2E323D;
+  --logo-pedestal-lo: #101218;
+
   /* Typography */
   --font-display: "Instrument Serif", "Newsreader", Georgia, serif;
   --font-sans: "Google Sans Flex", "Plus Jakarta Sans", "Noto Sans Oriya", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Geometry & Layout (Gemini DESIGN.md Pro Spacious Scale) */
+  /* Geometry, Spacing, Touch & Layout */
   --radius-badge: 9999px;
   --radius-card: 24px;
   --radius-panel: 28px;
@@ -81,9 +106,37 @@
   --rail-width: 288px;
   --rail-collapsed-width: 72px;
   --omnibox-height: 44px;
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-section: 80px;
+  --container-max: 1400px;
+  --touch-min: 64px;
+  --spring-duration: 0.35s;
+  --press-scale: 0.98;
+
+  /* Realistic smartphone hardware chassis (constant matte obsidian in Day & Night) */
+  --phone-chassis: #0F1115;
+  --phone-bezel-inner: #08090C;
+  --phone-rim: #2D313B;
+  --phone-rim-highlight: rgba(255, 255, 255, 0.14);
+  --phone-button: #22252E;
+  --phone-island: #07080A;
+  --phone-speaker: #1D2028;
+  --phone-camera-ring: #1F2430;
+  --phone-camera-lens: #0D1628;
+  --phone-camera-glint: rgba(173, 210, 255, 0.45);
+  --phone-shadow: 0 24px 60px rgba(10, 12, 18, 0.24), 0 4px 14px rgba(10, 12, 18, 0.14);
 }
 
-.dark, [data-theme="night-command"] {
+:root.dark,
+:root[data-theme="night-command"],
+.dark,
+[data-theme="night-command"] {
   /* Anduril Lattice / Palantir Foundry Obsidian Night Command Surfaces */
   --bg-canvas: #090B10;
   --bg-canvas-warm: #0C0F16;
@@ -142,68 +195,13 @@
   --vortex-amber: #FBBF24;
   --vortex-dust: rgba(245, 247, 250, 0.22);
 
-  /* Night Logo Bezel Overrides */
+  /* Night Logo Bezel & Pedestal Overrides (high contrast on #090B10) */
   --logo-bezel-hi: #6D7A96;
   --logo-bezel-mid: #2D3548;
   --logo-bezel-lo: #161B26;
   --logo-rim-glint: rgba(255, 255, 255, 0.34);
   --logo-pedestal-hi: #FFFFFF;
   --logo-pedestal-lo: #9AA8C2;
-}
-
-/* Sacred-Tech Motif, Spacing, Touch & Hardware Chassis Tokens */
-:root {
-  --brand-vermilion: #D9381E;
-  --brand-gold: #E09F1F;
-
-  /* Sacred-Tech Chakadola Logo Optical Material Stops (Day Civic) */
-  --logo-bezel-hi: #4A5060;
-  --logo-bezel-mid: #252830;
-  --logo-bezel-lo: #15171C;
-  --logo-rim-glint: rgba(255, 255, 255, 0.28);
-  --logo-vermilion-hi: #FF6647;
-  --logo-vermilion-mid: #D9381E;
-  --logo-vermilion-lo: #961B09;
-  --logo-gold-hi: #FFE494;
-  --logo-gold-mid: #E09F1F;
-  --logo-gold-lo: #9E6806;
-  --logo-sclera-hi: #FFFFFF;
-  --logo-sclera-mid: #FAF9F6;
-  --logo-sclera-lo: #E4E1D8;
-  --logo-sclera-rim: #14171F;
-  --logo-pupil-hi: #273147;
-  --logo-pupil-mid: #0E121B;
-  --logo-pupil-lo: #040507;
-  --logo-sapphire-glint: rgba(157, 210, 255, 0.58);
-  --logo-aperture: #FAF9F9;
-  --logo-pedestal-hi: #2E323D;
-  --logo-pedestal-lo: #101218;
-
-  --space-xxs: 4px;
-  --space-xs: 8px;
-  --space-sm: 12px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-xxl: 48px;
-  --space-section: 80px;
-  --container-max: 1400px;
-  --touch-min: 64px;
-  --spring-duration: 0.35s;
-  --press-scale: 0.98;
-
-  /* Realistic smartphone hardware chassis (constant matte obsidian in Day & Night) */
-  --phone-chassis: #0F1115;
-  --phone-bezel-inner: #08090C;
-  --phone-rim: #2D313B;
-  --phone-rim-highlight: rgba(255, 255, 255, 0.14);
-  --phone-button: #22252E;
-  --phone-island: #07080A;
-  --phone-speaker: #1D2028;
-  --phone-camera-ring: #1F2430;
-  --phone-camera-lens: #0D1628;
-  --phone-camera-glint: rgba(173, 210, 255, 0.45);
-  --phone-shadow: 0 24px 60px rgba(10, 12, 18, 0.24), 0 4px 14px rgba(10, 12, 18, 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {

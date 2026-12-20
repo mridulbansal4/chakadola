@@ -6,7 +6,7 @@
 //!   `CHAKADOLA-RAHVEER-POA|v1|{incident_id}|{bystander_nonce}` signed by `sk_B`
 //! * EMT countersign: `CHK-RAHVEER-POA-v1|{incident_id}|{sha256(pk_B)_hex}|{emt_unit_id}|{geohash7}|{ts}`
 //!   signed by `sk_EMT`
-//! * PFMS claim:    the raw UTF-8 bytes of `pfms_challenge_nonce`, signed by `sk_B`
+//! * PFMS claim:    `CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{pfms_challenge_nonce}`, signed by `sk_B`
 //!
 //! `ts` is the exact `handover_timestamp_utc` string sent by the client (empty if omitted).
 //! Only `SHA-256(pk_B)` is persisted — never the raw key, and never name/phone/address.
@@ -44,10 +44,10 @@ pub fn pwa_bystander_message(incident_id: &Uuid, nonce: &str) -> String {
     format!("CHAKADOLA-RAHVEER-POA|v1|{incident_id}|{nonce}")
 }
 
-/// Claim message = the UTF-8 bytes of the PFMS nonce (token id kept for API symmetry).
+/// Domain-separated PFMS claim message: `CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{nonce}`.
 #[must_use]
-pub fn claim_message(_poa_token_id: &Uuid, nonce: &str) -> String {
-    nonce.to_string()
+pub fn claim_message(poa_token_id: &Uuid, nonce: &str) -> String {
+    format!("CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{nonce}")
 }
 
 /// `SHA-256(pk_B)` as lowercase hex (hash of the 32 raw key bytes).
@@ -70,6 +70,7 @@ pub fn demo_emt_key(emt_unit_id: &str) -> SigningKey {
 
 /// API-12 request (openapi `RahVeerHandshakeRequest` + optional explicit EMT pubkey).
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct HandshakeRequest {
     pub incident_id: Uuid,
     pub bystander_ephemeral_pubkey_hex: String,
@@ -147,10 +148,23 @@ pub fn mint_with_emt_pubkey(
         ));
     }
     let ts = req.handover_timestamp_utc.clone().unwrap_or_default();
-    if !ts.is_empty() && (ts.contains('|') || chrono::DateTime::parse_from_rfc3339(&ts).is_err()) {
-        return Err(PoaError::Invalid(
-            "handover_timestamp_utc must be valid RFC 3339".into(),
-        ));
+    if !ts.is_empty() {
+        if ts.contains('|') {
+            return Err(PoaError::Invalid(
+                "handover_timestamp_utc must not contain '|'".into(),
+            ));
+        }
+        let parsed_ts = chrono::DateTime::parse_from_rfc3339(&ts).map_err(|_| {
+            PoaError::Invalid("handover_timestamp_utc must be valid RFC 3339".into())
+        })?;
+        if let Ok(now_dt) = chrono::DateTime::parse_from_rfc3339(now_rfc3339) {
+            let skew_s = (now_dt.timestamp() - parsed_ts.timestamp()).abs();
+            if skew_s > 120 {
+                return Err(PoaError::Invalid(format!(
+                    "handover_timestamp_utc clock skew {skew_s}s exceeds 120s window"
+                )));
+            }
+        }
     }
     let pk_b = req.bystander_ephemeral_pubkey_hex.to_lowercase();
     let qr = match req.bystander_nonce.as_deref() {
@@ -207,11 +221,14 @@ pub fn mint_with_emt_pubkey(
 
 /// API-13 claim request.
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ClaimRequest {
     pub poa_token_id: Uuid,
     pub bystander_ephemeral_pubkey_hex: String,
     pub pfms_challenge_nonce: String,
     pub challenge_ed25519_sig: String,
+    #[serde(default)]
+    pub cmo_trauma_verified: Option<bool>,
 }
 
 /// Outcome of claim verification (no state mutation here).
@@ -232,6 +249,11 @@ pub fn verify_claim(token: &PoaToken, req: &ClaimRequest) -> ClaimOutcome {
     };
     if req.pfms_challenge_nonce.len() < 8 || req.pfms_challenge_nonce.len() > 256 {
         return fail("NONCE_LENGTH_OUT_OF_RANGE_8_256");
+    }
+    if req.pfms_challenge_nonce.contains('|')
+        || req.pfms_challenge_nonce.chars().any(char::is_control)
+    {
+        return fail("NONCE_CONTAINS_FORBIDDEN_CHAR");
     }
     match pubkey_hash_hex(&req.bystander_ephemeral_pubkey_hex) {
         Ok(h) if h == token.ephemeral_pubkey_hash => {}

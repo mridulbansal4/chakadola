@@ -33,8 +33,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-pressed={night}
-      className="press inline-flex h-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:px-3.5"
+      title={night ? "Switch to Day civic" : "Switch to Night command"}
+      className="press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:h-9 sm:min-h-[36px] sm:min-w-[36px] sm:px-3.5"
     >
       {night ? (
         <Moon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
@@ -50,6 +50,7 @@ export function ThemeToggle() {
         </span>
         <span className="col-start-1 row-start-1">{night ? "Night command" : "Day civic"}</span>
       </span>
+      <span className="sr-only"> — switch to {night ? "Day civic" : "Night command"}</span>
     </button>
   );
 }

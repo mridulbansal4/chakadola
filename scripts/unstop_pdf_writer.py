@@ -1,4 +1,4 @@
-"""Zero-dependency pure-Python PDF 1.4 builder for CoERS Unstop #1849206 deliverables."""
+"""Zero-dependency pure-Python PDF 1.4 builder with Core-14 AFM metrics for Unstop #1849206."""
 
 from __future__ import annotations
 
@@ -14,9 +14,31 @@ _SYM_SUBS = (
     ("\u2318", "Cmd+"), ("\u2248", "~"), ("\u2260", "!="), ("\u00a0", " "),
 )
 
+# Exact Adobe Core-14 AFM advance widths (1/1000 em) for Helvetica (/F1) and Helvetica-Bold (/F2).
+_AFM_F1: dict[str, int] = {
+    " ": 278, "!": 278, '"': 355, "#": 556, "$": 556, "%": 889, "&": 667, "'": 191, "(": 333, ")": 333,
+    "*": 389, "+": 584, ",": 278, "-": 333, ".": 278, "/": 278, ":": 278, ";": 278, "<": 584, "=": 584,
+    ">": 584, "?": 556, "@": 1015, "A": 667, "B": 667, "C": 722, "D": 722, "E": 667, "F": 611, "G": 778,
+    "H": 722, "I": 278, "J": 500, "K": 667, "L": 556, "M": 833, "N": 722, "O": 778, "P": 667, "Q": 778,
+    "R": 722, "S": 667, "T": 611, "U": 722, "V": 667, "W": 944, "X": 667, "Y": 611, "Z": 611, "[": 278,
+    "\\": 278, "]": 278, "^": 469, "_": 556, "a": 556, "b": 556, "c": 500, "d": 556, "e": 556, "f": 278,
+    "g": 556, "h": 556, "i": 222, "j": 222, "k": 500, "l": 222, "m": 833, "n": 556, "o": 556, "p": 556,
+    "q": 556, "r": 333, "s": 500, "t": 278, "u": 556, "v": 500, "w": 722, "x": 500, "y": 500, "z": 500,
+    "{": 334, "|": 260, "}": 334, "~": 584, "\u2022": 350, "\u2013": 556, "\u2014": 1000, "\u00b7": 278,
+    "\u2018": 222, "\u2019": 222, "\u201c": 333, "\u201d": 333, "\u00b0": 400,
+    **{str(d): 556 for d in range(10)},
+}
+_AFM_F2: dict[str, int] = {
+    **_AFM_F1, "!": 333, '"': 474, "&": 722, "'": 238, ":": 333, ";": 333, "?": 611, "@": 975,
+    "A": 722, "B": 722, "J": 556, "K": 722, "L": 611, "[": 333, "]": 333, "^": 584, "b": 611, "c": 556,
+    "d": 611, "f": 333, "g": 611, "h": 611, "i": 278, "j": 278, "k": 556, "l": 278, "m": 889, "n": 611,
+    "o": 611, "p": 611, "q": 611, "r": 389, "s": 556, "t": 333, "u": 611, "v": 556, "w": 778, "x": 556,
+    "y": 556, "{": 389, "|": 280, "}": 389, "\u2018": 278, "\u2019": 278, "\u201c": 500, "\u201d": 500,
+}
+
 
 def clean_text(text: str) -> str:
-    s = re.sub(r"\u20b9\s*", "Rs. ", text)
+    s = re.sub(r"\u20b9\s*", "Rs. ", text).replace("`", "")
     for src, dst in _SYM_SUBS:
         s = s.replace(src, dst)
     return "".join(ch for ch in s if ord(ch) < 128 or ch in "\u2022\u2013\u2014\u00b7\u2018\u2019\u201c\u201d\u00b0")
@@ -33,12 +55,9 @@ def escape_pdf(text: str) -> str:
 def est_width(text: str, size: float, font: str = "F1") -> float:
     s = clean_text(text)
     if font == "F3":
-        return len(s) * size * 0.60
-    u = sum(
-        0.28 if c in " ilI.,:;!|'()[]1/" else (0.82 if c in "mwMW@%" else (0.66 if c.isupper() else 0.52))
-        for c in s
-    )
-    return u * size * (1.06 if font == "F2" else 1.0)
+        return len(s) * size * 0.600
+    tbl, fallback = (_AFM_F2, 611) if font == "F2" else (_AFM_F1, 556)
+    return sum(tbl.get(c, fallback) for c in s) * size * 0.001
 
 
 def wrap_text(text: str, max_w: float, size: float, font: str = "F1") -> list[str]:
@@ -97,8 +116,7 @@ class Page:
 
     def text(self, x: float, y: float, txt: str, size: float = 10.0,
              font: str = "F1", color: Color = (0.12, 0.12, 0.12)) -> None:
-        c = f"{color[0]:.3f} {color[1]:.3f} {color[2]:.3f}"
-        py = self.h - y
+        c, py = f"{color[0]:.3f} {color[1]:.3f} {color[2]:.3f}", self.h - y
         self.ops.append(f"BT /{font} {size:.2f} Tf {c} rg 1 0 0 1 {x:.2f} {py:.2f} Tm ({escape_pdf(txt)}) Tj ET")
 
     def draw_wrapped(self, x: float, y: float, txt: str, max_w: float, size: float = 9.5, font: str = "F1",

@@ -6,7 +6,7 @@ use crate::eta::model_minutes;
 use crate::geo::dist_m;
 use crate::seed::LatLon;
 use crate::state::AppState;
-use crate::{mlock, rlock};
+use crate::{mlock, rlock, wlock};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -24,7 +24,7 @@ pub struct PreemptRequest {
     pub phase_requested: String,
     #[serde(default = "default_ttl")]
     pub ttl_seconds: u32,
-    #[serde(default)]
+    #[serde(default, alias = "entrapped")]
     pub trigger_veera_extrication: bool,
 }
 
@@ -53,10 +53,18 @@ pub async fn preempt(
             "green extension is only requested within 300 m of the junction",
         ));
     }
-    if req.phase_requested.trim().is_empty() || req.ambulance_id.trim().is_empty() {
+    let amb_id = req.ambulance_id.trim();
+    let phase = req.phase_requested.trim();
+    if phase.is_empty() || amb_id.is_empty() {
         return Err(AppError::unprocessable(
             "MISSING_FIELD",
             "phase_requested and ambulance_id are required",
+        ));
+    }
+    if amb_id.len() > 64 || phase.len() > 24 {
+        return Err(AppError::unprocessable(
+            "INVALID_FIELD_LENGTH",
+            "ambulance_id must be <= 64 chars and phase_requested <= 24 chars",
         ));
     }
     let (veera_unit_id, veera_eta_seconds) = if req.trigger_veera_extrication {
@@ -68,7 +76,7 @@ pub async fn preempt(
         match w
             .ambulances
             .iter()
-            .filter(|a| a.status == "AVAILABLE" && a.unit_class == "VEERA")
+            .filter(|a| w.is_unit_available_for(a, req.incident_id) && a.unit_class == "VEERA")
             .min_by(|a, b| {
                 dist_m(
                     j_pos,
@@ -104,11 +112,11 @@ pub async fn preempt(
     let now = Utc::now();
     let lease = Lease {
         lease_id: Uuid::new_v4(),
-        ambulance_id: req.ambulance_id.clone(),
+        ambulance_id: amb_id.to_string(),
         incident_id: req.incident_id,
         junction_id: j.junction_id.to_string(),
         junction_name: j.name.to_string(),
-        phase_requested: req.phase_requested.clone(),
+        phase_requested: phase.to_string(),
         granted_at: now,
         expires_at: now + Duration::seconds(i64::from(req.ttl_seconds)),
         ttl_seconds: req.ttl_seconds,
@@ -136,6 +144,10 @@ pub async fn preempt(
             !(l.junction_id == lease.junction_id && l.ambulance_id == lease.ambulance_id)
         });
         leases.push(lease.clone());
+    }
+    if let Some(ref vuid) = lease.veera_unit_id {
+        let mut w = wlock!(state.world)?;
+        w.assign_ambulance(vuid, req.incident_id);
     }
     state.emitter.emit(
         "corridor.preempted",

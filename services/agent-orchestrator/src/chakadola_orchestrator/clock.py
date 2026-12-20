@@ -18,6 +18,11 @@ class Clock:
         self._offset += timedelta(hours=hours, minutes=minutes)
         return self.now()
 
+    def reset(self) -> tuple[datetime, timedelta]:
+        cleared = self._offset
+        self._offset = timedelta(0)
+        return self.now(), cleared
+
     @property
     def offset_hours(self) -> float:
         return self._offset.total_seconds() / 3600.0

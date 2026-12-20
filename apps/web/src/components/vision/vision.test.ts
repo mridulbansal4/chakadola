@@ -120,20 +120,29 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
 
   it("normalizes /api/v1/vision/dpdp-log from both orchestrator records and vision-moi entries", () => {
     const fromRecords = normalizeDpdpLog({
-      count: 2,
+      count: 3,
       records: [
         {
           log_id: "dpdp-001",
           legal_basis_code: "DPDP_SEC_7F_MEDICAL_EMERGENCY",
           invoked_at: "2026-12-20T10:00:00Z",
+          auto_purge_scheduled_at: "+24h old",
           faces_blurred: 3,
           plates_blurred: 2,
           sha256_digest: VISION_CLIPS[0]!.sha256,
         },
+        {
+          log_id: "dpdp-generic-002",
+          legal_basis_code: "DPDP_SEC_7F_MEDICAL_EMERGENCY",
+          invoked_at: "2026-12-20T10:01:00Z",
+          faces_blurred: 0,
+          plates_blurred: 0,
+        },
       ],
     });
-    expect(fromRecords.count).toBe(2);
+    expect(fromRecords.count).toBe(3);
     expect(fromRecords.records[0]!.faces_blurred).toBe(3);
+    expect(fromRecords.records[0]!.auto_purge_scheduled_at).toBe("+30d WORM retention");
 
     const fromEntries = normalizeDpdpLog({
       entries: [{ id: "e-1", faces_blurred: 1, plates_blurred: 4 }],
@@ -231,6 +240,7 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
 
     const entrappedHigh = computeFallbackSurvivalCurve({
       delta_v_kmh: 72,
+      peak_g: 9.16,
       airway_compromised: true,
       severe_hemorrhage: true,
       unconscious_tbi: true,
@@ -241,6 +251,7 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
     });
     expect(entrappedHigh.mtp_protocol.o_neg_prbc_units).toBe(6);
     expect(entrappedHigh.mtp_protocol.ffp_units).toBe(6);
+    expect(entrappedHigh.mtp_protocol.rationale).toContain("9.2 g");
     expect(entrappedHigh.milestones.chakadola_ot_min).toBe(33);
 
     const directSurv = computeFallbackSurvivalCurve({
@@ -315,6 +326,7 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
             prompt_id: "ATLS_ACT_DO_NOT_REMOVE_HELMET",
             language_code: "or",
             text: ATLS_AUDITION_PROMPTS[3]!.text.or,
+            audio_url: "http://orchestrator:8080/api/v1/audio/or/ATLS_ACT_DO_NOT_REMOVE_HELMET",
           },
         ],
       },
@@ -323,6 +335,7 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
     expect(liveNorm.source).toBe("live");
     expect(liveNorm.require_8min_airway_pitstop).toBe(true);
     expect(liveNorm.prompt_sequence[0]!.prompt_id).toBe("ATLS_ACT_DO_NOT_REMOVE_HELMET");
+    expect(liveNorm.prompt_sequence[0]!.audio_url).not.toContain("orchestrator:8080");
   });
 
   it("wires .mp4 self-test URL and enforces byte-identical R-01 ATLS 4-language transcripts", () => {
@@ -364,6 +377,9 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
 
     const yoloSrc = readFileSync(path.join(here, "YoloStudioTab.tsx"), "utf8");
     expect(yoloSrc).toContain('data-testid="vision-theater-toggle"');
+    expect(yoloSrc).toContain("xl:inline-grid");
+    expect(yoloSrc).toContain("!inspection || !inspection.is_crash");
+    expect(yoloSrc).toContain("45_000");
     expect(yoloSrc).toContain('data-testid="vision-keyframes-toggle"');
     expect(yoloSrc).toContain('data-testid="vision-mp4-selftest"');
     expect(yoloSrc).toContain('href="/console"');
@@ -371,6 +387,7 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
 
     const imuSrc = readFileSync(path.join(here, "ImuOscilloscopeTab.tsx"), "utf8");
     expect(imuSrc).toContain('href="#kavach"');
+    expect(imuSrc).toContain("0/797");
     expect(imuSrc).toContain('data-testid="imu-honesty-note"');
     expect(imuSrc).toContain("Synthetic 4-class test matrix (n = 6,000; real crash recall unmeasured)");
 

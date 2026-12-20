@@ -5,6 +5,7 @@ use crate::bus::now_ms;
 use crate::error::AppError;
 use crate::fusion::FuseOutcome;
 use crate::state::AppState;
+use chrono::{SecondsFormat, Utc};
 use serde::Serialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -68,14 +69,31 @@ pub fn fuse_with_mode(
     announce: bool,
     force_new: bool,
 ) -> Result<FuseOutcome, AppError> {
+    fuse_with_key(
+        state, lat, lon, source, source, ts_ms, extra, announce, force_new,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn fuse_with_key(
+    state: &AppState,
+    lat: f64,
+    lon: f64,
+    source: &str,
+    quorum_key: &str,
+    ts_ms: i64,
+    extra: serde_json::Value,
+    announce: bool,
+    force_new: bool,
+) -> Result<FuseOutcome, AppError> {
     let mut idx = state
         .fusion
         .lock()
         .map_err(|_| AppError::Internal("fusion index lock poisoned".into()))?;
     let outcome = if force_new {
-        idx.fuse_new(lat, lon, source, ts_ms)
+        idx.fuse_new_keyed(lat, lon, source, quorum_key, ts_ms)
     } else {
-        idx.fuse(lat, lon, source, ts_ms)
+        idx.fuse_keyed(lat, lon, source, quorum_key, ts_ms)
     };
     drop(idx);
     if announce {
@@ -84,16 +102,19 @@ pub fn fuse_with_mode(
         } else {
             "incident.detected"
         };
+        let detected_at_utc = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
         let payload = json!({
             "incident_id": outcome.incident_id,
             "lat": outcome.lat,
             "lon": outcome.lon,
+            "detected_at_utc": detected_at_utc,
             "trigger_source": source,
             "trigger_sources": outcome.trigger_sources,
             "trigger_quorum_count": outcome.trigger_quorum_count,
             "fused": outcome.fused,
             "status": "DETECTED",
             "moi": extra.clone(),
+            "moi_vector": extra.clone(),
             "detail": extra,
         });
         state.bus.publish(event, Some(outcome.incident_id), payload);
@@ -154,6 +175,7 @@ pub fn ingest_frame(
     let crash = is_crash_alert(frame.alert_id);
     let corroborating = matches!(frame.alert_id, 3 | 13);
     let trigger_source = format!("AIS140_{}", frame.packet_type);
+    let quorum_key = format!("AIS140_IMEI:{}", frame.imei);
     let mut fused = None;
     if valid_fix && crash {
         let extra = json!({
@@ -161,14 +183,16 @@ pub fn ingest_frame(
                        "alert_label": alert_label(frame.alert_id), "speed_kmh": packet.speed_kmh,
                        "source_gateway": gateway, "raw_frame_hash": raw_frame_hash}
         });
-        fused = Some(fuse_and_announce(
+        fused = Some(fuse_with_key(
             state,
             frame.lat,
             frame.lon,
             &trigger_source,
+            &quorum_key,
             now_ms(),
             extra,
             true,
+            false,
         )?);
     } else if valid_fix && corroborating {
         let ts_ms = now_ms();
@@ -176,13 +200,14 @@ pub fn ingest_frame(
             .fusion
             .lock()
             .map_err(|_| AppError::Internal("fusion index lock poisoned".into()))?
-            .fuse_existing(frame.lat, frame.lon, &trigger_source, ts_ms);
+            .fuse_existing_keyed(frame.lat, frame.lon, &trigger_source, &quorum_key, ts_ms);
         if let Some(outcome) = existing {
             let extra = json!({
                 "ais140": {"imei": packet.imei, "vrn": packet.vrn, "alert_id": packet.alert_id,
                            "alert_label": alert_label(frame.alert_id), "speed_kmh": packet.speed_kmh,
                            "source_gateway": gateway, "raw_frame_hash": raw_frame_hash}
             });
+            let detected_at_utc = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
             state.bus.publish(
                 "incident.updated",
                 Some(outcome.incident_id),
@@ -190,15 +215,27 @@ pub fn ingest_frame(
                     "incident_id": outcome.incident_id,
                     "lat": outcome.lat,
                     "lon": outcome.lon,
+                    "detected_at_utc": detected_at_utc,
                     "trigger_source": trigger_source,
                     "trigger_sources": outcome.trigger_sources,
                     "trigger_quorum_count": outcome.trigger_quorum_count,
                     "fused": true,
                     "status": "DETECTED",
                     "moi": extra.clone(),
+                    "moi_vector": extra.clone(),
                     "detail": extra,
                 }),
             );
+            state.notifier.upsert_incident(json!({
+                "incident_id": outcome.incident_id,
+                "lat": outcome.lat,
+                "lon": outcome.lon,
+                "trigger_source": trigger_source,
+                "trigger_sources": outcome.trigger_sources,
+                "trigger_quorum_count": outcome.trigger_quorum_count,
+                "fused": true,
+                "moi": extra,
+            }));
             fused = Some(outcome);
         }
     }

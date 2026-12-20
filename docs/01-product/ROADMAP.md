@@ -17,31 +17,10 @@ Most emergency-tech hackathon projects die after finale day because they require
 ## 2. Master Execution Timeline (Dec 2026 – Jan 2028)
 
 ```mermaid
-gantt
-    title CHAKADOLA (ଚକାଡୋଳା) Execution Roadmap: Hackathon MVP -> NH-16 Pilot -> National PM-RAHAT Scale
-    dateFormat  YYYY-MM-DD
-    axisFormat  %b '%y
-
-    section Phase 0: CoERS Hackathon MVP
-    Core Rust Crates + Vision MOI + Offline Rakshak PWA     :done,    p0a, 2026-12-18, 2026-12-28
-    ADK/LangGraph PM-RAHAT + Replay Simulator + E2E Eval    :active,  p0b, 2026-12-28, 2027-01-05
-    CoERS Finale & PanIIT Odisha Summit Demo (Bhubaneswar)  :milestone, m0, 2027-01-09, 1d
-
-    section Phase 1: 30/60/90-Day NH-16 Pilot
-    30d: STA AIS-140 Tap + 18 HFR/TPL Onboarding (BBSR-CTC) :         p1a, 2027-01-10, 30d
-    60d: 500 NH-16 Rakshaks + 25 OMC RTSP Nodes + 108 Shadow:         p1b, 2027-02-09, 30d
-    90d: Live eDAR/PM-RAHAT SHO Pilot (Khordha-Cuttack PS)  :         p1c, 2027-03-11, 30d
-    90-Day Clinical & PM-RAHAT Audit with IITM CoERS        :milestone, m1, 2027-04-10, 1d
-
-    section Phase 2: 6-Month DDHI 100-District Scale
-    Odisha Statewide (30 Districts) + Tamil Nadu Corridor   :         p2a, 2027-04-11, 60d
-    CoERS DDHI 100 High-Fatality Districts + BSCL ATCS Live :         p2b, 2027-06-10, 60d
-    1,000 Kavach-Tag 2W Ghat Trial (Kalinga Ghat / NH-55)   :         p2c, 2027-06-15, 55d
-
-    section Phase 3: 1-Year National DPI Federation
-    NIC Central eDAR + NHA TMS 2.0 Production API Connector :         p3a, 2027-08-10, 90d
-    GI Council Motor TP Insurer Fraud-Shield & 10 States    :         p3b, 2027-10-15, 90d
-    National Golden-Hour & PM-RAHAT v2.0 Benchmark Release  :milestone, m3, 2028-01-15, 1d
+flowchart LR
+    P0["Phase 0 (Dec 2026 - 9 Jan 2027)<br/>CoERS Hackathon MVP & Bhubaneswar Finale"] --> P1["Phase 1 (Jan - Apr 2027 | 90 Days)<br/>Days 1-30 Shadow + Days 31-60 Rakshak<br/>+ Days 61-90 Live SHO NH-16 Pilot"]
+    P1 --> P2["Phase 2 (Apr - Oct 2027 | 6 Months)<br/>Odisha 30 Districts + CoERS DDHI 100<br/>+ 1,000 CSR Kavach-Tags"]
+    P2 --> P3["Phase 3 (Oct 2027 - Jan 2028)<br/>NIC Central eDAR + NHA TMS 2.0<br/>+ GI Council Insurer Fraud Shield"]
 ```
 
 ---
@@ -62,17 +41,18 @@ gantt
 
 Why this exact `96 km` seeded NH-16 stretch (`Km 0` Balugaon to `Km 96` SCB Cuttack)? It carries Odisha's densest freight + two-wheeler mixed traffic (`Tangi`, `Khordha Bypass`, `Gohiria Square`, `Pahala`, `Phulnakhara`), yet sits within `10–40 minutes` of Eastern India's premier public and private trauma hubs (**AIIMS Bhubaneswar**, **SCB Medical College Cuttack**, **Capital Hospital**, and `PM-RAHAT`-empanelled tertiary hospitals).
 
-#### Days 1–30 (`Jan – Feb 2027`): Data-Tap & Silent Shadow Validation
-- **Institutional MoUs Executed:**
-  1. **Odisha Lead Agency on Road Safety (STA) & OCAC (Electronics & IT Dept):** Read-only consumer socket on `vltd.odishatransport.gov.in` (`AIS-140` `$EPB`/`$PVT` feed, `F-02`) under SDC/MeitY cloud residency.
-  2. **Directorate of Health Services (DHS Odisha) + IIT Madras CoERS:** Baseline `CoERS TPL` audit across all `18` corridor hospitals (`AIIMS BBSR`, `SCB Cuttack`, `Capital Hospital`, `Khordha DHH`, `CHC Tangi`, and `13` empanelled facilities) + 1-tap WhatsApp/PWA Shift Heartbeat onboarding (`F-10`).
+#### Days 1–30 (`Jan – Feb 2027`): Data-Tap, Ethics Gate & Silent Shadow Validation
+- **Institutional MoUs & Clinical Ethics Gate Executed:**
+  1. **Odisha Lead Agency on Road Safety (STA) & OCAC (Electronics & IT Dept):** Read-only consumer socket on `vltd.odishatransport.gov.in` (`AIS-140` `$EPB`/`$PVT` feed, `F-02`) under Odisha AI Policy-2025 (`Res. 3227/E&IT`; `₹8.40L` excl. GST zero-capex PoC) and SDC/MeitY cloud residency.
+  2. **NHAI Regional Office Bhubaneswar (`1033` Highway Patrol & ATMS):** Corridor MoU for read-only blackspot RTSP feeds and `1033` patrol/crane (`VEERA`) dispatch coordination.
+  3. **Directorate of Health Services (DHS Odisha) + IIT Madras CoERS + AIIMS BBSR / SCB Cuttack IEC:** Baseline `CoERS TPL` audit across all `18` corridor hospitals, Institutional Ethics Committee (`IEC`) clearance + **`CTRI` observational/quasi-experimental registration** prior to prospective `TRISS` / `DiD` outcome logging, and 1-tap Shift Heartbeat onboarding (`F-10`).
 - **Technical Milestone:** Run `chakadola-router` (`F-06`) in **Shadow Mode** alongside live `108 EMAS` dispatches for 30 days to measure exact counterfactual double-transfer savings without disrupting active EMS operations.
 - **Day-30 Exit Gate:** `≥90%` shift-heartbeat compliance across participating ERs; `<0.1%` false-crash trigger rate on live STA `AIS-140` stream.
 
 #### Days 31–60 (`Feb – Mar 2027`): Platinum-10 `Rakshak` & Roadside Edge Activation
 - **Field Rollout:**
   - Onboard **`500` STA-certified `Rakshaks`** (dhaba owners, OMC/IOCL fuel-pump staff, auto-stand heads, toll marshals) along the `65 km` corridor onto `apps/rakshak-pwa` (`F-04`, `F-05`, `F-08`) in Odia and Hindi.
-  - Deploy **`25` containerized `vision-moi` (`F-01`, `F-14`) Jetson Orin Nano edge nodes** connected to existing RTSP NVRs at highway fuel stations and NHAI blackspot junctions (`Tangi`, `Pahala`, `Manguli`).
+  - Deploy **`25` containerized `vision-moi` (`F-01`, `F-14`) Jetson Orin Nano edge nodes** (funded via separate `T-4` OMC / PSU Schedule VII CSR sponsorship, outside the zero-capex `₹8.40L` software PoC) connected to existing RTSP NVRs at highway fuel stations and NHAI blackspot junctions (`Tangi`, `Pahala`, `Manguli`).
   - Equip **`18` corridor `108 EMAS` ALS/BLS ambulances** with the `#0B0D12` Night-Shift CHAKADOLA EMT routing sheet + QR `PoA` scanner (`P-02`).
 - **Day-60 Exit Gate:** Median crash-to-`Rakshak` on-scene arrival **`<6.5 minutes`** on covered blackspots; `0` rejected hospital arrivals due to unannounced CT downtime.
 
@@ -107,7 +87,7 @@ Why this exact `96 km` seeded NH-16 stretch (`Km 0` Balugaon to `Km 96` SCB Cutt
 | Partner Institution | Exact Role in Production Operation | Value Unlocked for Partner | CHAKADOLA Interface |
 | :--- | :--- | :--- | :--- |
 | **IIT Madras CoERS & RBG Labs** | Academic & scientific steward (`TPL`, `eDAR`, `VEERA`, `Sanjaya`, `RATH` standards) | Turns static `TPL` assessments and `eDAR` forms into a real-time life-saving loop; receives enriched `MOI` GeoJSON (`F-15`). | `API-05`, `API-07`, `API-16` |
-| **State Health Dept / NHM & `108 EMAS` Operator** | Owns ambulance dispatch SOPs & government hospital `TPL` shift heartbeats | Slashes double-transfer deaths (`1.9%` readiness bottleneck) & eliminates 27-min referral ambulance waits. | `apps/web/emt`, `apps/web/hospital` (`API-05..09`) |
+| **State Health Dept / NHM & `108 EMAS` Operator** | Owns ambulance dispatch SOPs & government hospital `TPL` shift heartbeats | Slashes double-transfer deaths (`1.9%` readiness bottleneck) & eliminates 27-min referral ambulance waits. | `/console`, `/er` (`API-05..09`) |
 | **State Transport Authority (Odisha STA)** | Owns `AIS-140` VLTD feed & `30,000+` `Rakshak` volunteer network + `Rah-Veer` `PFMS` payouts | Multiplies `Rakshak` utilization 10× and unlocks zero-harassment ₹25,000 `Rah-Veer` disbursement (`F-04`, `F-08`). | `API-02`, `API-06`, `API-12`, `API-13` |
-| **State Police HQ (DGP Road Safety / `eDAR` Nodal)** | Jurisdictional SHOs approve `eDAR Victim IDs` (`P-04`) | Eliminates 2:00 AM 25 km verification trips & ends DGP/DC show-cause notices over `19.3%` `PM-RAHAT` timeouts. | `apps/web/police` (`API-10`, `API-11`, `API-14`) |
+| **State Police HQ (DGP Road Safety / `eDAR` Nodal)** | Jurisdictional SHOs approve `eDAR Victim IDs` (`P-04`) | Eliminates 2:00 AM 25 km verification trips & ends DGP/DC show-cause notices over `19.3%` `PM-RAHAT` timeouts. | `/sho`, `/audit` (`API-10`, `API-11`, `API-14`) |
 | **NHA (`TMS 2.0` / `ABDM` / `NAFU`) & GI Council** | Administers `PM-RAHAT` ₹1.5L cashless payouts & `MVAF` insurer recoveries | Protects genuine crash victims from 24h timeouts while blocking staged-crash fraud via `BSA Sec 63` Merkle proofs. | `API-09`, `API-10`, `API-14` |

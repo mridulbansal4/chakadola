@@ -19,6 +19,7 @@ import { formatInr, formatLatency } from "@/lib/format";
 import { bytesToHex } from "@/lib/merkle";
 import {
   generateEphemeralEd25519,
+  rahVeerClaimMessage,
   rahVeerEmtMessage,
   rahVeerQrMessage,
   verifyEd25519Hex,
@@ -35,12 +36,12 @@ const DEFAULT_EMT_UNIT_ID = "OD-108-ALS-001";
 const DEFAULT_HANDOVER_GEOHASH7 = "tgs5x9m";
 
 const SKY_RUN_BTN =
-  "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
   "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
 const CHIP_SECONDARY_BTN =
-  "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-chip px-4 text-xs font-medium " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-chip px-4 text-xs font-medium " +
   "leading-none whitespace-nowrap text-ink hover:bg-surface-subtle hover:text-ink-black " +
   "disabled:cursor-default disabled:opacity-50";
 
@@ -382,7 +383,8 @@ export function RahVeerLiveSimulator({ incidentId, onMinted }: RahVeerLiveSimula
       activeStep = "verifyClaim";
       const t4 = performance.now();
       const pfmsChallengeNonce = `PFMS-${newUuidV4().replace(/-/g, "")}`;
-      const challengeSig = await identity.signUtf8(pfmsChallengeNonce);
+      const claimSignedMessage = rahVeerClaimMessage(minted.poa_token_id, pfmsChallengeNonce);
+      const challengeSig = await identity.signUtf8(claimSignedMessage);
       const claim = await apiPost<VerifyClaimResponse>("/api/v1/rah-veer/verify-claim", {
         poa_token_id: minted.poa_token_id,
         bystander_ephemeral_pubkey_hex: identity.publicKeyHex,
@@ -413,7 +415,7 @@ export function RahVeerLiveSimulator({ incidentId, onMinted }: RahVeerLiveSimula
         handoverTimestampUtc,
         qrMessage,
         emtMessage,
-        pfmsChallengeNonce,
+        pfmsChallengeNonce: claimSignedMessage,
         emtSigStatus,
         minted,
         claim,
@@ -494,7 +496,7 @@ export function RahVeerLiveSimulator({ incidentId, onMinted }: RahVeerLiveSimula
     >
       <CardTitle
         id="rahveer-live-sim-title"
-        subtitle="1-click WebCrypto Ed25519 (extractable: false) -> demo EMT countersign -> API-12 PoA -> API-13 PFMS EdDSA settlement JWT"
+        subtitle="1-click WebCrypto Ed25519 (extractable: false) → demo EMT countersign → API-12 PoA → API-13 PFMS EdDSA settlement JWT"
         aside={
           <span className="inline-flex items-center gap-2 font-mono tabular text-xs text-ink-muted">
             <Lock {...ICON} className="text-ink-icon" />
@@ -819,7 +821,7 @@ export function RahVeerLiveSimulator({ incidentId, onMinted }: RahVeerLiveSimula
             type="button"
             aria-expanded={rawOpen}
             onClick={() => setRawOpen((open) => !open)}
-            className="press flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink hover:text-ink-black"
+            className="press flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink hover:text-ink-black sm:min-h-0"
           >
             <span>Inspect compact EdDSA JWT & signed wire transcripts</span>
             <ChevronDown
@@ -831,7 +833,12 @@ export function RahVeerLiveSimulator({ incidentId, onMinted }: RahVeerLiveSimula
           <div
             data-open={rawOpen ? "true" : "false"}
             aria-hidden={!rawOpen}
-            className={`disclosure-collapse ${rawOpen ? "" : "invisible pointer-events-none"}`}
+            inert={!rawOpen || undefined}
+            className={`disclosure-collapse ${
+              rawOpen
+                ? ""
+                : "pointer-events-none [visibility:hidden] [transition:grid-template-rows_280ms_cubic-bezier(0.22,1,0.36,1),opacity_220ms_ease,visibility_0s_linear_280ms]"
+            }`}
           >
             <div className="min-h-0 overflow-clip">
               <div className="mt-2 divide-y divide-border-subtle border-t border-border-subtle">

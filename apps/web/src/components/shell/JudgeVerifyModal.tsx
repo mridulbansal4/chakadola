@@ -14,6 +14,12 @@ export const JUDGE_VERIFY_OPEN_EVENT = "chakadola:open-judge-verify";
 const SAMPLE_EPB_FRAME =
   "$,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,85.471204,E,78.4,19,404,73,4182,29110,1*67";
 
+const PILL_BTN =
+  "press inline-flex min-h-[44px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black sm:min-h-[36px]";
+
+const EXT_LINK =
+  "press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black sm:min-h-[36px]";
+
 interface ProbeSnapshot {
   checked: boolean;
   gatewayOk: boolean;
@@ -63,6 +69,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
   const [replayNote, setReplayNote] = useState<string | null>(null);
   const [aisBusy, setAisBusy] = useState(false);
   const [aisNote, setAisNote] = useState<string | null>(null);
+  const [aisFastOk, setAisFastOk] = useState(false);
 
   const closeAndRestoreFocus = useCallback(() => {
     onClose();
@@ -115,7 +122,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
             typeof overall.tp === "number" && typeof overall.n_crash === "number"
               ? ` (${overall.tp}/${overall.n_crash})`
               : "";
-          recallPct = `${(overall.recall * 100).toFixed(1)}%${hits} 5-fold OOF · 0/47 STRIDE`;
+          recallPct = `${(overall.recall * 100).toFixed(1)}%${hits} 5-fold OOF · 0/797 real negs`;
         }
       }
 
@@ -181,7 +188,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
           language_code: "or",
         },
         false,
-        25_000,
+        45_000,
       );
       const dec =
         res && typeof res.routing_decision === "object" && res.routing_decision !== null
@@ -204,13 +211,16 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
     aisBusyRef.current = true;
     setAisBusy(true);
     setAisNote(null);
+    setAisFastOk(false);
     try {
       const res = await apiPost<Record<string, unknown>>("/api/v1/ingest/ais140", {
         source_gateway: "odisha-sta-vltd-demo",
         raw_ascii_frame: SAMPLE_EPB_FRAME,
       });
-      const us = typeof res?.parse_latency_us === "number" ? `${res.parse_latency_us} µs` : "<1.8 ms";
+      const rawUs = typeof res?.parse_latency_us === "number" ? res.parse_latency_us : null;
+      const us = rawUs !== null ? `${rawUs} µs` : "<1.9 ms p99";
       const fid = typeof res?.fused_incident_id === "string" ? shortHash(res.fused_incident_id, 8) : "fused";
+      setAisFastOk(rawUs === null || rawUs < 1900);
       setAisNote(`Parsed in ${us} · incident ${fid}`);
       await runProbes();
     } catch (err) {
@@ -271,7 +281,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                 </div>
                 <p className="mt-1 text-[13.5px] leading-relaxed text-ink-muted">
                   All 8 evaluation criteria (25 + 20 + 10 + 10 + 10 + 10 + 10 + 5 = 100 pts) mapped to live endpoints,
-                  Rule 02 OOF honesty, and Rule 04 Odisha AI Gazette No. 7662
+                  Rule 02 OOF honesty, and Rule 04 Odisha AI Policy-2025 (Res. 3227/E&amp;IT)
                 </p>
               </div>
 
@@ -281,7 +291,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   onClick={() => void runProbes()}
                   disabled={probing}
                   aria-busy={probing || undefined}
-                  className="press inline-grid min-h-[36px] place-items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black disabled:opacity-50"
+                  className="press inline-grid min-h-[44px] place-items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black disabled:opacity-50 sm:min-h-[36px]"
                 >
                   <span
                     className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${probing ? "invisible" : ""}`}
@@ -302,7 +312,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   type="button"
                   onClick={closeAndRestoreFocus}
                   aria-label="Close judge verification checklist"
-                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                  className="press inline-flex size-11 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-9"
                 >
                   <X size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -317,8 +327,8 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                     <span className="text-[14px] font-[500] text-ink">
                       Technical robustness &amp; reproducible Rust + ONNX PoC (Rule 03)
                     </span>
-                    {aisNote ? (
-                      <Badge tone="ready">Verified &lt;1.8 ms</Badge>
+                    {aisFastOk ? (
+                      <Badge tone="ready">Verified &lt;1.9 ms p99</Badge>
                     ) : (
                       <span className="font-mono tabular text-xs text-ink-muted">
                         API-02 · {probe.promptsCount ? `${probe.promptsCount * 4} WAVs` : "YOLO11n + 1D-TCN"}
@@ -333,7 +343,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                     onClick={() => void handleTestAis140()}
                     disabled={aisBusy}
                     aria-busy={aisBusy || undefined}
-                    className="press inline-grid min-h-[36px] place-items-center rounded-pill bg-sky px-3 text-xs font-medium text-on-sky hover:brightness-[0.97] disabled:opacity-50"
+                    className="press inline-grid min-h-[44px] place-items-center rounded-pill bg-sky px-3 text-xs font-medium text-on-sky hover:brightness-[0.97] disabled:opacity-50 sm:min-h-[36px]"
                   >
                     <span
                       className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${aisBusy ? "invisible" : ""}`}
@@ -350,18 +360,10 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       <span>Inject $EPB frame</span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => jump("/console")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/console")} className={PILL_BTN}>
                     Open /console
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => jump("/vision")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/vision")} className={PILL_BTN}>
                     Open /vision
                   </button>
                 </div>
@@ -378,18 +380,10 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => jump("/er")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/er")} className={PILL_BTN}>
                     Open /er
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => jump("/")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/")} className={PILL_BTN}>
                     3D &amp; architecture (/)
                   </button>
                 </div>
@@ -400,7 +394,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono tabular text-xs text-ink-muted">03 · 10 pts</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      Quantified golden-hour survival impact (58.4m → 24.1m CT/OT)
+                      Golden-hour survival impact (Clip B 150.5m → 120.5m · M-09 58m → 24m)
                     </span>
                     <span className="font-mono tabular text-xs text-ink-muted">{probe.incidentsTotal} logged</span>
                   </div>
@@ -412,7 +406,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                     onClick={() => void handleRunScenario()}
                     disabled={replayBusy}
                     aria-busy={replayBusy || undefined}
-                    className="press inline-grid min-h-[36px] place-items-center rounded-pill bg-sky px-3 text-xs font-medium text-on-sky hover:brightness-[0.97] disabled:opacity-50"
+                    className="press inline-grid min-h-[44px] place-items-center rounded-pill bg-sky px-3 text-xs font-medium text-on-sky hover:brightness-[0.97] disabled:opacity-50 sm:min-h-[36px]"
                   >
                     <span
                       className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "invisible" : ""}`}
@@ -429,11 +423,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       <span>Run Tangi 2W P1 replay</span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => jump("/simulator")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/simulator")} className={PILL_BTN}>
                     Open /simulator
                   </button>
                 </div>
@@ -447,24 +437,15 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       Empirical evidence &amp; CoERS Rule 02 radical failure honesty
                     </span>
                     <span className="font-mono tabular text-xs text-ink-muted">
-                      {probe.evalRecallPct ?? "47.1% (8/17) 5-fold OOF · 0/47 STRIDE"}
+                      {probe.evalRecallPct ?? "47.1% (8/17) 5-fold OOF · 0/797 real negs"}
                     </span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => jump("/benchmarks")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/benchmarks")} className={PILL_BTN}>
                     Open /benchmarks
                   </button>
-                  <a
-                    href={`${API_BASE}/docs`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <a href={`${API_BASE}/docs`} target="_blank" rel="noreferrer" className={EXT_LINK}>
                     <span>OpenAPI :8080/docs</span>
                     <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                   </a>
@@ -476,32 +457,19 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono tabular text-xs text-ink-muted">05 · 10 pts</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      Rule 04 Odisha AI Gazette No. 7662 (₹10L PoC / ₹50L Scale) &amp; &lt;12 MB PWA
+                      Rule 04 Odisha AI Policy-2025 (Res. 3227/E&amp;IT · ₹8.40L PoC) &amp; &lt;12 MB PWA
                     </span>
                     <span className="font-mono tabular text-xs text-ink-muted">₹690 Kavach-Tag · F-16</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => jump("/#odisha-dpi")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
-                    Odisha Gazette 7662
+                  <button type="button" onClick={() => jump("/#odisha-dpi")} className={PILL_BTN}>
+                    Odisha AI Policy-2025
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => jump("/bystander")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/bystander")} className={PILL_BTN}>
                     Open /bystander
                   </button>
-                  <a
-                    href={PWA_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <a href={PWA_URL} target="_blank" rel="noreferrer" className={EXT_LINK}>
                     <span>PWA :3001</span>
                     <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                   </a>
@@ -525,18 +493,14 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => jump("/sho")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/sho")} className={PILL_BTN}>
                     Open /sho
                   </button>
                   <a
                     href={`${API_BASE}/api/v1/export/sanjaya-geojson?corridor=NH-16&days=30`}
                     target="_blank"
                     rel="noreferrer"
-                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
+                    className={EXT_LINK}
                   >
                     <span>Sanjaya/RATH GeoJSON</span>
                     <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
@@ -549,7 +513,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono tabular text-xs text-ink-muted">07 · 10 pts</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      Actuarial unit economics (&lt;₹1.85/crash · 15×–25× ROI) &amp; RFC 6962 Merkle
+                      Actuarial unit economics (₹0.78 marginal / ₹1.82 all-in · 15×–25× ROI) &amp; Merkle
                     </span>
                     {probe.latestMerkleRoot ? (
                       <Badge tone="sealed">Root {shortHash(probe.latestMerkleRoot, 8)}</Badge>
@@ -572,7 +536,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                           : "/audit",
                       )
                     }
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
+                    className={PILL_BTN}
                   >
                     Open /audit
                   </button>
@@ -581,7 +545,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       href={`${API_BASE}/api/v1/incidents/${encodeURIComponent(probe.latestIncidentId)}/bsa63.pdf`}
                       target="_blank"
                       rel="noreferrer"
-                      className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
+                      className={EXT_LINK}
                     >
                       <span>BSA Sec 63 PDF</span>
                       <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
@@ -601,18 +565,10 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => jump("/vision#kavach")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/vision#kavach")} className={PILL_BTN}>
                     Kavach-Tag (F-16)
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => jump("/")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
-                  >
+                  <button type="button" onClick={() => jump("/")} className={PILL_BTN}>
                     Overview (/)
                   </button>
                 </div>

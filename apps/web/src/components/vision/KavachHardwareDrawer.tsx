@@ -264,14 +264,19 @@ interface WirePreset {
   flagSummary: string;
 }
 
+function formatDurationMicros(us: number): string {
+  if (us >= 10_000) return `${(us / 1000).toFixed(2)} ms`;
+  return `${us.toLocaleString("en-IN")} µs`;
+}
+
 const WIRE_PRESETS: ReadonlyArray<WirePreset> = [
   {
     id: "kalinga_ghat",
-    label: "Kalinga Ghat ditch (-108 dBm 2G)",
-    corridorLabel: "Kalinga Ghat hairpin culvert · 4 m ditch",
+    label: "Barkul–Kalinga ghat ditch (-108 dBm 2G)",
+    corridorLabel: "NH-16 Km 338 Barkul culvert · 4 m ditch (Kalinga Ghat RF profile)",
     rfNote: "4G -124 dBm dead → A7670C 900 MHz 2G GSM SMS",
-    lat: 20.03842,
-    lon: 84.42118,
+    lat: 19.75142,
+    lon: 85.21418,
     peakG: 11.8,
     tcnPct: 96,
     flags: CHK1_FLAGS.CANCEL_WINDOW_ELAPSED | CHK1_FLAGS.ACOUSTIC_CRASH | CHK1_FLAGS.ROLLOVER_OR_COLLAPSE,
@@ -507,7 +512,7 @@ export function KavachHardwareDrawer({ defaultOpen = true }: { defaultOpen?: boo
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
-          className="press flex min-w-0 flex-1 cursor-pointer items-start justify-between gap-3 rounded-2xl py-0.5 text-left hover:text-ink-black"
+          className="press flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-start justify-between gap-3 rounded-2xl py-1 text-left hover:text-ink-black sm:min-h-0"
         >
           <div className="min-w-0">
             <h2 className="text-[17px] leading-[24px] font-[540] tracking-[-0.01em] text-ink">
@@ -534,6 +539,7 @@ export function KavachHardwareDrawer({ defaultOpen = true }: { defaultOpen?: boo
           <Pill
             tone="sky"
             size="md"
+            className="min-h-[44px] sm:min-h-10"
             data-testid="vision-kavach-transmit"
             busy={txState.kind === "busy"}
             busyLabel="Transmitting CHK1 frame…"
@@ -682,17 +688,15 @@ export function KavachHardwareDrawer({ defaultOpen = true }: { defaultOpen?: boo
                   aria-expanded={rakshakBomOpen}
                   aria-controls={rakshakPanelId}
                   onClick={() => setRakshakBomOpen((v) => !v)}
-                  className="press flex min-h-[32px] w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink hover:text-ink-black"
+                  className="press flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink hover:text-ink-black sm:min-h-8"
                 >
                   <span>
                     Companion {formatInr(RAKSHAK_BOX_TOTAL_INR)} Rakshak-Box solar dhaba LoRa-to-4G trauma station (ESP32-S3 · 32650 LiFePO4 · 3 × 30 mm buttons)
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular text-ink-muted">
+                  <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] tabular text-ink-muted">
                     <span>8 parts · {formatInr(RAKSHAK_BOX_TOTAL_INR)}</span>
                     <ChevronDown
-                      size={15}
-                      strokeWidth={1.5}
-                      aria-hidden="true"
+                      {...ICON}
                       className={`text-ink-icon transition-transform duration-200 motion-reduce:transition-none ${
                         rakshakBomOpen ? "rotate-180" : "rotate-0"
                       }`}
@@ -784,6 +788,7 @@ export function KavachHardwareDrawer({ defaultOpen = true }: { defaultOpen?: boo
                         key={p.id}
                         size="sm"
                         tone={selected ? "secondary" : "ghost"}
+                        className="min-h-[44px] sm:min-h-[36px]"
                         aria-pressed={selected}
                         onClick={() => {
                           setPresetId(p.id);
@@ -829,15 +834,16 @@ export function KavachHardwareDrawer({ defaultOpen = true }: { defaultOpen?: boo
                   {txState.kind === "confirmed" ? (
                     <div className="flex flex-col gap-2 border-l-2 border-sealed pl-3 py-0.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-mono font-medium tabular text-sealed">
+                        <span className="inline-flex items-center gap-2 font-mono font-medium tabular text-sealed">
                           <CheckCircle2 {...ICON} />
-                          API-03 201 · CRC-16 {txState.encodeUs.toLocaleString("en-IN")} µs · round-trip{" "}
-                          {txState.rttUs.toLocaleString("en-IN")} µs ({(txState.rttUs / 1000).toFixed(2)} ms)
+                          API-03 201 · CRC-16 {formatDurationMicros(txState.encodeUs)} · round-trip{" "}
+                          {formatDurationMicros(txState.rttUs)}
                         </span>
                         <PillLink
                           href="/console"
                           tone="chip"
                           size="sm"
+                          className="min-h-[44px] sm:min-h-[36px]"
                           icon={<ArrowRight {...ICON} className="text-ink-icon" />}
                         >
                           View live mesh
@@ -852,14 +858,14 @@ export function KavachHardwareDrawer({ defaultOpen = true }: { defaultOpen?: boo
                   ) : txState.kind === "offline_armed" ? (
                     <div className="flex flex-col gap-1 border-l-2 border-p2 pl-3 py-0.5">
                       <span className="font-mono font-medium tabular text-p2">
-                        CRC-16 0x{txState.crcHex} verified locally in {txState.encodeUs.toLocaleString("en-IN")} µs ·{" "}
+                        CRC-16 0x{txState.crcHex} verified locally in {formatDurationMicros(txState.encodeUs)} ·{" "}
                         {txState.reason}
                       </span>
                       <code className="break-all font-mono text-[11px] text-ink-muted">{txState.smsFallbackUri}</code>
                     </div>
                   ) : txState.kind === "error" ? (
                     <p className="border-l-2 border-p1 pl-3 py-0.5 font-mono tabular text-p1">
-                      Encoded in {txState.encodeUs.toLocaleString("en-IN")} µs · API-03 error: {txState.message}
+                      Encoded in {formatDurationMicros(txState.encodeUs)} · API-03 error: {txState.message}
                     </p>
                   ) : (
                     <p className="font-mono text-[11px] tabular text-ink-muted">

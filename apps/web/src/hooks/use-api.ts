@@ -15,6 +15,7 @@ export function useApi<T>(path: string | null, pollMs?: number) {
   const load = useCallback(
     async (signal?: AbortSignal) => {
       if (!path) return;
+      setState((s) => ({ status: "loading", data: s.data, error: null }));
       try {
         const data = await apiGet<T>(path, signal);
         if (signal?.aborted) return;
@@ -36,7 +37,6 @@ export function useApi<T>(path: string | null, pollMs?: number) {
   useEffect(() => {
     if (!path) return;
     const ctrl = new AbortController();
-    setState((s) => ({ status: "loading", data: s.data, error: null }));
     void load(ctrl.signal);
     const id = pollMs ? window.setInterval(() => void load(ctrl.signal), pollMs) : undefined;
     return () => {

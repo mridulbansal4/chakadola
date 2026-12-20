@@ -21,9 +21,10 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AmbulanceUnit, PMRahatPreAuthCase, SseEnvelope } from "@chakadola/shared-schemas";
+import { useLive } from "@/components/live/LiveProvider";
 import { Card } from "@/components/ui/Card";
 import { useApi } from "@/hooks/use-api";
-import { apiPost, describeError } from "@/lib/api";
+import { ApiError, apiPost, describeError } from "@/lib/api";
 import { formatLatency, formatPct, pad2, shortHash } from "@/lib/format";
 import type { LiveIncident, LiveRoute } from "@/lib/live-state";
 import { DEMO_CLIPS, type HospitalState } from "@/lib/seed";
@@ -149,6 +150,7 @@ export function IncidentCard({
   onActionSuccess,
 }: IncidentCardProps) {
   const reduce = useReducedMotion();
+  const live = useLive();
   const detailApi = useApi<IncidentDetailResponse>(
     incident ? `/api/v1/incidents/${encodeURIComponent(incident.incident_id)}` : null,
     8000,
@@ -219,7 +221,7 @@ export function IncidentCard({
           monte_carlo_iterations: 500,
         },
         false,
-        25_000,
+        45_000,
       );
       onIncidentSimulated?.(typeof res?.incident_id === "string" ? res.incident_id : null);
       onActionSuccess?.();
@@ -402,6 +404,14 @@ export function IncidentCard({
       : null;
 
   const preferredAlsUnit = (() => {
+    const routedUnit =
+      typeof decision?.ambulance_unit_id === "string"
+        ? decision.ambulance_unit_id
+        : typeof decision?.selected_ambulance_id === "string"
+          ? decision.selected_ambulance_id
+          : null;
+    if (routedUnit && routedUnit.trim().length > 0) return routedUnit.trim();
+
     const als = ambulanceUnits.filter((a) => a.unit_class === "ALS");
     const pool = als.length > 0 ? als : ambulanceUnits;
     if (pool.length === 0) return "OD-108-ALS-005";
@@ -476,6 +486,30 @@ export function IncidentCard({
     setAtcsState("busy");
     setActionNote(null);
     const junc = nearestAtcsJunction(incident.position);
+
+    const existingLease = Object.values(live.state.leases).find((raw) => {
+      if (raw.junction_id !== junc.id) return false;
+      const exp =
+        typeof raw.expires_at === "string"
+          ? Date.parse(raw.expires_at)
+          : typeof raw.granted_at === "string" && typeof raw.ttl_seconds === "number"
+            ? Date.parse(raw.granted_at) + raw.ttl_seconds * 1000
+            : 0;
+      return exp > Date.now() && typeof raw.ambulance_id === "string" && raw.ambulance_id !== preferredAlsUnit;
+    });
+
+    if (existingLease) {
+      setAtcsState("done");
+      setActionNote({
+        tone: "ok",
+        text: `300m ATCS green wave active at ${junc.name} (held by ${String(existingLease.ambulance_id)})`,
+      });
+      if (atcsTimerRef.current !== null) window.clearTimeout(atcsTimerRef.current);
+      atcsTimerRef.current = window.setTimeout(() => setAtcsState("idle"), 2400);
+      atcsBusyRef.current = false;
+      return;
+    }
+
     try {
       const res = await apiPost<{ ttl_seconds?: number; conflict_monitor_interlock?: string }>(
         "/api/v1/corridor/preempt",
@@ -498,8 +532,18 @@ export function IncidentCard({
       if (atcsTimerRef.current !== null) window.clearTimeout(atcsTimerRef.current);
       atcsTimerRef.current = window.setTimeout(() => setAtcsState("idle"), 2400);
     } catch (err) {
-      setAtcsState("idle");
-      setActionNote({ tone: "error", text: describeError(err) });
+      if (err instanceof ApiError && err.status === 409) {
+        setAtcsState("done");
+        setActionNote({
+          tone: "ok",
+          text: `300m ATCS green wave already active at ${junc.name} (PLC corridor lease held)`,
+        });
+        if (atcsTimerRef.current !== null) window.clearTimeout(atcsTimerRef.current);
+        atcsTimerRef.current = window.setTimeout(() => setAtcsState("idle"), 2400);
+      } else {
+        setAtcsState("idle");
+        setActionNote({ tone: "error", text: describeError(err) });
+      }
     } finally {
       atcsBusyRef.current = false;
     }
@@ -547,7 +591,7 @@ export function IncidentCard({
                       type="button"
                       onClick={() => stepIncident(-1)}
                       aria-label="Previous active incident"
-                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:size-8"
                     >
                       <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
                     </button>
@@ -558,7 +602,7 @@ export function IncidentCard({
                       type="button"
                       onClick={() => stepIncident(1)}
                       aria-label="Next active incident"
-                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:size-8"
                     >
                       <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
                     </button>
@@ -588,7 +632,7 @@ export function IncidentCard({
               </h2>
               <Link
                 href="/vision"
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8"
               >
                 <ScanEye size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />
                 <span>Inspect YOLO clip</span>
@@ -630,7 +674,7 @@ export function IncidentCard({
               aria-expanded={telemetryOpen}
               aria-controls="incident-secondary-telemetry"
               onClick={() => setTelemetryOpen((prev) => !prev)}
-              className="flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8"
             >
               <span>ATLS &amp; MIST pre-arrival telemetry</span>
               <span className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-muted">
@@ -727,7 +771,7 @@ export function IncidentCard({
                   tone="chip"
                   size="sm"
                   data-testid="resolve-tpl-btn"
-                  className="h-8 px-3 text-xs"
+                  className="px-3 text-xs sm:h-8"
                   onClick={() => void handleRunSolver()}
                   busy={solverState === "busy"}
                   activeLabel={resolveLabel}
@@ -790,7 +834,7 @@ export function IncidentCard({
             <ActionPill
               tone="sky"
               size="sm"
-              className="h-9 w-full"
+              className="w-full sm:h-9"
               onClick={() => void handleRunSolver()}
               busy={solverState === "busy"}
               activeLabel={solverLabel}

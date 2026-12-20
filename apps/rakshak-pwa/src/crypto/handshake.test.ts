@@ -11,6 +11,7 @@ import {
   buildClaimBody,
   buildClaimBodyAsync,
   buildPoaQr,
+  claimMessage,
   findPiiKeys,
   fromHex,
   generateKeypair,
@@ -21,7 +22,16 @@ import {
   toHex,
   verifyHex,
 } from './handshake';
-import { getOrCreateIdentity, getOrCreateKeypair, keyIdFor, loadIdentity, loadKeypair, wipeIdentity, wipeKeypair } from './keystore';
+import {
+  getOrCreateIdentity,
+  getOrCreateKeypair,
+  keyIdFor,
+  loadIdentity,
+  loadKeypair,
+  migrateIdentity,
+  wipeIdentity,
+  wipeKeypair,
+} from './keystore';
 
 describe('Ed25519 Rah-Veer handshake & SEC-08 per-incident key rotation', () => {
   it('QR payload carries pk_B, SHA-256(pk_B), nonce and a valid sig_b', async () => {
@@ -43,22 +53,39 @@ describe('Ed25519 Rah-Veer handshake & SEC-08 per-incident key rotation', () => 
     }
     const qr = await buildPoaQr(kp, '0193d9c4-7a12-7b40-9e11-44a8b12c9002', 'ef01');
     expect(verifyHex(poaMessage(qr.incident_id, qr.nonce), qr.sig_b, qr.pk_b)).toBe(true);
-    const claim = await buildClaimBodyAsync(kp, '0193d9c4-7a12-7b40-9e11-44a8b12c9002', 'pfms-subtle-nonce');
-    expect(verifyHex('pfms-subtle-nonce', claim.challenge_ed25519_sig, claim.bystander_ephemeral_pubkey_hex)).toBe(true);
+    const tokenId = '0193d9c4-7a12-7b40-9e11-44a8b12c9002';
+    const claim = await buildClaimBodyAsync(kp, tokenId, 'pfms-subtle-nonce');
+    expect(verifyHex(claimMessage(tokenId, 'pfms-subtle-nonce'), claim.challenge_ed25519_sig, claim.bystander_ephemeral_pubkey_hex)).toBe(true);
+    // Cross-protocol replay resistance: QR signature must NEVER verify as a PFMS claim signature
+    expect(verifyHex(claimMessage(tokenId, poaMessage(qr.incident_id, qr.nonce)), qr.sig_b, qr.pk_b)).toBe(false);
   });
 
   it('SHA-256 is the standard digest (known vector)', async () => {
     expect(await sha256Hex(decodeUTF8('abc'))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 
-  it('API-13 claim body: 64-hex pk, 128-hex sig verifying over the nonce; tamper fails', () => {
+  it('API-13 claim body: 64-hex pk, 128-hex sig verifying over domain-separated CHK-RAHVEER-CLAIM-v1; tamper fails', () => {
     const kp = generateKeypair();
-    const b = buildClaimBody(kp, '0193d9c4-7a12-7b40-9e11-44a8b12c9001', 'pfms-nonce-42');
+    const tokenId = '0193d9c4-7a12-7b40-9e11-44a8b12c9001';
+    const b = buildClaimBody(kp, tokenId, 'pfms-nonce-42');
     expect(b.bystander_ephemeral_pubkey_hex).toHaveLength(64);
     expect(b.challenge_ed25519_sig).toHaveLength(128);
-    expect(nacl.sign.detached.verify(decodeUTF8('pfms-nonce-42'), fromHex(b.challenge_ed25519_sig), kp.publicKey)).toBe(true);
-    expect(verifyHex('pfms-nonce-43', b.challenge_ed25519_sig, b.bystander_ephemeral_pubkey_hex)).toBe(false);
-    expect(verifyHex('pfms-nonce-42', b.challenge_ed25519_sig, toHex(generateKeypair().publicKey))).toBe(false);
+    expect(
+      nacl.sign.detached.verify(
+        decodeUTF8(claimMessage(tokenId, 'pfms-nonce-42')),
+        fromHex(b.challenge_ed25519_sig),
+        kp.publicKey,
+      ),
+    ).toBe(true);
+    expect(verifyHex(claimMessage(tokenId, 'pfms-nonce-43'), b.challenge_ed25519_sig, b.bystander_ephemeral_pubkey_hex)).toBe(false);
+    expect(
+      verifyHex(
+        claimMessage('0193d9c4-7a12-7b40-9e11-44a8b12c9999', 'pfms-nonce-42'),
+        b.challenge_ed25519_sig,
+        b.bystander_ephemeral_pubkey_hex,
+      ),
+    ).toBe(false);
+    expect(verifyHex(claimMessage(tokenId, 'pfms-nonce-42'), b.challenge_ed25519_sig, toHex(generateKeypair().publicKey))).toBe(false);
   });
 
   it('keystore persists default identity in IndexedDB and can wipe it', async () => {
@@ -91,7 +118,10 @@ describe('Ed25519 Rah-Veer handshake & SEC-08 per-incident key rotation', () => 
     await wipeIdentity(inc1);
     expect(await loadIdentity(inc1)).toBeNull();
     expect(await loadIdentity(inc2)).not.toBeNull();
+    const migrated = await migrateIdentity(inc2, '0193d9c4-7a12-7b40-9e11-000000000099');
+    expect(migrated && toHex(migrated.publicKey)).toBe(toHex(k2.kp.publicKey));
     await wipeIdentity(inc2);
+    await wipeIdentity('0193d9c4-7a12-7b40-9e11-000000000099');
   });
 
   it('parses EMT tokens from raw UUID or GoodSamaritanPoAToken JSON', () => {

@@ -12,6 +12,8 @@ pub enum AppError {
     BadRequest { code: &'static str, detail: String },
     #[error("{detail}")]
     Unprocessable { code: &'static str, detail: String },
+    #[error("{detail}")]
+    Forbidden { code: &'static str, detail: String },
     #[error("{0}")]
     NotFound(String),
     #[error("{0}")]
@@ -38,6 +40,12 @@ impl AppError {
             detail: detail.into(),
         }
     }
+    pub fn forbidden(code: &'static str, detail: impl Into<String>) -> Self {
+        Self::Forbidden {
+            code,
+            detail: detail.into(),
+        }
+    }
 
     #[must_use]
     pub fn code(&self) -> &'static str {
@@ -52,6 +60,7 @@ impl AppError {
                 "Unprocessable Content",
                 code,
             ),
+            Self::Forbidden { code, .. } => (StatusCode::FORBIDDEN, "Forbidden", code),
             Self::NotFound(_) => (StatusCode::NOT_FOUND, "Not Found", "NOT_FOUND"),
             Self::Internal(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,

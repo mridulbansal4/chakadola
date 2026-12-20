@@ -14,14 +14,29 @@ export default function NotFound() {
           The requested workstation path does not exist on this Chakadola command node. Return to the live
           NH-16 trauma mesh, platform overview, or launch a deterministic replay.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-2.5">
-          <PillLink href="/console" tone="sky" icon={<Activity size={16} strokeWidth={1.75} aria-hidden="true" />}>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <PillLink
+            href="/console"
+            tone="sky"
+            className="min-h-[44px] sm:min-h-[40px]"
+            icon={<Activity size={16} strokeWidth={1.5} aria-hidden="true" />}
+          >
             Back to live mesh
           </PillLink>
-          <PillLink href="/" tone="chip" icon={<Compass size={16} strokeWidth={1.75} aria-hidden="true" />}>
+          <PillLink
+            href="/"
+            tone="chip"
+            className="min-h-[44px] sm:min-h-[40px]"
+            icon={<Compass size={16} strokeWidth={1.5} aria-hidden="true" />}
+          >
             Platform overview
           </PillLink>
-          <PillLink href="/simulator" tone="chip" icon={<Play size={16} strokeWidth={1.75} aria-hidden="true" />}>
+          <PillLink
+            href="/simulator"
+            tone="chip"
+            className="min-h-[44px] sm:min-h-[40px]"
+            icon={<Play size={16} strokeWidth={1.5} aria-hidden="true" />}
+          >
             Open judge simulator
           </PillLink>
         </div>

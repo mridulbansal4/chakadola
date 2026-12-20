@@ -268,6 +268,10 @@ CREATE TRIGGER trg_immutable_merkle_leaves
     BEFORE UPDATE OR DELETE ON merkle_audit_leaves
     FOR EACH ROW EXECUTE FUNCTION forbid_merkle_mutation();
 
+CREATE TRIGGER trg_immutable_merkle_leaves_truncate
+    BEFORE TRUNCATE ON merkle_audit_leaves
+    FOR EACH STATEMENT EXECUTE FUNCTION forbid_merkle_mutation();
+
 -- ----------------------------------------------------------------------------
 -- E-13: DPDPEmergencyLog — DPDP Act 2023 Section 7(f) Statutory Invocation Log
 -- ----------------------------------------------------------------------------

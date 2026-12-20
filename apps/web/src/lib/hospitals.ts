@@ -14,6 +14,39 @@ export function capabilityOf(h: Pick<HospitalState,
   return full ? "ready" : "degraded";
 }
 
+export function isTplReady(
+  h: Pick<
+    HospitalState,
+    "ct_functional" | "neurosurgeon_on_call" | "icu_ventilators_free" | "ot_available" | "tpl_tier" | "airway_bay_ready"
+  >,
+): boolean {
+  return capabilityOf(h) === "ready";
+}
+
+export function countTplReady(hospitals: HospitalState[]): {
+  ready: number;
+  total: number;
+  definitiveReady: number;
+  definitiveTotal: number;
+  chcReady: number;
+} {
+  let ready = 0;
+  let definitiveReady = 0;
+  let definitiveTotal = 0;
+  let chcReady = 0;
+  for (const h of hospitals) {
+    const ok = capabilityOf(h) === "ready";
+    if (ok) ready += 1;
+    if (h.tpl_tier === "LEVEL_4_CHC") {
+      if (ok) chcReady += 1;
+    } else {
+      definitiveTotal += 1;
+      if (ok) definitiveReady += 1;
+    }
+  }
+  return { ready, total: hospitals.length, definitiveReady, definitiveTotal, chcReady };
+}
+
 export const CAPABILITY_TOKEN: Record<Capability, string> = {
   ready: "--state-p3-ready",
   degraded: "--state-p2-urgent",

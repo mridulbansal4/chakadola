@@ -19,6 +19,22 @@ from .config import CLIPS_DIR
 MAX_FRAMES = 450  # 30 s @ 15 fps: bounded RAM ring buffer
 MAX_SOURCE_DIM = 4096
 MAX_RESIZED_HEIGHT = 1080
+_ISTREAM_SUPPORTED: bool = hasattr(cv2, "IStreamReader")
+
+
+def _ensure_bgr(f: np.ndarray) -> np.ndarray:
+    """Normalize 1-channel grayscale or 4-channel BGRA frames to 3-channel uint8 BGR."""
+    if f.ndim == 2:
+        f = cv2.cvtColor(f, cv2.COLOR_GRAY2BGR)
+    elif f.ndim == 3 and f.shape[2] == 1:
+        f = cv2.cvtColor(f, cv2.COLOR_GRAY2BGR)
+    elif f.ndim == 3 and f.shape[2] == 4:
+        f = cv2.cvtColor(f, cv2.COLOR_BGRA2BGR)
+    elif f.ndim != 3 or f.shape[2] != 3:
+        raise ValueError(f"unsupported frame channel layout {f.shape}; expected 1, 3, or 4 channels")
+    if f.dtype != np.uint8:
+        f = np.clip(f, 0, 255).astype(np.uint8)
+    return f
 
 
 def _read_all(cap: cv2.VideoCapture) -> tuple[list[np.ndarray], float]:
@@ -50,6 +66,7 @@ def _read_all(cap: cv2.VideoCapture) -> tuple[list[np.ndarray], float]:
             idx += 1
             if f is None or f.ndim < 2 or f.shape[0] <= 0 or f.shape[1] <= 0:
                 continue
+            f = _ensure_bgr(f)
             fh, fw = int(f.shape[0]), int(f.shape[1])
             if fw > MAX_SOURCE_DIM or fh > MAX_SOURCE_DIM:
                 raise ValueError(
@@ -70,7 +87,8 @@ def _read_all(cap: cv2.VideoCapture) -> tuple[list[np.ndarray], float]:
 
 
 def decode_bytes(data: bytes) -> tuple[list[np.ndarray], float, str]:
-    if hasattr(cv2, "IStreamReader"):
+    global _ISTREAM_SUPPORTED
+    if _ISTREAM_SUPPORTED and hasattr(cv2, "IStreamReader"):
         try:
             stream = io.BytesIO(data)  # keep a reference alive for the C++ callbacks
             cap = cv2.VideoCapture(stream, cv2.CAP_FFMPEG, [])
@@ -79,7 +97,9 @@ def decode_bytes(data: bytes) -> tuple[list[np.ndarray], float, str]:
                 del stream
                 if frames:
                     return frames, fps, "in_memory_istreamreader"
-        except (cv2.error, TypeError):  # pragma: no cover - older OpenCV builds
+        except TypeError:  # pragma: no cover - OpenCV build lacks stream VideoCapture binding; memoize
+            _ISTREAM_SUPPORTED = False
+        except cv2.error:  # corrupt per-request bytes; keep IStreamReader enabled for valid streams
             pass
     # SEC-05 / DPDP Sec 7(f): ONLY permit RAM-backed Linux /dev/shm tmpfs; NEVER spill to persistent /tmp disk
     if not os.path.isdir("/dev/shm"):

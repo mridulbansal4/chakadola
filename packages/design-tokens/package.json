@@ -4,6 +4,11 @@
   "private": true,
   "description": "DESIGN.md CSS custom properties (single source of truth for all colors/fonts).",
   "main": "tokens.css",
-  "exports": { "./tokens.css": "./tokens.css", "./tailwind-theme.css": "./tailwind-theme.css" },
-  "files": ["tokens.css", "tailwind-theme.css"]
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./tailwind-theme.css": "./tailwind-theme.css",
+    "./21st-theme.css": "./21st-theme.css",
+    "./brand/*": "./brand/*"
+  },
+  "files": ["tokens.css", "tailwind-theme.css", "21st-theme.css", "brand"]
 }

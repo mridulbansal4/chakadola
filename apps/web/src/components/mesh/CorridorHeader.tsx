@@ -123,7 +123,7 @@ export function CorridorHeader({
           monte_carlo_iterations: 500,
         },
         false,
-        25_000,
+        45_000,
       );
       const incId = typeof res?.incident_id === "string" ? res.incident_id : null;
       onIncidentSimulated(incId);
@@ -293,7 +293,7 @@ export function CorridorHeader({
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="inline-flex min-h-[28px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-7"
           >
             Dismiss
           </button>

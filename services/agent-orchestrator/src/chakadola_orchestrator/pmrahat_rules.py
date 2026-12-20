@@ -21,7 +21,7 @@ DC_ESCALATION_H = {24: 18.0, 48: 30.0}  # Clause 7.9 watchdog: 6h before 24h loc
 INTER_PS_HANDOFF_H = 3.0
 MIN_ORTHOGONAL_SOURCES = 2  # R-05 physical entropy quorum
 
-VRN_RE = re.compile(r"^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$|^\d{2}BH\d{4}[A-Z]{2}$")
+VRN_RE = re.compile(r"^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$|^\d{2}BH\d{4}[A-Z]{1,2}$")
 
 # Sandbox VAHAN table: VRN -> (status, insurer_code)
 VAHAN_SANDBOX: dict[str, tuple[str, str | None]] = {
@@ -69,8 +69,19 @@ def ps_by_code(code: str) -> PoliceStation | None:
 
 
 def sho_district(sho_officer_id: str) -> str | None:
-    m = re.match(r"^OD-POL-SHO-([A-Z]{3})-\d{2,4}$", sho_officer_id.strip().upper())
+    cleaned = sho_officer_id.strip().upper()
+    m = re.match(r"^OD-POL-SHO-([A-Z]{3})(?:-[A-Z]+)?-\d{1,4}$", cleaned)
     return m.group(1) if m else None
+
+
+def sho_ps_code(sho_officer_id: str) -> str | None:
+    """Extract station-level PS code when SHO ID includes station slug (e.g. OD-POL-SHO-KHD-TANGI-01)."""
+    cleaned = sho_officer_id.strip().upper()
+    m = re.match(r"^OD-POL-SHO-([A-Z]{3})-([A-Z]+)-\d{1,4}$", cleaned)
+    if not m:
+        return None
+    candidate = f"OD-PS-{m.group(1)}-{m.group(2)}"
+    return candidate if ps_by_code(candidate) else None
 
 
 def normalise_vrn(vrn: str | None) -> str | None:
@@ -80,7 +91,7 @@ def normalise_vrn(vrn: str | None) -> str | None:
     return v if len(v) <= 12 and VRN_RE.match(v) else None
 
 
-def vahan_lookup(vrn: str | None) -> dict[str, str | None]:
+def vahan_lookup(vrn: str | None, *, live_mode: bool = False) -> dict[str, str | None]:
     """Returns mvaf_account_bucket + insurer code. No/invalid VRN => HIT_AND_RUN account (Sec 164B)."""
     raw_clean = vrn.strip() if isinstance(vrn, str) else ""
     plate = normalise_vrn(raw_clean)
@@ -90,6 +101,8 @@ def vahan_lookup(vrn: str | None) -> dict[str, str | None]:
     if plate in VAHAN_SANDBOX:
         status, insurer = VAHAN_SANDBOX[plate]
         result = "SANDBOX_TABLE_HIT"
+    elif live_mode:
+        status, insurer, result = "UNINSURED", None, "VAHAN_LIVE_ADAPTER_UNVERIFIED"
     else:
         h = int(hashlib.sha256(plate.encode()).hexdigest(), 16)
         status = "INSURED" if h % 5 else "UNINSURED"
@@ -100,15 +113,16 @@ def vahan_lookup(vrn: str | None) -> dict[str, str | None]:
 
 SOURCE_CATEGORY = {
     "RTSP_MOI": "VISION", "VISION": "VISION", "VISION_RTSP": "VISION", "CCTV": "VISION", "RTSP": "VISION",
-    "AIS140": "AIS140", "AIS140_EPB": "AIS140", "AIS-140": "AIS140", "AIS140_ALERT": "AIS140",
+    "AIS140": "AIS140", "AIS140_EPB": "AIS140", "AIS140_PVT": "AIS140", "AIS140_ALT": "AIS140",
+    "AIS140_HBT": "AIS140", "AIS-140": "AIS140", "AIS140_ALERT": "AIS140", "AIS140_IMEI": "AIS140",
     "MOBILE_SOS": "MOBILE", "MOBILE_IMU": "MOBILE", "MOBILE_PWA_IMU": "MOBILE",
     "HTTPS_PWA": "MOBILE", "PWA": "MOBILE", "MOBILE": "MOBILE",
-    "GSM_2G_SMS": "SMS", "SMS": "SMS", "BLE_LORA_RELAY": "MOBILE",
+    "GSM_2G_SMS": "MOBILE", "SMS": "MOBILE", "BLE_LORA_RELAY": "MOBILE",
     "108_GEO_ARRIVAL": "EMS_ARRIVAL", "EMS_ARRIVAL": "EMS_ARRIVAL",
 }
 
 
 def orthogonal_sources(trigger_sources: list[str]) -> list[str]:
-    cats = {SOURCE_CATEGORY.get(s.upper(), "OTHER") for s in trigger_sources}
+    cats = {SOURCE_CATEGORY.get(s.split(":", 1)[0].strip().upper(), "OTHER") for s in trigger_sources}
     cats.discard("OTHER")  # manual / unknown claims do not count as physical proof
     return sorted(cats)

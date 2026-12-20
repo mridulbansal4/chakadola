@@ -3,6 +3,7 @@
 use crate::seed::{Ambulance, BloodStock, Hospital, LatLon, Seed};
 use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
+use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
 pub const SOFT_LOCK_MINUTES: i64 = 30;
@@ -32,6 +33,7 @@ pub struct World {
     pub hospitals: Vec<HospitalState>,
     pub soft_locks: Vec<SoftLock>,
     pub ambulances: Vec<Ambulance>,
+    pub ambulance_assignments: HashMap<String, Uuid>,
     pub nh16: Vec<LatLon>,
 }
 
@@ -60,12 +62,40 @@ impl World {
             hospitals,
             soft_locks: Vec::new(),
             ambulances: seed.ambulances.clone(),
+            ambulance_assignments: HashMap::new(),
             nh16: seed.nh16_polyline.clone(),
         }
     }
 
     pub fn prune_expired(&mut self, now: DateTime<Utc>) {
         self.soft_locks.retain(|l| l.expires_at > now);
+        let active_incidents: HashSet<Uuid> =
+            self.soft_locks.iter().map(|l| l.incident_id).collect();
+        let stale_units: Vec<String> = self
+            .ambulance_assignments
+            .iter()
+            .filter(|(_, inc)| !active_incidents.contains(inc))
+            .map(|(u, _)| u.clone())
+            .collect();
+        for u in stale_units {
+            self.ambulance_assignments.remove(&u);
+            if let Some(a) = self.ambulances.iter_mut().find(|a| a.unit_id == u) {
+                a.status = "AVAILABLE".into();
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn is_unit_available_for(&self, a: &Ambulance, incident_id: Uuid) -> bool {
+        a.status == "AVAILABLE" || self.ambulance_assignments.get(&a.unit_id) == Some(&incident_id)
+    }
+
+    pub fn assign_ambulance(&mut self, unit_id: &str, incident_id: Uuid) {
+        if let Some(a) = self.ambulances.iter_mut().find(|a| a.unit_id == unit_id) {
+            a.status = "DISPATCHED".into();
+            self.ambulance_assignments
+                .insert(unit_id.to_string(), incident_id);
+        }
     }
 
     #[must_use]
@@ -118,8 +148,21 @@ impl World {
         lock
     }
 
-    pub fn release_incident(&mut self, incident_id: Uuid) {
+    pub fn release_incident(&mut self, incident_id: Uuid) -> usize {
         self.soft_locks.retain(|l| l.incident_id != incident_id);
+        let released_units: Vec<String> = self
+            .ambulance_assignments
+            .iter()
+            .filter(|(_, inc)| **inc == incident_id)
+            .map(|(u, _)| u.clone())
+            .collect();
+        for u in &released_units {
+            self.ambulance_assignments.remove(u);
+            if let Some(a) = self.ambulances.iter_mut().find(|a| a.unit_id == *u) {
+                a.status = "AVAILABLE".into();
+            }
+        }
+        released_units.len()
     }
 }
 

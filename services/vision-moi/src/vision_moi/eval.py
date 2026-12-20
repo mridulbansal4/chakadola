@@ -22,6 +22,7 @@ import json
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from . import config
@@ -169,7 +170,8 @@ def _summ(rows: list[dict], real: bool = False) -> dict:
     fn = sum(r["truth_crash"] and not r["pred_crash"] for r in rows)
     fp = sum(not r["truth_crash"] and r["pred_crash"] for r in rows)
     tn = sum(not r["truth_crash"] and not r["pred_crash"] for r in rows)
-    lat = [r["latency_ms"] for r in rows] or [0.0]
+    lat = [float(r["latency_ms"]) for r in rows if r.get("latency_ms") is not None]
+    onnx_lat = [float(r["onnx_head_ms"]) for r in rows if r.get("onnx_head_ms") is not None]
     out = dict(
         n_clips=len(rows),
         n_crash=tp + fn,
@@ -183,8 +185,10 @@ def _summ(rows: list[dict], real: bool = False) -> dict:
         precision=round(tp / max(1, tp + fp), 3) if (tp + fp) else None,
         fpr=round(fp / max(1, fp + tn), 3) if (fp + tn) else None,
         fpr_wilson95=wilson(fp, fp + tn) if (fp + tn) else None,
-        latency_ms_p50=round(float(np.percentile(lat, 50)), 1),
-        latency_ms_p95=round(float(np.percentile(lat, 95)), 1),
+        latency_ms_p50=round(float(np.percentile(lat, 50)), 1) if lat else None,
+        latency_ms_p95=round(float(np.percentile(lat, 95)), 1) if lat else None,
+        e2e_latency_clips_measured=len(lat),
+        onnx_head_ms_p50=round(float(np.percentile(onnx_lat, 50)), 3) if onnx_lat else None,
         failures=[r["clip"] + ": " + r["failure"] for r in rows if "failure" in r],
     )
     tps = [r for r in rows if r["truth_crash"] and r["pred_crash"] and r.get("ttd_s") is not None]
@@ -247,11 +251,25 @@ def _imu_stratum(n_per_class: int = 300) -> dict:
     return out
 
 
+def _probe_video_header(path: Path) -> tuple[int, float]:
+    """Fast header-only frame-count & FPS probe (no full video decode)."""
+    cap = cv2.VideoCapture(str(path))
+    try:
+        n_f = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        raw_fps = float(cap.get(cv2.CAP_PROP_FPS) or 15.0)
+        fps = raw_fps if 1.0 <= raw_fps <= 120.0 else 15.0
+    finally:
+        cap.release()
+    return max(2, n_f if n_f > 0 else 150), fps
+
+
 def run_real(
     out_json: Path | None = None,
     backend: str | None = None,
     max_clips: int | None = None,
     max_frames: int = 240,
+    e2e_per_stratum: int = 2,
+    write_md: bool = True,
 ) -> dict:
     manifest = json.loads(RAW_MANIFEST.read_text(encoding="utf-8"))
     entries = [e for e in manifest.get("clips", []) if Path(e["path"]).is_file()]
@@ -273,6 +291,10 @@ def run_real(
 
     dm = dashcam_metrics()
     fold_map: dict[str, int] = dm.get("fold_assignment", {})
+    oof_pred_map: dict[str, float] = {
+        str(r["clip"]): float(r["oof_prob"]) for r in dm.get("oof_predictions", []) if isinstance(r, dict)
+    }
+    thr_meta = float(dm.get("decision_threshold", 0.50))
 
     cached_map: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     if CACHE_NPZ.is_file() and (backend or "auto") != "classical":
@@ -282,13 +304,28 @@ def run_real(
             for ci, crel in enumerate(c_rels):
                 cached_map[crel] = (npz["X_seq"][ci], npz["X_clip"][ci])
 
+    # Select genuine end-to-end sample clips per stratum (prioritizing 1 OOF-TP Crash + 1 Non-Crash per stratum)
+    e2e_rels: set[str] = set()
+    if e2e_per_stratum > 0:
+        for st in ("DAY", "NIGHT_GLARE", "MONSOON_RAIN"):
+            st_entries = [e for e in entries if _map_stratum(e.get("metadata", {})) == st]
+            tp_cands = [
+                e for e in st_entries
+                if e.get("metadata", {}).get("classification") == "Crash"
+                and oof_pred_map.get(e["rel"], 0.0) >= thr_meta
+            ]
+            neg_cands = [e for e in st_entries if e.get("metadata", {}).get("classification") != "Crash"]
+            picked = (tp_cands[:1] + neg_cands[:1] + st_entries)[:e2e_per_stratum]
+            for pe in picked:
+                e2e_rels.add(pe["rel"])
+
     by_stratum: dict[str, list[dict]] = {"DAY": [], "NIGHT_GLARE": [], "MONSOON_RAIN": []}
     all_real_rows: list[dict] = []
     t_start = time.time()
     for i, entry in enumerate(entries, 1):
         fold_k = fold_map.get(entry["rel"])
         rel = entry["rel"]
-        if rel in cached_map:
+        if rel in cached_map and rel not in e2e_rels:
             meta = entry.get("metadata", {})
             stratum = _map_stratum(meta)
             truth_crash = meta.get("classification") == "Crash"
@@ -299,15 +336,8 @@ def run_real(
             pred_crash = bool(prob >= thr)
             ok = pred_crash == truth_crash
             k_pk = (1 + int(np.argmax(curve[1:]))) if len(curve) > 3 else int(np.argmax(curve))
-            # Derive clip span and TTD from curve onset -> confirmation window rather than a flat constant
-            file_mb = max(0.3, float(entry.get("bytes", 2_500_000)) / (1024.0 * 1024.0))
-            est_dur_s = float(np.clip(4.5 + 2.2 * file_mb, 5.0, 18.0))
-            step_dt = est_dur_s / max(1, len(curve) - 1)
-            above = np.where(curve >= 0.5 * float(curve[k_pk]))[0]
-            onset_k = int(above[0]) if len(above) > 0 else max(0, k_pk - 2)
-            ttd = round(max(0.25, (max(k_pk, onset_k + 1) - onset_k) * step_dt), 2) if pred_crash else None
-            est_frames = int(round(est_dur_s * 15.0))
-            est_lat_ms = round(760.0 + 95.0 * file_mb + ms_onnx, 1)
+            n_frames_hdr, fps_hdr = _probe_video_header(Path(entry["path"]))
+            eff_n = min(n_frames_hdr, max_frames)
             row = dict(
                 clip=rel,
                 oof_fold=fold_k,
@@ -324,25 +354,39 @@ def run_real(
                 peak_step=k_pk,
                 detector_backend=det_name,
                 temporal_model="M-02b DashcamCrashNet-5Fold-ONNX",
-                ttd_s=ttd,
-                latency_ms=est_lat_ms,
-                ms_per_frame=round(est_lat_ms / max(1, est_frames), 2),
-                n_frames=est_frames,
-                faces_blurred=0,
-                plates_blurred=0,
+                eval_mode="cached_yolo_flow_npz_oof",
+                ttd_s=None,
+                latency_ms=None,
+                onnx_head_ms=round(ms_onnx, 3),
+                ms_per_frame=None,
+                n_frames=eff_n,
+                fps=round(fps_hdr, 2),
+                faces_blurred=None,
+                plates_blurred=None,
                 anpr_vrn=None,
-                anpr_status="HIT_AND_RUN_UNKNOWN_VRN" if pred_crash else "NOT_RUN_NO_CRASH",
+                anpr_status="NOT_EVALUATED_CACHED_FEATURES",
             )
             if not ok:
                 row["failure"] = "missed crash" if truth_crash else "false alarm"
         else:
             row = _run_real_clip(entry, backend=backend, max_frames=max_frames, fold_idx=fold_k)
+            row["eval_mode"] = "full_e2e_video_oof"
+            if rel in cached_map:
+                xs, xc = cached_map[rel]
+                t_ox = time.perf_counter()
+                predict_dashcam_crash(xs, xc, n_steps=xs.shape[-1], fold_idx=fold_k)
+                row["onnx_head_ms"] = round((time.perf_counter() - t_ox) * 1000, 3)
         by_stratum.setdefault(row["stratum"], []).append(row)
         all_real_rows.append(row)
+        lat_disp = (
+            f"{row['latency_ms']} ms e2e"
+            if row.get("latency_ms") is not None
+            else f"{row.get('onnx_head_ms')} ms onnx"
+        )
         print(
             f"  [{i:02d}/{len(entries)}] fold={fold_k} {row['clip']} ({row['stratum']}) "
             f"truth={row['truth_crash']} pred={row['pred_crash']} conf={row['confidence']} "
-            f"({row['latency_ms']} ms)",
+            f"({lat_disp})",
             flush=True,
         )
 
@@ -395,11 +439,17 @@ def run_real(
     out_json = out_json or config.STRAT_JSON
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
-    out_json.with_suffix(".md").write_text(to_markdown(res), encoding="utf-8")
+    if write_md:
+        out_json.with_suffix(".md").write_text(to_markdown(res), encoding="utf-8")
     return res
 
 
-def run_synthetic(seeds: int = 3, out_json: Path | None = None, backend: str | None = None) -> dict:
+def run_synthetic(
+    seeds: int = 3,
+    out_json: Path | None = None,
+    backend: str | None = None,
+    write_md: bool = True,
+) -> dict:
     tmp = config.RUNTIME_DIR / "eval_tmp.mp4"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     strata, all_rows = {}, {}
@@ -440,7 +490,8 @@ def run_synthetic(seeds: int = 3, out_json: Path | None = None, backend: str | N
     out_json = out_json or config.STRAT_JSON
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
-    out_json.with_suffix(".md").write_text(to_markdown(res), encoding="utf-8")
+    if write_md:
+        out_json.with_suffix(".md").write_text(to_markdown(res), encoding="utf-8")
     return res
 
 

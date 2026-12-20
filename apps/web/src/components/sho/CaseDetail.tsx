@@ -104,7 +104,7 @@ export function CaseDetail({
   );
 
   const mvaf = describeMvafBucket(c.mvaf_account_bucket, c.vahan_insurer_code);
-  const psMeta = deriveJurisdictionDefaults(c);
+  const psMeta = deriveJurisdictionDefaults(c, null, effectiveNowMs);
   const entropy = buildEntropyChecklist(triggers, incData, c as unknown as Obj);
 
   const evList = Array.isArray(incData?.evidence) ? (incData.evidence as Obj[]) : [];
@@ -309,6 +309,7 @@ export function CaseDetail({
               external
               tone="chip"
               size="sm"
+              className="min-h-[44px] sm:min-h-0"
               icon={<FileDown {...ICON} />}
             >
               BSA Sec 63 PDF
@@ -317,6 +318,7 @@ export function CaseDetail({
         ) : (
           <ApproveForm
             c={c}
+            effectiveNowMs={effectiveNowMs}
             quorumMet={entropy.quorumMet}
             deadlineLapsed={deadlineLapsed}
             dcEscalated={dcEscalated}

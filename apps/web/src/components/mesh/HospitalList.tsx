@@ -102,14 +102,14 @@ export function HospitalList({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search hospital or HFR"
             aria-label="Search NH-16 hospitals by name, district, or HFR ID"
-            className="h-9 w-full rounded-pill border border-hairline bg-surface-subtle pl-9 pr-8 text-base text-ink placeholder:text-ink-muted outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:text-sm"
+            className="min-h-[44px] w-full rounded-pill border border-hairline bg-surface-subtle pl-9 pr-10 text-[16px] text-ink placeholder:text-ink-muted outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-9 sm:pr-8 sm:text-sm"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear hospital search"
-              className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              className="absolute right-0.5 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:right-1 sm:min-h-0 sm:min-w-0 sm:size-8"
             >
               <X size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
@@ -126,7 +126,7 @@ export function HospitalList({
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(chip.id)}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:h-8 ${
                 active
                   ? "bg-action text-on-action"
                   : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"

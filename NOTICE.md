@@ -2,7 +2,7 @@
 
 **Project:** CHAKADOLA (`ଚକାଡୋଳା`) — Golden-Hour Trauma Orchestration, Capacitated `CoERS TPL` + `e-RaktKosh` Routing & `<5-Min` `PM-RAHAT` Pre-Authorization OS  
 **Competition:** IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027 (Unstop `#1849206`, Theme 03: *Emergency Care that Saves Crash Victims*)  
-**Original Source License:** Apache License, Version 2.0 (`Apache-2.0`)
+**Original Source License:** [Apache License, Version 2.0 (`Apache-2.0`)](./LICENSE)
 
 This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Section 4(d)**, **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*Originality & Attribution*), and **Official Hackathon FAQ #15** (*Permitted Datasets, Libraries & Pre-Trained Models*). All original source code in `crates/`, `services/`, `apps/`, `packages/`, `db/`, `infra/`, `scripts/`, and `tests/` was authored for CHAKADOLA and is licensed under `Apache-2.0`. Bundled or referenced third-party datasets, pre-trained model weights, synthetic speech assets, geospatial extracts, and open-source software libraries retain their respective upstream licenses and attributions below.
 
@@ -14,7 +14,7 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 - **Source:** Hugging Face Datasets — [`https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving`](https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving)
 - **Attribution:** QUT Egocentric Vision / Australian Roads Dashcam Driving Dataset Contributors.
 - **License:** **Creative Commons Attribution-NonCommercial 4.0 International (`CC BY-NC 4.0`)** (`https://creativecommons.org/licenses/by-nc/4.0/`).
-- **Usage in CHAKADOLA:** Non-commercial academic hackathon evaluation across `58` real dashcam clips (`DAY`, `NIGHT_GLARE`, `MONSOON_RAIN`) in `data/models/stratified_eval.json` (`M-02b DashcamCrashNet` strict 5-fold stratified out-of-fold cross-validation) and `6` transcoded, RAM-redacted demonstration clips (`data/demo_clips/clip_A..F.mp4`, `4.90 MB` total).
+- **Usage in CHAKADOLA:** Non-commercial academic hackathon evaluation across `58` real dashcam clips (`DAY`, `NIGHT_GLARE`, `MONSOON_RAIN`) in `data/models/stratified_eval.json` (`M-02b DashcamCrashNet` strict 5-fold stratified out-of-fold cross-validation) and `6` transcoded, RAM-redacted demonstration clips (`data/demo_clips/clip_A..F.mp4`, `3.40 MB` across the 6 `.mp4` clips; `5.14 MB` incl. background plates & `MANIFEST.json`).
 
 ### 1.2 `STRIDE` — Sensor Technologies for Road Insights and Driving Evaluation (South-Asian Smartphone IMU)
 - **Source & DOI:** Figshare / *Nature Scientific Data* — [`https://doi.org/10.6084/m9.figshare.25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4)
@@ -46,7 +46,7 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 
 ## 2. Pre-Rendered Multilingual ATLS Audio Bank (`data/audio_bank/`)
 
-- **Assets:** `64` pre-rendered `8 kHz` mono PCM WAV files (`16` locked deterministic ATLS/START clinical protocol prompts × `4` languages: `or` Odia, `ta` Tamil, `hi` Hindi, `en` English; `4.70 MB` total) + `data/audio_bank/manifest.json`.
+- **Assets:** `64` pre-rendered `8 kHz` mono PCM WAV files (`16` locked deterministic ATLS/START clinical protocol prompts × `4` languages: `or` Odia, `ta` Tamil, `hi` Hindi, `en` English; `4.89 MB` / `4,891,200 B` WAVs, `4.92 MB` incl. `data/audio_bank/manifest.json`).
 - **Odia (`or`) Synthesis Model Attribution:** Generated offline using **Meta AI Massively Multilingual Speech (`facebook/mms-tts-ory`)** (Pratap et al., *"Scaling Speech Technology to 1,000+ Languages"*, *JMLR 2024*, [`https://huggingface.co/facebook/mms-tts-ory`](https://huggingface.co/facebook/mms-tts-ory)), licensed under **`CC BY-NC 4.0`**.
 - **English (`en`), Hindi (`hi`), and Tamil (`ta`) Demo Synthesis:** Pre-rendered offline at build time via `edge-tts` (`en-IN-NeerjaNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`) strictly for non-commercial hackathon demonstration (`0` runtime cloud TTS calls required in `sandbox_local` mode).
 - **Clinical & Licensing Governance Note:** All bundled WAVs are non-commercial hackathon demonstration prompts explicitly tagged `PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW`. Production highway deployment replaces synthetic demo WAVs with studio-recorded, trauma-surgeon-certified dual-signed Odia/Tamil/Hindi/English clinical voice recordings owned under `CC0` / `Apache-2.0`.
@@ -62,8 +62,8 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 - **Hackathon & Architectural Boundary Notice:** Included solely for non-commercial academic evaluation in the **IIT Madras CoERS Road Safety Hackathon 2027** per **Official FAQ #15**. `services/vision-moi` loads this `.onnx` weight artifact strictly via the `Apache-2.0` `onnxruntime` C-API inference session (`vision_moi/yolo_onnx.py`) with zero `ultralytics` Python package code linked into runtime containers, and automatically falls back to classical `OpenCV` MOG2 motion detection (`Apache-2.0`) if `yolo11n.onnx` is removed. For B2G / commercial production deployment, operators either replace `yolo11n.onnx` with an `Apache-2.0` `RT-DETR` / custom ONNX detector or procure an Ultralytics Enterprise license.
 
 ### 3.2 First-Party Trained ONNX Models (`Apache-2.0`, Trained by CHAKADOLA)
-- **`M-02b` `data/models/dashcam_crash_net.onnx` & `data/models/dashcam_crash_net_fold0..4.onnx`:** First-party temporal kinematics & ego-compensated optical-flow crash classifier trained in this repository (`Apache-2.0` model architecture; non-commercial `CC BY-NC 4.0` training data note per §1.1).
-- **`M-03` `data/models/crash_imu_tcn.onnx` (`22,604 B` INT8, mirrored to `apps/rakshak-pwa/public/models/crash_imu_tcn.onnx`) & `data/models/crash_imu_tcn_fp32.onnx` (`53,058 B` FP32):** First-party dilated `1D-TCN` (`12,676` parameters) trained in `services/vision-moi` (`Apache-2.0`).
+- **`M-02b` `data/models/dashcam_crash_net.onnx` (`359,268 B`):** First-party temporal kinematics & ego-compensated optical-flow crash classifier trained in this repository (`Apache-2.0` model architecture; non-commercial `CC BY-NC 4.0` training data note per §1.1; strict 5-fold out-of-fold metrics recorded in `data/models/stratified_eval.json` & `data/models/dashcam_crash_net.metrics.json`).
+- **`M-03` `data/models/crash_imu_tcn.onnx` (`22,604 B` INT8, mirrored to `apps/rakshak-pwa/public/models/crash_imu_tcn.onnx`) & `data/models/crash_imu_tcn.fp32.onnx` (`53,058 B` FP32):** First-party dilated `1D-TCN` (`12,676` parameters) trained in `services/vision-moi` (`Apache-2.0`).
 - **RapidOCR (`rapidocr-onnxruntime`, optional):** PP-OCRv4 ONNX inference wrapper licensed under **`Apache-2.0`** ([`RapidAI/RapidOCR`](https://github.com/RapidAI/RapidOCR)); when absent, `services/vision-moi` falls back automatically to first-party OpenCV contour/template ANPR (`Apache-2.0`).
 
 ---

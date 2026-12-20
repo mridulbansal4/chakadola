@@ -447,7 +447,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ### `API-13` — `POST /api/v1/rah-veer/verify-claim`
 - **Feature / Entity:** `F-08` → `E-10` · **Auth:** `Ed25519DetachedSig` (DM / PFMS DBT Portal) · **SLO:** `p95 < 15 ms`
-- **Purpose:** Cryptographically verifies `sk_B` ownership via challenge-response after the hospital CMO confirms life-threatening trauma admission, authorizing the **₹25,000 `Rah-Veer` DBT payout** without police station letterhead harassment.
+- **Purpose:** Cryptographically verifies `sk_B` ownership via domain-separated challenge-response (`CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{pfms_challenge_nonce}`) after the hospital CMO confirms life-threatening trauma admission, authorizing the **₹25,000 `Rah-Veer` DBT payout** without police station letterhead harassment.
 
 ```json
 // Request
@@ -475,7 +475,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ### `API-14` — `GET /api/v1/incidents/{incident_id}/merkle-proof`
 - **Feature / Entity:** `F-09` → `E-12` · **Auth:** `BearerJWT` (`police:sho` / `er:cmo` / `cmd:ops`) · **SLO:** `p95 < 20 ms`
-- **Purpose:** Returns the full **RFC 6962 `SHA-256` Merkle audit chain** (`T0 -> T4`), inclusion proof hashes, and signed **`BSA 2023 Section 63(4)(c)` Part A & B statutory PDF** URL rendered by `Typst`.
+- **Purpose:** Returns the full **RFC 6962 `SHA-256` Merkle audit chain** (`T0 -> T4`), inclusion proof hashes, and signed **`BSA 2023 Section 63(4)(c)` Part A & B statutory PDF 1.4** URL rendered in `<1 ms` (`114 µs`) by `crates/chakadola-crypto`.
 
 ```json
 // Response (200 OK)

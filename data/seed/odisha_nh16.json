@@ -471,6 +471,7 @@
       "lat": 19.742421,
       "lon": 85.212709,
       "languages": [
+        "or",
         "ta",
         "en"
       ],
@@ -483,8 +484,9 @@
       "lat": 19.799627,
       "lon": 85.262557,
       "languages": [
+        "or",
         "hi",
-        "en"
+        "ta"
       ],
       "active_status": "ACTIVE",
       "completed_assists_count": 9
@@ -544,8 +546,9 @@
       "lat": 20.027279,
       "lon": 85.464592,
       "languages": [
+        "or",
         "hi",
-        "en"
+        "ta"
       ],
       "active_status": "ACTIVE",
       "completed_assists_count": 6
@@ -580,8 +583,9 @@
       "lat": 20.157753,
       "lon": 85.589566,
       "languages": [
+        "or",
         "hi",
-        "en"
+        "ta"
       ],
       "active_status": "ACTIVE",
       "completed_assists_count": 7
@@ -650,8 +654,9 @@
       "lat": 20.246034,
       "lon": 85.761433,
       "languages": [
+        "or",
         "hi",
-        "en"
+        "ta"
       ],
       "active_status": "ACTIVE",
       "completed_assists_count": 8
@@ -662,6 +667,7 @@
       "lat": 20.258762,
       "lon": 85.773982,
       "languages": [
+        "or",
         "ta",
         "en"
       ],
@@ -674,8 +680,9 @@
       "lat": 20.268254,
       "lon": 85.797946,
       "languages": [
+        "or",
         "hi",
-        "en"
+        "ta"
       ],
       "active_status": "ACTIVE",
       "completed_assists_count": 11
@@ -729,7 +736,7 @@
     },
     {
       "rakshak_id": "RKS-OD-023",
-      "district": "Khordha",
+      "district": "Cuttack",
       "lat": 20.357787,
       "lon": 85.887495,
       "languages": [
@@ -741,7 +748,7 @@
     },
     {
       "rakshak_id": "RKS-OD-024",
-      "district": "Khordha",
+      "district": "Cuttack",
       "lat": 20.378906,
       "lon": 85.880396,
       "languages": [
@@ -753,10 +760,11 @@
     },
     {
       "rakshak_id": "RKS-OD-025",
-      "district": "Khordha",
+      "district": "Cuttack",
       "lat": 20.399228,
       "lon": 85.881334,
       "languages": [
+        "or",
         "ta",
         "en"
       ],
@@ -780,8 +788,9 @@
       "lat": 20.439441,
       "lon": 85.881377,
       "languages": [
+        "or",
         "hi",
-        "en"
+        "ta"
       ],
       "active_status": "ACTIVE",
       "completed_assists_count": 6
@@ -804,6 +813,7 @@
       "lat": 20.461504,
       "lon": 85.886236,
       "languages": [
+        "or",
         "ta",
         "en"
       ],

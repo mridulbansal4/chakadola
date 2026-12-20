@@ -186,14 +186,18 @@ fn paginate(lines: &[Line], footer_prefix: &str) -> Vec<String> {
         .into_iter()
         .enumerate()
         .map(|(idx, mut body)| {
+            let suffix = format!("Page {} of {total}", idx + 1);
             let footer = if footer_prefix.is_empty() {
-                format!("Page {} of {total}", idx + 1)
+                suffix
             } else {
-                format!("{footer_prefix} | Page {} of {total}", idx + 1)
+                // At /F3 6.8pt Courier (4.08pt/char), 120 chars = 489.6pt; 48 + 489.6 = 537.6pt <= 545pt.
+                let max_prefix = 120usize.saturating_sub(suffix.len() + 3);
+                let trimmed_prefix: String = footer_prefix.chars().take(max_prefix).collect();
+                format!("{trimmed_prefix} | {suffix}")
             };
             let _ = writeln!(
                 body,
-                "BT /F3 7.5 Tf 1 0 0 1 {MARGIN:.1} {FOOTER_Y:.1} Tm ({}) Tj ET",
+                "BT /F3 6.8 Tf 1 0 0 1 {MARGIN:.1} {FOOTER_Y:.1} Tm ({}) Tj ET",
                 escape(&footer)
             );
             body

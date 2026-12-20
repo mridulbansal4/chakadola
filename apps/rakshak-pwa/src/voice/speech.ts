@@ -20,6 +20,15 @@ interface Rec {
 }
 type RecCtor = new () => Rec;
 
+const FATAL_SPEECH_ERRORS = new Set([
+  'not-allowed',
+  'service-not-allowed',
+  'audio-capture',
+  'language-not-supported',
+  'network',
+  'aborted',
+]);
+
 function ctor(): RecCtor | null {
   const w = window as unknown as { SpeechRecognition?: RecCtor; webkitSpeechRecognition?: RecCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
@@ -27,14 +36,24 @@ function ctor(): RecCtor | null {
 
 export const speechRecognitionAvailable = (): boolean => typeof window !== 'undefined' && ctor() !== null;
 
-/** Starts continuous listening; returns a stop function. Transcript text is discarded after classification. */
-export function listen(lang: Lang, onSlot: (s: Slot, transcript: string) => void, onError?: (e: string) => void): () => void {
+/** Starts continuous listening; returns a stop function. Halts cleanly on offline/permission errors (no 0ms spin-loop). */
+export function listen(
+  lang: Lang,
+  onSlot: (s: Slot, transcript: string) => void,
+  onError?: (e: string) => void,
+  getCurrentNode?: () => string | undefined,
+): () => void {
   const C = ctor();
   if (!C) {
     onError?.('SpeechRecognition unavailable in this browser');
     return () => undefined;
   }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    onError?.('offline — cloud ASR paused; tap buttons');
+    return () => undefined;
+  }
   let active = true;
+  let restartTimer: ReturnType<typeof setTimeout> | null = null;
   const rec = new C();
   rec.lang = BCP47[lang];
   rec.continuous = true;
@@ -44,27 +63,40 @@ export function listen(lang: Lang, onSlot: (s: Slot, transcript: string) => void
       const r = e.results[i];
       if (r?.isFinal) {
         const t = r[0]?.transcript ?? '';
-        onSlot(classifyUtterance(t), t);
+        onSlot(classifyUtterance(t, getCurrentNode?.()), t);
       }
     }
   };
-  rec.onerror = (e) => onError?.(e.error);
+  rec.onerror = (e) => {
+    if (FATAL_SPEECH_ERRORS.has(e.error) || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      active = false;
+    }
+    onError?.(e.error);
+  };
   rec.onend = () => {
-    if (active) {
+    if (!active || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    restartTimer = setTimeout(() => {
+      if (!active) return;
       try {
         rec.start();
       } catch {
-        /* already started */
+        active = false;
       }
-    }
+    }, 250);
   };
   try {
     rec.start();
   } catch (err) {
+    active = false;
     onError?.((err as Error).message);
   }
   return () => {
     active = false;
-    rec.stop();
+    if (restartTimer) clearTimeout(restartTimer);
+    try {
+      rec.stop();
+    } catch {
+      /* already stopped */
+    }
   };
 }

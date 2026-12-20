@@ -1,15 +1,33 @@
 "use client";
 import { AlertTriangle, Check, RadioTower, ScanLine, Stethoscope } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { apiPost, describeError } from "@/lib/api";
 import type { ChaosFaultState } from "./use-replay";
 
 export const SCB_HFR = "IN0410000001";
+export const AIIMS_HFR = "IN0410000009";
+export const KIMS_HFR = "IN0410000028";
+
+/**
+ * Resolves the primary Level-1 trauma centre along each demo clip's NH-16 sector
+ * so toggling CT outage forces a genuine live Level-1 failover on every crash clip.
+ */
+export function primaryLevel1HfrForClip(clipId: string): { hfrId: string; shortLabel: string } {
+  const up = clipId.trim().toUpperCase();
+  if (up === "C") {
+    return { hfrId: KIMS_HFR, shortLabel: "KIMS CT down" };
+  }
+  if (up === "A" || up === "B" || up === "D") {
+    return { hfrId: AIIMS_HFR, shortLabel: "AIIMS CT down" };
+  }
+  return { hfrId: SCB_HFR, shortLabel: "SCB CT down" };
+}
 
 const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 interface ChaosToggleProps {
+  clipId?: string;
   faults: ChaosFaultState;
   onChange: (next: ChaosFaultState) => void;
   onAfterFlip: (next: ChaosFaultState) => void;
@@ -18,13 +36,44 @@ interface ChaosToggleProps {
 
 /**
  * Compact 9999px Chaos Fault Injection Pills for the single-bar Simulator control strip.
- * Calm tonal surface highlight on hover (0px movement), crisp press feedback on pointer-down.
+ * Calm tonal surface highlight on hover (0px movement), crisp press feedback on pointer-down,
+ * and automatic CT restoration on clip switch or unmount so hospital state never leaks.
  */
-export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosToggleProps) {
+export function ChaosToggle({ clipId = "B", faults, onChange, onAfterFlip, disabled }: ChaosToggleProps) {
   const { refreshHospitals } = useLive();
   const [pendingCt, setPendingCt] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ctLockRef = useRef(false);
+  const disabledHfrsRef = useRef<Set<string>>(new Set());
+
+  const target = primaryLevel1HfrForClip(clipId);
+
+  useEffect(() => {
+    return () => {
+      if (disabledHfrsRef.current.size === 0) return;
+      const toRestore = [...disabledHfrsRef.current];
+      disabledHfrsRef.current.clear();
+      for (const hfr of toRestore) {
+        void apiPost("/api/v1/simulator/chaos", { hfr_id: hfr, ct_functional: true }).catch(() => undefined);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!faults.ctDown) return;
+    if (disabledHfrsRef.current.has(target.hfrId) && disabledHfrsRef.current.size === 1) return;
+    const stale = [...disabledHfrsRef.current].filter((h) => h !== target.hfrId);
+    for (const hfr of stale) {
+      disabledHfrsRef.current.delete(hfr);
+      void apiPost("/api/v1/simulator/chaos", { hfr_id: hfr, ct_functional: true }).catch(() => undefined);
+    }
+    if (!disabledHfrsRef.current.has(target.hfrId)) {
+      disabledHfrsRef.current.add(target.hfrId);
+      void apiPost("/api/v1/simulator/chaos", { hfr_id: target.hfrId, ct_functional: false })
+        .then(() => refreshHospitals())
+        .catch(() => undefined);
+    }
+  }, [faults.ctDown, refreshHospitals, target.hfrId]);
 
   const toggleCut4g = () => {
     if (disabled) return;
@@ -40,14 +89,23 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
     onAfterFlip(next);
   };
 
-  const toggleScbCt = async () => {
+  const togglePrimaryCt = async () => {
     if (disabled || ctLockRef.current) return;
     ctLockRef.current = true;
     const nextDown = !faults.ctDown;
     setPendingCt(true);
     setError(null);
     try {
-      await apiPost("/api/v1/simulator/chaos", { hfr_id: SCB_HFR, ct_functional: !nextDown });
+      if (nextDown) {
+        await apiPost("/api/v1/simulator/chaos", { hfr_id: target.hfrId, ct_functional: false });
+        disabledHfrsRef.current.add(target.hfrId);
+      } else {
+        const toRestore = new Set<string>([target.hfrId, ...disabledHfrsRef.current]);
+        disabledHfrsRef.current.clear();
+        await Promise.all(
+          [...toRestore].map((hfr) => apiPost("/api/v1/simulator/chaos", { hfr_id: hfr, ct_functional: true })),
+        );
+      }
       const next: ChaosFaultState = { ...faults, ctDown: nextDown };
       onChange(next);
       refreshHospitals();
@@ -64,7 +122,7 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
 
   const pillClass = (active: boolean, variant: "neutral" | "critical" | "urgent") => {
     const base =
-      "press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium " +
+      "press inline-flex min-h-[44px] sm:h-8 sm:min-h-0 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium " +
       "transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] " +
       "disabled:cursor-default disabled:opacity-50";
     if (!active) {
@@ -100,12 +158,12 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
           aria-pressed={faults.ctDown}
           aria-busy={pendingCt}
           disabled={busy}
-          onClick={() => void toggleScbCt()}
+          onClick={() => void togglePrimaryCt()}
           data-testid="chaos-scb-ct"
           className={pillClass(faults.ctDown, "critical")}
         >
           {faults.ctDown ? <AlertTriangle {...ICON} /> : <ScanLine {...ICON} className="text-ink-icon" />}
-          <span>SCB CT down</span>
+          <span>{target.shortLabel}</span>
         </button>
 
         <button

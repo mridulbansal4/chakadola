@@ -20,8 +20,12 @@ export const P = {
   Q2: 'ATLS_Q2_HEMORRHAGE',
   PRESSURE: 'ATLS_ACT_DIRECT_PRESSURE',
   Q3: 'ATLS_Q3_UNCONSCIOUS',
+  RECOVERY_POSITION: 'ATLS_ACT_RECOVERY_POSITION',
   Q4: 'ATLS_Q4_ENTRAPPED',
   ENTRAPPED: 'ATLS_ACT_DO_NOT_MOVE_ENTRAPPED',
+  DO_NOT_MOVE: 'ATLS_ACT_DO_NOT_MOVE',
+  NO_WATER: 'ATLS_ACT_NO_WATER_NO_MEDS',
+  FIRE_EVACUATE: 'ATLS_ACT_FIRE_EVACUATE',
   KEEP_WARM: 'ATLS_ACT_KEEP_WARM_WAIT',
   CLARIFY: 'ATLS_CLARIFY_YES_NO',
   HANDOVER: 'ATLS_DONE_HANDOVER',
@@ -122,13 +126,17 @@ export function step(s: FsmState, input: Input): FsmState {
   if (input === 'REPEAT') return { ...s, prompts: [QUESTION_PROMPT[q]], turn: s.turn + 1 };
   if (input === 'UNCLEAR') return { ...s, prompts: [P.CLARIFY, QUESTION_PROMPT[q]], turn: s.turn + 1 };
   const action = ACTION_ON[q][input];
+  const stepActions: string[] = action ? [action] : [];
+  if (q === 'Q3_UNCONSCIOUS' && input === 'YES' && s.answers.Q1_AIRWAY === 'NO') {
+    stepActions.push(P.RECOVERY_POSITION);
+  }
   const next = nextNode(q);
   const tail = next === 'DONE' ? [P.KEEP_WARM, P.HANDOVER] : [QUESTION_PROMPT[next]];
   return {
     node: next,
     answers: { ...s.answers, [q]: input },
-    actions: action ? [...s.actions, action] : s.actions,
-    prompts: [...(action ? [action] : []), ...tail],
+    actions: stepActions.length ? [...s.actions, ...stepActions] : s.actions,
+    prompts: [...stepActions, ...tail],
     turn: s.turn + 1,
   };
 }

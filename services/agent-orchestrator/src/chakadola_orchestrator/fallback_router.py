@@ -32,14 +32,16 @@ def capable(h: dict[str, Any], sev: dict[str, Any], blood: dict[str, dict[str, A
     reasons: list[str] = []
     if h["tpl_tier"] == "LEVEL_4_CHC":
         reasons.append(f"{h['hfr_id']}: LEVEL_4_CHC cannot provide definitive trauma care")
-    if sev.get("p_tbi", 0) >= 0.4 and not (h["ct_functional"] and h["neurosurgeon_on_call"]):
+    if sev.get("p_tbi", 0) >= 0.45 and not (h["ct_functional"] and h["neurosurgeon_on_call"]):
         reasons.append(f"{h['hfr_id']}: CT/neurosurgery unavailable for suspected TBI")
-    if sev.get("p_hemorrhage", 0) >= 0.4:
+    severe_bleed = bool(sev.get("hemorrhage_severe")) or float(sev.get("p_hemorrhage", 0)) >= 0.80
+    if severe_bleed or float(sev.get("p_hemorrhage", 0)) >= 0.40:
         if not h["ot_available"]:
             reasons.append(f"{h['hfr_id']}: no OT for hemorrhage control")
-        if blood.get(h["hfr_id"], {}).get("o_neg_prbc_units", 0) < 2:
-            reasons.append(f"{h['hfr_id']}: <2 O-neg PRBC units (e-RaktKosh)")
-    if sev.get("airway_compromised") and h["icu_ventilators_free"] < 1:
+        req_units = 4 if severe_bleed else 2
+        if blood.get(h["hfr_id"], {}).get("o_neg_prbc_units", 0) < req_units:
+            reasons.append(f"{h['hfr_id']}: <{req_units} O-neg PRBC units (e-RaktKosh)")
+    if (sev.get("airway_compromised") or float(sev.get("iss_hat", 0)) >= 25.0) and h["icu_ventilators_free"] < 1:
         reasons.append(f"{h['hfr_id']}: no free ICU ventilator")
     return not reasons, reasons
 
@@ -89,7 +91,12 @@ def solve(seed: Seed, lat: float, lon: float, sev: dict[str, Any], incident_id: 
     transport = drive_min(lat, lon, best["lat"], best["lon"])
     pit: dict[str, Any] | None = None
     air_secured: float | None = None
-    if sev.get("airway_compromised") and transport > 12:
+    needs_pitstop = bool(
+        sev.get("airway_compromised")
+        or sev.get("hemorrhage_severe")
+        or float(sev.get("p_hemorrhage", 0)) >= 0.80
+    )
+    if needs_pitstop and transport > 20.0:
         bays = [h for h in hospitals if h.get("airway_bay_ready") and h["hfr_id"] != best["hfr_id"]
                 and drive_min(lat, lon, h["lat"], h["lon"]) < transport]
         if bays:

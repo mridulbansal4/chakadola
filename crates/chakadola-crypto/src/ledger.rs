@@ -153,21 +153,33 @@ impl Ledger {
         } else {
             Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
         };
-        let inc = self.incidents.entry(incident_id).or_default();
-        let prev_root = hex::encode(inc.tree.root());
-        let leaf_index = inc.tree.len() as u64;
-        inc.tree.push_data(&raw);
-        let leaf_hash = inc
-            .tree
-            .leaf(inc.tree.len() - 1)
+        let mut next_tree = self
+            .incidents
+            .get(&incident_id)
+            .map(|i| i.tree.clone())
+            .unwrap_or_default();
+        let prev_root = hex::encode(next_tree.root());
+        let leaf_index = next_tree.len() as u64;
+        next_tree.push_data(&raw);
+        let leaf_hash = next_tree
+            .leaf(next_tree.len() - 1)
             .map(hex::encode)
             .unwrap_or_default();
-        let new_root = hex::encode(inc.tree.root());
+        let new_root = hex::encode(next_tree.root());
         let msg = node_sig_message(&incident_id, leaf_index, &p_hash, &new_root);
         let sig = match existing_sig.map(str::trim).filter(|s| !s.is_empty()) {
-            Some(s) if verify_hex(&node.pubkey_hex(), msg.as_bytes(), s) => s.to_lowercase(),
-            _ => node.sign_hex(msg.as_bytes()),
+            Some(s) => {
+                if !verify_hex(&node.pubkey_hex(), msg.as_bytes(), s) {
+                    return Err(
+                        "existing_sig failed Ed25519 verification against node pubkey".into(),
+                    );
+                }
+                s.to_lowercase()
+            }
+            None => node.sign_hex(msg.as_bytes()),
         };
+        let inc = self.incidents.entry(incident_id).or_default();
+        inc.tree = next_tree;
         let rec = LeafRecord {
             leaf_index,
             incident_id,
@@ -377,5 +389,20 @@ mod tests {
         assert_eq!(rehydrated.root_hex(&id), orig.root_hex(&id));
         let cp = rehydrated.consistency_proof(&id, 1, 2).unwrap();
         assert!(cp.verified);
+
+        let tampered_sig = "00".repeat(64);
+        assert!(
+            rehydrated
+                .append_prehashed(
+                    &node,
+                    id,
+                    LedgerEventType::T3ErSoftlockAdmitted,
+                    &t0.payload_sha256,
+                    t0.created_at_utc.clone(),
+                    Some(&tampered_sig),
+                )
+                .is_err()
+        );
+        assert_eq!(rehydrated.tree_size(&id), 2);
     }
 }

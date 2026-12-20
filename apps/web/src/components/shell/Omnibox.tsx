@@ -1,11 +1,12 @@
 "use client";
 import { ArrowUp, Loader2, Mic, MicOff, Plus, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { filterPresets } from "@/lib/omnibox";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { filterPresets, parseCommand } from "@/lib/omnibox";
 import { useOmnibox } from "./use-omnibox";
 import { useVoice } from "./use-voice";
 
 export const OMNIBOX_FOCUS_EVENT = "chakadola:focus-omnibox";
+export const OMNIBOX_OPEN_EVENT = "chakadola:open-omnibox";
 
 export function Omnibox({
   autoFocus = false,
@@ -18,28 +19,70 @@ export function Omnibox({
 } = {}) {
   const [value, setValue] = useState("");
   const [presetsOpen, setPresetsOpen] = useState(defaultOpenPresets);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const { run, busy, result, clear } = useOmnibox();
+  const { run, busy, result, setMessage, clear } = useOmnibox();
 
   const matchingPresets = useMemo(() => filterPresets(value), [value]);
 
   const submit = useCallback(
-    (text: string) => {
+    async (text: string) => {
       if (!text.trim() || busy) return;
       setPresetsOpen(false);
-      void run(text);
+      setActiveIndex(-1);
       setValue("");
-      onExecuted?.();
+      const outcome = await run(text);
+      if (outcome.navigated) {
+        onExecuted?.();
+      }
     },
     [run, busy, onExecuted],
   );
 
-  const voice = useVoice(useCallback((t: string) => submit(t), [submit]));
+  const handleVoiceError = useCallback(
+    (msg: string) => {
+      setPresetsOpen(false);
+      setMessage({ tone: "error", text: msg });
+    },
+    [setMessage],
+  );
+
+  const voice = useVoice(
+    useCallback(
+      (t: string) => {
+        void submit(t);
+      },
+      [submit],
+    ),
+    handleVoiceError,
+  );
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    submit(value);
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    if (presetsOpen && activeIndex >= 0 && matchingPresets[activeIndex]) {
+      void submit(matchingPresets[activeIndex].command);
+      return;
+    }
+    if (parseCommand(trimmed).kind === "unknown" && matchingPresets.length > 0) {
+      void submit(matchingPresets[0]!.command);
+      return;
+    }
+    void submit(trimmed);
+  };
+
+  const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" && matchingPresets.length > 0) {
+      e.preventDefault();
+      if (!presetsOpen) setPresetsOpen(true);
+      setActiveIndex((prev) => (prev + 1) % matchingPresets.length);
+    } else if (e.key === "ArrowUp" && matchingPresets.length > 0) {
+      e.preventDefault();
+      if (!presetsOpen) setPresetsOpen(true);
+      setActiveIndex((prev) => (prev <= 0 ? matchingPresets.length - 1 : prev - 1));
+    }
   };
 
   useEffect(() => {
@@ -54,6 +97,7 @@ export function Omnibox({
     const onFocusCommand = () => {
       clear();
       setPresetsOpen(true);
+      setActiveIndex(-1);
       inputRef.current?.focus({ preventScroll: true });
       inputRef.current?.select();
     };
@@ -72,11 +116,13 @@ export function Omnibox({
     const onPointerDown = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setPresetsOpen(false);
+        setActiveIndex(-1);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setPresetsOpen(false);
+        setActiveIndex(-1);
         inputRef.current?.focus({ preventScroll: true });
       }
     };
@@ -96,18 +142,19 @@ export function Omnibox({
         role="search"
         aria-label="Command omnibox"
         onSubmit={onSubmit}
-        className="surface-elevated glow-omnibox flex h-11 w-full items-center gap-2 rounded-pill px-2 focus-within:border-[var(--ring-focus)]"
+        className="surface-elevated glow-omnibox flex min-h-[48px] w-full items-center gap-2 rounded-pill px-1.5 focus-within:border-[var(--ring-focus)] sm:h-11 sm:min-h-0 sm:px-2"
       >
         <button
           type="button"
           onClick={() => {
             clear();
+            setActiveIndex(-1);
             setPresetsOpen((prev) => !prev);
           }}
           aria-expanded={presetsOpen}
           aria-controls="omnibox-presets"
           aria-label={presetsOpen ? "Close quick command presets" : "Open quick command presets"}
-          className="press inline-flex size-8 shrink-0 items-center justify-center rounded-pill bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink-black"
+          className="press inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink-black sm:size-8"
         >
           <Plus
             size={16}
@@ -124,9 +171,11 @@ export function Omnibox({
           ref={inputRef}
           id="omnibox-input"
           value={value}
+          onKeyDown={onInputKeyDown}
           onChange={(e) => {
             const next = e.target.value;
             setValue(next);
+            setActiveIndex(-1);
             if (next.trim()) {
               clear();
               setPresetsOpen(true);
@@ -135,7 +184,7 @@ export function Omnibox({
           placeholder="Ask or command: replay B, ais140, preempt veera, bsa63…"
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-base leading-6 text-ink placeholder:text-ink-muted focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[16px] leading-6 text-ink placeholder:text-ink-muted focus:outline-none sm:text-base"
         />
 
         {!value ? (
@@ -153,7 +202,7 @@ export function Omnibox({
             onClick={voice.toggle}
             aria-pressed={voice.listening}
             aria-label={voice.listening ? "Stop voice dictation" : "Dictate command by voice"}
-            className={`press inline-flex size-8 shrink-0 items-center justify-center rounded-pill ${
+            className={`press inline-flex size-11 shrink-0 items-center justify-center rounded-pill sm:size-8 ${
               voice.listening
                 ? "bg-tint-p1 text-p1"
                 : "text-ink-icon hover:bg-chip hover:text-ink-black"
@@ -171,7 +220,7 @@ export function Omnibox({
           type="submit"
           disabled={busy || !value.trim()}
           aria-busy={busy || undefined}
-          className="press inline-grid h-8 shrink-0 place-items-center rounded-pill bg-sky px-3 text-[13px] leading-5 font-medium text-on-sky hover:brightness-[0.97] disabled:cursor-default disabled:opacity-50"
+          className="press inline-grid min-h-[44px] shrink-0 place-items-center rounded-pill bg-sky px-3.5 text-[13px] leading-5 font-medium text-on-sky hover:brightness-[0.97] disabled:cursor-default disabled:opacity-50 sm:h-8 sm:min-h-0 sm:px-3"
         >
           <span
             className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${busy ? "invisible" : ""}`}
@@ -198,21 +247,28 @@ export function Omnibox({
           className="bezel-card absolute top-[calc(100%+8px)] left-0 z-40 max-h-[340px] w-full overflow-y-auto overscroll-contain rounded-card shadow-[var(--shadow-omnibox)]"
         >
           <p className="border-b border-border-subtle px-4 py-2 text-xs text-ink-muted">
-            Command presets · click to execute immediately
+            Command presets · ↑↓ to select · click or Enter to execute
           </p>
           <ul className="divide-y divide-border-subtle">
-            {matchingPresets.map((item) => (
-              <li key={item.command}>
-                <button
-                  type="button"
-                  onClick={() => submit(item.command)}
-                  className="press flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13.5px] text-ink hover:bg-surface-subtle hover:text-ink-black"
-                >
-                  <span className="truncate">{item.description}</span>
-                  <code className="shrink-0 font-mono tabular text-xs text-ink-muted">{item.command}</code>
-                </button>
-              </li>
-            ))}
+            {matchingPresets.map((item, idx) => {
+              const highlighted = idx === activeIndex;
+              return (
+                <li key={item.command}>
+                  <button
+                    type="button"
+                    onClick={() => void submit(item.command)}
+                    className={`press flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13.5px] sm:min-h-0 ${
+                      highlighted
+                        ? "bg-chip text-ink-black"
+                        : "text-ink hover:bg-surface-subtle hover:text-ink-black"
+                    }`}
+                  >
+                    <span className="truncate">{item.description}</span>
+                    <code className="shrink-0 font-mono tabular text-xs text-ink-muted">{item.command}</code>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}
@@ -238,7 +294,7 @@ export function Omnibox({
             type="button"
             onClick={clear}
             aria-label="Dismiss command status"
-            className="press inline-flex size-6 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+            className="press inline-flex size-8 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-6"
           >
             <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>

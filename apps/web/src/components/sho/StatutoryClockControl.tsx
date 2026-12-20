@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Clock,
   Loader2,
+  RotateCcw,
   Scale,
   Shield,
   ShieldAlert,
@@ -22,6 +23,8 @@ const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 export interface StatutoryClockControlProps {
   caseId?: string | null;
+  activeCase?: PMRahatPreAuthCase | null;
+  clockOffsetHours?: number;
   onUpdated?: () => void;
 }
 
@@ -95,52 +98,52 @@ interface ClockAdvanceResponse {
 }
 
 interface AdvanceStep {
-  id: "shift_6h" | "collector_18h" | "cliff_25h";
+  id: "shift_6h" | "collector_18h" | "cliff_25h" | "reset_0h";
   hours: number;
+  reset?: boolean;
   label: string;
   busyLabel: string;
   testId: string;
   primary?: boolean;
 }
 
-const ADVANCE_STEPS: readonly AdvanceStep[] = [
-  {
-    id: "shift_6h",
-    hours: 6,
-    label: "+6h shift check",
-    busyLabel: "Advancing +6h…",
-    testId: "sho-clock-advance-6h",
-  },
-  {
-    id: "collector_18h",
-    hours: 18,
-    label: "+18h Collector escalation",
-    busyLabel: "Advancing +18h…",
-    testId: "sho-clock-advance-18h",
-    primary: true,
-  },
-  {
-    id: "cliff_25h",
-    hours: 25,
-    label: "+25h timeout cliff test",
-    busyLabel: "Advancing +25h…",
-    testId: "sho-clock-advance-25h",
-  },
-];
+const IST_TIME_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
 
-function formatUtcTimestamp(isoStr: string | null | undefined, includeDate = false): string {
+const IST_DATE_TIME_FMT = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function formatIstTimestamp(isoStr: string | null | undefined, includeDate = false): string {
   if (!isoStr) return "—";
   const ms = Date.parse(isoStr);
   if (Number.isNaN(ms)) return "—";
   const d = new Date(ms);
-  const hh = pad2(d.getUTCHours());
-  const mm = pad2(d.getUTCMinutes());
-  const ss = pad2(d.getUTCSeconds());
-  if (!includeDate) return `${hh}:${mm}:${ss} UTC`;
-  const yyyy = d.getUTCFullYear();
-  const mo = pad2(d.getUTCMonth() + 1);
-  const dd = pad2(d.getUTCDate());
-  return `${yyyy}-${mo}-${dd} ${hh}:${mm} UTC`;
+  try {
+    if (!includeDate) {
+      return `${IST_TIME_FMT.format(d)} IST`;
+    }
+    return `${IST_DATE_TIME_FMT.format(d)} IST`;
+  } catch {
+    const istMs = ms + 5.5 * HOUR_MS;
+    const ist = new Date(istMs);
+    const hh = pad2(ist.getUTCHours());
+    const mm = pad2(ist.getUTCMinutes());
+    const ss = pad2(ist.getUTCSeconds());
+    if (!includeDate) return `${hh}:${mm}:${ss} IST`;
+    return `${ist.getUTCFullYear()}-${pad2(ist.getUTCMonth() + 1)}-${pad2(ist.getUTCDate())} ${hh}:${mm} IST`;
+  }
 }
 
 function formatOffsetHours(hours: number): string {
@@ -173,12 +176,14 @@ function sentenceStatus(raw: string | null | undefined): string {
  */
 export function StatutoryClockControl({
   caseId = null,
+  activeCase: activeCaseProp,
+  clockOffsetHours: clockOffsetProp,
   onUpdated,
 }: StatutoryClockControlProps) {
   const now = useNow(1000);
   const { state } = useLive();
-  const healthApi = useApi<HealthProbe>("/health", 20000);
-  const casesApi = useApi<unknown>("/api/v1/pm-rahat/cases", 15000);
+  const healthApi = useApi<HealthProbe>(clockOffsetProp === undefined ? "/health" : null, 20000);
+  const casesApi = useApi<unknown>(activeCaseProp === undefined ? "/api/v1/pm-rahat/cases" : null, 15000);
 
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [pendingStep, setPendingStep] = useState<AdvanceStep["id"] | null>(null);
@@ -205,25 +210,28 @@ export function StatutoryClockControl({
   );
 
   useEffect(() => {
-    if (liveCaseEventCount > 0) {
+    if (liveCaseEventCount > 0 && activeCaseProp === undefined) {
       void casesApi.reload();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveCaseEventCount]);
+  }, [liveCaseEventCount, activeCaseProp]);
 
   useEffect(() => {
-    if (caseId) {
+    if (caseId && activeCaseProp === undefined) {
       void casesApi.reload();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caseId]);
+  }, [caseId, activeCaseProp]);
 
   const allCases = useMemo(
     () => asArray<StatutoryCaseRow>(casesApi.data, "cases").filter((c) => Boolean(c?.case_id)),
     [casesApi.data],
   );
 
-  const activeCase = useMemo(() => {
+  const activeCase = useMemo<StatutoryCaseRow | null>(() => {
+    if (activeCaseProp !== undefined) {
+      return (activeCaseProp as StatutoryCaseRow | null) ?? null;
+    }
     if (caseId) {
       const exact = allCases.find((c) => c.case_id === caseId);
       if (exact) return exact;
@@ -232,7 +240,7 @@ export function StatutoryClockControl({
       (c) => !c.police_verified_at && c.case_status !== "POLICE_VERIFIED_ACTIVE",
     );
     return firstPending ?? allCases[0] ?? null;
-  }, [allCases, caseId]);
+  }, [activeCaseProp, allCases, caseId]);
 
   const incidentPath = activeCase?.incident_id
     ? `/api/v1/incidents/${encodeURIComponent(activeCase.incident_id)}`
@@ -242,9 +250,11 @@ export function StatutoryClockControl({
 
   const offsetHours =
     lastAdvance?.offsetHours ??
-    (typeof healthApi.data?.clock_offset_hours === "number"
-      ? healthApi.data.clock_offset_hours
-      : 0);
+    (typeof clockOffsetProp === "number"
+      ? clockOffsetProp
+      : typeof healthApi.data?.clock_offset_hours === "number"
+        ? healthApi.data.clock_offset_hours
+        : 0);
 
   const simNowMs = useMemo<number | null>(() => {
     if (lastAdvance) {
@@ -262,13 +272,53 @@ export function StatutoryClockControl({
 
   const simClockLabel = useMemo(() => {
     if (simNowMs !== null) {
-      return formatUtcTimestamp(new Date(simNowMs).toISOString(), false);
+      return formatIstTimestamp(new Date(simNowMs).toISOString(), false);
     }
     if (lastAdvance?.nowUtc) {
-      return formatUtcTimestamp(lastAdvance.nowUtc, false);
+      return formatIstTimestamp(lastAdvance.nowUtc, false);
     }
-    return "NIC NTP sync";
+    return "NIC NTP sync (IST)";
   }, [simNowMs, lastAdvance]);
+
+  const windowHours = activeCase?.window_hours === 48 ? 48 : 24;
+  const dcDueHours = windowHours === 48 ? 30 : 18;
+  const cliffHours = windowHours === 48 ? 49 : 25;
+
+  const advanceSteps = useMemo<readonly AdvanceStep[]>(
+    () => [
+      {
+        id: "shift_6h",
+        hours: 6,
+        label: "+6h shift check",
+        busyLabel: "Advancing +6h…",
+        testId: "sho-clock-advance-6h",
+      },
+      {
+        id: "collector_18h",
+        hours: dcDueHours,
+        label: `+${dcDueHours}h Collector escalation`,
+        busyLabel: `Advancing +${dcDueHours}h…`,
+        testId: "sho-clock-advance-18h",
+        primary: true,
+      },
+      {
+        id: "cliff_25h",
+        hours: cliffHours,
+        label: `+${cliffHours}h timeout cliff test`,
+        busyLabel: `Advancing +${cliffHours}h…`,
+        testId: "sho-clock-advance-25h",
+      },
+      {
+        id: "reset_0h",
+        hours: 0,
+        reset: true,
+        label: "Reset 0h (NTP)",
+        busyLabel: "Resetting…",
+        testId: "sho-clock-reset",
+      },
+    ],
+    [cliffHours, dcDueHours],
+  );
 
   const advanceClock = async (step: AdvanceStep) => {
     if (advanceLockRef.current) return;
@@ -276,10 +326,15 @@ export function StatutoryClockControl({
     setPendingStep(step.id);
     setErrorMsg(null);
     try {
-      const res = await apiPost<ClockAdvanceResponse>("/api/v1/simulator/clock/advance", {
-        hours: step.hours,
-        minutes: 0,
-      });
+      const payload = step.reset
+        ? { hours: 0, minutes: 0, reset: true }
+        : { hours: step.hours, minutes: 0 };
+      const res = await apiPost<ClockAdvanceResponse>(
+        "/api/v1/simulator/clock/advance",
+        payload,
+        false,
+        25_000,
+      );
       setLastAdvance({
         nowUtc: res.now_utc,
         offsetHours: res.offset_hours,
@@ -288,8 +343,8 @@ export function StatutoryClockControl({
         recordedClientMs: Date.now(),
       });
       await Promise.all([
-        casesApi.reload(),
-        healthApi.reload(),
+        activeCaseProp === undefined ? casesApi.reload() : Promise.resolve(),
+        clockOffsetProp === undefined ? healthApi.reload() : Promise.resolve(),
         incidentPath ? incidentApi.reload() : Promise.resolve(),
       ]);
       onUpdated?.();
@@ -306,8 +361,6 @@ export function StatutoryClockControl({
     activeCase &&
       (activeCase.police_verified_at || activeCase.case_status === "POLICE_VERIFIED_ACTIVE"),
   );
-  const windowHours = activeCase?.window_hours === 48 ? 48 : 24;
-  const dcDueHours = windowHours === 48 ? 30 : 18;
   const escalations = activeCase?.escalations ?? [];
   const clausesApplied = useMemo(() => new Set(activeCase?.clauses_applied ?? ["6.3"]), [activeCase?.clauses_applied]);
 
@@ -406,18 +459,22 @@ export function StatutoryClockControl({
           aria-label="Advance sandbox statutory clock"
           className="flex flex-wrap items-center gap-2"
         >
-          {ADVANCE_STEPS.map((step) => {
+          {advanceSteps.map((step) => {
             const isBusy = pendingStep === step.id;
             const isDisabled = pendingStep !== null || liveModeDisabled;
             const toneCls = step.primary
               ? "border-transparent bg-sky text-on-sky hover:brightness-[0.97]"
-              : "border-transparent bg-chip text-ink hover:bg-surface-subtle hover:text-ink-black";
+              : step.reset
+                ? "border-hairline bg-surface text-ink hover:bg-surface-subtle hover:text-ink-black"
+                : "border-transparent bg-chip text-ink hover:bg-surface-subtle hover:text-ink-black";
             const StepIcon =
               step.id === "collector_18h"
                 ? ShieldAlert
                 : step.id === "cliff_25h"
                   ? AlertTriangle
-                  : Clock;
+                  : step.id === "reset_0h"
+                    ? RotateCcw
+                    : Clock;
 
             return (
               <button
@@ -427,7 +484,7 @@ export function StatutoryClockControl({
                 disabled={isDisabled}
                 aria-busy={isBusy || undefined}
                 onClick={() => void advanceClock(step)}
-                className={`press inline-grid h-9 cursor-pointer place-items-center rounded-pill border px-4 text-[13px] leading-5 font-medium whitespace-nowrap select-none disabled:cursor-default disabled:opacity-50 ${toneCls}`}
+                className={`press inline-grid min-h-[44px] cursor-pointer place-items-center rounded-pill border px-4 text-[13px] leading-5 font-medium whitespace-nowrap select-none disabled:cursor-default disabled:opacity-50 sm:h-9 sm:min-h-0 ${toneCls}`}
               >
                 <span
                   className={`col-start-1 row-start-1 inline-flex items-center gap-2 ${
@@ -463,7 +520,7 @@ export function StatutoryClockControl({
           aria-expanded={inspectorOpen}
           aria-controls="sho-statutory-inspector-panel"
           onClick={() => setInspectorOpen((prev) => !prev)}
-          className="press inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill px-3 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black"
+          className="press inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-pill px-3 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black sm:h-9 sm:min-h-0"
         >
           <span>{inspectorOpen ? "Hide statutory ledger" : "Show statutory ledger"}</span>
           <ChevronDown
@@ -482,7 +539,7 @@ export function StatutoryClockControl({
         </p>
       ) : lastAdvance ? (
         <p role="status" className="mt-3 font-mono tabular text-xs text-ink-2">
-          Applied {lastAdvance.stepLabel} · simulated clock {formatUtcTimestamp(lastAdvance.nowUtc, true)} (
+          Applied {lastAdvance.stepLabel} · simulated clock {formatIstTimestamp(lastAdvance.nowUtc, true)} (
           {formatOffsetHours(lastAdvance.offsetHours)})
           {lastAdvance.cases.length > 0
             ? ` · ${escalatedCountInAdvance} of ${lastAdvance.cases.length} dossier(s) at District Collector escalation`
@@ -594,9 +651,9 @@ export function StatutoryClockControl({
                     }`}
                   >
                     {sdpoEscalation
-                      ? `T+12h SDPO (${formatUtcTimestamp(sdpoEscalation.fired_at_utc)})`
+                      ? `T+12h SDPO (${formatIstTimestamp(sdpoEscalation.fired_at_utc)})`
                       : shoReminder
-                        ? `T+2h SHO (${formatUtcTimestamp(shoReminder.fired_at_utc)})`
+                        ? `T+2h SHO (${formatIstTimestamp(shoReminder.fired_at_utc)})`
                         : isVerified
                           ? "Cleared"
                           : "Pending T+2h"}
@@ -624,7 +681,7 @@ export function StatutoryClockControl({
                   >
                     {dcEscalated
                       ? dcEscalationEntry
-                        ? `Escalated (${formatUtcTimestamp(dcEscalationEntry.fired_at_utc)})`
+                        ? `Escalated (${formatIstTimestamp(dcEscalationEntry.fired_at_utc)})`
                         : "Collector escalated"
                       : isVerified
                         ? "Not needed"
@@ -695,7 +752,7 @@ export function StatutoryClockControl({
                 <div className="flex items-baseline justify-between gap-3 py-3">
                   <dt className="text-ink-2">Invoked at (NIC NTP)</dt>
                   <dd className="font-mono tabular font-medium text-ink">
-                    {invokedIso ? formatUtcTimestamp(invokedIso, true) : "At T0 crash fusion"}
+                    {invokedIso ? formatIstTimestamp(invokedIso, true) : "At T0 crash fusion"}
                   </dd>
                 </div>
 
@@ -706,7 +763,7 @@ export function StatutoryClockControl({
                   </dd>
                   <dd className="w-full font-mono tabular text-ink-muted">
                     {purgeIso
-                      ? `Scheduled ${formatUtcTimestamp(purgeIso, true)} · 30d transient transcript erasure`
+                      ? `Scheduled ${formatIstTimestamp(purgeIso, true)} · 30d transient transcript erasure`
                       : "T0 + 30 days transient triage audio/transcript erasure (DPDP Sec 8(7))"}
                   </dd>
                 </div>

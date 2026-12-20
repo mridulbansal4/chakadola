@@ -14,7 +14,7 @@ import math
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .seed import Seed, haversine_km
 
@@ -37,6 +37,8 @@ def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 
 class SurvivalCurveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     delta_v_kmh: float = Field(default=48.0, ge=0.0, le=300.0)
     peak_g: float = Field(default=6.8, ge=0.0, le=150.0)
     airway_compromised: bool = False
@@ -53,6 +55,8 @@ class SurvivalCurveRequest(BaseModel):
 
 
 class CorridorStagingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     condition: CorridorCondition = "MONSOON_RAIN"
     hour_ist: int = Field(default=21, ge=0, le=23)
 
@@ -152,13 +156,19 @@ class CompetingRisksTraumaHazardEngine:
 
         # Pathway clinical intervention milestones (extrapolating hydraulic extrication delay when entrapped)
         extrication_delay = 5.0 if entrap else 0.0
-        pitstop_eta = float(req.pitstop_eta_min) if req.pitstop_eta_min is not None else 9.0
+        has_pitstop = req.pitstop_eta_min is not None
+        pitstop_eta = float(req.pitstop_eta_min) if has_pitstop else 0.0
         t_rakshak = float(req.rakshak_response_min)
         t_euc_phc = float(req.euclidean_eta_min) + extrication_delay
         t_euc_ot = t_euc_phc + float(req.secondary_transfer_min)
-        t_pitstop = pitstop_eta + extrication_delay
         t_chak_ot = float(req.chakadola_eta_min) + extrication_delay
-        t_pit_ot = max(t_chak_ot, t_pitstop) + self.PITSTOP_DWELL_MIN
+        t_pitstop = pitstop_eta + extrication_delay if has_pitstop else None
+        # Positive onward CHC -> Level-1 leg plus 8-min airway/TXA dwell
+        t_pit_ot = (
+            max(t_chak_ot, float(t_pitstop) + 4.0) + self.PITSTOP_DWELL_MIN
+            if t_pitstop is not None
+            else t_chak_ot
+        )
 
         def h_airway_base(tau: float) -> float:
             # Weibull-Gamma Platinum-10 asphyxia surge peaking around t = 7.0 min (t in 4..12m)
@@ -214,11 +224,15 @@ class CompetingRisksTraumaHazardEngine:
             return m_air * h_airway_base(tau) + m_bleed * h_bleed_base(tau) + m_tbi * h_tbi_base(tau)
 
         def hazard_pitstop_8m(tau: float) -> float:
-            # Strongest active stage wins: Level-1 OT (t_pit_ot) > 8-min CHC airway bay (t_pitstop) > Rakshak
+            if t_pitstop is None:
+                return hazard_direct_tpl(tau)
+            # R-02: Level-4 CHC has NO CT/OT/O-Neg; it attenuates airway asphyxia (airway bay) & TXA packing (bleed)
             if tau >= t_pit_ot:
                 m_air, m_bleed, m_tbi = 0.04, 0.08, 0.08
             elif tau >= t_pitstop:
-                m_air, m_bleed, m_tbi = 0.08, 0.58, 0.78
+                m_air = 0.08 if airway else (0.35 if tau >= t_rakshak else 1.0)
+                m_bleed = 0.58 if bleed else (0.68 if tau >= t_rakshak else 1.0)
+                m_tbi = 0.84 if tau >= t_rakshak else 1.0
             elif tau >= t_rakshak:
                 m_air, m_bleed, m_tbi = 0.35, 0.68, 0.84
             else:
@@ -228,15 +242,17 @@ class CompetingRisksTraumaHazardEngine:
         minutes = list(range(0, 61, 2))
         euc_curve = self._integrate_survival(hazard_euclidean, minutes)
         chak_curve = self._integrate_survival(hazard_direct_tpl, minutes)
-        pit_curve = self._integrate_survival(hazard_pitstop_8m, minutes)
+        pit_curve = self._integrate_survival(hazard_pitstop_8m, minutes) if has_pitstop else list(chak_curve)
 
         s_euc = euc_curve[-1]
         s_chak = chak_curve[-1]
         s_pit = pit_curve[-1]
+        # R-02 gate: 8-min CHC pit-stop is eligible only when CHC exists, TPL ETA > 20m, and airway or severe bleed
+        pitstop_eligible = bool(has_pitstop and float(req.chakadola_eta_min) > 20.0 and (airway or bleed))
         optimal_pathway: Literal["pitstop_8m", "direct_tpl"] = (
-            "pitstop_8m" if s_pit > s_chak else "direct_tpl"
+            "pitstop_8m" if (pitstop_eligible and s_pit > s_chak) else "direct_tpl"
         )
-        best_s = max(s_chak, s_pit)
+        best_s = s_pit if optimal_pathway == "pitstop_8m" else s_chak
 
         activate_mtp = bool(shock_index >= 1.0 or p_occult_bleed >= 0.58 or (bleed and dv >= 35.0))
         if activate_mtp:
@@ -280,10 +296,11 @@ class CompetingRisksTraumaHazardEngine:
             "mtp_protocol": mtp,
             "milestones": {
                 "rakshak_min": round(t_rakshak, 1),
-                "pitstop_min": round(t_pitstop, 1),
+                "pitstop_min": round(t_pitstop, 1) if t_pitstop is not None else None,
                 "chakadola_ot_min": round(t_chak_ot, 1),
                 "euclidean_ot_min": round(t_euc_ot, 1),
             },
+            "pitstop_eligible_r02": pitstop_eligible,
             "survival_at_60m": {
                 "euclidean": s_euc,
                 "chakadola": s_chak,
@@ -295,7 +312,7 @@ class CompetingRisksTraumaHazardEngine:
 
     @staticmethod
     def _integrate_survival(hazard_fn: Any, minutes: list[int]) -> list[float]:
-        """Midpoint Riemann integration on 0.25-min substeps guaranteeing S(0)=1 and strict monotonicity."""
+        """Midpoint Riemann integration on 0.25-min substeps guaranteeing S(0)=1 and weak monotonicity S(t+2)<=S(t)."""
         substeps = 8  # 2.0 min / 8 = 0.25 min step
         dt = 2.0 / substeps
         cum_h = 0.0
@@ -480,18 +497,17 @@ class HawkesCorridorStagingEngine:
             ]
             plat10_staged = sum(w for w, eta in zip(norm_w, staged_station_etas, strict=True) if eta <= 10.0)
         else:
+            staged_station_etas = list(base_station_etas)
             plat10_staged = plat10_base
 
         moved = [
             r for r in staging_plan
             if haversine_km(r["from_lat"], r["from_lon"], r["to_lat"], r["to_lon"]) >= 0.4
         ]
-        saved_pool = moved if moved else staging_plan
-        mean_saved = (
-            sum(float(r["eta_saved_min"]) for r in saved_pool) / len(saved_pool)
-            if saved_pool
-            else 0.0
-        )
+        # True risk-weighted corridor nearest-ALS expected ETA reduction (not single-unit cross-corridor travel)
+        base_expected_eta = sum(w * eta for w, eta in zip(norm_w, base_station_etas, strict=True))
+        staged_expected_eta = sum(w * eta for w, eta in zip(norm_w, staged_station_etas, strict=True))
+        mean_saved = max(0.0, base_expected_eta - staged_expected_eta)
 
         clean_profile = [
             {

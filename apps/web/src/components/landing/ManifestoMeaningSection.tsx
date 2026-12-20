@@ -147,7 +147,7 @@ export const GOLDEN_HOUR_ORGANS: readonly GoldenHourOrgan[] = [
     href: "/er",
     ctaLabel: "Check e-RaktKosh stock",
     icon: Droplets,
-    visibilityClass: "inline-flex",
+    visibilityClass: "hidden sm:inline-flex",
   },
   {
     id: "dpdp",
@@ -280,9 +280,9 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
     figure: "19.3%",
     unit: "claims stripped",
     headline: "19.3% PM-RAHAT loss",
-    submetric: "4,332 / 22,481 stripped of ₹1.5L · Oct 2026 order",
+    submetric: "4,332 / 22,481 (3,674 timeouts + 658 rejected)",
     explanation:
-      "24h police eDAR timeouts cancel NHA TMS 2.0 cover — prompting Odisha's Oct 2026 DC → DGP emergency directive",
+      "24h police eDAR delays strip ₹1.5L NHA TMS 2.0 cover — prompting Odisha's Oct 2026 DC → DGP emergency directive",
     citation: "Lok Sabha Unstarred Reply AU3077 (31 Jul 2026)",
   },
 ] as const;
@@ -347,7 +347,7 @@ function SineWaveOrb({
       aria-pressed={selected}
       aria-label={`${organ.code}: ${organ.label}`}
       onClick={onSelect}
-      className={`press ${organ.visibilityClass} size-10 shrink-0 items-center justify-center rounded-pill border shadow-[var(--shadow-card)] focus-visible:z-10 focus-visible:-outline-offset-2 sm:size-11 md:size-12 xl:size-14 ${
+      className={`press ${organ.visibilityClass} size-[44px] shrink-0 items-center justify-center rounded-pill border shadow-[var(--shadow-card)] focus-visible:z-10 focus-visible:-outline-offset-2 sm:size-11 md:size-12 xl:size-14 ${
         selected
           ? "border-ink bg-chip text-ink-black"
           : "border-hairline bg-surface text-ink-icon hover:bg-chip hover:text-ink-black"
@@ -474,7 +474,7 @@ export function ManifestoMeaningSection() {
       id="meaning"
       ref={sectionRef}
       aria-labelledby="meaning-manifesto-heading"
-      className="relative scroll-mt-20 overflow-x-clip py-20 sm:py-28"
+      className="relative scroll-mt-24 overflow-x-clip py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1400px] px-6 sm:px-8 lg:px-12">
         {/* Interactive Scroll-Scrubbed Sine-Wave Organ Ribbon + Hairline Readout */}
@@ -483,7 +483,7 @@ export function ManifestoMeaningSection() {
             <div
               role="group"
               aria-label="Golden-hour trauma mesh organs"
-              className="flex items-center justify-between gap-2 md:gap-2.5 lg:gap-3"
+              className="flex items-center justify-between gap-1.5 sm:gap-2 md:gap-2.5 lg:gap-3"
             >
               {GOLDEN_HOUR_ORGANS.map((organ, idx) => (
                 <SineWaveOrb
@@ -508,7 +508,7 @@ export function ManifestoMeaningSection() {
                   type="button"
                   onClick={() => stepOrgan(-1)}
                   aria-label="Previous golden-hour organ"
-                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                  className="press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-9 sm:min-h-0 sm:min-w-0"
                 >
                   <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -517,7 +517,7 @@ export function ManifestoMeaningSection() {
                   type="button"
                   onClick={() => stepOrgan(1)}
                   aria-label="Next golden-hour organ"
-                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                  className="press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-9 sm:min-h-0 sm:min-w-0"
                 >
                   <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -536,7 +536,7 @@ export function ManifestoMeaningSection() {
 
             <Link
               href={activeOrgan.href}
-              className="press inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-medium text-link hover:bg-tint-sky"
+              className="press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-medium text-link hover:bg-tint-sky sm:min-h-[36px]"
             >
               <span>{activeOrgan.ctaLabel}</span>
               <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -595,6 +595,7 @@ export function ManifestoMeaningSection() {
                 href="/simulator?clip=B&run=1"
                 tone="chip"
                 size="sm"
+                className="min-h-[44px] sm:min-h-9"
                 icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               >
                 Run live Tangi 2W replay
@@ -603,6 +604,7 @@ export function ManifestoMeaningSection() {
                 href="/sho"
                 tone="ghost"
                 size="sm"
+                className="min-h-[44px] sm:min-h-9"
                 icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               >
                 SHO eDAR desk
@@ -611,6 +613,7 @@ export function ManifestoMeaningSection() {
                 href="/audit"
                 tone="ghost"
                 size="sm"
+                className="min-h-[44px] sm:min-h-9"
                 icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               >
                 Zero-PII Rah-Veer
@@ -676,7 +679,7 @@ export function ManifestoMeaningSection() {
                   aria-expanded={formulaExpanded}
                   aria-controls="vghdta-conditions-disclosure"
                   onClick={() => setFormulaExpanded((v) => !v)}
-                  className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-3.5 text-xs font-medium text-ink-muted hover:bg-chip hover:text-ink-black"
+                  className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3.5 text-xs font-medium text-ink-muted hover:bg-chip hover:text-ink-black sm:min-h-[36px]"
                 >
                   <span>{formulaExpanded ? "Minimize terms" : "Inspect 3 terms"}</span>
                   <ChevronDown
@@ -700,7 +703,7 @@ export function ManifestoMeaningSection() {
                   formulaExpanded ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                 }`}
               >
-                <div className="min-h-0 overflow-clip">
+                <div className="min-h-0 min-w-0 overflow-clip">
                   <dl className="divide-y divide-hairline border-t border-hairline">
                     {VGHDTA_CONDITIONS.map((term) => (
                       <div key={term.code} className="py-3">

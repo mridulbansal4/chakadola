@@ -1,13 +1,16 @@
 """Vision & ML gateway routes (:8080 -> :8083 vision-moi + local M-09 / M-10 clinical/ops ML).
 
 Routes:
-- POST /api/v1/ml/survival-curve    (M-09 CompetingRisksTraumaHazardEngine; R-01 telemetry only)
-- POST /api/v1/ml/corridor-staging  (M-10 HawkesCorridorStagingEngine over NH-16)
-- GET  /api/v1/vision/clips         (proxies :8083 GET /clips + seed fallback)
-- POST /api/v1/vision/inspect       (proxies :8083 POST /inspect JSON & multipart .mp4, 30s timeout)
-- GET  /api/v1/vision/imu-lab       (proxies :8083 GET /imu/lab + metrics/preset fallback)
-- POST /api/v1/vision/imu-classify  (proxies :8083 POST /imu/classify + physics-gate fallback)
-- GET  /api/v1/vision/dpdp-log      (proxies :8083 GET /privacy/dpdp-log + repo DPDP fallback)
+- GET/POST /api/v1/ml/survival-curve    (M-09 CompetingRisksTraumaHazardEngine; R-01 telemetry only)
+- GET/POST /api/v1/ml/corridor-staging  (M-10 HawkesCorridorStagingEngine over NH-16)
+- GET/POST /api/v1/ml/hawkes-staging    (alias for M-10 corridor-staging)
+- GET      /api/v1/vision/clips         (proxies :8083 GET /clips + seed fallback)
+- POST     /api/v1/vision/inspect       (proxies :8083 POST /inspect JSON & multipart .mp4, 45s timeout)
+- POST     /api/v1/vision/upload        (alias for POST /api/v1/vision/inspect)
+- GET      /api/v1/vision/imu-lab       (proxies :8083 GET /imu/lab + metrics/preset fallback)
+- GET      /api/v1/imu/lab              (alias for GET /api/v1/vision/imu-lab)
+- POST     /api/v1/vision/imu-classify  (proxies :8083 POST /imu/classify + physics-gate fallback)
+- GET      /api/v1/vision/dpdp-log      (proxies :8083 GET /privacy/dpdp-log + repo DPDP fallback)
 """
 
 from __future__ import annotations
@@ -17,10 +20,11 @@ import json
 import math
 import re
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Body, Request, Response
+import httpx
+from fastapi import APIRouter, Body, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -28,11 +32,12 @@ from ..context import AppContext
 from ..downstream import DownstreamDown
 from ..ml_algorithms import (
     CompetingRisksTraumaHazardEngine,
+    CorridorCondition,
     CorridorStagingRequest,
     HawkesCorridorStagingEngine,
     SurvivalCurveRequest,
 )
-from ..problem import ProblemError
+from ..problem import ProblemError, downstream_unavailable
 from .common import get_ctx, passthrough, read_bounded_body
 
 router = APIRouter()
@@ -41,7 +46,7 @@ _M09_ENGINE = CompetingRisksTraumaHazardEngine()
 _M10_ENGINE = HawkesCorridorStagingEngine()
 
 MAX_VISION_UPLOAD_BYTES = 64 * 1024 * 1024
-VISION_STREAM_TIMEOUT_S = 30.0
+VISION_STREAM_TIMEOUT_S = 45.0
 
 # Valid minimal 1x1 neutral slate JPEG (FFD8..FFD9) so offline fallback thumbnails decode cleanly in browsers
 _TINY_JPEG_B64 = (
@@ -88,8 +93,38 @@ _FALLBACK_IMU_METRICS: dict[str, Any] = {
 }
 
 
+def _problem_from_vision_resp(resp: httpx.Response, instance: str) -> Response:
+    """Ensure upstream :8083 4xx/5xx errors always return RFC 9457 application/problem+json."""
+    ctype = (resp.headers.get("content-type") or "").lower()
+    if "application/problem+json" in ctype:
+        return passthrough(resp)
+    detail_str = resp.text[:400] or f"vision-moi returned HTTP {resp.status_code}"
+    code = "VISION_UPSTREAM_ERROR" if resp.status_code >= 500 else "VISION_INVALID_INPUT"
+    try:
+        parsed = resp.json()
+        if isinstance(parsed, dict):
+            if parsed.get("error_code"):
+                code = str(parsed["error_code"])
+            raw_detail = parsed.get("detail")
+            if isinstance(raw_detail, str) and raw_detail.strip():
+                detail_str = raw_detail.strip()
+            elif raw_detail is not None:
+                detail_str = json.dumps(raw_detail)[:400]
+    except ValueError:
+        pass
+    body = {
+        "type": f"https://chakadola.odisha.gov.in/errors/{code.lower().replace('_', '-')}",
+        "title": "Vision service rejected request" if resp.status_code < 500 else "Vision service error",
+        "status": resp.status_code,
+        "detail": detail_str,
+        "instance": instance,
+        "error_code": code,
+    }
+    return JSONResponse(body, status_code=resp.status_code, media_type="application/problem+json")
+
+
 class IMUClassifyRequest(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     accel: list[list[float]] = Field(..., min_length=4, max_length=12_000, description="[[ax,ay,az], ...] in g")
     gyro: list[list[float]] = Field(..., min_length=4, max_length=12_000, description="[[gx,gy,gz], ...] in rad/s")
@@ -119,13 +154,61 @@ async def survival_curve(
     return _M09_ENGINE.evaluate(body)
 
 
+@router.get("/api/v1/ml/survival-curve")
+async def survival_curve_get(
+    delta_v_kmh: float = Query(default=48.0, ge=0.0, le=200.0),
+    peak_g: float = Query(default=6.8, ge=0.0, le=80.0),
+    airway_compromised: bool = False,
+    severe_hemorrhage: bool = True,
+    unconscious_tbi: bool = True,
+    entrapped: bool = False,
+    rider_ejection: bool = False,
+    rollover: bool = False,
+    rakshak_response_min: float = Query(default=4.5, ge=0.5, le=60.0),
+    euclidean_eta_min: float = Query(default=14.0, ge=1.0, le=120.0),
+    secondary_transfer_min: float = Query(default=44.0, ge=5.0, le=180.0),
+    pitstop_eta_min: float | None = Query(default=9.0, ge=1.0, le=60.0),
+    chakadola_eta_min: float = Query(default=22.0, ge=1.0, le=120.0),
+) -> dict[str, Any]:
+    req = SurvivalCurveRequest(
+        delta_v_kmh=delta_v_kmh,
+        peak_g=peak_g,
+        airway_compromised=airway_compromised,
+        severe_hemorrhage=severe_hemorrhage,
+        unconscious_tbi=unconscious_tbi,
+        entrapped=entrapped,
+        rider_ejection=rider_ejection,
+        rollover=rollover,
+        rakshak_response_min=rakshak_response_min,
+        euclidean_eta_min=euclidean_eta_min,
+        secondary_transfer_min=secondary_transfer_min,
+        pitstop_eta_min=pitstop_eta_min,
+        chakadola_eta_min=chakadola_eta_min,
+    )
+    return _M09_ENGINE.evaluate(req)
+
+
 @router.post("/api/v1/ml/corridor-staging")
+@router.post("/api/v1/ml/hawkes-staging")
 async def corridor_staging(
     request: Request,
     body: CorridorStagingRequest = Body(default_factory=CorridorStagingRequest),  # noqa: B008
 ) -> dict[str, Any]:
     ctx = get_ctx(request)
     return _M10_ENGINE.solve(ctx.seed, ctx.repo.incidents, ctx.clock.now(), body)
+
+
+@router.get("/api/v1/ml/corridor-staging")
+@router.get("/api/v1/ml/hawkes-staging")
+async def corridor_staging_get(
+    request: Request,
+    condition: CorridorCondition = "MONSOON_RAIN",
+    hour_ist: int = Query(default=21, ge=0, le=23),
+) -> dict[str, Any]:
+    ctx = get_ctx(request)
+    return _M10_ENGINE.solve(
+        ctx.seed, ctx.repo.incidents, ctx.clock.now(), CorridorStagingRequest(condition=condition, hour_ist=hour_ist)
+    )
 
 
 @router.get("/api/v1/vision/clips")
@@ -208,6 +291,7 @@ async def vision_clip_mp4(clip_id: str, request: Request) -> Response:
 
 
 @router.post("/api/v1/vision/inspect")
+@router.post("/api/v1/vision/upload")
 async def vision_inspect(request: Request) -> Response:
     ctx = get_ctx(request)
     ctype = request.headers.get("content-type", "")
@@ -218,7 +302,7 @@ async def vision_inspect(request: Request) -> Response:
         if payload_len <= 0:
             raise ProblemError(
                 422, "INVALID_MULTIPART_FILE", "Missing or empty video upload",
-                "Multipart form-data must include a non-empty 'file' field.",
+                "Multipart form-data must include a non-empty 'file' or 'video' field.",
             )
         try:
             resp = await ctx.ds.vision_inspect(
@@ -227,11 +311,18 @@ async def vision_inspect(request: Request) -> Response:
             if resp.status_code < 400:
                 return JSONResponse(resp.json(), status_code=resp.status_code,
                                     headers={"X-Chakadola-Source": "vision_moi_service"})
-            if resp.status_code in (400, 413, 415, 422):
-                return passthrough(resp)
-        except (DownstreamDown, ValueError):
-            pass
+            if resp.status_code != 404:
+                return _problem_from_vision_resp(resp, str(request.url.path))
+        except DownstreamDown as exc:
+            if ctx.settings.live_mode:
+                raise downstream_unavailable("vision") from exc
+        except ValueError as exc:
+            raise ProblemError(
+                502, "VISION_BAD_RESPONSE", "Invalid JSON from vision service", "Vision service returned malformed JSON"
+            ) from exc
 
+        if ctx.settings.live_mode:
+            raise downstream_unavailable("vision")
         digest = hashlib.sha256(raw_body).hexdigest()
         fb = _build_fallback_inspect(ctx, clip_id=None, max_frames=20, upload_name=filename, upload_sha=digest)
         return JSONResponse(
@@ -265,7 +356,16 @@ async def vision_inspect(request: Request) -> Response:
     if max_frames < 4 or max_frames > 120:
         raise ProblemError(422, "INVALID_MAX_FRAMES", "max_frames out of range", "max_frames must be in 4..120.")
 
-    forward_bytes = json.dumps({"clip_id": clip_id, "max_frames": max_frames}).encode("utf-8")
+    fwd_dict: dict[str, Any] = {"clip_id": clip_id, "max_frames": max_frames}
+    if "detector" in parsed:
+        det = parsed["detector"]
+        if not isinstance(det, str) or det not in ("auto", "yolo", "classical"):
+            raise ProblemError(
+                422, "INVALID_DETECTOR", "Invalid detector backend",
+                "detector must be 'auto', 'yolo', or 'classical'.",
+            )
+        fwd_dict["detector"] = det
+    forward_bytes = json.dumps(fwd_dict).encode("utf-8")
     try:
         resp = await ctx.ds.vision_inspect(
             content=forward_bytes, content_type="application/json", timeout=VISION_STREAM_TIMEOUT_S
@@ -273,11 +373,18 @@ async def vision_inspect(request: Request) -> Response:
         if resp.status_code < 400:
             return JSONResponse(resp.json(), status_code=resp.status_code,
                                 headers={"X-Chakadola-Source": "vision_moi_service"})
-        if resp.status_code in (400, 422):
-            return passthrough(resp)
-    except (DownstreamDown, ValueError):
-        pass
+        if resp.status_code != 404:
+            return _problem_from_vision_resp(resp, str(request.url.path))
+    except DownstreamDown as exc:
+        if ctx.settings.live_mode:
+            raise downstream_unavailable("vision") from exc
+    except ValueError as exc:
+        raise ProblemError(
+            502, "VISION_BAD_RESPONSE", "Invalid JSON from vision service", "Vision service returned malformed JSON"
+        ) from exc
 
+    if ctx.settings.live_mode:
+        raise downstream_unavailable("vision")
     fb = _build_fallback_inspect(ctx, clip_id=clip_id, max_frames=max_frames)
     return JSONResponse(
         fb,
@@ -286,6 +393,7 @@ async def vision_inspect(request: Request) -> Response:
 
 
 @router.get("/api/v1/vision/imu-lab")
+@router.get("/api/v1/imu/lab")
 async def vision_imu_lab(request: Request) -> Response:
     ctx = get_ctx(request)
     try:
@@ -311,8 +419,8 @@ async def vision_imu_classify(body: IMUClassifyRequest, request: Request) -> Res
         if resp.status_code < 400:
             return JSONResponse(resp.json(), status_code=resp.status_code,
                                 headers={"X-Chakadola-Source": "vision_moi_service"})
-        if resp.status_code in (400, 422):
-            return passthrough(resp)
+        if resp.status_code != 404:
+            return _problem_from_vision_resp(resp, str(request.url.path))
     except (DownstreamDown, ValueError):
         pass
 
@@ -323,22 +431,54 @@ async def vision_imu_classify(body: IMUClassifyRequest, request: Request) -> Res
     )
 
 
+def _dpdp_sort_key(rec: dict[str, Any]) -> tuple[int, float]:
+    has_blur = 1 if (int(rec.get("faces_blurred") or 0) + int(rec.get("plates_blurred") or 0)) > 0 else 0
+    ts_raw = rec.get("invoked_at") or rec.get("ts_utc") or rec.get("timestamp")
+    epoch = 0.0
+    if isinstance(ts_raw, int | float):
+        epoch = float(ts_raw)
+    elif isinstance(ts_raw, str) and ts_raw:
+        try:
+            dt = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
+            epoch = (dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)).timestamp()
+        except ValueError:
+            epoch = 0.0
+    return (has_blur, epoch)
+
+
+def _normalize_vision_dpdp_record(rec: Any) -> dict[str, Any]:
+    if not isinstance(rec, dict):
+        return {"legal_basis": "DPDP_SEC_7F_MEDICAL_EMERGENCY"}
+    out = _serialize_dpdp_row(rec)
+    out["legal_basis"] = "DPDP_SEC_7F_MEDICAL_EMERGENCY"
+    if not out.get("invoked_at"):
+        ts = out.get("ts_utc") or out.get("timestamp")
+        if isinstance(ts, int | float):
+            out["invoked_at"] = datetime.fromtimestamp(float(ts), tz=UTC).isoformat()
+        elif isinstance(ts, str) and ts:
+            out["invoked_at"] = ts
+    return out
+
+
 @router.get("/api/v1/vision/dpdp-log")
 async def vision_dpdp_log(request: Request) -> Response:
     ctx = get_ctx(request)
-    e13_logs = [_serialize_dpdp_row(r) for r in list(ctx.repo.dpdp_logs.values())[-50:]]
+    e13_logs = [_normalize_vision_dpdp_record(r) for r in list(ctx.repo.dpdp_logs.values())[-50:]]
     try:
         resp = await ctx.ds.vision_dpdp_log()
         if resp.status_code < 400:
             v_data = resp.json()
             if isinstance(v_data, dict):
-                v_records = v_data.get("records") if isinstance(v_data.get("records"), list) else []
+                raw_v = v_data.get("records") if isinstance(v_data.get("records"), list) else []
+                v_records = [_normalize_vision_dpdp_record(r) for r in raw_v]
+                combined = sorted([*v_records, *e13_logs], key=_dpdp_sort_key, reverse=True)[:100]
                 merged = {
                     **v_data,
-                    "records": [*v_records, *e13_logs],
+                    "records": combined,
                     "e13_incident_logs": e13_logs,
-                    "count": len(v_records) + len(ctx.repo.dpdp_logs),
-                    "legal_basis": v_data.get("legal_basis", "DPDP_SEC_7F_MEDICAL_EMERGENCY"),
+                    "count": len(combined),
+                    "total_logged_count": len(v_records) + len(ctx.repo.dpdp_logs),
+                    "legal_basis": "DPDP_SEC_7F_MEDICAL_EMERGENCY",
                     "zero_unredacted_disk_writes": True,
                 }
                 return JSONResponse(merged, status_code=resp.status_code,
@@ -346,11 +486,13 @@ async def vision_dpdp_log(request: Request) -> Response:
     except (DownstreamDown, ValueError):
         pass
 
+    sorted_e13 = sorted(e13_logs, key=_dpdp_sort_key, reverse=True)[:100]
     return JSONResponse(
         {
-            "records": e13_logs,
-            "e13_incident_logs": e13_logs,
-            "count": len(ctx.repo.dpdp_logs),
+            "records": sorted_e13,
+            "e13_incident_logs": sorted_e13,
+            "count": len(sorted_e13),
+            "total_logged_count": len(ctx.repo.dpdp_logs),
             "legal_basis": "DPDP_SEC_7F_MEDICAL_EMERGENCY",
             "zero_unredacted_disk_writes": True,
             "source": "orchestrator_dpdp_fallback",
@@ -367,7 +509,7 @@ def _serialize_dpdp_row(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _parse_multipart_file_meta(raw_body: bytes, content_type: str) -> tuple[str, int]:
-    """Extract filename and byte length of multipart 'file' field via zero-copy index scanning."""
+    """Extract filename and byte length of multipart 'file' or 'video' field via zero-copy index scanning."""
     m = re.search(r"boundary=([^;\s]+)", content_type, re.IGNORECASE)
     if not m or not raw_body:
         return "", 0
@@ -393,7 +535,7 @@ def _parse_multipart_file_meta(raw_body: bytes, content_type: str) -> tuple[str,
             sep_len = 2
         if sep_idx != -1:
             head = raw_body[part_start:sep_idx]
-            if b'name="file"' in head or b"name='file'" in head:
+            if any(tok in head for tok in (b'name="file"', b"name='file'", b'name="video"', b"name='video'")):
                 body_start = sep_idx + sep_len
                 body_end = part_end
                 if body_end >= body_start + 2 and raw_body[body_end - 2:body_end] == b"\r\n":

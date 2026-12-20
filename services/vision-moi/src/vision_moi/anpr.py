@@ -15,10 +15,13 @@ from __future__ import annotations
 import importlib.util
 import re
 import string
+import threading
 from functools import lru_cache
 
 import cv2
 import numpy as np
+
+from .tracker import iou
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 LETTERS, DIGITS = string.ascii_uppercase, string.digits
@@ -33,6 +36,8 @@ _INDIAN_STATE_CODES = {
 }
 
 _RAPID_AVAILABLE = importlib.util.find_spec("rapidocr_onnxruntime") is not None
+_RAPID_LOCK = threading.Lock()
+_RAPID_INSTANCE = None
 OCR_ENGINE = (
     "rapidocr-onnxruntime (PP-OCRv4 ONNX) + Indian RTO FSM"
     if _RAPID_AVAILABLE
@@ -40,13 +45,18 @@ OCR_ENGINE = (
 )
 
 
-@lru_cache(maxsize=1)
 def _get_rapid_ocr():
+    global _RAPID_INSTANCE
     if not _RAPID_AVAILABLE:
         return None
-    from rapidocr_onnxruntime import RapidOCR
+    if _RAPID_INSTANCE is not None:
+        return _RAPID_INSTANCE
+    with _RAPID_LOCK:
+        if _RAPID_INSTANCE is None:
+            from rapidocr_onnxruntime import RapidOCR
 
-    return RapidOCR()
+            _RAPID_INSTANCE = RapidOCR()
+        return _RAPID_INSTANCE
 
 
 def empty_anpr(status: str = "NOT_RUN_NO_CRASH") -> dict:
@@ -122,6 +132,20 @@ def normalize_indian_vrn(raw_text: str) -> tuple[str | None, bool]:
     return vrn, vrn[:2] in _INDIAN_STATE_CODES
 
 
+def _parse_rapidocr_result(result) -> tuple[str | None, float]:
+    if not result:
+        return None, 0.0
+    # Sort detected text boxes top-to-bottom, then left-to-right for 2-line plates
+    items = sorted(result, key=lambda r: (min(pt[1] for pt in r[0]) // 20, min(pt[0] for pt in r[0])))
+    joined = "".join(str(r[1]) for r in items)
+    mean_conf = float(np.mean([float(r[2]) for r in items]))
+    vrn, known_state = normalize_indian_vrn(joined)
+    if vrn is None:
+        return None, 0.0
+    adj_conf = mean_conf if known_state else mean_conf * 0.85
+    return vrn, round(float(adj_conf), 4)
+
+
 def read_plate_rapidocr(crop: np.ndarray) -> tuple[str | None, float]:
     """Read a real or synthetic plate crop using PP-OCRv4 ONNX (RapidOCR)."""
     ocr = _get_rapid_ocr()
@@ -134,23 +158,24 @@ def read_plate_rapidocr(crop: np.ndarray) -> tuple[str | None, float]:
         img = cv2.resize(crop, (max(1, int(w * scale)), 64), interpolation=cv2.INTER_CUBIC)
     else:
         img = crop
-    result, _ = ocr(img)
-    if not result:
-        return None, 0.0
-    # Sort detected text boxes top-to-bottom, then left-to-right for 2-line plates
-    items = sorted(result, key=lambda r: (min(pt[1] for pt in r[0]) // 20, min(pt[0] for pt in r[0])))
-    joined = "".join(str(r[1]) for r in items)
-    mean_conf = float(np.mean([float(r[2]) for r in items]))
-    vrn, known_state = normalize_indian_vrn(joined)
-    if vrn is None:
-        return None, 0.0
-    # Slight confidence adjustment if state code is not a recognised Indian RTO prefix
-    adj_conf = mean_conf if known_state else mean_conf * 0.85
-    return vrn, round(float(adj_conf), 4)
+    with _RAPID_LOCK:
+        result, _ = ocr(img)
+    vrn, conf = _parse_rapidocr_result(result)
+    if vrn is not None:
+        return vrn, conf
+    # White/yellow text on dark-green EV plate may invert contrast for PP-OCRv4; retry inverted crop
+    if img.ndim == 3:
+        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+        green_frac = float(((hsv[..., 0] >= 38) & (hsv[..., 0] <= 86) & (hsv[..., 1] >= 100)).mean())
+        if green_frac >= 0.25:
+            with _RAPID_LOCK:
+                inv_res, _ = ocr(255 - img)
+            return _parse_rapidocr_result(inv_res)
+    return None, 0.0
 
 
 def locate_plates(img: np.ndarray, box: tuple[int, int, int, int] | None = None) -> list[tuple]:
-    """Bright, low-saturation, text-bearing rectangles (plate candidates) in image coordinates."""
+    """Locate Indian HSRP plate candidates (white private, yellow commercial, green EV) in image coords."""
     ox, oy = 0, 0
     if box is not None:
         x, y, w, h = box
@@ -160,17 +185,52 @@ def locate_plates(img: np.ndarray, box: tuple[int, int, int, int] | None = None)
         return []
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    mask = ((hsv[..., 2] > 165) & (hsv[..., 1] < 60)).astype(np.uint8) * 255
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-    out = []
-    for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
-        x, y, w, h = cv2.boundingRect(c)
-        if w < 22 or h < 14 or not (1.2 <= w / h <= 5.2) or cv2.contourArea(c) < 0.65 * w * h:
-            continue
-        inner = gray[y + 2 : y + h - 2, x + 2 : x + w - 2]
-        dark = float((inner < 110).mean()) if inner.size else 0.0
-        if 0.05 <= dark <= 0.55:
-            out.append((x + ox, y + oy, w, h))
+
+    # 1. White private HSRP (black glyphs on low-saturation bright background)
+    m_white = ((hsv[..., 2] > 165) & (hsv[..., 1] < 60)).astype(np.uint8) * 255
+    m_white = cv2.morphologyEx(m_white, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+
+    # 2. Yellow commercial HSRP — trucks, taxis, autos (black glyphs on vivid yellow background)
+    m_yellow = (
+        (hsv[..., 0] >= 14) & (hsv[..., 0] <= 36) & (hsv[..., 1] >= 75) & (hsv[..., 2] >= 135)
+    ).astype(np.uint8) * 255
+    m_yellow = cv2.morphologyEx(m_yellow, cv2.MORPH_CLOSE, np.ones((5, 3), np.uint8))
+
+    # 3. Green EV HSRP (white or yellow glyphs on saturated green plate background)
+    green_bg = (hsv[..., 0] >= 38) & (hsv[..., 0] <= 86) & (hsv[..., 1] >= 115) & (hsv[..., 2] >= 85)
+    bright_glyph = (hsv[..., 2] > 180) & (
+        (hsv[..., 1] < 65) | ((hsv[..., 0] >= 14) & (hsv[..., 0] <= 36) & (hsv[..., 1] >= 80))
+    )
+    m_green = cv2.morphologyEx((green_bg.astype(np.uint8) * 255), cv2.MORPH_CLOSE, np.ones((7, 5), np.uint8))
+
+    candidates: list[tuple[int, int, int, int]] = []
+    for mask, kind in ((m_white, "white"), (m_yellow, "yellow"), (m_green, "green")):
+        for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
+            x, y, w, h = cv2.boundingRect(c)
+            min_fill = 0.68 if kind == "green" else 0.65
+            if w < 22 or h < 14 or not (1.2 <= w / h <= 5.2) or cv2.contourArea(c) < min_fill * w * h:
+                continue
+            inner = gray[y + 2 : y + h - 2, x + 2 : x + w - 2]
+            if inner.size == 0:
+                continue
+            if kind == "white":
+                dark = float((inner < 110).mean())
+                ok_contrast = 0.05 <= dark <= 0.55
+            elif kind == "yellow":
+                dark = float((inner < 115).mean())
+                ok_contrast = (0.05 <= dark <= 0.55) and float(inner.std()) >= 20.0
+            else:
+                g_frac = float(green_bg[y + 2 : y + h - 2, x + 2 : x + w - 2].mean())
+                b_frac = float(bright_glyph[y + 2 : y + h - 2, x + 2 : x + w - 2].mean())
+                ok_contrast = g_frac >= 0.35 and (0.05 <= b_frac <= 0.55) and float(inner.std()) >= 24.0
+            if ok_contrast:
+                candidates.append((x + ox, y + oy, w, h))
+
+    # Deduplicate overlapping boxes across masks (preferring larger plate envelope)
+    out: list[tuple] = []
+    for b in sorted(candidates, key=lambda b: -(b[2] * b[3])):
+        if all(iou(b, k) < 0.35 for k in out):
+            out.append(b)
     return out
 
 
@@ -241,7 +301,10 @@ def _fsm(line1: list[dict], line2: list[dict]) -> tuple[str, float] | None:
         c, sc = _pick(slot, allowed)
         chars.append(c)
         scores.append(sc)
-    return "".join(chars), float(np.mean(scores))
+    vrn = "".join(chars)
+    if vrn[:2] not in _INDIAN_STATE_CODES:
+        return None
+    return vrn, float(np.mean(scores))
 
 
 def read_plate_template(crop: np.ndarray) -> tuple[str | None, float]:
@@ -276,20 +339,76 @@ def read_plate_template(crop: np.ndarray) -> tuple[str | None, float]:
 
 
 def read_plate(crop: np.ndarray, engine: str = "auto") -> tuple[str | None, float]:
-    """Read plate crop using RapidOCR (PP-OCRv4 ONNX) when available, else legacy template fallback."""
+    """Read plate crop using RapidOCR (PP-OCRv4 ONNX) when available; never fall back to Hershey templates in auto."""
     if engine == "template":
         return read_plate_template(crop)
     if _RAPID_AVAILABLE and engine in ("auto", "rapidocr"):
-        text, conf = read_plate_rapidocr(crop)
-        if text is not None:
-            return text, conf
-        if engine == "rapidocr":
-            return None, 0.0
+        return read_plate_rapidocr(crop)
+    if engine == "rapidocr":
+        return None, 0.0
     return read_plate_template(crop)
 
 
 def sharpness(img: np.ndarray) -> float:
     return float(cv2.Laplacian(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
+
+
+def anpr_for_track_with_boxes(
+    frames: list[np.ndarray],
+    obs: list[tuple[int, tuple]],
+    min_conf: float = 0.82,
+    engine: str = "auto",
+) -> tuple[dict, list[tuple[int, tuple[int, int, int, int], tuple[int, int, int, int]]]]:
+    """Read the plate of ONE (offending) track: top-3 sharpest plate crops, majority vote + verified boxes."""
+    crops: list[tuple[float, np.ndarray, int, tuple[int, int, int, int], tuple[int, int, int, int]]] = []
+    for f, box in obs:
+        for p_box in locate_plates(frames[f], box)[:1]:
+            px, py, pw, ph = p_box
+            c = frames[f][py : py + ph, px : px + pw]
+            if c.size > 0:
+                crops.append((sharpness(c), c, int(f), p_box, box))
+    crops.sort(key=lambda t: -t[0])
+    votes: dict[str, list[float]] = {}
+    matched_by_vrn: dict[str, list[tuple[int, tuple[int, int, int, int], tuple[int, int, int, int]]]] = {}
+    for _, c, f_idx, p_box, v_box in crops[:3]:
+        text, conf = read_plate(c, engine=engine)
+        if text:
+            votes.setdefault(text, []).append(conf)
+            matched_by_vrn.setdefault(text, []).append((f_idx, p_box, v_box))
+    used_engine = (
+        "legacy synthetic-plate template OCR (fallback)" if engine == "template" else OCR_ENGINE
+    )
+    if not votes:
+        return (
+            dict(
+                vrn=None,
+                confidence=0.0,
+                crops_considered=len(crops),
+                engine=used_engine,
+                status="HIT_AND_RUN_UNKNOWN_VRN",
+            ),
+            [],
+        )
+    text, confs = max(votes.items(), key=lambda kv: (len(kv[1]), float(np.mean(kv[1]))))
+    mean_conf = float(np.mean(confs))
+    n_votes = len(confs)
+    if n_votes >= 2:
+        conf = mean_conf
+        ok = mean_conf >= min_conf
+    else:
+        req_single = min_conf if len(crops) == 1 else max(min_conf, 0.90)
+        conf = mean_conf if mean_conf >= req_single else mean_conf * (1.0 / max(1, min(3, len(crops))))
+        ok = mean_conf >= req_single
+    return (
+        dict(
+            vrn=text if ok else None,
+            confidence=round(conf, 3),
+            crops_considered=len(crops),
+            engine=used_engine,
+            status="READ" if ok else "HIT_AND_RUN_UNKNOWN_VRN",
+        ),
+        matched_by_vrn.get(text, []) if ok else [],
+    )
 
 
 def anpr_for_track(
@@ -299,35 +418,5 @@ def anpr_for_track(
     engine: str = "auto",
 ) -> dict:
     """Read the plate of ONE (offending) track: top-3 sharpest plate crops, majority vote."""
-    crops = []
-    for f, box in obs:
-        for px, py, pw, ph in locate_plates(frames[f], box)[:1]:
-            c = frames[f][py : py + ph, px : px + pw]
-            crops.append((sharpness(c), c))
-    crops.sort(key=lambda t: -t[0])
-    votes: dict[str, list[float]] = {}
-    for _, c in crops[:3]:
-        text, conf = read_plate(c, engine=engine)
-        if text:
-            votes.setdefault(text, []).append(conf)
-    used_engine = (
-        "legacy synthetic-plate template OCR (fallback)" if engine == "template" else OCR_ENGINE
-    )
-    if not votes:
-        return dict(
-            vrn=None,
-            confidence=0.0,
-            crops_considered=len(crops),
-            engine=used_engine,
-            status="HIT_AND_RUN_UNKNOWN_VRN",
-        )
-    text, confs = max(votes.items(), key=lambda kv: (len(kv[1]), np.mean(kv[1])))
-    conf = float(np.mean(confs)) * len(confs) / max(1, min(3, len(crops)))
-    ok = conf >= min_conf
-    return dict(
-        vrn=text if ok else None,
-        confidence=round(conf, 3),
-        crops_considered=len(crops),
-        engine=used_engine,
-        status="READ" if ok else "HIT_AND_RUN_UNKNOWN_VRN",
-    )
+    res, _ = anpr_for_track_with_boxes(frames, obs, min_conf=min_conf, engine=engine)
+    return res

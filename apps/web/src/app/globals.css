@@ -245,32 +245,60 @@ body {
   animation-play-state: paused !important;
 }
 
-/* MapLibre chrome tuned to tokens. */
+/* MapLibre chrome tuned to tokens (with !important to win over client-chunk maplibre-gl.css). */
 .maplibregl-ctrl-attrib {
   font-size: 11px;
   background: var(--bg-glass-chrome) !important;
-  color: var(--ink-secondary);
+  color: var(--ink-secondary) !important;
 }
 .maplibregl-ctrl-attrib a {
-  color: var(--accent-link);
+  color: var(--accent-link) !important;
 }
 .maplibregl-popup-content {
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-card);
+  background: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: var(--radius-card) !important;
   font-family: var(--font-sans);
   font-size: 13px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card) !important;
 }
-.maplibregl-popup-tip {
-  border-top-color: var(--bg-surface) !important;
+.maplibregl-popup-close-button {
+  color: var(--ink-icon) !important;
+}
+.maplibregl-popup-close-button:hover {
+  background: var(--bg-surface-chip) !important;
+  color: var(--ink-primary) !important;
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
   border-bottom-color: var(--bg-surface) !important;
 }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--bg-surface) !important;
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--bg-surface) !important;
+}
 .maplibregl-ctrl-group {
-  background: var(--bg-surface);
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
   border-radius: var(--radius-pill) !important;
   overflow: clip;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--border-subtle) !important;
+}
+:root.dark .maplibregl-ctrl-icon,
+:root[data-theme="night-command"] .maplibregl-ctrl-icon,
+[data-theme="night-command"] .maplibregl-ctrl-icon {
+  filter: invert(0.92) hue-rotate(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -293,25 +321,29 @@ body {
 
 @media (prefers-reduced-transparency: reduce) {
   :root,
+  .dark,
   [data-theme="night-command"] {
     --bg-glass-chrome: var(--bg-surface);
   }
   .glass {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    background: var(--bg-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }
 
 @media (prefers-contrast: more) {
   :root,
+  .dark,
   [data-theme="night-command"] {
     --border-hairline: var(--ink-muted);
     --ink-muted: var(--ink-secondary);
     --bg-glass-chrome: var(--bg-surface);
   }
   .glass {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    background: var(--bg-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }
 

@@ -1,19 +1,23 @@
 /**
  * Single detector path used by BOTH live sensors and the judge test panel:
- *   push(sample) -> Stage A wake (|a| deviates > 2.8 g) -> wait POST_SAMPLES -> Stage B classify.
- * Stage B = 1D-TCN (P(crash) >= threshold AND physics velocity collapse) when the model loaded,
+ *   push(sample) -> Stage A wake (resultant |a| >= 2.4 g) -> wait POST_SAMPLES (3.0 s) -> Stage B classify.
+ * Stage B = 1D-TCN (P(crash) >= threshold AND physics ride + velocity/gyro collapse) when the model loaded,
  * otherwise the deterministic physics gate.
  */
 import { extractFeatures, physicsDecision, WAKE_G, type DetectionLabel, type PhysicsFeatures } from './physicsGate';
 import { RingBuffer, SAMPLE_HZ, type Sample } from './ringBuffer';
 import type { Classifier } from './tcn';
 
-export const POST_SAMPLES = Math.round(2.2 * SAMPLE_HZ);
+/** 3.0 s post-wake window matching `crash_imu_tcn.io.json` (trigger_index=50 of 200 @ 50 Hz = 1 s pre + 3 s post). */
+export const POST_SAMPLES = 3 * SAMPLE_HZ;
 const COOLDOWN_SAMPLES = 2 * SAMPLE_HZ;
 
 export interface DetectionResult {
   label: DetectionLabel;
   isCrash: boolean;
+  /** Crash probability in [0, 1] (never inverted on non-crash verdicts; used directly for API-03 / CHK1 tcn_pct). */
+  pCrash: number;
+  /** Confidence in the chosen `label` in [0, 1]. */
   confidence: number;
   backend: string;
   reason: string;
@@ -53,8 +57,8 @@ export class CrashDetector {
       return null;
     }
     if (this.sinceWake < 0) {
-      const dev = Math.abs(Math.hypot(s[0], s[1], s[2]) - 1);
-      if (dev > WAKE_G) this.sinceWake = 0;
+      const resultantG = Math.hypot(s[0], s[1], s[2]);
+      if (resultantG >= WAKE_G) this.sinceWake = 0;
       return null;
     }
     this.sinceWake++;
@@ -87,6 +91,7 @@ export class CrashDetector {
         return {
           label,
           isCrash,
+          pCrash: r.pCrash,
           confidence: isCrash ? r.pCrash : 1 - r.pCrash,
           backend: this.classifier.backend,
           reason: `TCN P(crash)=${r.pCrash.toFixed(2)}; ride=${features.rideHarmonicsPre ? 'yes' : 'no'}; collapse=${features.velocityCollapse && features.gyroStillness ? 'yes' : 'no'}`,
@@ -97,7 +102,14 @@ export class CrashDetector {
         console.warn('[detector] TCN failed, physics gate used', err);
       }
     }
-    return { ...phys, isCrash: phys.label === 'CRASH', backend: 'physics-gate', features };
+    const isCrash = phys.label === 'CRASH';
+    return {
+      ...phys,
+      isCrash,
+      pCrash: isCrash ? phys.confidence : 0,
+      backend: 'physics-gate',
+      features,
+    };
   }
 }
 

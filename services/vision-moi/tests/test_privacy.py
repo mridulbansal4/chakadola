@@ -56,7 +56,8 @@ def test_saved_evidence_is_redacted_and_logged(tmp_path):
     disk = cv2.imread(path)
     assert cv2.matchTemplate(disk, _patch(img, face), cv2.TM_CCOEFF_NORMED).max() < 0.6
     rec = privacy.log_dpdp("unit-test", info["faces_blurred"], info["plates_blurred"], digest)
-    assert rec["legal_basis"].endswith("Sec 7(f)") and rec["raw_frames_persisted"] is False
+    assert rec["legal_basis"] == "DPDP_SEC_7F_MEDICAL_EMERGENCY" and rec["raw_frames_persisted"] is False
+    assert rec["legal_basis_label"].endswith("Sec 7(f)") and len(rec["incident_id"]) == 36
     assert privacy.DPDP_LOG[-1] is rec
 
 

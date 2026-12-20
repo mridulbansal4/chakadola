@@ -109,10 +109,12 @@ function incidentsPointsFC(items: MapPoint[], selectedIncidentId: string | null)
 
 function popupNode(label: string, detail: string): HTMLElement {
   const root = document.createElement("div");
+  root.style.color = "var(--ink-primary)";
   const t = document.createElement("strong");
   t.textContent = label;
   const d = document.createElement("p");
   d.style.marginTop = "2px";
+  d.style.color = "var(--ink-secondary)";
   d.textContent = detail;
   root.append(t, d);
   return root;

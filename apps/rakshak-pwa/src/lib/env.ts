@@ -9,13 +9,15 @@ const TABS: readonly TabId[] = ['sos', 'coach', 'rahveer'];
 const THEMES: readonly ThemeId[] = ['day-civic', 'night-command'];
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PATH_INCIDENT_RE = /^\/(?:r|i)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
+export const INCIDENT_SLUG_RE = /^[A-Za-z0-9_-]{3,64}$/;
+const PATH_INCIDENT_RE = /^\/(?:r|i)\/([A-Za-z0-9_-]{3,64})(?:\/|$)/i;
 
 export interface ParsedEnvParams {
   fastMode: boolean;
   cancelWindowS: number;
   embedMode: boolean;
   deepLinkIncident: string | null;
+  deepLinkFromPath?: boolean;
   deepLinkLang: Lang | null;
   deepLinkTheme: ThemeId | null;
   deepLinkTab: TabId | null;
@@ -29,21 +31,28 @@ export function parseEnvParams(search: string, pathname = ''): ParsedEnvParams {
   const rawTab = p.get('tab');
   const pathMatch = PATH_INCIDENT_RE.exec(pathname);
   const queryIncident = p.get('incident') ?? p.get('incident_id');
+  const candidate = queryIncident ?? pathMatch?.[1] ?? null;
   return {
     fastMode,
     cancelWindowS: fastMode ? 1 : 15,
     embedMode: p.get('embed') === '1',
-    deepLinkIncident: queryIncident ?? pathMatch?.[1] ?? null,
+    deepLinkIncident: candidate && INCIDENT_SLUG_RE.test(candidate) ? candidate : null,
+    ...(pathMatch?.[1] ? { deepLinkFromPath: true } : {}),
     deepLinkLang: LANGS.includes(rawLang as Lang) ? (rawLang as Lang) : null,
     deepLinkTheme: THEMES.includes(rawTheme as ThemeId) ? (rawTheme as ThemeId) : null,
     deepLinkTab: TABS.includes(rawTab as TabId) ? (rawTab as TabId) : null,
   };
 }
 
-export function resolveInitialTab(parsed: Pick<ParsedEnvParams, 'deepLinkTab' | 'embedMode' | 'deepLinkIncident'>): TabId {
+export function resolveInitialTab(
+  parsed: Pick<ParsedEnvParams, 'deepLinkTab' | 'embedMode' | 'deepLinkIncident' | 'deepLinkFromPath'>,
+): TabId {
   if (parsed.deepLinkTab) return parsed.deepLinkTab;
   if (parsed.embedMode) return 'sos';
-  return parsed.deepLinkIncident && UUID_RE.test(parsed.deepLinkIncident) ? 'coach' : 'sos';
+  if (parsed.deepLinkIncident && (UUID_RE.test(parsed.deepLinkIncident) || parsed.deepLinkFromPath)) {
+    return 'coach';
+  }
+  return 'sos';
 }
 
 const parsed = parseEnvParams(
@@ -58,8 +67,9 @@ export const CANCEL_WINDOW_S = parsed.cancelWindowS;
 /** ?embed=1 hides the standalone desktop phone bezel when hosted inside apps/web /bystander. */
 export const EMBED_MODE = parsed.embedMode;
 
-/** Dispatch deep link: /?incident=<uuid>&lang=or&tab=sos&theme=day-civic (LOCALIZATION.md §2). */
+/** Dispatch deep link: /r/<id>?lang=or or /?incident=<uuid>&lang=or&tab=sos&theme=day-civic (LOCALIZATION.md §2). */
 export const DEEP_LINK_INCIDENT = parsed.deepLinkIncident;
+export const DEEP_LINK_FROM_PATH = Boolean(parsed.deepLinkFromPath);
 export const DEEP_LINK_LANG: Lang | null = parsed.deepLinkLang;
 export const DEEP_LINK_THEME: ThemeId | null = parsed.deepLinkTheme;
 export const DEEP_LINK_TAB: TabId | null = parsed.deepLinkTab;

@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Keypair } from '../crypto/handshake';
 import { CrashDetector, type DetectionResult } from '../detector/detector';
 import { loadTcnClassifier } from '../detector/tcn';
-import { CANCEL_WINDOW_S, EMBED_MODE, FAST_MODE, UNDER_AUTOMATION } from '../lib/env';
-import { runSosCascade, type SosOutcome } from '../sos/cascade';
+import { EMBED_MODE, FAST_MODE, UNDER_AUTOMATION } from '../lib/env';
+import { flushSosOutbox, runSosCascade, type SosOutcome } from '../sos/cascade';
 import { getFix, type GeoFix } from '../sos/geo';
 import { startSiren, stopSiren } from '../voice/siren';
 
@@ -15,26 +15,31 @@ export interface CrashFlow {
   backend: string;
   phase: Phase;
   secondsLeft: number;
+  totalSeconds: number;
   lastDetection: DetectionResult | null;
   outcome: SosOutcome | null;
   geo: GeoFix | null;
   onDetection: (d: DetectionResult) => void;
   cancel: () => void;
   manualSos: () => void;
+  reset: () => void;
 }
 
-export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => void): CrashFlow {
+export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => void, fastMode = FAST_MODE): CrashFlow {
   const det = useRef(new CrashDetector()).current;
+  const totalSeconds = fastMode ? 1 : 15;
   const [backend, setBackend] = useState(det.backend);
   const [phase, setPhase] = useState<Phase>('idle');
-  const [secondsLeft, setSecondsLeft] = useState(CANCEL_WINDOW_S);
+  const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const [lastDetection, setLast] = useState<DetectionResult | null>(null);
   const [outcome, setOutcome] = useState<SosOutcome | null>(null);
   const [geo, setGeo] = useState<GeoFix | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const sendingRef = useRef(false);
   const kpRef = useRef(kp);
+  const fastRef = useRef(fastMode);
   kpRef.current = kp;
+  fastRef.current = fastMode;
 
   useEffect(() => {
     let alive = true;
@@ -49,6 +54,15 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
     };
   }, [det]);
 
+  useEffect(() => {
+    const onReconnect = () => {
+      void flushSosOutbox(onIncident);
+    };
+    window.addEventListener('online', onReconnect);
+    if (navigator.onLine) void flushSosOutbox(onIncident);
+    return () => window.removeEventListener('online', onReconnect);
+  }, [onIncident]);
+
   const clear = useCallback(() => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
@@ -62,7 +76,7 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
       clear();
       setPhase('sending');
       try {
-        const fix = await getFix(FAST_MODE ? 800 : 4000);
+        const fix = await getFix(fastRef.current ? 800 : 4000);
         setGeo(fix);
         const out = await runSosCascade({ detection, manual, geo: fix, kp: kpRef.current, cancelElapsed });
         setOutcome(out);
@@ -85,7 +99,7 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
       if (!d.isCrash || timer.current || sendingRef.current) return;
       setOutcome(null);
       setPhase('countdown');
-      let left = CANCEL_WINDOW_S;
+      let left = fastRef.current ? 1 : 15;
       setSecondsLeft(left);
       startSiren();
       timer.current = setInterval(() => {
@@ -102,9 +116,28 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
     setPhase('cancelled');
   }, [clear]);
 
+  const reset = useCallback(() => {
+    clear();
+    setOutcome(null);
+    setPhase('idle');
+  }, [clear]);
+
   const manualSos = useCallback(() => void fire(null, true, false), [fire]);
 
   useEffect(() => clear, [clear]);
 
-  return { detector: det, backend, phase, secondsLeft, lastDetection, outcome, geo, onDetection, cancel, manualSos };
+  return {
+    detector: det,
+    backend,
+    phase,
+    secondsLeft,
+    totalSeconds,
+    lastDetection,
+    outcome,
+    geo,
+    onDetection,
+    cancel,
+    manualSos,
+    reset,
+  };
 }

@@ -92,12 +92,16 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
     setSurvivalData(computeFallbackSurvivalCurve(params));
 
     const eject = Boolean(params.rider_ejection);
+    const effectivePeakG =
+      typeof params.peak_g === "number" && Number.isFinite(params.peak_g) && params.peak_g > 0
+        ? Number(params.peak_g.toFixed(1))
+        : Number((params.delta_v_kmh * 0.14 * (eject ? 1.15 : 1)).toFixed(1));
     const timer = window.setTimeout(() => {
       apiRequest<unknown>("/api/v1/ml/survival-curve", {
         method: "POST",
         body: {
           delta_v_kmh: params.delta_v_kmh,
-          peak_g: Number((params.delta_v_kmh * 0.14 * (eject ? 1.15 : 1)).toFixed(1)),
+          peak_g: effectivePeakG,
           airway_compromised: params.airway_compromised,
           severe_hemorrhage: params.severe_hemorrhage,
           unconscious_tbi: params.unconscious_tbi,
@@ -118,7 +122,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
           if (ctrl.signal.aborted) return;
           setSurvivalSource("fallback");
         });
-    }, 60);
+    }, 180);
 
     return () => {
       window.clearTimeout(timer);
@@ -126,14 +130,16 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
     };
   }, [params]);
 
+  const syncDisabled = Boolean(inspectedMoi && !inspectedMoi.is_crash);
+
   const handleSyncMoiFromClip = () => {
     if (inspectedMoi) {
-      const clampedDv = Math.round(
-        Math.min(110, Math.max(20, inspectedMoi.delta_v_kmh > 0 ? inspectedMoi.delta_v_kmh : 48)),
-      );
+      if (!inspectedMoi.is_crash) return;
+      const clampedDv = Math.round(Math.min(110, Math.max(20, inspectedMoi.delta_v_kmh)));
       setParams((prev) => ({
         ...prev,
         delta_v_kmh: clampedDv,
+        peak_g: inspectedMoi.peak_g > 0 ? Number(inspectedMoi.peak_g.toFixed(1)) : undefined,
         entrapped: inspectedMoi.entrapment_flag,
         rider_ejection: inspectedMoi.rider_ejection_flag,
         rollover: inspectedMoi.rollover_flag,
@@ -143,6 +149,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
     setParams((prev) => ({
       ...prev,
       delta_v_kmh: 62,
+      peak_g: 21.0,
       entrapped: true,
       rider_ejection: false,
       rollover: true,
@@ -252,10 +259,10 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
   /* ---------------- M-10 SVG Geometry ---------------- */
   const stageSvg = useMemo(() => {
     const W = 640;
-    const H = 232;
+    const H = 256;
     const padL = 46;
     const padR = 20;
-    const padT = 24;
+    const padT = 20;
     const padB = 34;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
@@ -321,8 +328,9 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                     key={dv}
                     size="sm"
                     tone={active ? "primary" : "chip"}
+                    className="min-h-[44px] sm:min-h-[36px]"
                     aria-pressed={active}
-                    onClick={() => setParams((p) => ({ ...p, delta_v_kmh: dv }))}
+                    onClick={() => setParams((p) => ({ ...p, delta_v_kmh: dv, peak_g: undefined }))}
                   >
                     {dv} km/h
                   </Pill>
@@ -333,13 +341,17 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone="ghost"
+              className="min-h-[44px] sm:min-h-[36px]"
               data-testid="survival-sync-moi"
+              disabled={syncDisabled}
               icon={<RefreshCw {...ICON} className="text-ink-icon" />}
               onClick={handleSyncMoiFromClip}
             >
-              {inspectedMoi
-                ? `Sync MOI from inspected clip (${inspectedMoi.clip_id ? `Clip ${inspectedMoi.clip_id}` : "upload"})`
-                : "Sync MOI from inspected clip"}
+              {syncDisabled
+                ? "Sync MOI disabled (non-crash clip)"
+                : inspectedMoi
+                  ? `Sync MOI from inspected clip (${inspectedMoi.clip_id ? `Clip ${inspectedMoi.clip_id}` : "upload"})`
+                  : "Sync MOI from inspected clip"}
             </Pill>
           </div>
 
@@ -357,8 +369,8 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                 max={110}
                 step={2}
                 value={params.delta_v_kmh}
-                onChange={(e) => setParams((p) => ({ ...p, delta_v_kmh: Number(e.target.value) }))}
-                className="min-h-6 w-24 cursor-pointer accent-[var(--accent-link)]"
+                onChange={(e) => setParams((p) => ({ ...p, delta_v_kmh: Number(e.target.value), peak_g: undefined }))}
+                className="min-h-[44px] w-24 cursor-pointer text-[16px] accent-[var(--accent-link)] sm:min-h-[28px] sm:text-sm"
               />
               <span className="w-16 font-mono text-xs font-medium tabular text-ink">
                 {params.delta_v_kmh} km/h
@@ -377,7 +389,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                 step={1}
                 value={params.chakadola_eta_min ?? 26}
                 onChange={(e) => setParams((p) => ({ ...p, chakadola_eta_min: Number(e.target.value) }))}
-                className="min-h-6 w-24 cursor-pointer accent-[var(--accent-link)]"
+                className="min-h-[44px] w-24 cursor-pointer text-[16px] accent-[var(--accent-link)] sm:min-h-[28px] sm:text-sm"
               />
               <span className="w-12 font-mono text-xs font-medium tabular text-ink">
                 {params.chakadola_eta_min ?? 26}m
@@ -390,6 +402,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone={params.airway_compromised ? "critical" : "chip"}
+              className="min-h-[44px] sm:min-h-[36px]"
               aria-pressed={params.airway_compromised}
               onClick={() => setParams((p) => ({ ...p, airway_compromised: !p.airway_compromised }))}
             >
@@ -398,6 +411,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone={params.severe_hemorrhage ? "critical" : "chip"}
+              className="min-h-[44px] sm:min-h-[36px]"
               aria-pressed={params.severe_hemorrhage}
               onClick={() => setParams((p) => ({ ...p, severe_hemorrhage: !p.severe_hemorrhage }))}
             >
@@ -406,6 +420,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone={params.unconscious_tbi ? "critical" : "chip"}
+              className="min-h-[44px] sm:min-h-[36px]"
               aria-pressed={params.unconscious_tbi}
               onClick={() => setParams((p) => ({ ...p, unconscious_tbi: !p.unconscious_tbi }))}
             >
@@ -414,6 +429,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone={params.entrapped ? "critical" : "chip"}
+              className="min-h-[44px] sm:min-h-[36px]"
               aria-pressed={Boolean(params.entrapped)}
               onClick={() => setParams((p) => ({ ...p, entrapped: !p.entrapped }))}
             >
@@ -422,6 +438,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone={params.rider_ejection ? "critical" : "chip"}
+              className="min-h-[44px] sm:min-h-[36px]"
               aria-pressed={Boolean(params.rider_ejection)}
               onClick={() => setParams((p) => ({ ...p, rider_ejection: !p.rider_ejection }))}
             >
@@ -430,6 +447,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
             <Pill
               size="sm"
               tone={params.rollover ? "critical" : "chip"}
+              className="min-h-[44px] sm:min-h-[36px]"
               aria-pressed={Boolean(params.rollover)}
               onClick={() => setParams((p) => ({ ...p, rollover: !p.rollover }))}
             >
@@ -762,6 +780,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                   key={c.id}
                   size="sm"
                   tone={active ? "primary" : "chip"}
+                  className="min-h-[44px] sm:min-h-[36px]"
                   aria-pressed={active}
                   icon={c.icon}
                   onClick={() => setCondition(c.id)}
@@ -780,6 +799,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                   key={h.hour}
                   size="sm"
                   tone={active ? "sky" : "chip"}
+                  className="min-h-[44px] sm:min-h-[36px]"
                   aria-pressed={active}
                   onClick={() => setHourIst(h.hour)}
                 >
@@ -840,46 +860,58 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                 />
               ) : null}
 
-              {/* Top Hotspot Callouts */}
-              {stagingData.hotspots.slice(0, 4).map((hs, idx) => {
-                const x = stageSvg.xOf(hs.km);
-                const y = stageSvg.yOf(hs.risk_intensity);
-                const labelY =
-                  idx % 2 === 0
-                    ? Math.max(stageSvg.padT + 12, y - 9)
-                    : Math.min(stageSvg.H - stageSvg.padB - 8, y + 16);
-                return (
-                  <g key={`${hs.name}-${hs.km}`}>
-                    <line
-                      x1={x}
-                      x2={x}
-                      y1={y}
-                      y2={stageSvg.H - stageSvg.padB}
-                      stroke="var(--state-p2-urgent)"
-                      strokeWidth="1"
-                      strokeDasharray="3 2"
-                    />
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r="4"
-                      fill="var(--state-p1-critical)"
-                      stroke="var(--bg-surface)"
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x={Math.max(stageSvg.padL + 32, Math.min(stageSvg.W - stageSvg.padR - 36, x))}
-                      y={labelY}
-                      textAnchor="middle"
-                      fill="var(--ink-primary)"
-                      fontSize="11"
-                      fontWeight="500"
-                    >
-                      {hs.name}
-                    </text>
-                  </g>
-                );
-              })}
+              {/* Top Hotspot Callouts (sorted along chainage on 4 disjoint Y bands — zero label collision) */}
+              {[...stagingData.hotspots.slice(0, 4)]
+                .sort((a, b) => a.km - b.km)
+                .map((hs, idx) => {
+                  const x = stageSvg.xOf(hs.km);
+                  const y = stageSvg.yOf(hs.risk_intensity);
+                  const tierBands = [
+                    stageSvg.padT + 12,
+                    stageSvg.padT + 30,
+                    stageSvg.padT + 48,
+                    stageSvg.H - stageSvg.padB - 10,
+                  ] as const;
+                  const labelY = tierBands[idx % tierBands.length]!;
+                  const anchor = hs.km < 20 ? "start" : hs.km > 76 ? "end" : "middle";
+                  const textX =
+                    anchor === "start"
+                      ? Math.max(stageSvg.padL + 4, x + 5)
+                      : anchor === "end"
+                        ? Math.min(stageSvg.W - stageSvg.padR - 4, x - 5)
+                        : Math.max(stageSvg.padL + 36, Math.min(stageSvg.W - stageSvg.padR - 36, x));
+                  return (
+                    <g key={`${hs.name}-${hs.km}`}>
+                      <line
+                        x1={x}
+                        x2={x}
+                        y1={Math.min(y, labelY)}
+                        y2={stageSvg.H - stageSvg.padB}
+                        stroke="var(--state-p2-urgent)"
+                        strokeWidth="1"
+                        strokeDasharray="3 2"
+                      />
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r="4"
+                        fill="var(--state-p1-critical)"
+                        stroke="var(--bg-surface)"
+                        strokeWidth="1.5"
+                      />
+                      <text
+                        x={textX}
+                        y={labelY}
+                        textAnchor={anchor}
+                        fill="var(--ink-primary)"
+                        fontSize="11"
+                        fontWeight="500"
+                      >
+                        {hs.name}
+                      </text>
+                    </g>
+                  );
+                })}
 
               {/* Chainage Axis Labels */}
               {[
@@ -916,7 +948,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                     <p className="truncate font-medium text-ink">
                       {hs.name} <span className="font-mono text-ink-muted">· km {hs.km.toFixed(0)}</span>
                     </p>
-                    <p className="truncate text-[11px] text-ink-muted">{hs.primary_hazard}</p>
+                    <p className="text-[11px] leading-snug text-ink-muted">{hs.primary_hazard}</p>
                   </div>
                   <span
                     className={`shrink-0 font-mono text-xs font-medium tabular ${

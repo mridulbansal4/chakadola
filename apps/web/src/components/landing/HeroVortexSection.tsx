@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
+import { isCriticalP1 } from "@/lib/live-state";
 import { VortexParticleCanvas } from "./VortexParticleCanvas";
 
 const HERO_SCROLL_SPRING = {
@@ -21,9 +22,9 @@ const HERO_SCROLL_SPRING = {
 } as const;
 
 /** SSR-safe read so standalone server tests work without wrapping <LiveProvider>. */
-function useOptionalActiveIncidentCount(): number {
+function useOptionalCriticalP1Count(): number {
   try {
-    return useLive().active.length;
+    return useLive().active.filter(isCriticalP1).length;
   } catch {
     return 0;
   }
@@ -31,7 +32,7 @@ function useOptionalActiveIncidentCount(): number {
 
 export function HeroVortexSection() {
   const reducedMotion = useReducedMotion();
-  const activeIncidentCount = useOptionalActiveIncidentCount();
+  const criticalP1Count = useOptionalCriticalP1Count();
   const { scrollY } = useScroll();
 
   const rawScale = useTransform(scrollY, [0, 560], [1, 0.94]);
@@ -72,7 +73,7 @@ export function HeroVortexSection() {
         }
         className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-col items-center text-center will-change-[transform,opacity] focus-within:!opacity-100"
       >
-        {/* Quiet Unboxed Odia & CoERS Theme 03 Overline (eliminates duplicate logo stack) */}
+        {/* Quiet Unboxed Odia & CoERS Theme 03 Overline */}
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[14px] leading-6 text-ink-2">
           <span lang="or" className="font-odia font-medium text-ink-black">
             ଚକାଡୋଳା
@@ -81,21 +82,21 @@ export function HeroVortexSection() {
             ·
           </span>
           <span>Theme 03 · IIT Madras CoERS &amp; RBG Labs 2027</span>
-          {activeIncidentCount > 0 ? (
+          {criticalP1Count > 0 ? (
             <>
               <span aria-hidden="true" className="text-ink-muted">
                 ·
               </span>
               <Link
                 href="/console"
-                className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-2.5 text-[13px] font-medium text-p1 transition-colors duration-150 hover:bg-tint-p1"
+                className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-2.5 text-[13px] font-medium text-p1 transition-colors duration-150 hover:bg-tint-p1 sm:min-h-[36px]"
               >
                 <span
                   aria-hidden="true"
                   className="size-1.5 shrink-0 rounded-pill bg-p1"
                 />
                 <span className="tabular">
-                  {activeIncidentCount} live P1 active →
+                  {criticalP1Count} live P1 active →
                 </span>
               </Link>
             </>
@@ -117,7 +118,7 @@ export function HeroVortexSection() {
           and zero-PII Rah-Veer ₹25,000 proof across Odisha NH-16
         </p>
 
-        {/* Dual Antigravity Pill CTAs (0px hover movement, calm tonal highlight) */}
+        {/* Dual Antigravity Pill CTAs (0px hover movement, .glass reduced-transparency safe) */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/console"
@@ -129,7 +130,7 @@ export function HeroVortexSection() {
 
           <Link
             href="/vision"
-            className="press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-pill border border-hairline bg-surface/90 px-6 text-[15px] leading-5 font-medium text-ink-black backdrop-blur-md transition-colors duration-150 hover:bg-chip"
+            className="glass press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-pill border border-hairline px-6 text-[15px] leading-5 font-medium text-ink-black transition-colors duration-150 hover:bg-chip"
           >
             <span>Launch vision &amp; ML studio</span>
             <ArrowUpRight

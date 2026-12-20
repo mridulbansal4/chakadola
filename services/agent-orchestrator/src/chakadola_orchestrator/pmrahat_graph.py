@@ -35,7 +35,8 @@ def node_ingest_entropy(state: CaseState) -> dict[str, Any]:
 
 
 def node_mvaf(state: CaseState) -> dict[str, Any]:
-    v = R.vahan_lookup(state["inputs"].get("offending_vrn"))
+    inp = state["inputs"]
+    v = R.vahan_lookup(inp.get("offending_vrn"), live_mode=bool(inp.get("live_mode")))
     return {"result": {**state["result"], **v}}
 
 
@@ -44,11 +45,13 @@ def node_provisional_unlock(state: CaseState) -> dict[str, Any]:
     t0 = _dt(inp["crash_detected_at"])
     window = R.LIFE_THREATENING_WINDOW_H if inp.get("life_threatening_48h_window", True) else R.STANDARD_WINDOW_H
     crash_ps = R.jurisdiction_ps(inp["lat"], inp["lon"])
-    hosp_ps = R.jurisdiction_ps(inp["hospital_lat"], inp["hospital_lon"]) if inp.get("hospital_lat") else crash_ps
+    has_hosp_coords = inp.get("hospital_lat") is not None and inp.get("hospital_lon") is not None
+    hosp_ps = R.jurisdiction_ps(inp["hospital_lat"], inp["hospital_lon"]) if has_hosp_coords else crash_ps
     case = {
         "case_id": inp["case_id"], "incident_id": inp["incident_id"], "tms_patient_reg_id": inp["tms_patient_reg_id"],
-        "edar_victim_id": None, "jurisdiction_ps_code": crash_ps.ps_code,
+        "edar_victim_id": None, "sho_officer_id": None, "jurisdiction_ps_code": crash_ps.ps_code,
         "mvaf_account_bucket": res["mvaf_account_bucket"], "vahan_insurer_code": res["vahan_insurer_code"],
+        "vrn": res.get("vrn"),
         "deadline_24h_48h_utc": iso(t0 + timedelta(hours=window)), "police_verified_at": None,
         "cap_inr": R.CAP_INR, "case_status": "PROVISIONAL_STABILIZATION",
         "receiving_hfr_id": inp["receiving_hfr_id"], "window_hours": window,
@@ -75,7 +78,7 @@ def _watchdog(case: dict[str, Any], now: datetime) -> dict[str, Any]:
     if case["police_verified_at"] is not None or case["case_status"] == "DISCHARGED_SETTLED":
         return case
     t0 = _dt(case["crash_detected_at_utc"])
-    elapsed_h = (now - t0).total_seconds() / 3600.0
+    elapsed_h = max(0.0, (now - t0).total_seconds() / 3600.0)
     esc = list(case["escalations"])
     have = {e["level"] for e in esc}
     for level, due in (("T2H_SHO_REMINDER", R.REMINDER_SHO_H), ("T12H_SDPO_ESCALATION", R.ESCALATE_SDPO_H),
@@ -83,7 +86,11 @@ def _watchdog(case: dict[str, Any], now: datetime) -> dict[str, Any]:
         if elapsed_h >= due and level not in have:
             esc.append({"level": level, "fired_at_utc": iso(t0 + timedelta(hours=due)), "elapsed_h": due})
     case["escalations"] = esc
-    if any(e["level"] == "DC_ESCALATED_T18H_CLAUSE_7_9" for e in esc):
+    expires_str = case.get("stabilization_cover_expires_utc")
+    expired_7d = bool(expires_str and now > _dt(expires_str))
+    if expired_7d:
+        case["case_status"] = "EXPIRED_UNVERIFIED"
+    elif any(e["level"] == "DC_ESCALATED_T18H_CLAUSE_7_9" for e in esc):
         case["case_status"] = "DC_ESCALATED_T18H"
         if "7.9" not in case["clauses_applied"]:
             case["clauses_applied"] = [*case["clauses_applied"], "7.9"]
@@ -101,18 +108,30 @@ def check_approval(case: dict[str, Any], inputs: dict[str, Any], now: datetime) 
     case = _watchdog(case, now)
     if not case["quorum_met"]:
         return {"error": "INSUFFICIENT_ENTROPY_QUORUM"}
-    if case.get("deadline_lapsed") and case["case_status"] != "DC_ESCALATED_T18H":
-        return {"error": "STATUTORY_DEADLINE_LAPSED"}
-    district = R.sho_district(inputs["sho_officer_id"])
+    if case["case_status"] == "EXPIRED_UNVERIFIED" or (
+        case.get("deadline_lapsed") and case["case_status"] != "DC_ESCALATED_T18H"
+    ):
+        return {
+            "error": "STATUTORY_DEADLINE_LAPSED",
+            "stabilization_cover_expires_utc": case.get("stabilization_cover_expires_utc"),
+        }
+    sho_raw = inputs["sho_officer_id"]
+    district = R.sho_district(sho_raw)
+    explicit_ps = R.sho_ps_code(sho_raw)
     lock_ps = R.ps_by_code(case["jurisdiction_ps_code"])
-    allowed = {lock_ps.district_code} if lock_ps else set()
+    allowed_districts = {lock_ps.district_code} if lock_ps else set()
+    allowed_ps = {case["jurisdiction_ps_code"]}
     xfer = case.get("inter_ps_transfer")
     if xfer and now >= _dt(xfer["handoff_lock_until_utc"]):
+        allowed_ps.add(xfer["to_ps_code"])
         to_ps = R.ps_by_code(xfer["to_ps_code"])
         if to_ps:
-            allowed.add(to_ps.district_code)
-    if district is None or district not in allowed:
-        return {"error": "PS_JURISDICTION_LOCK", "allowed_districts": sorted(allowed)}
+            allowed_districts.add(to_ps.district_code)
+    if explicit_ps is not None and explicit_ps not in allowed_ps:
+        return {"error": "PS_JURISDICTION_LOCK", "allowed_ps_codes": sorted(allowed_ps),
+                "allowed_districts": sorted(allowed_districts)}
+    if district is None or district not in allowed_districts:
+        return {"error": "PS_JURISDICTION_LOCK", "allowed_districts": sorted(allowed_districts)}
     return None
 
 
@@ -125,10 +144,20 @@ def node_approve(state: CaseState) -> dict[str, Any]:
     err = check_approval(case, inp, now)
     if err:
         return {"case": case, "result": {"approved": False, **err}}
+    sho_clean = inp["sho_officer_id"].strip().upper()
+    explicit_ps = R.sho_ps_code(sho_clean)
+    xfer = case.get("inter_ps_transfer")
+    approving_ps = explicit_ps or case["jurisdiction_ps_code"]
+    if not explicit_ps and xfer and now >= _dt(xfer["handoff_lock_until_utc"]):
+        lock_ps = R.ps_by_code(case["jurisdiction_ps_code"])
+        if lock_ps and R.sho_district(sho_clean) != lock_ps.district_code:
+            approving_ps = xfer["to_ps_code"]
     case["edar_victim_id"] = inp["edar_victim_id"].strip()
     case["police_verified_at"] = iso(now)
     case["case_status"] = "POLICE_VERIFIED_ACTIVE"
-    case["approved_by_sho"] = inp["sho_officer_id"].strip().upper()
+    case["approved_by_sho"] = sho_clean
+    case["sho_officer_id"] = sho_clean
+    case["approving_ps_code"] = approving_ps
     case["approval_signature"] = inp.get("approval_signature")
     if inp.get("verification_note") is not None:
         case["verification_note"] = inp["verification_note"]
@@ -167,7 +196,11 @@ class PMRahatComplianceGraph:
         )  # type: ignore[assignment]
         return out
 
-    def approve(self, case_id: str, inputs: dict[str, Any], now: datetime) -> CaseState:
+    def approve(
+        self, case_id: str, inputs: dict[str, Any], now: datetime, known_case: dict[str, Any] | None = None
+    ) -> CaseState:
+        if known_case is not None and self.get(case_id) is None:
+            self.adopt(known_case, now)
         return self.graph.invoke({"event": "APPROVE", "now": iso(now), "inputs": inputs}, self._cfg(case_id))  # type: ignore[return-value]
 
     def tick(self, case_id: str, now: datetime, known_case: dict[str, Any] | None = None) -> dict[str, Any]:

@@ -37,16 +37,19 @@ const REASON_LABELS: Record<string, string> = {
   ICU_FULL: "ICU ventilators full",
 };
 
-function shortFacilityName(hfrId: string): string {
-  const found = SEED_HOSPITALS.find((h) => h.hfr_id.toUpperCase() === hfrId.toUpperCase());
-  if (!found) return hfrId;
-  const n = found.name;
+function shortFacilityName(rawIdOrName: string): string {
+  const trimmed = rawIdOrName.trim();
+  const found = SEED_HOSPITALS.find(
+    (h) => h.hfr_id.toUpperCase() === trimmed.toUpperCase() || h.name.toLowerCase() === trimmed.toLowerCase(),
+  );
+  const n = found ? found.name : trimmed;
   if (n.startsWith("Community Health Centre, ")) return `${n.replace("Community Health Centre, ", "")} CHC`;
   if (n.startsWith("District Headquarters Hospital, ")) return `${n.replace("District Headquarters Hospital, ", "")} DHH`;
   if (n.startsWith("City Hospital (DHH), ")) return `${n.replace("City Hospital (DHH), ", "")} DHH`;
   if (n.startsWith("SCB Medical College")) return "SCB Cuttack";
   if (n.startsWith("AIIMS Bhubaneswar")) return "AIIMS Bhubaneswar";
-  return n.split(",")[0]!.trim();
+  if (n.startsWith("KIMS Trauma Centre")) return "KIMS Bhubaneswar";
+  return found ? n.split(",")[0]!.trim() : trimmed;
 }
 
 function mapReasonCode(rawCode: string): string {
@@ -338,7 +341,7 @@ export function LanePanel({
                   aria-expanded={bypassOpen}
                   aria-controls={bypassPanelId}
                   onClick={() => setBypassOpen((v) => !v)}
-                  className="inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-pill px-2 -mx-2 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                  className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-1.5 rounded-pill px-2 -mx-2 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:min-h-6"
                 >
                   <span className="sm:truncate">{bypassAudit.summaryText}</span>
                   <ChevronDown
@@ -363,7 +366,7 @@ export function LanePanel({
                     bypassOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
                   }`}
                 >
-                  <div className="min-h-0 overflow-clip">
+                  <div className="min-h-0 min-w-0 overflow-clip">
                     <ul className="mt-2 space-y-1 border-l border-hairline pl-3 text-xs leading-relaxed text-ink-2">
                       {bypassAudit.entries.map((e) => (
                         <li key={e.facility}>

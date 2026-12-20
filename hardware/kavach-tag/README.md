@@ -1,6 +1,7 @@
 # `F-16` Open-Hardware Dead-Zone Pack — `Kavach-Tag` (`₹690`) & `Rakshak-Box` (`₹1,450`)
 
 > **Project:** **CHAKADOLA (`ଚକାଡୋଳା`)** · **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (`Unstop #1849206`, Theme 03)
+> **Hardware License:** [`CERN-OHL-P-2.0`](./LICENSE) (`SPDX-License-Identifier: CERN-OHL-P-2.0`)
 > **Canonical Specs:** [`docs/03-engineering/HARDWARE.md`](../../docs/03-engineering/HARDWARE.md) · [`crates/chakadola-ingestor/src/sms_codec.rs`](../../crates/chakadola-ingestor/src/sms_codec.rs) · [`docs/00-overview/HACKATHON_PLAN.md`](../../docs/00-overview/HACKATHON_PLAN.md)
 
 ---
@@ -45,7 +46,7 @@ Full component pins and 21 PCB nets are exported in [`kicad_pinout_netlist.json`
 The `50 Hz` (`20 ms` deterministic tick) firmware in [`src/main.cpp`](./src/main.cpp) executes six bounded states:
 1. `DeepSleepParked` (`28 µA` after `180 s` engine-off stillness; wakes on `INT1 > 0.3g`).
 2. `RideGuardActive` (`50 Hz` cruising tracker; enters `TcnInference` on `>= 4.2g` shock or `>= 3.2g` with `>= 58°` lean/rollover).
-3. `TcnInference` (`125` ticks = `2.5 s` post-shock immobility & ride-harmonic evaluation; **rejects South-Asian potholes (`R-08`)** whenever forward GNSS speed continues `> 12 km/h` upright or `tcn_pct < 82%`).
+3. `TcnInference` (`125` ticks = `2.5 s` post-shock immobility & ride-harmonic evaluation using live `L76K` `$GNRMC`/`$GIRMC` NavIC NMEA ground speed + `INMP441` 24-bit I2S metallic transient RMS, with **GNSS-denied IMU horizontal `dv` velocity-collapse fallback** so culvert/canopy crashes with `0` satellites still trigger `>= 82%`, while **rejecting South-Asian potholes (`R-08`)** and gentle stationary tip-overs).
 4. `CancelWindow15s` (**`R-08` `15,000 ms` = `750` ticks**: pulses `105 dB` piezo + `3W` vermilion strobe at `2 Hz`; pressing `GPIO18` aborts cleanly with zero RF packets; `15s` expiry sets `FLAG_CANCEL_WINDOW_ELAPSED = 0x01`).
 5. `DualRfSosBurst` (encodes 8-field `CHK1` frame; transmits `SX1262` `865.4025 MHz` LoRa frame + `A7670C` `API-03` HTTPS / `AT+CMGS="112"` GSM-7 SMS).
 6. `DitchBeaconLoop` (`120 ms` `105 dB` siren + `3W` strobe chirp every `4.0 s` for `45+ mins` to guide `Rakshaks`/`108` EMTs to an unconscious rider in tall grass; `3.0 s` button hold resets after extraction).
@@ -117,6 +118,7 @@ The self-test asserts:
 3. **50 Hz Pothole Rejection (`R-08`):** `6.5g` vertical NH-16 culvert strike while cruising at `38 km/h` returns cleanly to `RideGuardActive` with zero false alarms.
 4. **`R-08` `15s` Cancel Abort:** `9.4g` side-slide enters `CancelWindow15s` (`105 dB` siren pulsing), and pressing `GPIO18` at `t = 4.0 s` aborts SOS cleanly.
 5. **Unconscious Ditch Crash Full Loop:** `9.4g` impact + `>68°` ditch lay-down + `750` ticks (`15.0 s`) stillness emits `DualRfSosBurst`, formats valid `AT+CMGS="112"` GSM-7 PDU text, locks `SX1262` to `865.4025 MHz` (`0x361670A4`) while rejecting illegal `915 MHz`, and enters `DitchBeaconLoop`.
+6. **Live `L76K` NavIC NMEA, `INMP441` I2S RMS & GNSS-Denied `dv` Fallback:** Verifies `$GIRMC` / `$GNRMC` checksum + Null-Island `(0,0)` rejection, 24-bit I2S high-frequency crash transient detection, gentle stationary tip-over rejection (`<82%`), and `>=82%` trigger on GNSS-denied + mic-silent culvert crashes.
 
 ### 4.2 Flash Physical `ESP32-C3-MINI-1` Hardware
 

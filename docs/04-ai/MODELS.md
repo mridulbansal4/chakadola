@@ -244,9 +244,9 @@ At **₹1.64 (`<$0.02`) in total AI compute per verified highway crash**, orches
 
 In addition to `M-01` through `M-08`, the repository ships three companion deterministic/ONNX models accessible interactively in `/vision` and via `:8080/api/v1/ml/*`:
 
-1. **`M-02b` — `DashcamCrashNet` (`services/vision-moi/src/vision_moi/dashcam_flow.py`, `data/models/dashcam_crash_net.onnx` & `dashcam_crash_net_oof.onnx`):**
+1. **`M-02b` — `DashcamCrashNet` (`services/vision-moi/src/vision_moi/dashcam_flow.py`, `data/models/dashcam_crash_net.onnx`):**
    - **Role:** Ego-motion-compensated dense Farnebäck optical-flow + `YOLO11n` box-kinematics temporal crash classifier for uncalibrated moving dashcams lacking fixed gantry homography.
-   - **Validation (`CoERS Rule 02`):** Evaluated via strict **5-Fold Stratified Out-of-Fold (`OOF`) cross-validation** on `58` real `Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`) clips (`data/models/stratified_eval.json`): `47.1%` overall recall (`8/17`), `12.2%` overall FPR (`5/41`), `DAY` `50.0%` recall / `25.0%` FPR, `NIGHT_GLARE` `33.3%` / `0.0%` FPR, `MONSOON_RAIN` `50.0%` / `0.0%` FPR, `1081.8 ms` p50 CPU latency.
+   - **Validation (`CoERS Rule 02`):** Evaluated via strict **5-Fold Stratified Out-of-Fold (`OOF`) cross-validation** on `58` real `Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`) clips (`data/models/stratified_eval.json`): `47.1%` overall recall (`8/17`), `12.2%` overall FPR (`5/41`), `DAY` `50.0%` recall / `25.0%` FPR, `NIGHT_GLARE` `33.3%` / `0.0%` FPR, `MONSOON_RAIN` `50.0%` / `0.0%` FPR, `9887.2 ms` p50 4-thread CPU video decode+flow (`5.56 ms` ONNX head).
 2. **`M-09` — `CompetingRisksTraumaHazardEngine` (`POST /api/v1/ml/survival-curve`, `services/agent-orchestrator/src/chakadola_orchestrator/ml_algorithms.py`):**
    - **Role:** Closed-form parametric competing-risks Golden-Hour survival curve (`0..90 min`) modeling airway hypoxia, exsanguinating hemorrhage, and expanding intracranial hematoma (`TBI`) hazards alongside occult hemorrhage shock-index & massive transfusion protocol (`MTP`) readiness telemetry (`R-01` compliant: zero free-form medical instructions).
 3. **`M-10` — `HawkesCorridorStagingEngine` (`POST /api/v1/ml/corridor-staging`, `services/agent-orchestrator/src/chakadola_orchestrator/ml_algorithms.py`):**

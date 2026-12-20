@@ -33,7 +33,7 @@ impl AppState {
     pub fn new(cfg: Config, seed: &Seed, node: NodeKey) -> Self {
         let osrm = cfg.osrm_url.as_deref().and_then(OsrmClient::new);
         Self {
-            emitter: Emitter::new(cfg.ingestor_url.clone()),
+            emitter: Emitter::with_token(cfg.ingestor_url.clone(), cfg.internal_token.clone()),
             world: Arc::new(RwLock::new(World::from_seed(seed, chrono::Utc::now()))),
             rakshaks: Arc::new(RakshakIndex::new(seed.rakshaks.clone())),
             ledger: Arc::new(Mutex::new(Ledger::new())),

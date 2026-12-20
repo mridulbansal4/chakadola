@@ -65,4 +65,6 @@ def test_eval_stratified(monkeypatch, tmp_path):
 def test_dpdp_log_endpoint():
     client.post("/analyze", json={"clip_id": "E"})
     j = client.get("/privacy/dpdp-log").json()
-    assert j["count"] >= 1 and j["records"][-1]["legal_basis"] == "DPDP Act 2023 Sec 7(f)"
+    assert j["count"] >= 1 and j["count"] == len(j["records"])
+    assert j["records"][-1]["legal_basis"] == "DPDP_SEC_7F_MEDICAL_EMERGENCY"
+    assert j["records"][-1]["legal_basis_label"] == "DPDP Act 2023 Sec 7(f)"

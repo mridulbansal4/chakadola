@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import io from '../../public/models/crash_imu_tcn.io.json';
-import { buildTensor, channelSource, parseIoSpec } from './tcn';
+import { buildTensor, channelSource, parseIoSpec, reflectIndex } from './tcn';
 import { syntheticTrace } from './synthetic';
 
 describe('TCN io spec (data/models/crash_imu_tcn.io.json)', () => {
@@ -30,5 +30,12 @@ describe('TCN io spec (data/models/crash_imu_tcn.io.json)', () => {
     for (let t = 0; t < T; t++) if (res(t) > res(peak)) peak = t;
     expect(peak).toBe(50);
     expect(data.some((v) => v !== 0)).toBe(true);
+  });
+
+  it('reflection-pads out-of-bounds indices symmetrically so short buffers preserve ride harmonics', () => {
+    expect(reflectIndex(-1, 5)).toBe(1);
+    expect(reflectIndex(-2, 5)).toBe(2);
+    expect(reflectIndex(5, 5)).toBe(3);
+    expect(reflectIndex(-4, 1)).toBe(0);
   });
 });

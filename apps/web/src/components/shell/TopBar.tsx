@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type RefObject } from "react";
 import { useLive } from "@/components/live/LiveProvider";
+import { countTplReady } from "@/lib/hospitals";
 import { EyeEmblem } from "./EyeEmblem";
 import { Omnibox } from "./Omnibox";
 import { ThemeToggle } from "./ThemeToggle";
@@ -42,7 +43,7 @@ export function TopBar({
   judgeTriggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const pathname = usePathname();
-  const { stream, health, active, hospitals } = useLive();
+  const { stream, health, active, criticalP1, hospitals } = useLive();
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
@@ -53,22 +54,24 @@ export function TopBar({
     return () => window.clearInterval(id);
   }, []);
 
-  const tplReadyCount = hospitals.filter((h) => h.ct_functional && h.neurosurgeon_on_call).length;
+  const tpl = countTplReady(hospitals);
   const isLive = stream === "live" || health.ok;
-  const leadIncident = active[0];
-  const goldenClock = nowMs !== null ? formatGoldenHourElapsed(leadIncident?.first_ts_ms, nowMs) : null;
+  const offsetHours =
+    typeof health.data?.clock_offset_hours === "number" && Number.isFinite(health.data.clock_offset_hours)
+      ? health.data.clock_offset_hours
+      : 0;
+  const effectiveNowMs = nowMs !== null ? nowMs + offsetHours * 3_600_000 : null;
+  const leadIncident = criticalP1[0] ?? active[0];
+  const goldenClock =
+    effectiveNowMs !== null ? formatGoldenHourElapsed(leadIncident?.first_ts_ms, effectiveNowMs) : null;
 
   return (
     <header
-      className={`relative z-30 shrink-0 border-b px-4 py-2 transition-[transform,opacity,background-color,border-color] duration-200 ease-out sm:px-6 md:h-16 md:py-0 lg:px-10 ${
+      className={`relative z-30 shrink-0 border-b px-4 py-2 transition-[opacity,background-color,border-color] duration-200 ease-out sm:px-6 md:h-16 md:py-0 lg:px-10 ${
         scrolled ? "glass border-border-subtle" : "border-transparent bg-transparent"
       }`}
     >
-      <div
-        className={`mx-auto grid h-full w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-2 transition-transform duration-200 ease-out sm:gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4 ${
-          scrolled ? "md:scale-[0.99]" : "md:scale-100"
-        }`}
-      >
+      <div className="mx-auto grid h-full w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-2 sm:gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {onOpenMobile ? (
             <button
@@ -77,14 +80,18 @@ export function TopBar({
               onClick={onOpenMobile}
               aria-expanded={mobileOpen}
               aria-label="Open navigation menu"
-              className="surface-elevated press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black lg:hidden"
+              className="surface-elevated press inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-9 lg:hidden"
             >
               <Menu size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>
           ) : null}
 
-          <Link href="/" aria-label="Chakadola home" className="inline-flex shrink-0 items-center lg:hidden">
-            <EyeEmblem active={active.length > 0} size={28} />
+          <Link
+            href="/"
+            aria-label="Chakadola home"
+            className="inline-flex min-h-[44px] shrink-0 items-center sm:min-h-0 lg:hidden"
+          >
+            <EyeEmblem active={criticalP1.length > 0} size={28} />
           </Link>
 
           <div
@@ -98,24 +105,31 @@ export function TopBar({
             <span>
               {isLive ? "Live" : "Seed"} ·{" "}
               <span className="font-mono tabular font-medium text-ink-2">
-                {tplReadyCount}/{hospitals.length}
+                {tpl.ready}/{tpl.total}
               </span>
               <span className="hidden sm:inline"> TPL ready</span>
             </span>
           </div>
 
-          {active.length > 0 ? (
+          {criticalP1.length > 0 ? (
             <Link
               href="/console"
-              className="press inline-flex h-7 shrink-0 items-center gap-1.5 rounded-pill bg-tint-p1 px-2.5 font-mono tabular text-xs font-medium text-p1 whitespace-nowrap"
+              className="press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-pill bg-tint-p1 px-2.5 font-mono tabular text-xs font-medium text-p1 whitespace-nowrap sm:h-7 sm:min-h-0"
             >
-              <span>{active.length} P1</span>
+              <span>{criticalP1.length} P1</span>
               {goldenClock ? <span className="hidden sm:inline">· {goldenClock}</span> : null}
+            </Link>
+          ) : active.length > 0 ? (
+            <Link
+              href="/console"
+              className="press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-pill bg-chip px-2.5 font-mono tabular text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black whitespace-nowrap sm:h-7 sm:min-h-0"
+            >
+              <span>{active.length} active</span>
             </Link>
           ) : pathname !== "/console" ? (
             <Link
               href="/console"
-              className="press inline-flex h-7 shrink-0 items-center rounded-pill bg-chip px-2.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black whitespace-nowrap"
+              className="press inline-flex min-h-[44px] shrink-0 items-center rounded-pill bg-chip px-2.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black whitespace-nowrap sm:h-7 sm:min-h-0"
             >
               Live mesh
             </Link>
@@ -128,7 +142,11 @@ export function TopBar({
 
         <div className="flex shrink-0 items-center justify-end gap-2">
           <span className="hidden font-mono tabular text-xs text-ink-muted whitespace-nowrap xl:inline">
-            {nowMs !== null ? `${formatIstClock(nowMs)} IST` : "samay1.nic.in"}
+            {effectiveNowMs !== null
+              ? `${formatIstClock(effectiveNowMs)} IST${
+                  offsetHours !== 0 ? ` (+${offsetHours}h sim)` : ""
+                }`
+              : "IST clock"}
           </span>
 
           {onOpenJudgeVerify ? (
@@ -136,7 +154,7 @@ export function TopBar({
               ref={judgeTriggerRef}
               type="button"
               onClick={onOpenJudgeVerify}
-              className="press inline-flex h-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:px-3"
+              className="press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:h-9 sm:min-h-[36px] sm:min-w-[36px] sm:px-3"
             >
               <ClipboardCheck size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
               <span className="sr-only sm:not-sr-only">Judge verify</span>

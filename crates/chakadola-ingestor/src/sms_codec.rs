@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! CHK1|<lat>|<lon>|<peak_g>|<tcn_pct>|<flags>|<unix_ts>|<crc16>
-//! CHK1|19.85123|85.33012|9.4|87|03|1797606000|5A1C
+//! CHK1|19.85123|85.33012|9.4|87|03|1797606000|B29E
 //! ```
 //! * `lat`/`lon`: decimal degrees, 5 dp (~1.1 m), signed.
 //! * `peak_g`: peak acceleration in g, 1 dp.

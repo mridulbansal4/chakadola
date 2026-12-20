@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { apiPost, describeError } from "@/lib/api";
 import { mergeSteps, normalizeReplay, normalizeTimeline, type ReplaySummary, type TimelineStep } from "@/lib/replay";
 import type { DemoClip } from "@/lib/seed";
+import { primaryLevel1HfrForClip } from "./ChaosToggle";
 
 export type ReplayLang = "or" | "ta" | "hi" | "en";
 
@@ -28,6 +29,7 @@ export interface ExtraReplayMeta {
   entrapment: boolean;
   fireSmoke: boolean;
   anprVrn: string | null;
+  selectedOptimalHfr: string | null;
   veeraUnitId: string | null;
   veeraDispatched: boolean;
   veeraEtaMin: number | null;
@@ -56,20 +58,26 @@ export interface RunRecord {
   at: number;
 }
 
-const SCB_HFR = "IN0410000001";
+const SESSION_RUNS_KEY = "chakadola:sim-runs:v2";
+
+export function sameChaosFaults(a: ChaosFaultState, b: ChaosFaultState): boolean {
+  return a.ctDown === b.ctDown && a.cut4g === b.cut4g && a.airwayPitstop === b.airwayPitstop;
+}
 
 /**
  * Builds the API-17 replay payload without hijacking clip_id when chaos faults are active,
- * passing structured `chaos: { ct_down, cut_4g, airway_pitstop }` to the orchestrator.
+ * targeting the active clip's primary Level-1 HFR (`IN0410000009` on A/B/D, `IN0410000028` on C)
+ * and passing structured `chaos: { ct_down, cut_4g, airway_pitstop }` to the orchestrator.
  */
 export function buildReplayPayload(
   clip: Pick<DemoClip, "clip_id" | "scenario">,
   faults: ChaosFaultState,
   language: ReplayLang = "or",
 ): Record<string, unknown> {
+  const ctTarget = primaryLevel1HfrForClip(clip.clip_id);
   const tags = [
     `CLIP_${clip.clip_id}_${clip.scenario.toUpperCase()}`,
-    faults.ctDown ? "SCB_CT_DOWN" : null,
+    faults.ctDown ? `${ctTarget.hfrId}_CT_DOWN` : null,
     faults.cut4g ? "4G_CUT_2G_SMS" : null,
     faults.airwayPitstop ? "AIRWAY_PITSTOP_8MIN" : null,
   ]
@@ -83,7 +91,7 @@ export function buildReplayPayload(
     monte_carlo_iterations: 500,
     language_code: language,
     chaos: {
-      ct_down: faults.ctDown ? [SCB_HFR] : [],
+      ct_down: faults.ctDown ? [ctTarget.hfrId] : [],
       cut_4g: faults.cut4g,
       airway_pitstop: faults.airwayPitstop,
     },
@@ -126,6 +134,10 @@ function extractExtraMeta(raw: Record<string, unknown>): ExtraReplayMeta {
 
   const veeraUnitId =
     typeof dec.veera_unit_id === "string" && dec.veera_unit_id.length > 0 ? dec.veera_unit_id : null;
+  const selectedOptimalHfr =
+    typeof dec.selected_optimal_hfr === "string" && dec.selected_optimal_hfr.length > 0
+      ? dec.selected_optimal_hfr
+      : null;
 
   return {
     isCrash,
@@ -136,6 +148,7 @@ function extractExtraMeta(raw: Record<string, unknown>): ExtraReplayMeta {
     entrapment: Boolean(vis.entrapment_flag),
     fireSmoke: Boolean(vis.fire_smoke_flag),
     anprVrn: typeof vis.offending_vrn_anpr === "string" && vis.offending_vrn_anpr ? vis.offending_vrn_anpr : null,
+    selectedOptimalHfr,
     veeraUnitId,
     veeraDispatched: Boolean(dec.veera_dispatched || veeraUnitId),
     veeraEtaMin: typeof dec.veera_eta_to_scene_min === "number" ? dec.veera_eta_to_scene_min : null,
@@ -156,13 +169,62 @@ function extractExtraMeta(raw: Record<string, unknown>): ExtraReplayMeta {
   };
 }
 
-/** POST /api/v1/simulator/replay with ref-locked double-submit guard; merges simulator.step SSE events. */
+/** Filters raw SSE debug steps so completed lane timelines only gain non-duplicate chaos/VEERA fault markers. */
+function filterDistinctChaosSteps(baseTimeline: TimelineStep[], rawCandidates: unknown[]): TimelineStep[] {
+  if (baseTimeline.length === 0) return normalizeTimeline(rawCandidates);
+
+  const hasSms = baseTimeline.some((s) => /2g|chk1|sms/i.test(s.label));
+  const hasPitstop = baseTimeline.some((s) => /pit-?stop|airway/i.test(s.label));
+  const hasCtDown = baseTimeline.some((s) => /ct offline|ct scanner|ct down/i.test(s.label));
+  const hasVeera = baseTimeline.some((s) => /veera/i.test(s.label));
+
+  const kept: unknown[] = [];
+  for (const item of rawCandidates) {
+    if (!item || typeof item !== "object") continue;
+    const o = item as Record<string, unknown>;
+    const stepCode = String(o.step ?? o.label ?? "").toUpperCase();
+    if (!stepCode.startsWith("CHAOS_") && !stepCode.includes("VEERA")) continue;
+    if (/2G|SMS|4G/.test(stepCode) && hasSms) continue;
+    if (/AIRWAY|PITSTOP/.test(stepCode) && hasPitstop) continue;
+    if (/CT_DOWN/.test(stepCode) && hasCtDown) continue;
+    if (/VEERA/.test(stepCode) && hasVeera) continue;
+    kept.push(item);
+  }
+  return normalizeTimeline(kept);
+}
+
+/** POST /api/v1/simulator/replay with ref-locked double-submit guard and sessionStorage persistence across navigations. */
 export function useReplay() {
   const { state } = useLive();
   const [runs, setRuns] = useState<RunRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.sessionStorage.getItem(SESSION_RUNS_KEY);
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as unknown;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        setRuns((prev) => (prev.length > 0 ? prev : (parsed as RunRecord[]).slice(0, 8)));
+      }
+    } catch {
+      // ignore malformed sessionStorage
+    }
+  }, []);
+
+  const persistRuns = useCallback((nextRuns: RunRecord[]) => {
+    setRuns(nextRuns);
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem(SESSION_RUNS_KEY, JSON.stringify(nextRuns));
+      } catch {
+        // ignore quota errors
+      }
+    }
+  }, []);
 
   const run = useCallback(
     async (clip: DemoClip, faults: ChaosFaultState, language: ReplayLang = "or") => {
@@ -173,15 +235,21 @@ export function useReplay() {
       const t0 = performance.now();
       try {
         const payload = buildReplayPayload(clip, faults, language);
-        const raw = await apiPost<unknown>("/api/v1/simulator/replay", payload, false, 25_000);
+        const raw = await apiPost<unknown>("/api/v1/simulator/replay", payload, false, 45_000);
         const summary = normalizeReplay(raw);
         const meta = extractExtraMeta(summary.raw);
+
+        const rawSteps = Array.isArray(summary.raw.steps) ? summary.raw.steps : [];
+        const chaosSteps = filterDistinctChaosSteps(summary.chakadola.timeline, rawSteps);
+        if (chaosSteps.length > 0) {
+          summary.chakadola.timeline = mergeSteps(summary.chakadola.timeline, chaosSteps);
+        }
 
         if (faults.cut4g && meta.isCrash) {
           const hasSmsStep = summary.chakadola.timeline.some((s) => /2g|chk1|sms/i.test(s.label));
           if (!hasSmsStep) {
             summary.chakadola.timeline = mergeSteps(summary.chakadola.timeline, [
-              { t_min: 0.2, label: "4G blackout → CHK1 160B 2G SMS fallback (R-07)" },
+              { t_min: 0.2, label: "Chaos fault: 4G cut → CHK1 2G SMS fallback (R-07)" },
             ]);
           }
         }
@@ -197,7 +265,20 @@ export function useReplay() {
           faults: { ...faults },
           at: Date.now(),
         };
-        setRuns((r) => [rec, ...r].slice(0, 8));
+        setRuns((prev) => {
+          const deduped = prev.filter(
+            (r) => !(r.clip === rec.clip && r.language === rec.language && sameChaosFaults(r.faults, rec.faults)),
+          );
+          const next = [rec, ...deduped].slice(0, 8);
+          if (typeof window !== "undefined") {
+            try {
+              window.sessionStorage.setItem(SESSION_RUNS_KEY, JSON.stringify(next));
+            } catch {
+              // ignore quota errors
+            }
+          }
+          return next;
+        });
         return rec;
       } catch (err) {
         setError(describeError(err));
@@ -210,22 +291,35 @@ export function useReplay() {
     [],
   );
 
-  const latest = runs[0] ?? null;
-  const steps = useMemo(() => {
-    const out: { legacy: TimelineStep[]; chakadola: TimelineStep[] } = { legacy: [], chakadola: [] };
-    if (!latest) return out;
-    const runId = latest.summary.replay_run_id;
-    for (const ev of state.simSteps) {
-      const p = ev.payload as Record<string, unknown>;
-      if (p.replay_run_id !== runId && (!latest.summary.incident_id || ev.incident_id !== latest.summary.incident_id)) continue;
-      const lane = String(p.lane ?? p.side ?? "").toLowerCase().startsWith("legacy") ? "legacy" : "chakadola";
-      out[lane].push(...normalizeTimeline([p]));
-    }
-    return {
-      legacy: mergeSteps(latest.summary.legacy.timeline, out.legacy),
-      chakadola: mergeSteps(latest.summary.chakadola.timeline, out.chakadola),
-    };
-  }, [latest, state.simSteps]);
+  const stepsFor = useCallback(
+    (target: RunRecord | null): { legacy: TimelineStep[]; chakadola: TimelineStep[] } => {
+      if (!target) return { legacy: [], chakadola: [] };
+      const runId = target.summary.replay_run_id;
+      const legacyRaw: unknown[] = [];
+      const chakRaw: unknown[] = [];
+      for (const ev of state.simSteps) {
+        const p = ev.payload as Record<string, unknown>;
+        if (p.replay_run_id !== runId) continue;
+        const lane = String(p.lane ?? p.side ?? "").toLowerCase().startsWith("legacy") ? "legacy" : "chakadola";
+        if (lane === "legacy") legacyRaw.push(p);
+        else chakRaw.push(p);
+      }
+      return {
+        legacy:
+          target.summary.legacy.timeline.length > 0
+            ? target.summary.legacy.timeline
+            : normalizeTimeline(legacyRaw),
+        chakadola: mergeSteps(
+          target.summary.chakadola.timeline,
+          filterDistinctChaosSteps(target.summary.chakadola.timeline, chakRaw),
+        ),
+      };
+    },
+    [state.simSteps],
+  );
 
-  return { run, runs, latest, steps, busy, error };
+  const latest = runs[0] ?? null;
+  const steps = stepsFor(latest);
+
+  return { run, runs, persistRuns, latest, steps, stepsFor, busy, error };
 }

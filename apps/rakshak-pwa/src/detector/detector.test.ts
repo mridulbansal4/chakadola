@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CrashDetector, runTrace } from './detector';
+import { CrashDetector, POST_SAMPLES, runTrace } from './detector';
+import { normalizeIntervalMs } from './sensors';
 import { syntheticTrace } from './synthetic';
 import type { Classifier } from './tcn';
 import { buildTensor, parseIoSpec, softmax } from './tcn';
@@ -15,10 +16,11 @@ describe('crash detector (physics gate, same path as live sensors)', () => {
     expect(r?.backend).toBe('physics-gate');
   });
 
-  it('rejects the synthetic pothole trace (vertical spike, ride continues)', async () => {
+  it('rejects the synthetic pothole trace (vertical spike, ride continues) with pCrash = 0', async () => {
     const r = await runTrace(new CrashDetector(), syntheticTrace('pothole'));
     expect(r?.label).toBe('POTHOLE_OR_SPEEDBUMP');
     expect(r?.isCrash).toBe(false);
+    expect(r?.pCrash).toBe(0);
     expect(r?.features.velocityCollapse).toBe(false);
     expect(r?.features.peakVerticalG).toBeGreaterThan(r?.features.peakHorizontalG ?? 0);
   });
@@ -62,5 +64,12 @@ describe('TCN io spec adapter', () => {
     expect(t[499 * 7 + 6]).toBe(7);
     const s = softmax([0, 0]);
     expect(s[0]).toBeCloseTo(0.5);
+  });
+
+  it('normalizes 50/60 Hz DeviceMotion intervals across Android (ms) and iOS (seconds) and uses 3.0s post-wake window', () => {
+    expect(POST_SAMPLES).toBe(300);
+    expect(normalizeIntervalMs(20, 0)).toBe(20);
+    expect(normalizeIntervalMs(0.0166667, 0)).toBeCloseTo(16.6667, 2);
+    expect(normalizeIntervalMs(null, 18.5)).toBe(18.5);
   });
 });

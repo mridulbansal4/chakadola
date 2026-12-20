@@ -37,13 +37,13 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - service: chakadola-ingestor
+          - service: ingestor
             dockerfile: crates/chakadola-ingestor/Dockerfile
-          - service: chakadola-router
+          - service: router
             dockerfile: crates/chakadola-router/Dockerfile
-          - service: agent-orchestrator
+          - service: orchestrator
             dockerfile: services/agent-orchestrator/Dockerfile
-          - service: vision-moi
+          - service: vision
             dockerfile: services/vision-moi/Dockerfile
           - service: web
             dockerfile: apps/web/Dockerfile
@@ -128,15 +128,15 @@ jobs:
           TAG="sha-${SHORT_SHA}"
           REG="${GCP_REGION}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${GAR_REPOSITORY}"
 
-          # Record active revisions prior to rollout for <30s atomic rollback
-          for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do
+          # Record active revisions prior to rollout for <30s atomic rollback (matches infra/terraform-gcp/main.tf)
+          for SVC in chakadola-ingestor chakadola-router chakadola-orchestrator chakadola-vision chakadola-web chakadola-rakshak-pwa; do
             PREV=$(gcloud run services describe "${SVC}" --region="${GCP_REGION}" --format="value(status.latestReadyRevisionName)" 2>/dev/null || echo "")
             echo "${SVC}=${PREV}" >> /tmp/prev_revisions.env
           done
 
           # 1. Critical-path Rust services: min-instances=1 & no-cpu-throttling -> 0 ms cold start!
           gcloud run deploy chakadola-ingestor \
-            --image="${REG}/chakadola-ingestor:${GITHUB_SHA}" \
+            --image="${REG}/ingestor:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
             --min-instances=1 --max-instances=20 \
             --cpu=1 --memory=512Mi --concurrency=250 \
@@ -144,24 +144,24 @@ jobs:
             --no-traffic --tag="${TAG}"
 
           gcloud run deploy chakadola-router \
-            --image="${REG}/chakadola-router:${GITHUB_SHA}" \
+            --image="${REG}/router:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
             --min-instances=1 --max-instances=15 \
             --cpu=2 --memory=1Gi --concurrency=200 \
             --no-cpu-throttling \
             --no-traffic --tag="${TAG}"
 
-          # 2. Agentic AI, Vision & Web Console services
-          gcloud run deploy chakadola-agent-orchestrator \
-            --image="${REG}/agent-orchestrator:${GITHUB_SHA}" \
+          # 2. Agentic AI, Vision, Web Console & Rakshak PWA services
+          gcloud run deploy chakadola-orchestrator \
+            --image="${REG}/orchestrator:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
             --min-instances=1 --max-instances=25 \
             --cpu=2 --memory=2Gi --concurrency=40 \
             --cpu-boost \
             --no-traffic --tag="${TAG}"
 
-          gcloud run deploy chakadola-vision-moi \
-            --image="${REG}/vision-moi:${GITHUB_SHA}" \
+          gcloud run deploy chakadola-vision \
+            --image="${REG}/vision:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
             --min-instances=0 --max-instances=10 \
             --cpu=4 --memory=4Gi --concurrency=4 \
@@ -175,6 +175,13 @@ jobs:
             --cpu=1 --memory=512Mi --concurrency=100 \
             --no-traffic --tag="${TAG}"
 
+          gcloud run deploy chakadola-rakshak-pwa \
+            --image="${REG}/rakshak-pwa:${GITHUB_SHA}" \
+            --region="${GCP_REGION}" \
+            --min-instances=1 --max-instances=15 \
+            --cpu=1 --memory=256Mi --concurrency=100 \
+            --no-traffic --tag="${TAG}"
+
       - name: Smoke-Check Dark Revision & Promote Traffic (or 30s Atomic Rollback)
         id: promote
         run: |
@@ -182,7 +189,7 @@ jobs:
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="sha-${SHORT_SHA}"
 
-          ORCH_TAG_URL=$(gcloud run services describe chakadola-agent-orchestrator \
+          ORCH_TAG_URL=$(gcloud run services describe chakadola-orchestrator \
             --region="${GCP_REGION}" \
             --format="value(status.traffic.filter(tag:${TAG}).url)")
 
@@ -192,13 +199,13 @@ jobs:
               pytest -q tests/contract; then
 
             echo "Smoke checks PASSED. Shifting 10% canary -> verifying -> promoting 100% traffic..."
-            for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do
+            for SVC in chakadola-ingestor chakadola-router chakadola-orchestrator chakadola-vision chakadola-web chakadola-rakshak-pwa; do
               gcloud run services update-traffic "${SVC}" --region="${GCP_REGION}" --to-tags="${TAG}=10"
             done
 
             sleep 15
 
-            for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do
+            for SVC in chakadola-ingestor chakadola-router chakadola-orchestrator chakadola-vision chakadola-web chakadola-rakshak-pwa; do
               gcloud run services update-traffic "${SVC}" --region="${GCP_REGION}" --to-tags="${TAG}=100"
             done
 

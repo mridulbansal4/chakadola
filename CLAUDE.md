@@ -7,17 +7,17 @@ Read [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) 
 ## Commands (`Justfile` Polyglot Toolchain — Linux/macOS & Windows PowerShell)
 - Bootstrap tools & datasets: `just setup` (uses `uv`, `pnpm`, `cargo`)
 - Full local stack (`CoERS Rule 03` parity): `just demo` (or `docker compose up --build -d`)
-- Rust workspace tests & lints: `just rust` (`cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`; auto-selects `+stable-x86_64-pc-windows-gnu` on Windows when MSVC `link.exe` is absent)
+- Rust workspace tests & lints: `just rust` (`cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`; auto-selects `+stable-x86_64-pc-windows-gnu` on Windows when MSVC `cl.exe` is absent)
 - Python orchestrator & vision tests: `just py` (`uv run ruff check .` + `uv run pytest -q` across `services/agent-orchestrator` & `services/vision-moi`)
 - Web & Offline PWA checks: `just web` (`lint:design` + `typecheck` + `vitest` + `build` across `@chakadola/web` & `@chakadola/rakshak-pwa`)
 - OpenAPI 3.1 contract suite (`18/18` `API-01..API-18`): `just contract` (`pytest tests/contract` against `:8080`)
 - Clinical zero-hallucination, statutory & fuzz red-team evals: `just evals` (alias `just eval`)
 - Full repo verification (`rust + py + web`): `just verify` (aliases `just test`, `just check`)
-- Rust HTTP throughput benchmark: `just bench` (`oha -z 15s -c 100 --no-tui http://localhost:8081/health`)
+- Rust HTTP throughput benchmark: `just bench` (`oha -z 15s -c 100 --no-tui http://127.0.0.1:8081/health`)
 
 ## Architecture in 10 Lines
-1. `apps/web` (`:3000`): Next.js `16` + React `19` + Tailwind v4 + `MapLibre GL` + `Motion` (`DESIGN.md` v2.0 `#FAF9F9` Day Civic / `#090B10` Night Command shell across 9 routes: `/` Antigravity platform overview & 3D architecture, `/console` live NH-16 mesh, `/vision`, `/bystander`, `/simulator`, `/er`, `/sho`, `/audit`, `/benchmarks` + `⌘J` Judge Verify).
-2. `apps/rakshak-pwa` (`:3001`): `<12 MB` (`5.67 MB` precache) offline-first Vite React PWA (`22.6 KB` INT8 ONNX `1D-TCN` IMU+Audio crash gate, `4.70 MB` 64-WAV Odia/Tamil/Hindi/English ATLS prompts, 8-field `CHK1` `sms:112` fallback, per-incident `Ed25519` QR).
+1. `apps/web` (`:3000`): Next.js `15.5` + React `19` + Tailwind v4 + `MapLibre GL` + `Motion` (`DESIGN.md` v2.0 `#FAF9F9` Day Civic / `#090B10` Night Command shell across 9 routes: `/` Antigravity platform overview & 3D architecture, `/console` live NH-16 mesh, `/vision`, `/bystander`, `/simulator`, `/er`, `/sho`, `/audit`, `/benchmarks` + `⌘J` Judge Verify).
+2. `apps/rakshak-pwa` (`:3001`): `<12 MB` (`5.69 MB` precache) offline-first Vite React PWA (`22.6 KB` INT8 ONNX `1D-TCN` IMU+Audio crash gate, `4.89 MB` 64-WAV Odia/Tamil/Hindi/English ATLS prompts, 8-field `CHK1` `sms:112` fallback, per-incident `Ed25519` QR).
 3. `crates/chakadola-ingestor` (`:8081` + TCP `:9140`): Rust `Axum`/`Tokio` parsing `AIS-140` `$EPB`/`$PVT` bounded TCP/HTTP/`CHK1` SMS frames (`<1.8 ms`) + SSE event fan-out.
 4. `crates/chakadola-router` (`:8082`): Rust `M-08` survival-probability maximizer over NH-16 ETA + live `CoERS TPL` + `e-RaktKosh` blood stock + **8-Min Airway Stabilize-and-Roll CHC Pit-Stop** (`<4 ms`).
 5. `crates/chakadola-crypto` (`:8082`): Rust RFC 6962 `SHA-256` Merkle evidence chain + `ed25519-dalek` Zero-PII `Rah-Veer` tokens + zero-dependency **in-process PDF 1.4** (`<1 ms`) **BSA 2023 Sec 63** court certificates.
@@ -38,6 +38,6 @@ Read [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) 
 ## Key References
 - Full Execution & Friend Skill Setup: [`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md)
 - Atomic Ralph-Loop Task Queue (`TASK-01..TASK-42`): [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md)
-- OpenAPI 3.1 Contract (`41` public routes, `API-01..API-18` core): [`api/openapi.yaml`](./api/openapi.yaml)
-- Third-Party Datasets, Models & OSS Attribution (`CoERS Rule 01`): [`NOTICE.md`](./NOTICE.md)
+- OpenAPI 3.1 Contract (`47` public paths, `API-01..API-18` core): [`api/openapi.yaml`](./api/openapi.yaml)
+- Apache-2.0 License & Third-Party Attribution (`CoERS Rule 01`): [`LICENSE`](./LICENSE) · [`NOTICE.md`](./NOTICE.md)
 - Datasets & Curated Demo Clips: [`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)

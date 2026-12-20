@@ -95,6 +95,7 @@ export function ErView() {
   const cap = capabilityOf(h);
   const blood = resolveFacilityBlood(h);
   const isChc = h.tpl_tier === "LEVEL_4_CHC";
+  const autoOpenBlood = params.get("blood") === "1" || params.get("blood") === "true";
   const overflowHospitals = hospitals.filter((x) => !PRIMARY_SET.has(x.hfr_id));
   const isOverflowSelected = !PRIMARY_SET.has(h.hfr_id);
 
@@ -130,7 +131,7 @@ export function ErView() {
                 type="button"
                 aria-current={active ? "true" : undefined}
                 onClick={() => selectFacility(q.hfr_id)}
-                className={`press h-9 shrink-0 cursor-pointer rounded-pill px-4 text-xs font-medium ${
+                className={`press min-h-[44px] shrink-0 cursor-pointer rounded-pill px-4 text-xs font-medium sm:h-9 sm:min-h-0 ${
                   active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                 }`}
               >
@@ -149,7 +150,7 @@ export function ErView() {
                 id="er-overflow-select"
                 value={isOverflowSelected ? h.hfr_id : ""}
                 onChange={(e) => selectFacility(e.target.value)}
-                className={`h-9 max-w-[230px] cursor-pointer appearance-none truncate rounded-pill pr-8 pl-3.5 text-base font-medium transition-colors duration-150 sm:text-xs ${
+                className={`min-h-[44px] max-w-[230px] cursor-pointer appearance-none truncate rounded-pill pr-8 pl-3.5 text-[16px] font-medium transition-colors duration-150 sm:h-9 sm:min-h-0 sm:text-xs ${
                   isOverflowSelected
                     ? "bg-sky text-on-sky"
                     : "bg-chip text-ink hover:bg-surface-subtle"
@@ -199,8 +200,8 @@ export function ErView() {
               <ScanLine {...ICON} className="text-ink-icon" />
               CT scanner
             </dt>
-            <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-p3" : h.ct_functional ? "text-p3" : "text-p1"}`}>
-              {isChc ? "Airway bay ready" : h.ct_functional ? "Functional" : "Down"}
+            <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-ink-muted" : h.ct_functional ? "text-p3" : "text-p1"}`}>
+              {isChc ? "No CT (8m airway bay)" : h.ct_functional ? "Functional" : "Down"}
             </dd>
           </div>
 
@@ -257,7 +258,7 @@ export function ErView() {
                     new CustomEvent("chakadola:open-uhi-blood", { detail: { preset: "o_neg" } }),
                   );
                 }}
-                className="press cursor-pointer font-medium text-link hover:text-ink-black hover:underline"
+                className="press inline-flex min-h-[44px] cursor-pointer items-center px-1 font-medium text-link hover:text-ink-black hover:underline sm:min-h-0 sm:px-0"
               >
                 UHI search
               </button>
@@ -270,7 +271,12 @@ export function ErView() {
       </motion.section>
 
       {/* API-09 ABDM UHI nic2008:86906 e-RaktKosh Live Regional Blood Discovery */}
-      <BloodUhiDrawer defaultLat={h.lat} defaultLon={h.lon} selectedHfr={h.hfr_id} />
+      <BloodUhiDrawer
+        defaultLat={h.lat}
+        defaultLon={h.lon}
+        selectedHfr={h.hfr_id}
+        defaultOpen={autoOpenBlood}
+      />
 
       {/* Balanced 12-Col Workstation: 7 Cols Incoming Pre-Alerts + 5 Cols Shift TPL Matrix */}
       <div className="grid items-start gap-6 xl:grid-cols-12">

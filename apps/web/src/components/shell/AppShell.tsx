@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type UIEvent 
 import { LiveProvider } from "@/components/live/LiveProvider";
 import { trapModalTabKey } from "./focus-trap";
 import { JUDGE_VERIFY_OPEN_EVENT, JudgeVerifyModal } from "./JudgeVerifyModal";
-import { OMNIBOX_FOCUS_EVENT, Omnibox } from "./Omnibox";
+import { OMNIBOX_FOCUS_EVENT, OMNIBOX_OPEN_EVENT, Omnibox } from "./Omnibox";
 import { Rail } from "./Rail";
 import { TopBar } from "./TopBar";
 
@@ -43,7 +43,7 @@ function LandingOmniboxModal({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-20 sm:p-6 sm:pt-28">
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-16 sm:p-6 sm:pt-24">
           <motion.div
             key="omni-backdrop"
             initial={{ opacity: 0 }}
@@ -78,7 +78,7 @@ function LandingOmniboxModal({ open, onClose }: { open: boolean; onClose: () => 
                 type="button"
                 onClick={closeAndRestore}
                 aria-label="Close command omnibox"
-                className="press inline-flex size-8 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
+                className="press inline-flex size-11 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black sm:size-8"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -125,6 +125,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const openOmnibox = () => {
+      if (pathname === "/") {
+        setJudgeOpen(false);
+        setOmniModalOpen(true);
+      } else {
+        setJudgeOpen(false);
+        setMobileOpen(false);
+        window.dispatchEvent(new CustomEvent(OMNIBOX_FOCUS_EVENT));
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
         const key = e.key.toLowerCase();
@@ -140,22 +150,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             setJudgeOpen(false);
             setOmniModalOpen((prev) => !prev);
           } else {
-            setJudgeOpen(false);
-            setMobileOpen(false);
-            window.dispatchEvent(new CustomEvent(OMNIBOX_FOCUS_EVENT));
+            openOmnibox();
           }
         }
       }
     };
-    const onOpenEvent = () => {
+    const onOpenJudge = () => {
       setOmniModalOpen(false);
       setJudgeOpen(true);
     };
+    const onOpenOmni = () => {
+      openOmnibox();
+    };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener(JUDGE_VERIFY_OPEN_EVENT, onOpenEvent);
+    window.addEventListener(JUDGE_VERIFY_OPEN_EVENT, onOpenJudge);
+    window.addEventListener(OMNIBOX_OPEN_EVENT, onOpenOmni);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener(JUDGE_VERIFY_OPEN_EVENT, onOpenEvent);
+      window.removeEventListener(JUDGE_VERIFY_OPEN_EVENT, onOpenJudge);
+      window.removeEventListener(OMNIBOX_OPEN_EVENT, onOpenOmni);
     };
   }, [pathname]);
 

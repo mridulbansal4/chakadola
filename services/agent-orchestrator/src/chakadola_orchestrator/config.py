@@ -57,6 +57,7 @@ class Settings:
         "http://127.0.0.1:3000",
         "http://127.0.0.1:3001",
     )
+    internal_token: str | None = None
 
     VALID_DPI_MODES = ("sandbox_local", "hybrid_live_ai", "production_nic")
 
@@ -66,16 +67,36 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
-        mode = os.getenv("DPI_ADAPTER_MODE", "sandbox_local").strip() or "sandbox_local"
+        raw_mode = os.getenv("DPI_ADAPTER_MODE")
+        mode = raw_mode.strip() if raw_mode is not None and raw_mode.strip() else "sandbox_local"
         if mode not in cls.VALID_DPI_MODES:
-            mode = "sandbox_local"
+            raise ValueError(
+                f"Invalid DPI_ADAPTER_MODE={mode!r}; must be one of {cls.VALID_DPI_MODES} (fail-closed)"
+            )
+        pub_raw = (
+            os.getenv("PUBLIC_ORCHESTRATOR_URL")
+            or os.getenv("PUBLIC_BASE_URL")
+            or os.getenv("ORCHESTRATOR_URL", "http://localhost:8080")
+        ).rstrip("/")
+        if not os.getenv("PUBLIC_ORCHESTRATOR_URL") and not os.getenv("PUBLIC_BASE_URL"):
+            if pub_raw.startswith("http://orchestrator:"):
+                pub_raw = "http://localhost:8080"
+
+        origins = list(cls.cors_origins)
+        extra_cors = os.getenv("CORS_ALLOWED_ORIGINS", "")
+        for item in extra_cors.split(","):
+            cleaned = item.strip().rstrip("/")
+            if cleaned and cleaned not in origins:
+                origins.append(cleaned)
+
+        tok = os.getenv("CHAKADOLA_INTERNAL_TOKEN", "").strip() or None
         return cls(
             dpi_adapter_mode=mode,
             database_url=os.getenv("DATABASE_URL") or None,
             ingestor_url=os.getenv("INGESTOR_URL", "http://localhost:8081").rstrip("/"),
             router_url=os.getenv("ROUTER_URL", "http://localhost:8082").rstrip("/"),
             vision_url=os.getenv("VISION_URL", "http://localhost:8083").rstrip("/"),
-            public_base_url=os.getenv("ORCHESTRATOR_URL", "http://localhost:8080").rstrip("/"),
+            public_base_url=pub_raw,
             pwa_url=os.getenv("NEXT_PUBLIC_RAKSHAK_PWA_URL", "http://localhost:3001").rstrip("/"),
             gemini_model=os.getenv("GEMINI_MODEL_MULTIMODAL", "gemini-2.5-flash"),
             gcp_location=os.getenv("GCP_REGION", "asia-south1"),
@@ -86,4 +107,6 @@ class Settings:
             bhashini_pipeline_url=os.getenv(
                 "BHASHINI_PIPELINE_URL", "https://dhruva-api.bhashini.gov.in/services/inference/pipeline"
             ),
+            cors_origins=tuple(origins),
+            internal_token=tok,
         )

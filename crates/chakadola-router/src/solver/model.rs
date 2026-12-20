@@ -36,6 +36,8 @@ pub struct Severity {
     pub airway_compromised: bool,
     #[serde(default)]
     pub entrapped: bool,
+    #[serde(default)]
+    pub hemorrhage_severe: bool,
 }
 
 fn default_iss() -> f64 {
@@ -49,11 +51,11 @@ impl Severity {
     }
     #[must_use]
     pub fn needs_hemorrhage(&self) -> bool {
-        self.p_hemorrhage >= 0.5
+        self.hemorrhage_severe || self.p_hemorrhage >= 0.5
     }
     #[must_use]
     pub fn needs_ventilator(&self) -> bool {
-        self.iss_hat >= 25.0
+        self.airway_compromised || self.iss_hat >= 25.0
     }
     #[must_use]
     pub fn needs_spine(&self) -> bool {
@@ -61,7 +63,7 @@ impl Severity {
     }
     #[must_use]
     pub fn severe_hemorrhage(&self) -> bool {
-        self.p_hemorrhage >= 0.8
+        self.hemorrhage_severe || self.p_hemorrhage >= 0.8
     }
     #[must_use]
     pub fn pitstop_trigger(&self) -> bool {
@@ -135,6 +137,8 @@ pub fn gate_failures(h: &HospitalView, s: &Severity) -> Vec<&'static str> {
     if s.needs_hemorrhage() {
         if h.o_neg_units < 2 {
             out.push("O_NEG_LT_2");
+        } else if s.severe_hemorrhage() && h.o_neg_units < 4 {
+            out.push("O_NEG_LT_4");
         }
         if !h.ot_available {
             out.push("OT_UNAVAILABLE");
@@ -146,7 +150,7 @@ pub fn gate_failures(h: &HospitalView, s: &Severity) -> Vec<&'static str> {
     if s.needs_spine() && !h.ortho_on_call && !h.neurosurgeon_on_call {
         out.push("SPINE_NO_ORTHO_NEURO");
     }
-    if s.iss_hat >= 16.0 && h.is_chc() {
+    if h.is_chc() {
         out.push("TIER_INSUFFICIENT_CHC");
     }
     out
@@ -208,6 +212,7 @@ mod tests {
             iss_hat: 29.0,
             airway_compromised: true,
             entrapped: false,
+            hemorrhage_severe: false,
         }
     }
 
@@ -249,6 +254,7 @@ mod tests {
             iss_hat: 30.0,
             airway_compromised: false,
             entrapped: false,
+            hemorrhage_severe: true,
         };
         assert_eq!(
             gate_failures(&h, &s),
@@ -261,6 +267,23 @@ mod tests {
                 "SPINE_NO_ORTHO_NEURO"
             ]
         );
+        let mut h3 = h.clone();
+        h3.o_neg_units = 3;
+        assert!(gate_failures(&h3, &s).contains(&"O_NEG_LT_4"));
+        let mut chc = h;
+        chc.tier = "LEVEL_4_CHC".into();
+        let low_iss_airway = Severity {
+            p_tbi: 0.1,
+            p_hemorrhage: 0.1,
+            p_spine: 0.0,
+            iss_hat: 12.0,
+            airway_compromised: true,
+            entrapped: false,
+            hemorrhage_severe: false,
+        };
+        let chc_fails = gate_failures(&chc, &low_iss_airway);
+        assert!(chc_fails.contains(&"VENT_FULL"));
+        assert!(chc_fails.contains(&"TIER_INSUFFICIENT_CHC"));
         assert!(sev().validate().is_ok());
         assert!(
             Severity {

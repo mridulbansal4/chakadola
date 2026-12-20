@@ -48,7 +48,7 @@ pub async fn search(
         || !(-90.0..=90.0).contains(&q.lat)
         || !(-180.0..=180.0).contains(&q.lon)
     {
-        return Err(AppError::bad_request(
+        return Err(AppError::unprocessable(
             "INVALID_COORDINATES",
             "lat must be finite within -90..=90 and lon within -180..=180",
         ));
@@ -93,23 +93,27 @@ pub async fn search(
                 return None;
             }
             let (o_neg_avail, _) = w.available(hs, now, None);
-            let units = |g: &str| -> u32 {
-                if ffp {
-                    return hs.blood.ffp_units;
+            let matched: Map<String, Value> = if ffp {
+                let mut m = Map::new();
+                if hs.blood.ffp_units >= q.min_units {
+                    m.insert("UNGROUPED_FFP".into(), json!(hs.blood.ffp_units));
                 }
-                match g {
-                    "O_NEG" => o_neg_avail,
-                    "A_POS" => hs.blood.a_pos_prbc,
-                    "B_POS" => hs.blood.b_pos_prbc,
-                    _ => 0,
-                }
+                m
+            } else {
+                let units = |g: &str| -> u32 {
+                    match g {
+                        "O_NEG" => o_neg_avail,
+                        "A_POS" => hs.blood.a_pos_prbc,
+                        "B_POS" => hs.blood.b_pos_prbc,
+                        _ => 0,
+                    }
+                };
+                q.blood_groups
+                    .iter()
+                    .filter(|g| units(g) >= q.min_units)
+                    .map(|g| (g.clone(), json!(units(g))))
+                    .collect()
             };
-            let matched: Map<String, Value> = q
-                .blood_groups
-                .iter()
-                .filter(|g| units(g) >= q.min_units)
-                .map(|g| (g.clone(), json!(units(g))))
-                .collect();
             if matched.is_empty() {
                 return None;
             }

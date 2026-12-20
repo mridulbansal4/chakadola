@@ -151,6 +151,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
         answer(slot);
       },
       (e) => setHeard(`mic: ${e}`),
+      () => fsmRef.current?.node,
     );
   }, [handsFree, speaking, lang, answer, fsm === null]); // eslint-disable-line react-hooks/exhaustive-deps
 

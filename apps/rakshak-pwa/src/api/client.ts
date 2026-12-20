@@ -1,6 +1,7 @@
 /** Orchestrator gateway client (:8080). Every request body passes the zero-PII guard first. */
-import { assertNoPii, signMessageHex, toHex, type Keypair, type VerifyClaimBody } from '../crypto/handshake';
 import type { Lang } from '../clinical/atls_offline';
+import { assertNoPii, signMessageHex, toHex, type Keypair, type VerifyClaimBody } from '../crypto/handshake';
+import { UUID_RE } from '../lib/env';
 
 export const API_BASE: string = (import.meta.env.VITE_ORCHESTRATOR_API_URL as string | undefined) ?? 'http://localhost:8080';
 
@@ -13,15 +14,31 @@ export class ApiError extends Error {
   }
 }
 
+export async function getJson<T>(path: string, timeoutMs = 2500): Promise<T> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, { method: 'GET', signal: ctrl.signal });
+    if (!res.ok) throw new ApiError(`${path} -> HTTP ${res.status}`, res.status);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 export async function postJson<T>(
   path: string,
   body: object,
-  opts: { timeoutMs?: number; kp?: Keypair | null; idempotent?: boolean } = {},
+  opts: { timeoutMs?: number; kp?: Keypair | null; idempotent?: boolean; idempotencyKey?: string } = {},
 ): Promise<T> {
   assertNoPii(body);
   const json = JSON.stringify(body);
   const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (opts.idempotent) headers['Idempotency-Key'] = crypto.randomUUID();
+  if (opts.idempotencyKey) {
+    headers['Idempotency-Key'] = opts.idempotencyKey;
+  } else if (opts.idempotent) {
+    headers['Idempotency-Key'] = crypto.randomUUID();
+  }
   if (opts.kp) {
     headers['X-Ed25519-Pubkey'] = toHex(opts.kp.publicKey);
     headers['X-Ed25519-Signature'] = await signMessageHex(opts.kp, json);
@@ -67,11 +84,72 @@ export interface MobileSosResponse {
   transport_channel?: string;
   decoded_from_sms?: boolean;
 }
-export const postMobileSos = (b: MobileSosInput, kp?: Keypair | null) =>
-  postJson<MobileSosResponse>('/api/v1/ingest/mobile-sos', b, { kp, idempotent: true });
+export const postMobileSos = (
+  b: MobileSosInput,
+  kp?: Keypair | null,
+  opts?: { timeoutMs?: number; idempotencyKey?: string },
+) =>
+  postJson<MobileSosResponse>('/api/v1/ingest/mobile-sos', b, {
+    kp,
+    idempotent: true,
+    timeoutMs: opts?.timeoutMs,
+    idempotencyKey: opts?.idempotencyKey,
+  });
 
 export const postSmsGatewaySos = (b: MobileSosSmsGatewayInput, kp?: Keypair | null) =>
   postJson<MobileSosResponse>('/api/v1/ingest/mobile-sos', b, { kp, idempotent: true });
+
+// ---- Incident binding helper (resolves /r/demo-inc or unpersisted local UUIDs before API-04 / API-12) ----
+export async function fetchLatestIncidentId(): Promise<string | null> {
+  try {
+    const raw = await getJson<unknown>('/api/v1/incidents', 2000);
+    const list = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object' && Array.isArray((raw as { incidents?: unknown }).incidents)
+        ? (raw as { incidents: unknown[] }).incidents
+        : [];
+    for (const item of list) {
+      const id = item && typeof item === 'object' ? (item as { incident_id?: unknown }).incident_id : null;
+      if (typeof id === 'string' && UUID_RE.test(id)) return id;
+    }
+  } catch {
+    /* gateway offline */
+  }
+  return null;
+}
+
+export async function ensureServerIncidentId(
+  currentId: string,
+  serverBound: boolean,
+  kp?: Keypair | null,
+): Promise<string> {
+  if (serverBound && UUID_RE.test(currentId)) {
+    try {
+      await getJson<unknown>(`/api/v1/incidents/${encodeURIComponent(currentId)}`, 1500);
+      return currentId;
+    } catch {
+      /* fall through to latest active incident or sandbox SOS mint */
+    }
+  }
+  const latest = await fetchLatestIncidentId();
+  if (latest) return latest;
+  const created = await postMobileSos(
+    {
+      transport_channel: 'HTTPS_PWA',
+      lat: 19.92143,
+      lon: 85.39421,
+      peak_g: 9.4,
+      tcn_crash_confidence: 0.94,
+      cancel_window_15s_elapsed: true,
+      ...(kp ? { ephemeral_pubkey_hex: toHex(kp.publicKey) } : {}),
+    },
+    kp,
+  );
+  if (created.incident_id && UUID_RE.test(created.incident_id)) {
+    return created.incident_id;
+  }
+  return currentId;
+}
 
 // ---- API-04 ----
 export interface VoiceTurnRequest {
@@ -145,7 +223,7 @@ export interface VerifyClaimResponse {
   reason?: string;
 }
 export const postVerifyClaim = (b: VerifyClaimBody, kp?: Keypair | null) =>
-  postJson<VerifyClaimResponse>('/api/v1/rah-veer/verify-claim', b, { kp, timeoutMs: 6000 });
+  postJson<VerifyClaimResponse>('/api/v1/rah-veer/verify-claim', b, { kp, idempotent: true, timeoutMs: 6000 });
 
 // ---- audio bank ----
 export const apiAudioUrl = (lang: Lang, protocolId: string) =>

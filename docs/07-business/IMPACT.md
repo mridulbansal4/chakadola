@@ -13,7 +13,7 @@ Post-crash mortality is not a single uniform clock—it is governed by **Trimoda
 2. **Curve B — The Golden 60 Minutes (`t = 10` to `60 min` | Intracranial Herniation & Hemorrhagic Shock):**
    - Expanding epidural/subdural hematomas (`TBI`, accounting for `~55%–62%` of Indian two-wheeler fatalities) and Class III/IV shock experience a sharp mortality inflection once time-to-decompressive-craniotomy or damage-control laparotomy + `O-Negative` transfusion crosses `60 minutes`. Dropping a victim at an unequipped PHC at Minute 12 (`98.1%` lack full trauma readiness) and arriving at a neurosurgeon at Minute 58–85 via secondary transfer pushes survival from **`>72%` down to `<34%`**.
 3. **Cliff C — The `19.3%` `PM-RAHAT` 24-Hour Financial Abandonment Cliff (`t = 0` to `24h`):**
-   - Even when a victim reaches a private empanelled tertiary hospital, `4,332` of `22,481` `PM-RAHAT` cases (`19.3%`, Lok Sabha Reply `AU3077`, July 2026) suffered police `eDAR` timeout/rejection—triggering delayed definitive surgery, premature Discharge Against Medical Advice (`DAMA`), or catastrophic distress borrowing (`>40%` of rural road-trauma households fall below the poverty line within 12 months).
+   - Even when a victim reaches a private empanelled tertiary hospital, `4,332` of `22,481` `PM-RAHAT` cases (`19.3%`: `3,674` police verification timeouts + `658` ineligible rejections, Lok Sabha Reply `AU3077`, July 2026) failed verification—triggering delayed definitive surgery, premature Discharge Against Medical Advice (`DAMA`), or catastrophic distress borrowing (`>40%` of rural road-trauma households fall below the poverty line within 12 months).
 
 ---
 
@@ -66,7 +66,7 @@ flowchart TB
 
 | Deployment Stage | Highway Footprint | Severe Crashes Orchestrated / Yr (`ISS ≥ 16`) | Estimated Lives Saved / Year *(Conservative `22%` – Upper `32%` CFR drop)* | Severe Permanent TBI/Spinal Disabilities Averted / Yr | Out-of-Pocket `PM-RAHAT` Defaults Prevented / Yr |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **90-Day NH-16 Pilot** *(120 km Odisha)* | `120 km` | `~115` *(90d window)* | **`18 – 27` lives** *(in 90 days)* | `30 – 45` | `~21` families (`₹31.5L` unlocked) |
+| **90-Day NH-16 Pilot** *(120 km Odisha)* | `120 km` | `~115` corridor total (`~77` in 60 live intervention days `Days 31–90`) | **`12 – 18` lives** *(across 60 live days; `18 – 27` annualized 90d rate)* | `20 – 30` *(60 live days)* | `~15` families (`₹22.5L` unlocked in 60 live days) |
 | **Year 1 (`Odisha + TN Pilot`)** | `2,700 km` *(18 Dist.)* | `~8,400 / yr` | **`820 – 1,190` lives / yr** | `1,400 – 2,100 / yr` | `~1,540` families (`₹23.1 Cr` protected) |
 | **Year 3 (`CoERS DDHI 100+`)** | `24,000 km` *(115 Dist.)* | `~78,000 / yr` | **`7,600 – 11,100` lives / yr** | `13,500 – 19,800 / yr` | `~14,200` families (`₹213 Cr` protected) |
 | **Year 5 (`All-Bharat NH + SH`)** | `3,26,000 km` *(National)* | `~3,10,000 / yr` | **`45,000 – 68,000+` post-crash lives / yr** *(+ engineering feedback via `Sanjaya`)* | `85,000+ / yr` | `~56,000+` families (`₹840+ Cr` protected) |

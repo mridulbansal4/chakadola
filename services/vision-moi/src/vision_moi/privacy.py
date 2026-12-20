@@ -21,14 +21,23 @@ from .anpr import locate_plates
 from .tracker import iou
 
 SIGMA = 25.0
-_CASCADE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-_LOCK = threading.Lock()  # CascadeClassifier is not guaranteed thread-safe
+_CASCADE_XML = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+_TLS = threading.local()  # One CascadeClassifier per worker thread (zero lock contention)
+_LOCK = threading.Lock()  # Guards DPDP_LOG audit ring mutations/reads
 DPDP_LOG: list[dict] = []
+DPDP_PURGE_TTL_SECONDS = 30 * 86400  # E-13 statutory +30d auto-purge window
+
+
+def _get_cascade() -> cv2.CascadeClassifier:
+    casc = getattr(_TLS, "cascade", None)
+    if casc is None:
+        casc = cv2.CascadeClassifier(_CASCADE_XML)
+        _TLS.cascade = casc
+    return casc
 
 
 def _haar(gray: np.ndarray, neighbours: int) -> list[tuple]:
-    with _LOCK:
-        r = _CASCADE.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=neighbours, minSize=(18, 18))
+    r = _get_cascade().detectMultiScale(gray, scaleFactor=1.1, minNeighbors=neighbours, minSize=(18, 18))
     return [tuple(int(v) for v in b) for b in r]
 
 
@@ -123,17 +132,29 @@ def save_redacted(data: bytes, digest: str, runtime_dir: Path) -> str:
     return str(p)
 
 
-def log_dpdp(source: str, faces: int, plates: int, digest: str) -> dict:
+def log_dpdp(
+    source: str,
+    faces: int,
+    plates: int,
+    digest: str,
+    incident_id: str | None = None,
+) -> dict:
     now_epoch = time.time()
     invoked_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_epoch))
-    purge_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_epoch + 86400))
+    purge_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_epoch + DPDP_PURGE_TTL_SECONDS))
+    resolved_incident_id = incident_id or str(
+        uuid.uuid5(uuid.NAMESPACE_URL, f"chakadola:vision-dpdp:{source}:{digest}")
+    )
     rec = dict(
         log_id=str(uuid.uuid4()),
+        incident_id=resolved_incident_id,
         invoked_at=invoked_utc,
         ts_utc=invoked_utc,
         auto_purge_scheduled_at=purge_utc,
+        legal_basis="DPDP_SEC_7F_MEDICAL_EMERGENCY",
         legal_basis_code="DPDP_SEC_7F_MEDICAL_EMERGENCY",
-        legal_basis="DPDP Act 2023 Sec 7(f)",
+        legal_basis_label="DPDP Act 2023 Sec 7(f)",
+        abdm_consent_artefact_id=None,
         purpose="medical emergency response to a road crash",
         source=source,
         faces_blurred=int(faces),

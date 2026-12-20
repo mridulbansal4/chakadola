@@ -17,9 +17,11 @@ const STEP_LABEL_MAP: Record<string, string> = {
   "er prealert brief": "ER pre-alert brief sent",
   "pm rahat dossier": "PM-RAHAT dossier drafted",
   "sho approved": "SHO eDAR approved",
-  "chaos ct down": "Chaos fault: SCB CT offline",
-  "chaos cut 4g": "Chaos fault: 4G cut → CHK1 2G SMS fallback",
-  "chaos airway pitstop": "Chaos fault: airway obstruction → 8m pit-stop",
+  "chaos ct down": "Chaos fault: Level-1 CT scanner offline",
+  "chaos cut 4g": "Chaos fault: 4G cut → CHK1 2G SMS fallback (R-07)",
+  "chaos 4g cut 2g sms fallback": "Chaos fault: 4G cut → CHK1 2G SMS fallback (R-07)",
+  "chaos airway compromised": "Chaos fault: airway obstruction → 8m CHC pit-stop",
+  "chaos airway pitstop": "Chaos fault: airway obstruction → 8m CHC pit-stop",
   "veera dispatched": "CoERS VEERA rescue unit co-dispatched",
   "no incident hard negative": "Hard-negative control (no crash)",
 };
@@ -36,7 +38,14 @@ export function humanizeStepLabel(raw: string): string {
     .replace(/\bSho\b/g, "SHO")
     .replace(/\bCt\b/g, "CT")
     .replace(/\bChc\b/g, "CHC")
-    .replace(/\bAls\b/g, "ALS");
+    .replace(/\bAls\b/g, "ALS")
+    .replace(/\bSms\b/g, "SMS")
+    .replace(/\b4g\b/gi, "4G")
+    .replace(/\b2g\b/gi, "2G")
+    .replace(/\bChk1\b/gi, "CHK1")
+    .replace(/\bVeera\b/gi, "VEERA")
+    .replace(/\bAnpr\b/gi, "ANPR")
+    .replace(/\bTbi\b/gi, "TBI");
 }
 
 function clamp01(v: number): number {
@@ -196,7 +205,7 @@ export function GoldenHourScrubber({ controller }: { controller: GoldenHourClock
             aria-label="Golden-hour replay clock in minutes"
             aria-valuetext={`${displayMin.toFixed(1)} minutes post-crash`}
             style={{ accentColor: "var(--ink-primary)" }}
-            className="peer absolute -inset-y-2 inset-x-0 z-10 w-full cursor-pointer opacity-0"
+            className="peer absolute -inset-y-5 inset-x-0 z-10 w-full cursor-pointer opacity-0 sm:-inset-y-2"
           />
           <div
             className="h-1.5 w-full overflow-clip rounded-pill bg-chip peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring-focus)]"
@@ -215,7 +224,7 @@ export function GoldenHourScrubber({ controller }: { controller: GoldenHourClock
         type="button"
         onClick={togglePlay}
         title={playing ? "Pause timeline replay" : "Play timeline replay"}
-        className="press inline-grid h-8 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+        className="press inline-grid min-h-[44px] cursor-pointer items-center justify-items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:h-8 sm:min-h-0"
       >
         <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
           <Pause {...ICON} />
@@ -235,7 +244,7 @@ export function GoldenHourScrubber({ controller }: { controller: GoldenHourClock
         type="button"
         onClick={reset}
         aria-label="Restart timeline from T+00:00"
-        className="press inline-flex size-8 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-icon transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+        className="press inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-icon transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] sm:size-8 sm:min-h-0 sm:min-w-0"
       >
         <RotateCcw {...ICON} />
       </button>

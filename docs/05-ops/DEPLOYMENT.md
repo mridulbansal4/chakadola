@@ -43,7 +43,7 @@ Once `docker compose` reports all containers `Healthy`:
 
 | Local URL | Service / Persona View | Instant Verification Check |
 | :--- | :--- | :--- |
-| `http://localhost:3000` | **`apps/web` — 9-Route Next.js 16 Platform (`/`, `/console`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks` + `⌘J` Judge Verify)** | Open `http://localhost:3000/simulator?clip=B&run=1` or press `⌘J` / `Ctrl+J` |
+| `http://localhost:3000` | **`apps/web` — 9-Route Next.js 15.5 Platform (`/`, `/console`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks` + `⌘J` Judge Verify)** | Open `http://localhost:3000/simulator?clip=B&run=1` or press `⌘J` / `Ctrl+J` |
 | `http://localhost:3001` | **`apps/rakshak-pwa` — Zero-Install Bystander / `Rakshak` Offline 64-WAV Voice & `Rah-Veer` QR PWA (`P-01`)** | Toggle Chrome DevTools → **Network: Offline** → Verify `<18 ms` Odia/Tamil/Hindi WAV ATLS audio + `CHK1|` SMS URI! |
 | `http://localhost:8080/health` · `http://localhost:8080/docs` | **`services/agent-orchestrator` (`API-01..API-18` Unified Gateway, `google-adk 2.17.1` + `langgraph 1.3.4` + OpenAPI 3.1 UI)** | `curl -fsS http://localhost:8080/health` returns `"status": "ok"` and all downstream health flags |
 | `http://127.0.0.1:8081/health` · `127.0.0.1:9140` | **`crates/chakadola-ingestor` (`AIS-140` HTTP/TCP + `CHK1` SMS + SSE Event Bus, loopback-bound)** | `curl -fsS http://127.0.0.1:8081/health` |

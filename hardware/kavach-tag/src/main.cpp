@@ -1,9 +1,10 @@
 /**
+ * SPDX-License-Identifier: CERN-OHL-P-2.0
  * CHAKADOLA (ଚକାଡୋଳା) — F-16 Kavach-Tag Embedded Crash Beacon Firmware (C++17)
  *
  * Target MCU: Espressif ESP32-C3-MINI-1-N4 (160 MHz RISC-V, DIO Flash Mode)
  * Sensors:    STMicroelectronics LSM6DS3TR-C (50 Hz 6-axis IMU) + TDK INMP441 (I2S MEMS Mic)
- * Radios:     SIMCom A7670C-LASS (4G Cat-1 HTTPS API-03 + 900/1800 MHz 2G GSM AT+CMGS="112")
+ * Radios:     SIMCom A7670C-LASS + L76K (4G Cat-1 API-03 + 2G AT+CMGS="112" + NavIC/GPS NMEA)
  *             Semtech SX1262 (WPC G.S.R. 564(E) 865.0-867.0 MHz India ISM LoRa SF10/BW125)
  *
  * Wire parity: Matches `crates/chakadola-ingestor/src/sms_codec.rs` byte-for-byte:
@@ -22,6 +23,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <Wire.h>
+#include <driver/i2s.h>
 #endif
 
 namespace kavach {
@@ -78,7 +80,7 @@ struct Chk1SosPayload {
   double   lat;       // [-90.0, 90.0], formatted to 5 decimal places (~1.1 m)
   double   lon;       // [-180.0, 180.0], formatted to 5 decimal places
   double   peak_g;    // [0.0, 200.0], formatted to 1 decimal place
-  uint8_t  tcn_pct;   // 0..100 integer percent 1D-TCN crash confidence
+  uint8_t  tcn_pct;   // 0..100 integer percent crash gate confidence
   uint8_t  flags;     // 0x00..0x3F bitfield
   int64_t  unix_ts;   // UTC epoch seconds at crash trigger
 };
@@ -124,7 +126,6 @@ inline size_t append_fixed(char* out, size_t cap, double val, uint8_t decimals) 
   for (uint8_t d = 0; d < decimals; ++d) {
     scale *= 10;
   }
-  // Round half-to-even via std::rint to match Rust IEEE-754 decimal formatting.
   const int64_t scaled = static_cast<int64_t>(std::rint(val * static_cast<double>(scale)));
   const bool neg = (scaled < 0);
   const uint64_t mag = neg ? static_cast<uint64_t>(-scaled) : static_cast<uint64_t>(scaled);
@@ -148,10 +149,35 @@ inline size_t append_fixed(char* out, size_t cap, double val, uint8_t decimals) 
   return (written > 0 && static_cast<size_t>(written) < cap) ? static_cast<size_t>(written) : 0U;
 }
 
+/** Proleptic Gregorian civil date to days since 1970-01-01 UTC (Howard Hinnant algorithm). */
+constexpr int64_t days_from_civil(int y, unsigned m, unsigned d) noexcept {
+  y -= (m <= 2U) ? 1 : 0;
+  const int era = (y >= 0 ? y : y - 399) / 400;
+  const unsigned yoe = static_cast<unsigned>(y - era * 400);
+  const unsigned doy = (153U * (m + (m > 2U ? static_cast<unsigned>(-3) : 9U)) + 2U) / 5U + d - 1U;
+  const unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;
+  return static_cast<int64_t>(era) * 146097LL + static_cast<int64_t>(doe) - 719468LL;
+}
+
+inline int hex_nibble(char c) noexcept {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+
+inline bool parse_2digits(const char* s, unsigned& out) noexcept {
+  if (s[0] < '0' || s[0] > '9' || s[1] < '0' || s[1] > '9') {
+    return false;
+  }
+  out = static_cast<unsigned>((s[0] - '0') * 10 + (s[1] - '0'));
+  return true;
+}
+
 }  // namespace detail
 
 /**
- * Encodes a canonical 8-field CHK1 ASCII payload into `out_buf` (must be >= 96 bytes).
+ * Encodes a canonical 8-field CHK1 ASCII payload into `out_buf` (must be >= 80 bytes).
  * Returns exact byte length (excluding NUL), or 0 on invalid/non-finite inputs.
  *
  * Format: CHK1|<lat:.5>|<lon:.5>|<peak_g:.1>|<tcn_pct>|<flags:02X>|<unix_ts>|<crc16:04X>
@@ -233,7 +259,239 @@ inline bool verify_chk1_frame(const char* frame) noexcept {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Deterministic 50 Hz IMU Shock + Immobility + R-08 15s Cancel State Machine
+// 3. L76K NavIC/GPS NMEA ($G?RMC) Streaming Parser & INMP441 I2S Acoustic Gate
+// ---------------------------------------------------------------------------
+
+/**
+ * Zero-heap streaming NMEA 0183 parser for Quectel L76K (`$GNRMC`, `$GIRMC` NavIC, `$GPRMC`).
+ * Validates `*XX` XOR checksum, converts `ddmm.mmmm` / `dddmm.mmmm` to signed decimal degrees,
+ * rejects Null-Island `(0,0)`, converts knots -> km/h, and computes UTC Unix epoch seconds.
+ */
+class L76kNmeaParser {
+ public:
+  void reset() noexcept {
+    len_        = 0U;
+    in_frame_   = false;
+    fix_valid_  = false;
+    lat_        = 0.0;
+    lon_        = 0.0;
+    speed_kmh_  = 0.0f;
+    unix_ts_    = 0;
+  }
+
+  bool fix_valid() const noexcept { return fix_valid_; }
+  double lat() const noexcept { return lat_; }
+  double lon() const noexcept { return lon_; }
+  float speed_kmh() const noexcept { return speed_kmh_; }
+  int64_t unix_ts() const noexcept { return unix_ts_; }
+
+  bool feed_char(char c) noexcept {
+    if (c == '$') {
+      line_[0]  = '$';
+      len_      = 1U;
+      in_frame_ = true;
+      return false;
+    }
+    if (!in_frame_) {
+      return false;
+    }
+    if (c == '\r' || c == '\n') {
+      line_[len_] = '\0';
+      in_frame_   = false;
+      const size_t n = len_;
+      len_ = 0U;
+      return parse_rmc_sentence(line_, n);
+    }
+    if (len_ + 1U >= sizeof(line_)) {
+      in_frame_ = false;
+      len_      = 0U;
+      return false;
+    }
+    line_[len_++] = c;
+    return false;
+  }
+
+  bool feed_sentence(const char* sentence) noexcept {
+    if (sentence == nullptr) {
+      return false;
+    }
+    bool updated = false;
+    for (const char* p = sentence; *p != '\0'; ++p) {
+      updated = feed_char(*p) || updated;
+    }
+    updated = feed_char('\n') || updated;
+    return updated;
+  }
+
+ private:
+  static bool parse_nmea_coord(const char* field, char hemi, bool is_lon, double& out_deg) noexcept {
+    if (field == nullptr || field[0] == '\0') {
+      return false;
+    }
+    char* endptr = nullptr;
+    const double raw = std::strtod(field, &endptr);
+    if (endptr == field || !std::isfinite(raw) || raw < 0.0) {
+      return false;
+    }
+    const int deg_int = static_cast<int>(raw / 100.0);
+    const double minutes = raw - static_cast<double>(deg_int) * 100.0;
+    if (minutes < 0.0 || minutes >= 60.0) {
+      return false;
+    }
+    double deg = static_cast<double>(deg_int) + (minutes / 60.0);
+    if (is_lon) {
+      if (hemi == 'W') deg = -deg;
+      else if (hemi != 'E') return false;
+      if (deg < -180.0 || deg > 180.0) return false;
+    } else {
+      if (hemi == 'S') deg = -deg;
+      else if (hemi != 'N') return false;
+      if (deg < -90.0 || deg > 90.0) return false;
+    }
+    out_deg = deg;
+    return true;
+  }
+
+  bool parse_rmc_sentence(char* buf, size_t len) noexcept {
+    // Require "$GxRMC," minimum + "*XX" checksum
+    if (len < 18U || buf[0] != '$' || buf[1] != 'G' || std::strncmp(buf + 3, "RMC,", 4U) != 0) {
+      return false;
+    }
+    char* star = std::strchr(buf, '*');
+    if (star == nullptr || static_cast<size_t>((buf + len) - star) != 3U) {
+      return false;
+    }
+    const int hi = detail::hex_nibble(star[1]);
+    const int lo = detail::hex_nibble(star[2]);
+    if (hi < 0 || lo < 0) {
+      return false;
+    }
+    uint8_t xor_sum = 0U;
+    for (const char* p = buf + 1; p < star; ++p) {
+      xor_sum ^= static_cast<uint8_t>(*p);
+    }
+    if (xor_sum != static_cast<uint8_t>((hi << 4) | lo)) {
+      return false;
+    }
+    *star = '\0';  // Strip checksum before comma splitting
+
+    // Split in-place preserving empty fields: 0=$GxRMC, 1=time, 2=status, 3=lat, 4=N/S,
+    // 5=lon, 6=E/W, 7=knots, 8=cog, 9=date(ddmmyy)
+    std::array<const char*, 14> f{};
+    size_t nf = 0U;
+    f[nf++] = buf;
+    for (char* p = buf; *p != '\0' && nf < f.size(); ++p) {
+      if (*p == ',') {
+        *p = '\0';
+        f[nf++] = p + 1;
+      }
+    }
+    if (nf < 10U) {
+      return false;
+    }
+
+    // Parse UTC timestamp from hhmmss(.ss) and ddmmyy whenever present
+    if (std::strlen(f[1]) >= 6U && std::strlen(f[9]) == 6U) {
+      unsigned hh = 0U, mm = 0U, ss = 0U, day = 0U, mon = 0U, yr2 = 0U;
+      if (detail::parse_2digits(f[1], hh) &&
+          detail::parse_2digits(f[1] + 2, mm) &&
+          detail::parse_2digits(f[1] + 4, ss) &&
+          detail::parse_2digits(f[9], day) &&
+          detail::parse_2digits(f[9] + 2, mon) &&
+          detail::parse_2digits(f[9] + 4, yr2) &&
+          hh < 24U && mm < 60U && ss <= 60U &&
+          mon >= 1U && mon <= 12U && day >= 1U && day <= 31U) {
+        const int64_t days = detail::days_from_civil(2000 + static_cast<int>(yr2), mon, day);
+        unix_ts_ = days * 86400LL + static_cast<int64_t>(hh) * 3600LL +
+                   static_cast<int64_t>(mm) * 60LL + static_cast<int64_t>(ss);
+      }
+    }
+
+    if (f[2][0] != 'A') {
+      fix_valid_ = false;
+      return false;
+    }
+
+    double parsed_lat = 0.0;
+    double parsed_lon = 0.0;
+    if (!parse_nmea_coord(f[3], f[4][0], false, parsed_lat) ||
+        !parse_nmea_coord(f[5], f[6][0], true, parsed_lon)) {
+      fix_valid_ = false;
+      return false;
+    }
+    // Reject Null-Island (0.00000, 0.00000) cold-start placeholder fixes
+    if (std::fabs(parsed_lat) < 1e-6 && std::fabs(parsed_lon) < 1e-6) {
+      fix_valid_ = false;
+      return false;
+    }
+
+    float knots = 0.0f;
+    if (f[7][0] != '\0') {
+      char* endptr = nullptr;
+      const float v = std::strtof(f[7], &endptr);
+      if (endptr != f[7] && std::isfinite(v) && v >= 0.0f && v <= 300.0f) {
+        knots = v;
+      }
+    }
+
+    lat_       = parsed_lat;
+    lon_       = parsed_lon;
+    speed_kmh_ = knots * 1.852f;
+    fix_valid_ = true;
+    return true;
+  }
+
+  char    line_[128]{};
+  size_t  len_       = 0U;
+  bool    in_frame_  = false;
+  bool    fix_valid_ = false;
+  double  lat_       = 0.0;
+  double  lon_       = 0.0;
+  float   speed_kmh_ = 0.0f;
+  int64_t unix_ts_   = 0;
+};
+
+/**
+ * Computes INMP441 16 kHz I2S acoustic crash probability in [0.0, 1.0] from 32-bit left-aligned
+ * I2S slots (24-bit two's-complement signed PCM, 120 dB SPL AOP full-scale = 8,388,607).
+ * Combines broad SPL RMS energy with 1st-difference high-frequency ratio (1.5-6.5 kHz metallic
+ * crunch / glass shatter / skid) so steady low-frequency engine/wind hum does not self-trigger.
+ */
+inline float compute_inmp441_acoustic_prob(const int32_t* i2s_slots_32b, size_t count) noexcept {
+  if (i2s_slots_32b == nullptr || count < 4U) {
+    return 0.0f;
+  }
+  constexpr double kFullScale24 = 8388607.0;
+  double sum_sq    = 0.0;
+  double diff_sq   = 0.0;
+  double prev_norm = static_cast<double>(i2s_slots_32b[0] >> 8) / kFullScale24;
+
+  for (size_t i = 0; i < count; ++i) {
+    const int32_t pcm24 = (i2s_slots_32b[i] >> 8);
+    const double x      = static_cast<double>(pcm24) / kFullScale24;
+    sum_sq += x * x;
+    if (i > 0U) {
+      const double dx = x - prev_norm;
+      diff_sq += dx * dx;
+      prev_norm = x;
+    }
+  }
+
+  const float rms = static_cast<float>(std::sqrt(sum_sq / static_cast<double>(count)));
+  if (rms < 0.015f) {  // < ~84 dB SPL ambient highway floor
+    return 0.0f;
+  }
+  const float hf_rms = static_cast<float>(std::sqrt(diff_sq / static_cast<double>(count - 1U)));
+  // High-frequency spectral ratio distinguishes metallic impact/shatter from <300 Hz wind rumble
+  const float hf_ratio = std::min(1.5f, hf_rms / std::max(1e-5f, rms));
+  // SPL gate saturating near ~112 dB SPL (rms ~= 0.35 of 120 dB AOP)
+  const float spl_norm = std::min(1.0f, std::max(0.0f, (rms - 0.025f) / 0.30f));
+  const float hf_norm  = std::min(1.0f, std::max(0.0f, (hf_ratio - 0.25f) / 0.75f));
+  return std::min(1.0f, spl_norm * (0.45f + 0.55f * hf_norm));
+}
+
+// ---------------------------------------------------------------------------
+// 4. Deterministic 50 Hz IMU Shock + Immobility + R-08 15s Cancel State Machine
 // ---------------------------------------------------------------------------
 constexpr uint32_t kSampleRateHz          = 50U;
 constexpr uint32_t kTickPeriodMs          = 1000U / kSampleRateHz;  // 20 ms
@@ -244,6 +502,7 @@ constexpr uint32_t kDitchChirpPeriodTicks = 200U;                   // 4.0 s loc
 constexpr uint32_t kDitchChirpOnTicks     = 6U;                     // 120 ms siren+strobe pulse
 constexpr uint8_t  kCancelDebounceTicks   = 3U;                     // 60 ms tactile switch debounce
 constexpr uint8_t  kTcnTriggerPct         = 82U;                    // P(crash) >= 0.82 gate
+constexpr float    kGToKmhPerTick         = 9.80665f * 3.6f / static_cast<float>(kSampleRateHz);
 
 enum class State : uint8_t {
   DeepSleepParked = 0,
@@ -281,8 +540,9 @@ struct StepOutput {
 };
 
 /**
- * Deterministic INT8-quantized kinematic + acoustic crash gate (M-03 firmware equivalent).
- * Combines peak resultant shock, rotational tumble impulse, pre-impact kinetic motion,
+ * Deterministic 5-term kinematic + acoustic crash gate (MCU lightweight M-03 equivalent).
+ * Combines peak resultant shock, rotational tumble impulse, velocity collapse (from L76K GNSS
+ * OR integrated IMU longitudinal/planar deceleration impulse when GNSS-denied under ghat canopy),
  * post-impact stillness/tilt, and INMP441 metallic acoustic transient while rejecting
  * South-Asian potholes (where forward speed >12 km/h & upright ride harmonics resume).
  */
@@ -294,18 +554,21 @@ inline uint8_t compute_tcn_confidence_pct(
     float post_tilt_deg,
     float post_motion_rms_g,
     float acoustic_prob,
-    float ride_harmonic_ratio) noexcept {
+    float ride_harmonic_ratio,
+    float imu_horiz_dv_kmh = 0.0f,
+    bool gnss_fix_valid = true) noexcept {
   // Hard R-08 pothole / speed-breaker rejection: motorcycle kept rolling upright > 12 km/h.
   if (post_impact_speed_kmh > 12.0f && post_tilt_deg < 42.0f) {
     return 8U;
   }
-  // Stationary phone/scooter bump without pre-impact speed, severe g, or rollover tilt.
-  if (pre_impact_speed_kmh < 8.0f && peak_g < 6.5f && post_tilt_deg < 58.0f) {
+  // Stationary bump without pre-impact speed, longitudinal dv, severe g, or rollover tilt.
+  if (pre_impact_speed_kmh < 8.0f && imu_horiz_dv_kmh < 12.0f &&
+      peak_g < 6.5f && post_tilt_deg < 58.0f) {
     return 14U;
   }
 
   float score = 0.0f;
-  // 1. Peak resultant shock contribution (saturates near 12g)
+  // 1. Peak resultant shock contribution (saturates near 11.3g)
   const float g_norm = std::min(1.0f, std::max(0.0f, (peak_g - 2.8f) / 8.5f));
   score += 0.42f * g_norm;
 
@@ -313,8 +576,16 @@ inline uint8_t compute_tcn_confidence_pct(
   const float w_norm = std::min(1.0f, std::max(0.0f, (peak_gyro_dps - 90.0f) / 330.0f));
   score += 0.16f * w_norm;
 
-  // 3. Velocity collapse + post-impact stillness / ditch lay-down (>58 deg tilt)
-  const bool velocity_collapsed = (pre_impact_speed_kmh >= 18.0f && post_impact_speed_kmh <= 5.0f);
+  // 3. Velocity collapse: GNSS speed drop OR GNSS-denied IMU longitudinal/planar dv impulse
+  const bool gnss_velocity_collapsed =
+      (pre_impact_speed_kmh >= 18.0f && post_impact_speed_kmh <= 5.0f);
+  const bool imu_velocity_collapsed =
+      !gnss_fix_valid &&
+      post_impact_speed_kmh <= 5.0f &&
+      post_motion_rms_g < 0.22f &&
+      (imu_horiz_dv_kmh >= 12.0f ||
+       (imu_horiz_dv_kmh >= 5.5f && post_tilt_deg >= 58.0f));
+  const bool velocity_collapsed = gnss_velocity_collapsed || imu_velocity_collapsed;
   const bool laid_down_still    = (post_tilt_deg >= 58.0f && post_motion_rms_g < 0.22f);
   const bool motionless_rider   = (post_motion_rms_g < 0.15f && post_impact_speed_kmh <= 3.0f);
   if (velocity_collapsed) {
@@ -347,8 +618,10 @@ class KavachStateMachine {
     peak_acoustic_        = 0.0f;
     pre_impact_speed_kmh_ = 0.0f;
     rolling_speed_kmh_    = 0.0f;
+    horiz_dv_kmh_         = 0.0f;
     stillness_energy_sum_ = 0.0f;
     vertical_osc_sum_     = 0.0f;
+    gnss_fix_at_trigger_  = false;
     last_tcn_pct_         = 0U;
     last_flags_           = 0U;
     last_valid_lat_       = 19.85123;
@@ -375,18 +648,25 @@ class KavachStateMachine {
   }
 
   StepOutput step_50hz(const ImuSample50Hz& s) noexcept {
-    if (s.gnss_fix_valid && std::isfinite(s.lat) && std::isfinite(s.lon)) {
+    if (s.gnss_fix_valid && std::isfinite(s.lat) && std::isfinite(s.lon) &&
+        !(std::fabs(s.lat) < 1e-6 && std::fabs(s.lon) < 1e-6)) {
       last_valid_lat_ = s.lat;
       last_valid_lon_ = s.lon;
     }
 
-    const float mag_g = std::sqrt(s.ax_g * s.ax_g + s.ay_g * s.ay_g + s.az_g * s.az_g);
-    const float dyn_g = std::fabs(mag_g - 1.0f);
+    const float mag_g    = std::sqrt(s.ax_g * s.ax_g + s.ay_g * s.ay_g + s.az_g * s.az_g);
+    const float horiz_g  = std::sqrt(s.ax_g * s.ax_g + s.ay_g * s.ay_g);
+    const float dyn_g    = std::fabs(mag_g - 1.0f);
     const float gyro_mag = std::sqrt(s.gx_dps * s.gx_dps + s.gy_dps * s.gy_dps + s.gz_dps * s.gz_dps);
+    // Excess horizontal deceleration above 1.15g static gravity (immune to 1.0g static side-tilt)
+    const float excess_horiz_dv =
+        (mag_g > 1.15f && horiz_g >= 0.50f * mag_g) ? ((mag_g - 1.15f) * kGToKmhPerTick) : 0.0f;
+
     // Tilt angle relative to upright motorcycle Z-axis (1g along +Z when upright)
-    const float cos_tilt = detail::clamp_f64(
-        static_cast<double>(s.az_g) / std::max(0.25, static_cast<double>(mag_g)), -1.0, 1.0);
-    const float tilt_deg = static_cast<float>(std::acos(cos_tilt) * (180.0 / 3.14159265358979323846));
+    const float cos_tilt = static_cast<float>(detail::clamp_f64(
+        static_cast<double>(s.az_g) / std::max(0.25, static_cast<double>(mag_g)), -1.0, 1.0));
+    const float tilt_deg = static_cast<float>(
+        std::acos(static_cast<double>(cos_tilt)) * (180.0 / 3.14159265358979323846));
 
     // Debounce active-low IP67 cancel button (3 ticks = 60 ms)
     if (s.cancel_btn_pressed) {
@@ -411,8 +691,9 @@ class KavachStateMachine {
       }
 
       case State::RideGuardActive: {
-        // Exponentially track pre-impact cruising speed before any sudden deceleration
-        rolling_speed_kmh_ = 0.92f * rolling_speed_kmh_ + 0.08f * s.gnss_speed_kmh;
+        if (s.gnss_fix_valid) {
+          rolling_speed_kmh_ = 0.92f * rolling_speed_kmh_ + 0.08f * s.gnss_speed_kmh;
+        }
 
         if (dyn_g < 0.08f && s.gnss_speed_kmh < 1.5f) {
           if (++park_quiet_ticks_ >= kParkIdleTicks) {
@@ -431,7 +712,9 @@ class KavachStateMachine {
           peak_g_               = mag_g;
           peak_gyro_dps_        = gyro_mag;
           peak_acoustic_        = s.acoustic_crash_prob;
-          pre_impact_speed_kmh_ = std::max(rolling_speed_kmh_, s.gnss_speed_kmh);
+          pre_impact_speed_kmh_ = s.gnss_fix_valid ? std::max(rolling_speed_kmh_, s.gnss_speed_kmh) : 0.0f;
+          horiz_dv_kmh_         = excess_horiz_dv;
+          gnss_fix_at_trigger_  = s.gnss_fix_valid;
           stillness_energy_sum_ = 0.0f;
           vertical_osc_sum_     = 0.0f;
           trigger_unix_ts_      = s.unix_ts;
@@ -445,8 +728,11 @@ class KavachStateMachine {
         peak_gyro_dps_ = std::max(peak_gyro_dps_, gyro_mag);
         peak_acoustic_ = std::max(peak_acoustic_, s.acoustic_crash_prob);
 
-        // Measure post-impact stillness during the final 1.5s (ticks 50..125) after initial slide
-        if (state_ticks_ > 50U) {
+        if (state_ticks_ <= 50U) {
+          // Integrate horizontal impact deceleration over the first 1.0 s crash pulse
+          horiz_dv_kmh_ += excess_horiz_dv;
+        } else {
+          // Measure post-impact stillness during the final 1.5 s (ticks 51..125) after initial slide
           stillness_energy_sum_ += dyn_g * dyn_g;
           if (tilt_deg < 35.0f && dyn_g > 0.18f && dyn_g < 1.6f) {
             vertical_osc_sum_ += 1.0f;
@@ -454,18 +740,21 @@ class KavachStateMachine {
         }
 
         if (state_ticks_ >= kImmobilityWindowTicks) {
-          const float tail_samples    = static_cast<float>(kImmobilityWindowTicks - 50U);
-          const float post_rms_g      = std::sqrt(stillness_energy_sum_ / tail_samples);
-          const float harmonic_ratio  = vertical_osc_sum_ / tail_samples;
+          const float tail_samples   = static_cast<float>(kImmobilityWindowTicks - 50U);
+          const float post_rms_g     = std::sqrt(stillness_energy_sum_ / tail_samples);
+          const float harmonic_ratio = vertical_osc_sum_ / tail_samples;
+          const bool  has_gnss_speed = gnss_fix_at_trigger_ || s.gnss_fix_valid;
           const uint8_t tcn_pct = compute_tcn_confidence_pct(
               peak_g_,
               peak_gyro_dps_,
               pre_impact_speed_kmh_,
-              s.gnss_speed_kmh,
+              s.gnss_fix_valid ? s.gnss_speed_kmh : 0.0f,
               tilt_deg,
               post_rms_g,
               peak_acoustic_,
-              harmonic_ratio);
+              harmonic_ratio,
+              horiz_dv_kmh_,
+              has_gnss_speed);
           last_tcn_pct_ = tcn_pct;
 
           if (tcn_pct >= kTcnTriggerPct) {
@@ -480,7 +769,7 @@ class KavachStateMachine {
             state_       = State::CancelWindow15s;
             state_ticks_ = 0U;
           } else {
-            // Pothole / false bump rejected cleanly
+            // Pothole / stationary bump rejected cleanly
             state_       = State::RideGuardActive;
             state_ticks_ = 0U;
           }
@@ -497,7 +786,6 @@ class KavachStateMachine {
           break;
         }
         ++state_ticks_;
-        // Urgent 2 Hz square-wave cadence (250 ms ON / 250 ms OFF -> 12.5 ticks)
         const bool pulse_on = ((state_ticks_ % 25U) < 13U);
         out.siren_105db_on  = pulse_on;
         out.strobe_3w_on    = pulse_on;
@@ -556,8 +844,10 @@ class KavachStateMachine {
   float    peak_acoustic_        = 0.0f;
   float    pre_impact_speed_kmh_ = 0.0f;
   float    rolling_speed_kmh_    = 0.0f;
+  float    horiz_dv_kmh_         = 0.0f;
   float    stillness_energy_sum_ = 0.0f;
   float    vertical_osc_sum_     = 0.0f;
+  bool     gnss_fix_at_trigger_  = false;
   uint8_t  last_tcn_pct_         = 0U;
   uint8_t  last_flags_           = 0U;
   double   last_valid_lat_       = 19.85123;
@@ -566,7 +856,7 @@ class KavachStateMachine {
 };
 
 // ---------------------------------------------------------------------------
-// 4. SIMCom A7670C-LASS Cellular Driver (4G HTTPS API-03 -> 2G AT+CMGS="112")
+// 5. SIMCom A7670C-LASS Cellular Driver (4G HTTPS API-03 -> 2G AT+CMGS="112")
 // ---------------------------------------------------------------------------
 constexpr const char* kEmergencyShortCode = "112";
 
@@ -614,10 +904,9 @@ inline size_t format_api03_json_body(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Semtech SX1262 865-867 MHz WPC India ISM LoRa Fallback Driver
+// 6. Semtech SX1262 865-867 MHz WPC India ISM LoRa Fallback Driver
 // ---------------------------------------------------------------------------
 namespace sx1262 {
-// WPC G.S.R. 564(E) license-exempt sub-GHz ISM channels in India (strictly 865.0-867.0 MHz)
 constexpr std::array<uint32_t, 3> kWpcIndiaChannelsHz = {
     865062500UL,  // Ch 0: 865.0625 MHz
     865402500UL,  // Ch 1: 865.4025 MHz (Primary Kalinga Ghat Ditch SOS Channel)
@@ -632,7 +921,6 @@ constexpr uint16_t kPreambleSymbols    = 12U;
 constexpr uint32_t kEstimatedToaMs     = 494U;      // ~493.6 ms for 58-byte CHK1 @ SF10/BW125
 constexpr uint32_t kMinDutyCycleGapMs  = 125000U;   // 494 ms / 125,000 ms = 0.395% <= 0.4% WPC lock
 
-// SX1262 SPI Opcodes
 constexpr uint8_t kOpSetStandby          = 0x80U;
 constexpr uint8_t kOpSetPacketType       = 0x8AU;
 constexpr uint8_t kOpSetRfFrequency      = 0x86U;
@@ -682,7 +970,7 @@ class DutyCycleGuard {
 }  // namespace sx1262
 
 // ---------------------------------------------------------------------------
-// 6. ESP32-C3 Hardware Peripherals (compiled on MCU target)
+// 7. ESP32-C3 Hardware Peripherals (compiled on MCU target)
 // ---------------------------------------------------------------------------
 #if defined(ARDUINO) && !defined(KAVACH_HOST_SELFTEST)
 
@@ -699,7 +987,8 @@ inline bool lsm6ds3_init() {
   Wire.begin(pins::kI2cSda, pins::kI2cScl, 400000UL);
   Wire.beginTransmission(lsm6ds3::kI2cAddr);
   Wire.write(lsm6ds3::kRegWhoAmI);
-  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(lsm6ds3::kI2cAddr, static_cast<uint8_t>(1)) != 1) {
+  if (Wire.endTransmission(false) != 0 ||
+      Wire.requestFrom(lsm6ds3::kI2cAddr, static_cast<uint8_t>(1)) != 1) {
     return false;
   }
   if (Wire.read() != lsm6ds3::kWhoAmIVal) {
@@ -733,7 +1022,6 @@ inline bool lsm6ds3_read_sample(ImuSample50Hz& out) {
   const int16_t ay = read_i16();
   const int16_t az = read_i16();
 
-  // +-2000 dps sensitivity = 70 mdps/LSB; +-16g sensitivity = 0.488 mg/LSB
   out.gx_dps = static_cast<float>(gx) * 0.070f;
   out.gy_dps = static_cast<float>(gy) * 0.070f;
   out.gz_dps = static_cast<float>(gz) * 0.070f;
@@ -741,6 +1029,46 @@ inline bool lsm6ds3_read_sample(ImuSample50Hz& out) {
   out.ay_g   = static_cast<float>(ay) * 0.000488f;
   out.az_g   = static_cast<float>(az) * 0.000488f;
   return true;
+}
+
+inline bool inmp441_init() {
+  i2s_config_t cfg{};
+  cfg.mode                 = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_RX);
+  cfg.sample_rate          = 16000;
+  cfg.bits_per_sample      = I2S_BITS_PER_SAMPLE_32BIT;
+  cfg.channel_format       = I2S_CHANNEL_FMT_ONLY_LEFT;
+  cfg.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+  cfg.intr_alloc_flags     = 0;
+  cfg.dma_buf_count        = 4;
+  cfg.dma_buf_len          = 64;
+  cfg.use_apll             = false;
+
+  if (i2s_driver_install(I2S_NUM_0, &cfg, 0, nullptr) != ESP_OK) {
+    return false;
+  }
+  i2s_pin_config_t pin_cfg{};
+  pin_cfg.bck_io_num   = pins::kI2sBclk;
+  pin_cfg.ws_io_num    = pins::kI2sLrclk;
+  pin_cfg.data_out_num = I2S_PIN_NO_CHANGE;
+  pin_cfg.data_in_num  = pins::kI2sDin;
+  return i2s_set_pin(I2S_NUM_0, &pin_cfg) == ESP_OK;
+}
+
+inline float inmp441_read_acoustic_prob() {
+  std::array<int32_t, 64> i2s_buf{};
+  size_t bytes_read = 0U;
+  if (i2s_read(I2S_NUM_0, i2s_buf.data(), sizeof(i2s_buf), &bytes_read, 0) != ESP_OK) {
+    return 0.0f;
+  }
+  const size_t samples = bytes_read / sizeof(int32_t);
+  return compute_inmp441_acoustic_prob(i2s_buf.data(), samples);
+}
+
+inline void a7670c_enable_l76k_nmea(HardwareSerial& modem) {
+  // Power on integrated/companion L76K NavIC+GPS receiver and stream $GNRMC/$GIRMC to UART
+  modem.print("AT+CGNSSPWR=1\r\n");
+  delay(50);
+  modem.print("AT+CGNSSTST=1\r\n");
 }
 
 inline void sx1262_wait_not_busy() {
@@ -781,22 +1109,18 @@ inline bool sx1262_transmit_chk1(
       static_cast<uint8_t>((frf >> 16U) & 0xFFU),
       static_cast<uint8_t>((frf >> 8U) & 0xFFU),
       static_cast<uint8_t>(frf & 0xFFU)};
-  // SX1262 PA optimal settings for +20/+22 dBm HP PA: paDutyCycle=0x04, hpMax=0x07, deviceSel=0x00, paLut=0x01
   const uint8_t pa_cfg[4]     = {0x04U, 0x07U, 0x00U, 0x01U};
-  const uint8_t tx_params[2]  = {static_cast<uint8_t>(sx1262::kTxPowerDbm), 0x04U};  // 200 us ramp
+  const uint8_t tx_params[2]  = {static_cast<uint8_t>(sx1262::kTxPowerDbm), 0x04U};
   const uint8_t buf_base[2]   = {0x00U, 0x00U};
-  // SF10, BW125, CR 4/5, LowDataRateOptimize = 1 (mandatory when symbol time >= 16.38 ms; SF10/125k = 8.19 ms -> 0)
   const uint8_t mod_params[4] = {
       sx1262::kSpreadingFactor, sx1262::kBandwidthReg125kHz, sx1262::kCodingRate4_5, 0x00U};
   const uint8_t pkt_params[6] = {
       0x00U,
       static_cast<uint8_t>(sx1262::kPreambleSymbols),
-      0x00U,  // Explicit header
+      0x00U,
       static_cast<uint8_t>(frame_len),
-      0x01U,  // CRC ON
-      0x00U   // Standard IQ
-  };
-  // Enable TX_DONE (bit0) | TIMEOUT (bit9) -> 0x0201 mapped to DIO1
+      0x01U,
+      0x00U};
   const uint8_t dio_irq[8] = {0x02U, 0x01U, 0x02U, 0x01U, 0x00U, 0x00U, 0x00U, 0x00U};
 
   sx1262_write_cmd(sx1262::kOpSetStandby, standby_rc, sizeof(standby_rc));
@@ -808,7 +1132,6 @@ inline bool sx1262_transmit_chk1(
   sx1262_write_cmd(sx1262::kOpSetModulationParams, mod_params, sizeof(mod_params));
   sx1262_write_cmd(sx1262::kOpSetPacketParams, pkt_params, sizeof(pkt_params));
 
-  // Write CHK1 ASCII payload into SX1262 TX FIFO at offset 0x00
   sx1262_wait_not_busy();
   digitalWrite(pins::kLoraNss, LOW);
   SPI.transfer(sx1262::kOpWriteBuffer);
@@ -819,7 +1142,6 @@ inline bool sx1262_transmit_chk1(
   digitalWrite(pins::kLoraNss, HIGH);
 
   sx1262_write_cmd(sx1262::kOpSetDioIrqParams, dio_irq, sizeof(dio_irq));
-  // Timeout = 2.0 s (128,000 steps of 15.625 us = 0x01F400)
   const uint8_t tx_timeout[3] = {0x01U, 0xF4U, 0x00U};
   sx1262_write_cmd(sx1262::kOpSetTx, tx_timeout, sizeof(tx_timeout));
   guard.record_tx(now_ms);
@@ -827,6 +1149,9 @@ inline bool sx1262_transmit_chk1(
 }
 
 inline void a7670c_send_2g_sms_112(HardwareSerial& modem, const char* chk1_frame) {
+  modem.print("AT+CMNSSTST=0\r\n");  // Pause NMEA passthrough briefly during AT+CMGS
+  modem.print("AT+CGNSSTST=0\r\n");
+  delay(60);
   modem.print("AT+CMGF=1\r\n");
   delay(80);
   modem.print("AT+CSCS=\"GSM\"\r\n");
@@ -849,14 +1174,16 @@ inline void a7670c_send_2g_sms_112(HardwareSerial& modem, const char* chk1_frame
 }  // namespace kavach
 
 // ---------------------------------------------------------------------------
-// 7. Target Entrypoints (`setup`/`loop` on ESP32-C3, Self-Test `main` on Host)
+// 8. Target Entrypoints (`setup`/`loop` on ESP32-C3, Self-Test `main` on Host)
 // ---------------------------------------------------------------------------
 #if defined(ARDUINO) && !defined(KAVACH_HOST_SELFTEST)
 
 namespace {
 kavach::KavachStateMachine g_fsm;
+kavach::L76kNmeaParser g_nmea;
 kavach::sx1262::DutyCycleGuard g_lora_guard;
 uint32_t g_last_tick_ms = 0U;
+bool g_i2s_ready = false;
 }  // namespace
 
 void setup() {
@@ -869,6 +1196,8 @@ void setup() {
   pinMode(kavach::pins::kSirenStrobe, OUTPUT);
   digitalWrite(kavach::pins::kSirenStrobe, LOW);
   pinMode(kavach::pins::kModemPwrkey, OUTPUT);
+  digitalWrite(kavach::pins::kModemPwrkey, HIGH);
+  delay(600);
   digitalWrite(kavach::pins::kModemPwrkey, LOW);
 
   SPI.begin(
@@ -879,11 +1208,19 @@ void setup() {
   Serial1.begin(115200, SERIAL_8N1, kavach::pins::kModemUartRx, kavach::pins::kModemUartTx);
 
   kavach::hw::lsm6ds3_init();
+  g_i2s_ready = kavach::hw::inmp441_init();
+  kavach::hw::a7670c_enable_l76k_nmea(Serial1);
+  g_nmea.reset();
   g_fsm.reset();
   g_last_tick_ms = millis();
 }
 
 void loop() {
+  // Continuously drain L76K NavIC/GPS NMEA stream from A7670C UART between 20 ms IMU ticks
+  while (Serial1.available() > 0) {
+    g_nmea.feed_char(static_cast<char>(Serial1.read()));
+  }
+
   const uint32_t now_ms = millis();
   if ((now_ms - g_last_tick_ms) < kavach::kTickPeriodMs) {
     return;
@@ -894,9 +1231,17 @@ void loop() {
   if (!kavach::hw::lsm6ds3_read_sample(sample)) {
     sample.az_g = 1.0f;
   }
+  sample.acoustic_crash_prob = g_i2s_ready ? kavach::hw::inmp441_read_acoustic_prob() : 0.0f;
   sample.cancel_btn_pressed  = (digitalRead(kavach::pins::kCancelBtnN) == LOW);
-  sample.gnss_fix_valid      = false;
-  sample.unix_ts             = static_cast<int64_t>(1797606000LL + (now_ms / 1000UL));
+  sample.gnss_fix_valid      = g_nmea.fix_valid();
+  if (sample.gnss_fix_valid) {
+    sample.lat            = g_nmea.lat();
+    sample.lon            = g_nmea.lon();
+    sample.gnss_speed_kmh = g_nmea.speed_kmh();
+  }
+  sample.unix_ts = (g_nmea.unix_ts() > 0)
+                       ? g_nmea.unix_ts()
+                       : static_cast<int64_t>(1797606000LL + (now_ms / 1000UL));
 
   const kavach::StepOutput step = g_fsm.step_50hz(sample);
   digitalWrite(kavach::pins::kSirenStrobe, (step.siren_105db_on || step.strobe_3w_on) ? HIGH : LOW);
@@ -967,7 +1312,53 @@ int main() {
     return 1;
   }
 
-  // 3. Test 50 Hz State Machine: South-Asian Pothole Rejection (6.5g vertical spike, bike keeps riding at 38 km/h)
+  // 3. Test L76K NMEA ($GNRMC / $GIRMC NavIC) parser + Null-Island rejection + INMP441 I2S RMS
+  {
+    auto build_nmea = [](const char* body, char* out, size_t cap) {
+      uint8_t x = 0U;
+      for (const char* p = body; *p != '\0'; ++p) {
+        x ^= static_cast<uint8_t>(*p);
+      }
+      std::snprintf(out, cap, "$%s*%02X\r\n", body, static_cast<unsigned>(x));
+    };
+
+    char rmc_valid[128]{};
+    // 19 deg 54.87000' N = 19.91450, 85 deg 27.72600' E = 85.46210, 22.68 kn = 42.00 km/h
+    build_nmea("GIRMC,142530.00,A,1954.87000,N,08527.72600,E,22.68,184.2,201226,,,A", rmc_valid, sizeof(rmc_valid));
+    L76kNmeaParser nmea;
+    nmea.reset();
+    if (!nmea.feed_sentence(rmc_valid) || !nmea.fix_valid() ||
+        std::fabs(nmea.lat() - 19.91450) > 1e-5 ||
+        std::fabs(nmea.lon() - 85.46210) > 1e-5 ||
+        std::fabs(nmea.speed_kmh() - 42.00336f) > 0.05f ||
+        nmea.unix_ts() != 1797776730LL) {
+      std::fprintf(stderr, "FAIL: L76K $GIRMC NavIC sentence parse mismatch\n");
+      return 1;
+    }
+
+    char rmc_null_island[128]{};
+    build_nmea("GNRMC,142531.00,A,0000.00000,N,00000.00000,E,0.0,0.0,201226,,,N", rmc_null_island, sizeof(rmc_null_island));
+    if (nmea.feed_sentence(rmc_null_island) || nmea.fix_valid()) {
+      std::fprintf(stderr, "FAIL: L76K accepted Null-Island (0,0) fix\n");
+      return 1;
+    }
+
+    // INMP441 I2S: quiet wind rumble vs loud high-frequency metallic impact transient
+    std::array<int32_t, 64> quiet_slots{};
+    std::array<int32_t, 64> crash_slots{};
+    for (size_t i = 0; i < 64U; ++i) {
+      quiet_slots[i] = static_cast<int32_t>(40000) << 8;  // Steady low-level DC/rumble
+      const int32_t amp = (i % 2U == 0U) ? 4200000 : -4100000;  // ~114 dB SPL HF transient
+      crash_slots[i] = amp << 8;
+    }
+    if (compute_inmp441_acoustic_prob(quiet_slots.data(), quiet_slots.size()) > 0.05f ||
+        compute_inmp441_acoustic_prob(crash_slots.data(), crash_slots.size()) < 0.80f) {
+      std::fprintf(stderr, "FAIL: INMP441 I2S acoustic crash probability gate failed\n");
+      return 1;
+    }
+  }
+
+  // 4. Test 50 Hz State Machine: South-Asian Pothole Rejection (6.5g vertical spike, bike keeps riding at 38 km/h)
   KavachStateMachine fsm;
   fsm.reset();
   ImuSample50Hz cruise{};
@@ -998,7 +1389,7 @@ int main() {
     return 1;
   }
 
-  // 4. Test R-08 15-Second Cancel Window Abort (rider presses cancel button at t = 4.0s)
+  // 5. Test R-08 15-Second Cancel Window Abort (rider presses cancel button at t = 4.0s)
   for (int i = 0; i < 30; ++i) {
     fsm.step_50hz(cruise);
   }
@@ -1022,7 +1413,6 @@ int main() {
     std::fprintf(stderr, "FAIL: crash did not enter CancelWindow15s\n");
     return 1;
   }
-  // Advance 4 seconds (200 ticks), confirming 105 dB siren pulses, then press cancel button for 4 ticks
   bool saw_siren = false;
   for (int i = 0; i < 200; ++i) {
     const StepOutput o = fsm.step_50hz(ditch_still);
@@ -1042,7 +1432,7 @@ int main() {
     return 1;
   }
 
-  // 5. Test Full Unconscious Ditch Crash -> 15.0s Expiry -> DualRfSosBurst -> AT+CMGS="112" + SX1262 865.4 MHz
+  // 6. Test Full Unconscious Ditch Crash -> 15.0s Expiry -> DualRfSosBurst -> AT+CMGS="112" + SX1262 865.4 MHz
   for (int i = 0; i < 30; ++i) {
     fsm.step_50hz(cruise);
   }
@@ -1070,6 +1460,56 @@ int main() {
   if (live_len == 0U || !verify_chk1_frame(live_chk1)) {
     std::fprintf(stderr, "FAIL: ditch CHK1 payload invalid\n");
     return 1;
+  }
+
+  // 7. Test GNSS-Denied + Mic-Silent Hardware Crash (`gnss_fix_valid=false`, `acoustic=0.0f`)
+  //    Must trigger >= 82% via longitudinal/planar IMU dv impulse, while gentle garage tip-over rejects!
+  {
+    KavachStateMachine no_gnss_fsm;
+    no_gnss_fsm.reset();
+    ImuSample50Hz no_gnss_ride{};
+    no_gnss_ride.az_g           = 1.0f;
+    no_gnss_ride.gnss_fix_valid = false;
+    no_gnss_ride.unix_ts        = 1797606200LL;
+    for (int i = 0; i < 20; ++i) {
+      no_gnss_fsm.step_50hz(no_gnss_ride);
+    }
+
+    // 7a. Gentle stationary tip-over (3.5g 1-tick bump, 120 dps, then lying on side) -> MUST REJECT (<82%)
+    ImuSample50Hz tipover = no_gnss_ride;
+    tipover.ax_g   = 3.4f;
+    tipover.az_g   = 0.2f;
+    tipover.gx_dps = 120.0f;
+    no_gnss_fsm.step_50hz(tipover);
+    ImuSample50Hz side_rest = no_gnss_ride;
+    side_rest.ax_g = 0.92f;
+    side_rest.ay_g = 0.35f;
+    side_rest.az_g = 0.15f;
+    for (uint32_t i = 0; i < kImmobilityWindowTicks; ++i) {
+      no_gnss_fsm.step_50hz(side_rest);
+    }
+    if (no_gnss_fsm.state() != State::RideGuardActive || no_gnss_fsm.last_tcn_pct() >= kTcnTriggerPct) {
+      std::fprintf(stderr, "FAIL: gentle stationary tip-over falsely triggered (%u%%)\n",
+                   static_cast<unsigned>(no_gnss_fsm.last_tcn_pct()));
+      return 1;
+    }
+
+    // 7b. Real GNSS-denied forest/culvert crash (9.4g longitudinal impact + 380 dps + ditch lay-down, 0 mic)
+    ImuSample50Hz blind_crash = no_gnss_ride;
+    blind_crash.ax_g                = -9.4f;
+    blind_crash.ay_g                = 2.1f;
+    blind_crash.az_g                = 0.2f;
+    blind_crash.gx_dps              = 380.0f;
+    blind_crash.acoustic_crash_prob = 0.0f;
+    no_gnss_fsm.step_50hz(blind_crash);
+    for (uint32_t i = 0; i < kImmobilityWindowTicks; ++i) {
+      no_gnss_fsm.step_50hz(side_rest);
+    }
+    if (no_gnss_fsm.state() != State::CancelWindow15s || no_gnss_fsm.last_tcn_pct() < kTcnTriggerPct) {
+      std::fprintf(stderr, "FAIL: GNSS-denied hardware crash failed to trigger >=82%% (got %u%%)\n",
+                   static_cast<unsigned>(no_gnss_fsm.last_tcn_pct()));
+      return 1;
+    }
   }
 
   char at_buf[256]{};

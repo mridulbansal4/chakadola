@@ -39,14 +39,17 @@ describe('offline ATLS FSM', () => {
 
   it('maps answers to deterministic actions and clinical state; ends at handover', () => {
     const s = run(['NO', 'YES', 'YES', 'YES']);
-    expect(s.actions).toEqual([P.HELMET, P.JAW_THRUST, P.PRESSURE, P.HELMET, P.ENTRAPPED]);
+    expect(s.actions).toEqual([P.HELMET, P.JAW_THRUST, P.PRESSURE, P.HELMET, P.RECOVERY_POSITION, P.ENTRAPPED]);
     expect(clinicalState(s)).toEqual({ airway_compromised: true, hemorrhage_severe: true, unconscious: true, entrapped: true });
     expect(s.node).toBe('DONE');
     expect(s.prompts).toEqual([P.ENTRAPPED, P.KEEP_WARM, P.HANDOVER]);
   });
 
-  it('Q3 YES re-issues the helmet node', () => {
-    expect(run(['YES', 'NO', 'YES']).prompts[0]).toBe(P.HELMET);
+  it('Q3 YES re-issues the helmet node, and adds lateral recovery position only when airway was compromised (Q1=NO)', () => {
+    const clearAirway = run(['YES', 'NO', 'YES']);
+    expect(clearAirway.prompts).toEqual([P.HELMET, P.Q4]);
+    const compromisedAirway = run(['NO', 'NO', 'YES']);
+    expect(compromisedAirway.prompts).toEqual([P.HELMET, P.RECOVERY_POSITION, P.Q4]);
     expect(textFor(P.HELMET, 'en').toLowerCase()).toContain('not remove the helmet');
   });
 });

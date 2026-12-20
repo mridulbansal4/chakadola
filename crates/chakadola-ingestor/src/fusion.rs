@@ -23,6 +23,8 @@ pub struct FusedIncident {
     pub first_ts_ms: i64,
     pub last_ts_ms: i64,
     pub trigger_sources: Vec<String>,
+    #[serde(skip)]
+    pub quorum_keys: Vec<String>,
     pub trigger_count: u32,
 }
 
@@ -84,17 +86,40 @@ impl FusionIndex {
     /// in-window incidents within the dedup radius are retired from the index first,
     /// so later triggers fuse into the new incident.
     pub fn fuse_new(&mut self, lat: f64, lon: f64, source: &str, ts_ms: i64) -> FuseOutcome {
+        self.fuse_new_keyed(lat, lon, source, source, ts_ms)
+    }
+
+    pub fn fuse_new_keyed(
+        &mut self,
+        lat: f64,
+        lon: f64,
+        source: &str,
+        quorum_key: &str,
+        ts_ms: i64,
+    ) -> FuseOutcome {
         let ts_ms = self.normalise_ts(ts_ms);
         let window = DEDUP_WINDOW_MS.unsigned_abs();
         self.incidents.retain(|i| {
             ts_ms.abs_diff(i.last_ts_ms) > window
                 || haversine_m(lat, lon, i.lat, i.lon) > DEDUP_RADIUS_M
         });
-        self.fuse(lat, lon, source, ts_ms)
+        self.fuse_keyed(lat, lon, source, quorum_key, ts_ms)
     }
 
     /// Fuse a trigger; returns the (new or existing) incident.
     pub fn fuse(&mut self, lat: f64, lon: f64, source: &str, ts_ms: i64) -> FuseOutcome {
+        self.fuse_keyed(lat, lon, source, source, ts_ms)
+    }
+
+    /// Fuse a trigger with an explicit device/sensor quorum key (e.g. `AIS140_IMEI:{imei}`).
+    pub fn fuse_keyed(
+        &mut self,
+        lat: f64,
+        lon: f64,
+        source: &str,
+        quorum_key: &str,
+        ts_ms: i64,
+    ) -> FuseOutcome {
         let ts_ms = self.normalise_ts(ts_ms);
         let ref_ts = self.watermark_ms;
         let retention = RETENTION_MS.unsigned_abs();
@@ -116,10 +141,13 @@ impl FusionIndex {
             if !inc.trigger_sources.iter().any(|s| s == source) {
                 inc.trigger_sources.push(source.to_string());
             }
+            if !inc.quorum_keys.iter().any(|k| k == quorum_key) {
+                inc.quorum_keys.push(quorum_key.to_string());
+            }
             return FuseOutcome {
                 incident_id: inc.incident_id,
                 fused: true,
-                trigger_quorum_count: inc.trigger_sources.len(),
+                trigger_quorum_count: inc.quorum_keys.len(),
                 trigger_sources: inc.trigger_sources.clone(),
                 lat: inc.lat,
                 lon: inc.lon,
@@ -141,6 +169,7 @@ impl FusionIndex {
             first_ts_ms: ts_ms,
             last_ts_ms: ts_ms,
             trigger_sources: vec![source.to_string()],
+            quorum_keys: vec![quorum_key.to_string()],
             trigger_count: 1,
         };
         let out = FuseOutcome {
@@ -163,6 +192,17 @@ impl FusionIndex {
         source: &str,
         ts_ms: i64,
     ) -> Option<FuseOutcome> {
+        self.fuse_existing_keyed(lat, lon, source, source, ts_ms)
+    }
+
+    pub fn fuse_existing_keyed(
+        &mut self,
+        lat: f64,
+        lon: f64,
+        source: &str,
+        quorum_key: &str,
+        ts_ms: i64,
+    ) -> Option<FuseOutcome> {
         let ts_ms = self.normalise_ts(ts_ms);
         let window = DEDUP_WINDOW_MS.unsigned_abs();
         let (_, inc) = self
@@ -177,10 +217,13 @@ impl FusionIndex {
         if !inc.trigger_sources.iter().any(|s| s == source) {
             inc.trigger_sources.push(source.to_string());
         }
+        if !inc.quorum_keys.iter().any(|k| k == quorum_key) {
+            inc.quorum_keys.push(quorum_key.to_string());
+        }
         Some(FuseOutcome {
             incident_id: inc.incident_id,
             fused: true,
-            trigger_quorum_count: inc.trigger_sources.len(),
+            trigger_quorum_count: inc.quorum_keys.len(),
             trigger_sources: inc.trigger_sources.clone(),
             lat: inc.lat,
             lon: inc.lon,

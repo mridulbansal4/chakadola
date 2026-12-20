@@ -14,29 +14,68 @@ const PS_NAMES: Record<string, string> = {
   "OD-PS-CTC-LALBAG": "Lalbag PS (Cuttack)",
 };
 
+export interface JurisdictionTransferHint {
+  from_ps_code?: string;
+  to_ps_code?: string;
+  inter_district?: boolean;
+  handoff_lock_until_utc?: string;
+}
+
 export interface JurisdictionDefaults {
   districtCode: string;
   stationLabel: string;
   defaultOfficerId: string;
   defaultEdarId: string;
+  handoffUnlocked?: boolean;
+}
+
+function extractDistrictCode(psCode: string | null | undefined): string | null {
+  const m = /^OD-PS-([A-Z]{3})-/.exec((psCode ?? "").trim());
+  return m?.[1] ?? null;
 }
 
 /**
- * Extracts the 3-letter district code (`KHD`, `CTC`) from `jurisdiction_ps_code` so default SHO
- * officer IDs satisfy the statutory `PS_JURISDICTION_LOCK` check (`^OD-POL-SHO-([A-Z]{3})-\d{2,4}$`).
+ * Extracts the 3-letter district code (`KHD`, `CTC`) from `jurisdiction_ps_code` (and post-3h
+ * `inter_ps_transfer.to_ps_code` handoff) so default SHO officer IDs satisfy `PS_JURISDICTION_LOCK`.
  */
 export function deriveJurisdictionDefaults(
-  c: Pick<PMRahatPreAuthCase, "case_id" | "jurisdiction_ps_code" | "edar_victim_id">,
+  c: Pick<PMRahatPreAuthCase, "case_id" | "jurisdiction_ps_code" | "edar_victim_id"> & {
+    inter_ps_transfer?: JurisdictionTransferHint | null;
+    elapsed_unverified_hours?: number;
+  },
   savedOfficer?: string | null,
+  effectiveNowMs?: number,
 ): JurisdictionDefaults {
-  const m = /^OD-PS-([A-Z]{3})-/.exec((c.jurisdiction_ps_code ?? "").trim());
-  const districtCode = m?.[1] ?? "KHD";
-  const stationLabel = PS_NAMES[c.jurisdiction_ps_code] ?? c.jurisdiction_ps_code ?? "Jurisdiction PS";
+  const fromDistrict = extractDistrictCode(c.jurisdiction_ps_code) ?? "KHD";
+  const toPs = c.inter_ps_transfer?.to_ps_code?.trim() || null;
+  const toDistrict = extractDistrictCode(toPs);
+
+  const lockUntilMs = c.inter_ps_transfer?.handoff_lock_until_utc
+    ? Date.parse(c.inter_ps_transfer.handoff_lock_until_utc)
+    : NaN;
+  const elapsedH =
+    typeof c.elapsed_unverified_hours === "number" && Number.isFinite(c.elapsed_unverified_hours)
+      ? c.elapsed_unverified_hours
+      : 0;
+  const handoffUnlocked = Boolean(
+    toPs &&
+      toDistrict &&
+      ((!Number.isNaN(lockUntilMs) && typeof effectiveNowMs === "number" && effectiveNowMs >= lockUntilMs) ||
+        elapsedH >= 3.0),
+  );
+
+  const activePsCode = handoffUnlocked && toPs ? toPs : c.jurisdiction_ps_code;
+  const districtCode = (handoffUnlocked && toDistrict ? toDistrict : fromDistrict) ?? "KHD";
+  const stationLabel = PS_NAMES[activePsCode] ?? activePsCode ?? "Jurisdiction PS";
 
   const savedClean = (savedOfficer ?? "").trim();
   const savedMatch = /^OD-POL-SHO-([A-Z]{3})-\d{2,4}$/i.exec(savedClean);
+  const savedDist = savedMatch?.[1]?.toUpperCase();
+  const allowedDistricts =
+    handoffUnlocked && toDistrict ? new Set([fromDistrict, toDistrict]) : new Set([districtCode]);
+
   const defaultOfficerId =
-    savedMatch && savedMatch[1]?.toUpperCase() === districtCode
+    savedDist && allowedDistricts.has(savedDist)
       ? savedClean.toUpperCase()
       : `OD-POL-SHO-${districtCode}-014`;
 
@@ -46,7 +85,7 @@ export function deriveJurisdictionDefaults(
       ? c.edar_victim_id
       : `EDAR-OD-${districtCode}-${cleanCase}`;
 
-  return { districtCode, stationLabel, defaultOfficerId, defaultEdarId };
+  return { districtCode, stationLabel, defaultOfficerId, defaultEdarId, handoffUnlocked };
 }
 
 export interface MvafBucketMeta {
@@ -123,18 +162,39 @@ export function buildEntropyChecklist(
   const pg = typeof ev0?.peak_g === "number" ? `${ev0.peak_g.toFixed(1)} g peak` : null;
 
   const aisPresent =
-    hasAny(norm, ["AIS140", "AIS140_EPB", "AIS-140", "AIS140_ALERT"]) || orth.has("AIS140");
+    hasAny(norm, [
+      "AIS140",
+      "AIS140_EPB",
+      "AIS140_PVT",
+      "AIS140_ALT",
+      "AIS140_HBT",
+      "AIS-140",
+      "AIS140_ALERT",
+    ]) || orth.has("AIS140");
 
+  // Single-handset GSM_2G_SMS + MOBILE_PWA_IMU collapse into the single MOBILE entropy channel (R-05)
   const cellPresent =
-    hasAny(norm, ["MOBILE_SOS", "MOBILE_IMU", "MOBILE_PWA_IMU", "HTTPS_PWA", "PWA", "MOBILE", "GSM_2G_SMS", "SMS", "BLE_LORA_RELAY"]) ||
+    hasAny(norm, [
+      "MOBILE_SOS",
+      "MOBILE_IMU",
+      "MOBILE_PWA_IMU",
+      "HTTPS_PWA",
+      "PWA",
+      "MOBILE",
+      "GSM_2G_SMS",
+      "SMS",
+      "BLE_LORA_RELAY",
+    ]) ||
     orth.has("MOBILE") ||
     orth.has("SMS");
 
+  const routedTargetHfr =
+    (typeof latestRoute?.selected_optimal_hfr === "string" && latestRoute.selected_optimal_hfr) ||
+    (typeof caseObj?.receiving_hfr_id === "string" && caseObj.receiving_hfr_id) ||
+    null;
   const geo108Present =
-    hasAny(norm, ["108_GEO_ARRIVAL", "EMS_ARRIVAL"]) ||
-    orth.has("EMS_ARRIVAL") ||
-    Boolean(latestRoute?.selected_optimal_hfr) ||
-    Boolean(caseObj?.receiving_hfr_id);
+    hasAny(norm, ["108_GEO_ARRIVAL", "EMS_ARRIVAL", "GEO_ARRIVAL_108"]) ||
+    orth.has("EMS_ARRIVAL");
 
   const channels: EntropyChannelStatus[] = [
     {
@@ -150,7 +210,7 @@ export function buildEntropyChecklist(
       title: "AIS-140 VLT collision frame",
       present: aisPresent,
       summary: aisPresent
-        ? "Verified $EPB / $PVT vehicle telemetry packet"
+        ? "Verified $EPB / $PVT / $ALT vehicle telemetry packet"
         : "No commercial VLT packet in bundle",
     },
     {
@@ -166,8 +226,10 @@ export function buildEntropyChecklist(
       title: "108 geo-arrival & ER bay lock",
       present: geo108Present,
       summary: geo108Present
-        ? `Routed to ${String(latestRoute?.selected_optimal_hfr ?? caseObj?.receiving_hfr_id ?? "empanelled HFR")}`
-        : "Awaiting 108 dispatch or hospital pre-alert",
+        ? `Verified 108 geo-arrival at ${routedTargetHfr ?? "empanelled HFR"}`
+        : routedTargetHfr
+          ? `Routed to ${routedTargetHfr} · awaiting 108 geo-arrival`
+          : "Awaiting 108 dispatch or hospital pre-alert",
     },
   ];
 

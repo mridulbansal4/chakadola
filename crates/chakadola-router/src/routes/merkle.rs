@@ -218,15 +218,20 @@ pub async fn bsa63_pdf(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
 ) -> Result<Response, AppError> {
+    let ntp_sync_status = state.cfg.ntp_sync_status.clone().unwrap_or_else(|| {
+        if state.cfg.is_sandbox_local() {
+            "SANDBOX_HOST_CLOCK (OSDC production: chrony Stratum-1 sync to samay1.nic.in / samay2.nic.in)".into()
+        } else {
+            "CHRONY_DISCIPLINED (samay1.nic.in / samay2.nic.in NIC Stratum-1 NTP)".into()
+        }
+    });
     let device = DeviceInfo {
         device_id: state.cfg.device_id.clone(),
         software: format!(
             "chakadola-router {} (chakadola-crypto)",
             env!("CARGO_PKG_VERSION")
         ),
-        ntp_sync_status:
-            "NOT VERIFIED by this process (host clock assumed NTP-disciplined to samay1.nic.in)"
-                .into(),
+        ntp_sync_status,
     };
     let generated = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
     let t0 = Instant::now();

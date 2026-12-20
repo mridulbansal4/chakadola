@@ -93,6 +93,16 @@ export const BUILTIN_ENTRIES: readonly CatalogEntry[] = [
     },
   },
   {
+    id: "ATLS_ACT_RECOVERY_POSITION",
+    kind: "action",
+    text: {
+      or: "ଯଦି ବାନ୍ତି ହେଉଛି କିମ୍ବା ନିଶ୍ୱାସ ବାଟ ବନ୍ଦ ହେଉଛି, ମୁଣ୍ଡ, ବେକ ଓ ପିଠିକୁ ଗୋଟିଏ ସିଧାରେ ରଖି ପୂରା ଦେହକୁ ଏକାସାଙ୍ଗରେ କଡ଼ ଲେଉଟାନ୍ତୁ। ନଚେତ୍ ତାଙ୍କୁ ସ୍ଥିର ରଖନ୍ତୁ।",
+      ta: "வாந்தி எடுத்தால் அல்லது மூச்சுப் பாதை அடைபட்டால், தலை, கழுத்து, முதுகு ஒரே நேர்கோட்டில் இருக்கும்படி முழு உடலையும் ஒன்றாக ஒருபக்கமாகத் திருப்புங்கள். இல்லையெனில் அசையாமல் வையுங்கள்.",
+      hi: "अगर उल्टी हो रही है या साँस का रास्ता रुका है, तो सिर, गर्दन और पीठ को एक सीध में रखते हुए पूरे शरीर को एक साथ करवट दिलाएँ। वरना उन्हें स्थिर रहने दें।",
+      en: "If they are vomiting or the airway is blocked, roll them onto their side as one unit, keeping the head, neck and back in a straight line. Otherwise keep them still.",
+    },
+  },
+  {
     id: "ATLS_Q4_ENTRAPPED",
     kind: "question",
     text: {
@@ -110,6 +120,36 @@ export const BUILTIN_ENTRIES: readonly CatalogEntry[] = [
       ta: "அவரை வெளியே இழுக்காதீர்கள். வெட்டும் கருவிகளுடன் மீட்புக் குழு அழைக்கப்பட்டுள்ளது. அவரை அசையாமல் வைத்து, அவரிடம் பேசிக்கொண்டே இருங்கள்.",
       hi: "व्यक्ति को खींचकर बाहर न निकालें। काटने के उपकरण वाली बचाव टीम बुलाई गई है। उन्हें स्थिर रखें और उनसे बात करते रहें।",
       en: "Do not pull the person out. A rescue team with cutting equipment has been requested. Keep them still and keep talking to them.",
+    },
+  },
+  {
+    id: "ATLS_ACT_DO_NOT_MOVE",
+    kind: "safety",
+    text: {
+      or: "ନିଆଁ କିମ୍ବା ଅନ୍ୟ ତୁରନ୍ତ ବିପଦ ନ ଥିଲେ ବ୍ୟକ୍ତି ଜଣକଙ୍କୁ ହଲାନ୍ତୁ ନାହିଁ, ଉଠାନ୍ତୁ ନାହିଁ କି ବସାନ୍ତୁ ନାହିଁ। ମୁଣ୍ଡ ଓ ବେକକୁ ସ୍ଥିର ରଖନ୍ତୁ।",
+      ta: "தீ அல்லது உடனடி ஆபத்து இல்லாவிட்டால் அவரை அசைக்கவோ, தூக்கவோ, உட்கார வைக்கவோ வேண்டாம். தலையையும் கழுத்தையும் அசையாமல் வையுங்கள்.",
+      hi: "आग या किसी तात्कालिक ख़तरे के बिना व्यक्ति को न हिलाएँ, न उठाएँ, न बिठाएँ। सिर और गर्दन को स्थिर रखें।",
+      en: "Do not move, lift or sit the person up unless there is fire or other immediate danger. Keep the head and neck still.",
+    },
+  },
+  {
+    id: "ATLS_ACT_NO_WATER_NO_MEDS",
+    kind: "safety",
+    text: {
+      or: "ପାଟିରେ ପାଣି, ଖାଦ୍ୟ କିମ୍ବା କୌଣସି ଔଷଧ ଦିଅନ୍ତୁ ନାହିଁ। ତାଙ୍କର ଜରୁରୀ ଅସ୍ତ୍ରୋପଚାର ଆବଶ୍ୟକ ହୋଇପାରେ।",
+      ta: "வாய் வழியாகத் தண்ணீர், உணவு அல்லது எந்த மருந்தும் கொடுக்காதீர்கள். அவருக்கு அவசர அறுவை சிகிச்சை தேவைப்படலாம்.",
+      hi: "मुँह से पानी, खाना या कोई दवा न दें। उन्हें आपातकालीन ऑपरेशन की ज़रूरत हो सकती है।",
+      en: "Do not give water, food or any medicine by mouth. They may need emergency surgery.",
+    },
+  },
+  {
+    id: "ATLS_ACT_FIRE_EVACUATE",
+    kind: "safety",
+    text: {
+      or: "ନିଆଁ କିମ୍ବା ଇନ୍ଧନ ଲିକ୍ ହେଉଥିଲେ, ସୁରକ୍ଷିତ ହେଲେ ହିଁ, ବେକକୁ ଯଥାସମ୍ଭବ ସିଧା ରଖି ନିଜକୁ ଓ ବ୍ୟକ୍ତି ଜଣକଙ୍କୁ ଗାଡ଼ିଠାରୁ ଦୂରକୁ ନିଅନ୍ତୁ।",
+      ta: "தீ அல்லது எரிபொருள் கசிவு இருந்தால், பாதுகாப்பாக இருந்தால் மட்டும், கழுத்தை முடிந்தவரை நேராக வைத்து, நீங்களும் அவரும் வாகனத்திலிருந்து விலகிச் செல்லுங்கள்.",
+      hi: "आग या ईंधन रिसाव हो तो, सुरक्षित हो तभी, गर्दन को जितना हो सके सीधा रखते हुए खुद को और व्यक्ति को वाहन से दूर ले जाएँ।",
+      en: "If there is fire or leaking fuel, move yourself and the person away from the vehicle only if it is safe to do so, keeping the neck as straight as possible.",
     },
   },
   {

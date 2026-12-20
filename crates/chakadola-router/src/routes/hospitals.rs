@@ -58,6 +58,8 @@ pub struct HeartbeatInput {
     pub icu_ventilators_free: u32,
     pub ot_available: bool,
     #[serde(default)]
+    pub airway_bay_ready: Option<bool>,
+    #[serde(default)]
     pub shift_nurse_or_cmo_code: Option<String>,
     #[serde(default)]
     pub simulated_age_hours: Option<f64>,
@@ -79,44 +81,61 @@ pub async fn tpl_heartbeat(
     ApiPath(hfr_id): ApiPath<String>,
     ApiJson(inp): ApiJson<HeartbeatInput>,
 ) -> Result<Json<Value>, AppError> {
+    if !state.cfg.is_sandbox_local() && inp.simulated_age_hours.is_some_and(|hrs| hrs > 0.0) {
+        return Err(AppError::forbidden(
+            "SANDBOX_ONLY",
+            "simulated_age_hours is disabled outside sandbox_local mode",
+        ));
+    }
     let now = Utc::now();
     let (mut body, lost, affected_incidents) = {
         let mut w = wlock!(state.world)?;
+        w.prune_expired(now);
+        let (_, reserved_vents) = w.reserved(&hfr_id, now, None);
         let hs = w
             .hospital_mut(&hfr_id)
             .ok_or_else(|| AppError::NotFound(format!("hospital {hfr_id} not found")))?;
         let h = &mut hs.h;
+        let is_chc = h.tpl_tier == "LEVEL_4_CHC";
+        let eff_ct = !is_chc && inp.ct_functional;
+        let eff_neuro = !is_chc && inp.neurosurgeon_on_call;
+        let eff_ot = !is_chc && inp.ot_available;
+        let eff_vents = if is_chc { 0 } else { inp.icu_ventilators_free };
+        let eff_airway = inp.airway_bay_ready.unwrap_or(h.airway_bay_ready);
         let mut lost: Vec<&str> = Vec::new();
         for (was, now_, code) in [
-            (h.ct_functional, inp.ct_functional, "CT_DOWN"),
-            (
-                h.neurosurgeon_on_call,
-                inp.neurosurgeon_on_call,
-                "NEURO_OFF",
-            ),
+            (h.ct_functional, eff_ct, "CT_DOWN"),
+            (h.neurosurgeon_on_call, eff_neuro, "NEURO_OFF"),
             (h.ortho_on_call, inp.ortho_on_call, "ORTHO_OFF"),
-            (h.ot_available, inp.ot_available, "OT_UNAVAILABLE"),
-            (
-                h.icu_ventilators_free > 0,
-                inp.icu_ventilators_free > 0,
-                "VENT_FULL",
-            ),
+            (h.ot_available, eff_ot, "OT_UNAVAILABLE"),
+            (h.airway_bay_ready, eff_airway, "AIRWAY_BAY_CLOSED"),
         ] {
             if was && !now_ {
                 lost.push(code);
             }
         }
-        h.ct_functional = inp.ct_functional;
-        h.neurosurgeon_on_call = inp.neurosurgeon_on_call;
+        if (h.icu_ventilators_free > 0 && eff_vents == 0)
+            || (reserved_vents > 0 && eff_vents < reserved_vents)
+        {
+            lost.push("VENT_FULL");
+        }
+        h.ct_functional = eff_ct;
+        h.neurosurgeon_on_call = eff_neuro;
         h.ortho_on_call = inp.ortho_on_call;
-        h.icu_ventilators_free = inp.icu_ventilators_free;
-        h.ot_available = inp.ot_available;
+        h.icu_ventilators_free = eff_vents;
+        h.ot_available = eff_ot;
+        h.airway_bay_ready = eff_airway;
         hs.last_heartbeat_at = match inp.simulated_age_hours {
-            Some(hrs) if hrs.is_finite() && (0.0..=720.0).contains(&hrs) => {
+            Some(hrs)
+                if state.cfg.is_sandbox_local()
+                    && hrs.is_finite()
+                    && (0.0..=720.0).contains(&hrs) =>
+            {
                 now - chrono::Duration::seconds((hrs * 3600.0).round() as i64)
             }
             _ => now,
         };
+        let next_pulse = hs.last_heartbeat_at + chrono::Duration::hours(8);
         let snapshot = hs.clone();
         let mut affected: Vec<Uuid> = w
             .soft_locks
@@ -126,20 +145,29 @@ pub async fn tpl_heartbeat(
             .collect();
         affected.sort_unstable();
         affected.dedup();
-        let lost_definitive = lost
-            .iter()
-            .any(|c| matches!(*c, "CT_DOWN" | "OT_UNAVAILABLE" | "VENT_FULL"));
+        let lost_definitive = lost.iter().any(|c| {
+            matches!(
+                *c,
+                "CT_DOWN" | "NEURO_OFF" | "OT_UNAVAILABLE" | "VENT_FULL" | "AIRWAY_BAY_CLOSED"
+            )
+        });
         if lost_definitive {
             let vent_full = lost.contains(&"VENT_FULL");
-            let ct_or_ot_down = lost.contains(&"CT_DOWN") || lost.contains(&"OT_UNAVAILABLE");
+            let definitive_down = lost
+                .iter()
+                .any(|c| matches!(*c, "CT_DOWN" | "NEURO_OFF" | "OT_UNAVAILABLE"));
+            let airway_closed = lost.contains(&"AIRWAY_BAY_CLOSED");
             w.soft_locks.retain(|l| {
                 if l.hfr_id != hfr_id {
                     return true;
                 }
-                if ct_or_ot_down && l.role == "DEFINITIVE_TRAUMA_CENTRE" {
+                if definitive_down && l.role == "DEFINITIVE_TRAUMA_CENTRE" {
                     return false;
                 }
                 if vent_full && l.ventilator {
+                    return false;
+                }
+                if airway_closed && l.role == "PITSTOP_8MIN_AIRWAY" {
                     return false;
                 }
                 true
@@ -147,9 +175,11 @@ pub async fn tpl_heartbeat(
         }
         let mut body = hospital_json(&w, &snapshot, now);
         body["diversion_logged"] = json!(!lost.is_empty());
+        body["diversion_merkle_logged"] = json!(!lost.is_empty());
         body["lost_capabilities"] = json!(lost);
         body["affected_incident_ids"] = json!(affected);
         body["shift_code_present"] = json!(inp.shift_nurse_or_cmo_code.is_some());
+        body["next_pulse_due_at"] = json!(ts(next_pulse));
         (body, lost, affected)
     };
     if !lost.is_empty() {
@@ -212,16 +242,12 @@ pub struct PreAlertRequest {
     pub ambulance_unit_id: String,
     pub role: String,
     #[serde(default)]
-    pub reserve_o_neg_units: u32,
-    #[serde(default = "yes")]
-    pub reserve_ventilator: bool,
+    pub reserve_o_neg_units: Option<u32>,
+    #[serde(default)]
+    pub reserve_ventilator: Option<bool>,
     /// Optional MIST fields; otherwise derived from the stored routing decision.
     #[serde(default)]
     pub mist: Option<Value>,
-}
-
-fn yes() -> bool {
-    true
 }
 
 fn mist_brief(
@@ -285,6 +311,12 @@ pub async fn pre_alert(
         let hs = w
             .hospital(&hfr_id)
             .ok_or_else(|| AppError::NotFound(format!("hospital {hfr_id} not found")))?;
+        if definitive && hs.h.tpl_tier == "LEVEL_4_CHC" {
+            return Err(AppError::conflict(
+                "TIER_INSUFFICIENT_CHC",
+                "LEVEL_4_CHC facility can host PITSTOP_8MIN_AIRWAY only, not DEFINITIVE_TRAUMA_CENTRE",
+            ));
+        }
         let (o_avail, v_avail) = w.available(hs, now, Some(req.incident_id));
         if !definitive && !hs.h.airway_bay_ready {
             return Err(AppError::conflict(
@@ -292,31 +324,28 @@ pub async fn pre_alert(
                 "facility cannot host an 8-min airway pit-stop",
             ));
         }
-        if req.reserve_o_neg_units > o_avail {
+        let (prev_o, prev_v) = w
+            .soft_locks
+            .iter()
+            .find(|l| l.incident_id == req.incident_id && l.hfr_id == hfr_id)
+            .map_or((0, false), |l| (l.o_neg_units, l.ventilator));
+        let desired_o = req.reserve_o_neg_units.unwrap_or(prev_o);
+        if desired_o > o_avail {
             return Err(AppError::conflict(
                 "O_NEG_INSUFFICIENT",
-                format!(
-                    "requested {} O-neg units, {o_avail} available",
-                    req.reserve_o_neg_units
-                ),
+                format!("requested {desired_o} O-neg units, {o_avail} available"),
             ));
         }
-        let vent = definitive && req.reserve_ventilator;
-        if vent && v_avail == 0 {
+        let desired_vent = definitive && req.reserve_ventilator.unwrap_or(prev_v || definitive);
+        if desired_vent && v_avail == 0 {
             return Err(AppError::conflict(
                 "VENT_FULL",
                 "no ICU ventilator available after soft-locks",
             ));
         }
         let name = hs.h.name.clone();
-        // Keep any reservation already placed by the routing decision for this incident.
-        let (prev_o, prev_v) = w
-            .soft_locks
-            .iter()
-            .find(|l| l.incident_id == req.incident_id && l.hfr_id == hfr_id)
-            .map_or((0, false), |l| (l.o_neg_units, l.ventilator));
-        let o_neg = req.reserve_o_neg_units.max(prev_o).min(o_avail);
-        let vent = (vent || prev_v) && v_avail > 0;
+        let o_neg = if definitive { desired_o } else { 0 };
+        let vent = desired_vent;
         (
             w.upsert_lock(new_lock(
                 &hfr_id,

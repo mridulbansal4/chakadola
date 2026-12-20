@@ -57,7 +57,9 @@ const FORBIDDEN_TOKENS: &[&str] = &[
     "uidai",
     "pancard",
     "voterid",
+    "voter",
     "passport",
+    "bank",
     "dob",
     "birthdate",
     "ifsc",
@@ -92,15 +94,34 @@ fn key_is_exempt_crypto_or_id(norm_key: &str) -> bool {
     norm_key.ends_with("hex")
         || norm_key.ends_with("sig")
         || norm_key.ends_with("hash")
-        || norm_key.ends_with("id")
         || norm_key.contains("geohash")
         || norm_key.contains("timestamp")
-        || norm_key.contains("nonce")
+}
+
+fn is_indian_mobile_10(digits: &str) -> bool {
+    digits.len() == 10
+        && digits.bytes().all(|b| b.is_ascii_digit())
+        && matches!(digits.as_bytes()[0], b'6'..=b'9')
+}
+
+fn is_pan_token(tok: &str) -> bool {
+    let b = tok.as_bytes();
+    b.len() == 10
+        && b[..5].iter().all(u8::is_ascii_alphabetic)
+        && b[5..9].iter().all(u8::is_ascii_digit)
+        && b[9].is_ascii_alphabetic()
 }
 
 fn string_contains_embedded_pii(raw: &str) -> bool {
     let s = raw.trim();
     if s.len() < 6 {
+        return false;
+    }
+    // Canonical UUIDs and ABDM HFR facility IDs (`^IN\d{10}$`) are non-PII system identifiers.
+    if uuid::Uuid::parse_str(s).is_ok() {
+        return false;
+    }
+    if s.len() == 12 && s.starts_with("IN") && s[2..].bytes().all(|b| b.is_ascii_digit()) {
         return false;
     }
     // Email pattern: local@domain.tld
@@ -115,8 +136,14 @@ fn string_contains_embedded_pii(raw: &str) -> bool {
             return true;
         }
     }
-    // Check whitespace/punctuation-delimited runs of digits for Indian mobile (10d starting 6..9)
-    // or Aadhaar (12 digits, contiguous or 4-4-4 grouped).
+    // Income-tax PAN token (`ABCDE1234F`).
+    for word in s.split(|c: char| !c.is_ascii_alphanumeric()) {
+        if is_pan_token(word) {
+            return true;
+        }
+    }
+    // Check whitespace/punctuation-delimited runs of digits for Indian mobile (10d starting 6..9,
+    // 0-prefixed 11d, +91/91-prefixed 12d, or 5+5 grouped) or Aadhaar (12d contiguous or 4-4-4).
     let cleaned: String = s
         .chars()
         .map(|c| {
@@ -132,12 +159,38 @@ fn string_contains_embedded_pii(raw: &str) -> bool {
         let digits = run.strip_prefix("+91").unwrap_or(run);
         let digits = digits.strip_prefix('+').unwrap_or(digits);
         if digits.bytes().all(|b| b.is_ascii_digit()) {
-            if digits.len() == 10 && matches!(digits.as_bytes()[0], b'6'..=b'9') {
+            if is_indian_mobile_10(digits) {
+                return true;
+            }
+            if digits.len() == 11
+                && digits.as_bytes()[0] == b'0'
+                && is_indian_mobile_10(&digits[1..])
+            {
                 return true;
             }
             if digits.len() == 12 && !matches!(digits.as_bytes()[0], b'0' | b'1') {
                 return true;
             }
+        }
+    }
+    // 5+5 grouped Indian mobile (`98765 43210`, `98765-43210`, `+91 98765 43210`, `0 98765 43210`).
+    for win in runs.windows(2) {
+        let g0 = win[0]
+            .strip_prefix("+91")
+            .or_else(|| win[0].strip_prefix('0'))
+            .unwrap_or(win[0]);
+        let g1 = win[1];
+        if g0.len() == 5
+            && g1.len() == 5
+            && g0.bytes().all(|b| b.is_ascii_digit())
+            && g1.bytes().all(|b| b.is_ascii_digit())
+            && matches!(g0.as_bytes()[0], b'6'..=b'9')
+        {
+            return true;
+        }
+        // `+91` or `0` separated from a 10-digit mobile (`+91 9876543210`).
+        if matches!(win[0], "+91" | "91" | "0") && is_indian_mobile_10(g1) {
+            return true;
         }
     }
     for win in runs.windows(3) {
@@ -223,14 +276,31 @@ mod tests {
             find_pii(&json!({"note": "helper@example.in"})),
             Some("/note".into())
         );
+        assert_eq!(
+            find_pii(&json!({"bystander_nonce": "call-9876543210-now"})),
+            Some("/bystander_nonce".into())
+        );
+        assert_eq!(
+            find_pii(&json!({"note": "diary 09437012345"})),
+            Some("/note".into())
+        );
+        assert_eq!(
+            find_pii(&json!({"note": "+91 98765 43210"})),
+            Some("/note".into())
+        );
+        assert_eq!(
+            find_pii(&json!({"note": "98765-43210"})),
+            Some("/note".into())
+        );
         assert!(
             find_pii(&json!({
                 "emt_unit_id": "OD-108-ALS-042",
-                "incident_id": "550e8400-e29b-41d4-a716-446655440000",
+                "hfr_id": "IN0410000009",
+                "incident_id": "550e8400-e29b-41d4-9716-946655440000",
                 "bystander_ephemeral_pubkey_hex": "9876543210987654321098765432109876543210987654321098765432109876",
                 "handover_geohash7": "tcfs9xk",
                 "handover_timestamp_utc": "2026-12-18T14:58:12Z",
-                "pfms_challenge_nonce": "PFMS-9876543210"
+                "pfms_challenge_nonce": "PFMS-CHALLENGE-8842-AB9F"
             }))
             .is_none()
         );

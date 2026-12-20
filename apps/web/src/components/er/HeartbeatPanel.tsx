@@ -1,6 +1,7 @@
 "use client";
 import {
   Activity,
+  AlertTriangle,
   BedDouble,
   Brain,
   CheckCircle2,
@@ -42,7 +43,7 @@ const PRESET_LABEL: Record<Preset, string> = {
 };
 
 const BASE_GRID_BTN =
-  "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border px-4 text-xs font-semibold leading-none " +
+  "press inline-grid min-h-[44px] sm:min-h-0 sm:h-10 cursor-pointer place-items-center rounded-pill border px-4 text-xs font-semibold leading-none " +
   "whitespace-nowrap disabled:cursor-default disabled:opacity-50";
 
 function buildPresetPayload(
@@ -51,6 +52,17 @@ function buildPresetPayload(
   code: string,
   note: string,
 ): TPLHeartbeatInput & { audit_note?: string } {
+  if (h.tpl_tier === "LEVEL_4_CHC") {
+    return {
+      ct_functional: false,
+      neurosurgeon_on_call: false,
+      ortho_on_call: false,
+      ot_available: false,
+      icu_ventilators_free: 0,
+      shift_nurse_or_cmo_code: code.trim() || undefined,
+      audit_note: note.trim() || "R-02 8-min airway pit-stop bay ready",
+    };
+  }
   const base = {
     ct_functional: h.ct_functional,
     neurosurgeon_on_call: h.neurosurgeon_on_call,
@@ -88,19 +100,43 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
   const [otUp, setOtUp] = useState(hospital.ot_available);
   const [vents, setVents] = useState(hospital.icu_ventilators_free);
   const [busyPreset, setBusyPreset] = useState<Preset | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    preset: Preset;
+    payload: TPLHeartbeatInput & { audit_note?: string };
+    losses: string[];
+  } | null>(null);
   const [log, setLog] = useState<AuditEntry[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const busyRef = useRef(false);
+  const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const blood = resolveFacilityBlood(hospital);
   const isChc = hospital.tpl_tier === "LEVEL_4_CHC";
 
+  const clearPendingConfirm = () => {
+    if (confirmTimerRef.current !== null) {
+      clearTimeout(confirmTimerRef.current);
+      confirmTimerRef.current = null;
+    }
+    setPendingConfirm(null);
+  };
+
   useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current !== null) {
+        clearTimeout(confirmTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    clearPendingConfirm();
     setCtUp(hospital.ct_functional);
     setNeuroUp(hospital.neurosurgeon_on_call);
     setOrthoUp(hospital.ortho_on_call);
     setOtUp(hospital.ot_available);
     setVents(hospital.icu_ventilators_free);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hospital.hfr_id,
     hospital.ct_functional,
@@ -169,19 +205,38 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
     }
   };
 
+  const requestOrCommit = (
+    preset: Preset,
+    payload: TPLHeartbeatInput & { audit_note?: string },
+  ) => {
+    if (busyRef.current) return;
+    const losses = isChc ? [] : detectDiversionLosses(hospital, payload);
+    if (losses.length > 0 && pendingConfirm?.preset !== preset) {
+      if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);
+      setPendingConfirm({ preset, payload, losses });
+      confirmTimerRef.current = setTimeout(() => {
+        setPendingConfirm(null);
+        confirmTimerRef.current = null;
+      }, 8000);
+      return;
+    }
+    clearPendingConfirm();
+    void commitPayload(preset, payload);
+  };
+
   const triggerPreset = (preset: Exclude<Preset, "custom">) => {
-    void commitPayload(preset, buildPresetPayload(hospital, preset, code, note));
+    requestOrCommit(preset, buildPresetPayload(hospital, preset, code, note));
   };
 
   const triggerCustom = () => {
-    void commitPayload("custom", {
-      ct_functional: ctUp,
-      neurosurgeon_on_call: neuroUp,
-      ortho_on_call: orthoUp,
-      ot_available: otUp,
-      icu_ventilators_free: vents,
+    requestOrCommit("custom", {
+      ct_functional: isChc ? false : ctUp,
+      neurosurgeon_on_call: isChc ? false : neuroUp,
+      ortho_on_call: isChc ? false : orthoUp,
+      ot_available: isChc ? false : otUp,
+      icu_ventilators_free: isChc ? 0 : vents,
       shift_nurse_or_cmo_code: code.trim() || undefined,
-      audit_note: note.trim() || undefined,
+      audit_note: note.trim() || (isChc ? "R-02 8-min airway pit-stop bay sync" : undefined),
     });
   };
 
@@ -193,18 +248,21 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
       if (e.key === "1") {
         e.preventDefault();
         triggerPreset("green");
-      } else if (e.key === "2") {
+      } else if (e.key === "2" && !isChc) {
         e.preventDefault();
         triggerPreset("ct_down");
-      } else if (e.key === "3") {
+      } else if (e.key === "3" && !isChc) {
         e.preventDefault();
         triggerPreset("icu_full");
+      } else if (e.key === "4") {
+        e.preventDefault();
+        triggerCustom();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hospital, code, note]);
+  }, [hospital, code, note, isChc, ctUp, neuroUp, orthoUp, otUp, vents, pendingConfirm]);
 
   const capabilityToggles = [
     {
@@ -260,8 +318,8 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
         </div>
       ) : null}
 
-      {/* 3 Instant 1-Tap Preset Pills */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="1-tap shift presets">
+      {/* Instant Shift Preset Pills (scoped to Airway Bay on LEVEL_4_CHC, 2-tap diversion guard on Level-1..3) */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Shift capability presets">
         <button
           type="button"
           disabled={busyPreset !== null}
@@ -271,7 +329,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
             <CheckCircle2 {...ICON} />
-            <span>All green</span>
+            <span>{isChc ? "Airway bay ready" : "All green"}</span>
           </span>
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
             <CheckCircle2 {...ICON} />
@@ -279,111 +337,208 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
           </span>
           <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
             <CheckCircle2 {...ICON} />
-            <span>{busyPreset === "green" ? "Syncing…" : "All green"}</span>
+            <span>{busyPreset === "green" ? "Syncing…" : isChc ? "Airway bay ready" : "All green"}</span>
           </span>
         </button>
 
-        <button
-          type="button"
-          disabled={busyPreset !== null}
-          aria-busy={busyPreset === "ct_down"}
-          onClick={() => triggerPreset("ct_down")}
-          className={`${BASE_GRID_BTN} border-transparent bg-chip text-p1 hover:bg-surface-subtle`}
-        >
-          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
-            <ScanLine {...ICON} />
-            <span>CT scanner down</span>
-          </span>
-          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
-            <ScanLine {...ICON} />
-            <span>Logging…</span>
-          </span>
-          <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
-            <ScanLine {...ICON} />
-            <span>{busyPreset === "ct_down" ? "Logging…" : "CT scanner down"}</span>
-          </span>
-        </button>
+        {!isChc ? (
+          <>
+            <button
+              type="button"
+              disabled={busyPreset !== null}
+              aria-busy={busyPreset === "ct_down"}
+              onClick={() => triggerPreset("ct_down")}
+              className={`${BASE_GRID_BTN} border-transparent ${
+                pendingConfirm?.preset === "ct_down"
+                  ? "bg-tint-p1 text-p1 ring-1 ring-[var(--border-hairline)]"
+                  : "bg-chip text-p1 hover:bg-surface-subtle"
+              }`}
+            >
+              <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                <ScanLine {...ICON} />
+                <span>Confirm CT down</span>
+              </span>
+              <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                <ScanLine {...ICON} />
+                <span>CT scanner down</span>
+              </span>
+              <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                <ScanLine {...ICON} />
+                <span>Logging…</span>
+              </span>
+              <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                <ScanLine {...ICON} />
+                <span>
+                  {busyPreset === "ct_down"
+                    ? "Logging…"
+                    : pendingConfirm?.preset === "ct_down"
+                      ? "Confirm CT down"
+                      : "CT scanner down"}
+                </span>
+              </span>
+            </button>
 
-        <button
-          type="button"
-          disabled={busyPreset !== null}
-          aria-busy={busyPreset === "icu_full"}
-          onClick={() => triggerPreset("icu_full")}
-          className={`${BASE_GRID_BTN} border-transparent bg-chip text-p1 hover:bg-surface-subtle`}
-        >
-          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
-            <BedDouble {...ICON} />
-            <span>ICU ventilators full</span>
-          </span>
-          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
-            <BedDouble {...ICON} />
-            <span>Logging…</span>
-          </span>
-          <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
-            <BedDouble {...ICON} />
-            <span>{busyPreset === "icu_full" ? "Logging…" : "ICU ventilators full"}</span>
-          </span>
-        </button>
+            <button
+              type="button"
+              disabled={busyPreset !== null}
+              aria-busy={busyPreset === "icu_full"}
+              onClick={() => triggerPreset("icu_full")}
+              className={`${BASE_GRID_BTN} border-transparent ${
+                pendingConfirm?.preset === "icu_full"
+                  ? "bg-tint-p1 text-p1 ring-1 ring-[var(--border-hairline)]"
+                  : "bg-chip text-p1 hover:bg-surface-subtle"
+              }`}
+            >
+              <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                <BedDouble {...ICON} />
+                <span>Confirm ICU ventilators full</span>
+              </span>
+              <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                <BedDouble {...ICON} />
+                <span>ICU ventilators full</span>
+              </span>
+              <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                <BedDouble {...ICON} />
+                <span>Logging…</span>
+              </span>
+              <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                <BedDouble {...ICON} />
+                <span>
+                  {busyPreset === "icu_full"
+                    ? "Logging…"
+                    : pendingConfirm?.preset === "icu_full"
+                      ? "Confirm ICU ventilators full"
+                      : "ICU ventilators full"}
+                </span>
+              </span>
+            </button>
+          </>
+        ) : null}
       </div>
 
-      {/* Hairline-Divided 2x3 Capability Toggle Matrix (Zero Nested Boxes) */}
-      <div className="mt-5 grid grid-cols-2 border-y border-border-subtle [&>*:nth-child(-n+4)]:border-b [&>*:nth-child(-n+4)]:border-border-subtle [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border-subtle">
-        {capabilityToggles.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={item.active}
-            onClick={item.onToggle}
-            className={`press flex cursor-pointer flex-col items-start justify-between px-4 py-3.5 text-left ${
-              item.active
-                ? "bg-transparent text-ink hover:bg-surface-subtle"
-                : isChc
-                  ? "bg-transparent text-ink-2 hover:bg-surface-subtle"
-                  : "bg-tint-p1 text-p1"
-            }`}
-          >
-            <span className="flex items-center gap-2 text-xs text-ink-2">
-              <span className="text-ink-icon">{item.icon}</span>
-              {item.label}
+      {/* 2-Tap Diversion Safety Confirmation Strip (ACCESSIBILITY.md §5.2) */}
+      {pendingConfirm ? (
+        <div
+          role="alert"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-y border-border-subtle bg-tint-p1 px-4 py-2.5 text-xs"
+        >
+          <span className="inline-flex items-center gap-2 font-medium text-p1">
+            <AlertTriangle {...ICON} className="shrink-0" />
+            <span>
+              Confirm diversion ({pendingConfirm.losses.join(", ")})? Re-routes inbound 108 units &amp; evicts affected holds
             </span>
-            <span className="mt-1.5 text-sm font-semibold">
-              {item.statusText}
-            </span>
-          </button>
-        ))}
-
-        <div className="flex flex-col justify-between px-4 py-3.5">
-          <label htmlFor="hb-vents-input" className="flex items-center gap-2 text-xs text-ink-2">
-            <BedDouble {...ICON} className="text-ink-icon" />
-            ICU ventilators
-          </label>
-          <div className="mt-1.5 flex items-center gap-2">
-            <input
-              id="hb-vents-input"
-              type="number"
-              min={0}
-              max={40}
-              value={vents}
-              onChange={(e) => setVents(Math.max(0, Math.min(40, Number(e.target.value) || 0)))}
-              className="h-8 w-16 rounded-pill border border-hairline bg-surface-subtle px-2.5 font-mono tabular text-base font-semibold text-ink sm:text-sm"
-            />
-            <span className="text-xs text-ink-2">free</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="hb-confirm-diversion"
+              onClick={() => {
+                const target = pendingConfirm;
+                clearPendingConfirm();
+                void commitPayload(target.preset, target.payload);
+              }}
+              className="press min-h-[44px] cursor-pointer rounded-pill bg-action px-3.5 text-xs font-semibold text-on-action sm:h-8 sm:min-h-0"
+            >
+              Confirm diversion
+            </button>
+            <button
+              type="button"
+              onClick={clearPendingConfirm}
+              className="press min-h-[44px] cursor-pointer rounded-pill bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-subtle sm:h-8 sm:min-h-0"
+            >
+              Cancel
+            </button>
           </div>
         </div>
+      ) : null}
 
-        <div className="flex flex-col justify-between px-4 py-3.5">
-          <span className="flex items-center gap-2 text-xs text-ink-2">
-            <Droplets {...ICON} className="text-ink-icon" />
-            e-RaktKosh O-neg
-          </span>
-          <span className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
-            {blood.oNegAfterLocks ?? blood.oNeg} u{" "}
-            <span className="font-sans text-xs font-normal text-ink-2">
-              ({blood.source === "live" ? "live" : "seed"})
+      {/* Scoped CHC Airway-Bay Readout OR Level-1..3 Hairline 2x3 Capability Toggle Matrix */}
+      {isChc ? (
+        <dl className="mt-5 grid grid-cols-2 border-y border-border-subtle [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-border-subtle [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border-subtle">
+          <div className="px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <ScanLine {...ICON} className="text-ink-icon" />
+              CT scanner
+            </dt>
+            <dd className="mt-1.5 text-sm font-semibold text-ink-muted">No CT (8m airway bay)</dd>
+          </div>
+          <div className="px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <HeartPulse {...ICON} className="text-ink-icon" />
+              Airway pit-stop bay
+            </dt>
+            <dd className="mt-1.5 text-sm font-semibold text-p3">Ready · 480s door cap</dd>
+          </div>
+          <div className="px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <Brain {...ICON} className="text-ink-icon" />
+              Definitive care
+            </dt>
+            <dd className="mt-1.5 text-sm font-semibold text-ink">Level-1 onward</dd>
+          </div>
+          <div className="px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <Droplets {...ICON} className="text-ink-icon" />
+              e-RaktKosh O-neg
+            </dt>
+            <dd className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
+              {blood.oNegAfterLocks ?? blood.oNeg} u
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <div className="mt-5 grid grid-cols-2 border-y border-border-subtle [&>*:nth-child(-n+4)]:border-b [&>*:nth-child(-n+4)]:border-border-subtle [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border-subtle">
+          {capabilityToggles.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={item.active}
+              onClick={item.onToggle}
+              className={`press flex min-h-[44px] cursor-pointer flex-col items-start justify-between px-4 py-3.5 text-left ${
+                item.active ? "bg-transparent text-ink hover:bg-surface-subtle" : "bg-tint-p1 text-p1"
+              }`}
+            >
+              <span className="flex items-center gap-2 text-xs text-ink-2">
+                <span className="text-ink-icon">{item.icon}</span>
+                {item.label}
+              </span>
+              <span className="mt-1.5 text-sm font-semibold">{item.statusText}</span>
+            </button>
+          ))}
+
+          <div className="flex flex-col justify-between px-4 py-3.5">
+            <label htmlFor="hb-vents-input" className="flex items-center gap-2 text-xs text-ink-2">
+              <BedDouble {...ICON} className="text-ink-icon" />
+              ICU ventilators
+            </label>
+            <div className="mt-1.5 flex items-center gap-2">
+              <input
+                id="hb-vents-input"
+                type="number"
+                min={0}
+                max={40}
+                value={vents}
+                onChange={(e) => setVents(Math.max(0, Math.min(40, Number(e.target.value) || 0)))}
+                className="min-h-[44px] w-16 rounded-pill border border-hairline bg-surface-subtle px-2.5 font-mono tabular text-[16px] font-semibold text-ink sm:h-8 sm:min-h-0 sm:text-sm"
+              />
+              <span className="text-xs text-ink-2">free</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between px-4 py-3.5">
+            <span className="flex items-center gap-2 text-xs text-ink-2">
+              <Droplets {...ICON} className="text-ink-icon" />
+              e-RaktKosh O-neg
             </span>
-          </span>
+            <span className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
+              {blood.oNegAfterLocks ?? blood.oNeg} u{" "}
+              <span className="font-sans text-xs font-normal text-ink-2">
+                ({blood.source === "live" ? "live" : "seed"})
+              </span>
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Compact Shift Credentials + Commit Row */}
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -396,7 +551,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="CMO-SHIFT-OD-01"
-            className="mt-1 block h-10 w-full rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-base text-ink sm:text-xs"
+            className="mt-1 block min-h-[44px] w-full rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-[16px] text-ink sm:h-10 sm:min-h-0 sm:text-xs"
           />
         </div>
         <div>
@@ -408,13 +563,15 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="CT gantry maintenance"
-            className="mt-1 block h-10 w-full rounded-pill border border-hairline bg-surface-subtle px-4 text-base text-ink placeholder:text-ink-muted sm:text-xs"
+            className="mt-1 block min-h-[44px] w-full rounded-pill border border-hairline bg-surface-subtle px-4 text-[16px] text-ink placeholder:text-ink-muted sm:h-10 sm:min-h-0 sm:text-xs"
           />
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="text-xs text-ink-muted">Alt+1..3 triggers presets</span>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs text-ink-muted">
+          {isChc ? "Alt+1/4 airway sync" : "Alt+1..4 shortcuts · 2-tap confirms diversions"}
+        </span>
         <button
           type="button"
           disabled={busyPreset !== null}
@@ -423,13 +580,20 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
           className={`${BASE_GRID_BTN} border-transparent bg-action text-on-action hover:opacity-92`}
         >
           <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+            Confirm diversion matrix
+          </span>
+          <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
             Commit shift matrix
           </span>
           <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
             Committing…
           </span>
           <span className="col-start-1 row-start-1">
-            {busyPreset === "custom" ? "Committing…" : "Commit shift matrix"}
+            {busyPreset === "custom"
+              ? "Committing…"
+              : pendingConfirm?.preset === "custom"
+                ? "Confirm diversion matrix"
+                : "Commit shift matrix"}
           </span>
         </button>
       </div>
@@ -440,7 +604,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
           type="button"
           aria-expanded={logOpen}
           onClick={() => setLogOpen((open) => !open)}
-          className="press flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink"
+          className="press flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink sm:min-h-0"
         >
           <span className="inline-flex items-center gap-2">
             <Lock {...ICON} className="text-ink-icon" />

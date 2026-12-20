@@ -180,6 +180,7 @@ export function YoloStudioTab({
   const [dpdpLogRecords, setDpdpLogRecords] = useState<DpdpLogRecord[]>([]);
   const [dpdpLogCount, setDpdpLogCount] = useState<number | null>(null);
   const [dpdpLogLoading, setDpdpLogLoading] = useState(false);
+  const [inspectionSeq, setInspectionSeq] = useState(0);
 
   const [dispatchState, setDispatchState] = useState<
     | { kind: "idle" }
@@ -251,10 +252,14 @@ export function YoloStudioTab({
   }, []);
 
   useEffect(() => {
+    void fetchDpdpAuditLog();
+  }, [fetchDpdpAuditLog, inspectionSeq]);
+
+  useEffect(() => {
     if (dpdpLogOpen) {
       void fetchDpdpAuditLog();
     }
-  }, [dpdpLogOpen, fetchDpdpAuditLog, inspection?.redacted_frame_sha256]);
+  }, [dpdpLogOpen, fetchDpdpAuditLog]);
 
   const runClipInspection = useCallback(async (clipId: ClipId) => {
     abortRef.current?.abort();
@@ -269,10 +274,11 @@ export function YoloStudioTab({
     setSelfTestState({ kind: "idle" });
 
     try {
-      const res = await inspectClip(clipId, ctrl.signal, 30_000);
+      const res = await inspectClip(clipId, ctrl.signal, 45_000);
       if (ctrl.signal.aborted) return;
       setInspection(res);
       onInspectionRef.current?.(res);
+      setInspectionSeq((n) => n + 1);
       setFrameIdx(0);
       setStatus("ok");
       if (!reducedMotionRef.current && res.timeline.length > 1) {
@@ -298,10 +304,11 @@ export function YoloStudioTab({
     setSelfTestState({ kind: "idle" });
 
     try {
-      const res = await inspectUploadedMp4(file, ctrl.signal, 30_000);
+      const res = await inspectUploadedMp4(file, ctrl.signal, 45_000);
       if (ctrl.signal.aborted) return;
       setInspection(res);
       onInspectionRef.current?.(res);
+      setInspectionSeq((n) => n + 1);
       setCustomUploadFrames(res.timeline.length);
       setFrameIdx(0);
       setStatus("ok");
@@ -329,14 +336,15 @@ export function YoloStudioTab({
     setDispatchState({ kind: "idle" });
 
     try {
-      const file = await fetchSampleClipMp4File(targetClip, ctrl.signal, 15_000);
+      const file = await fetchSampleClipMp4File(targetClip, ctrl.signal, 20_000);
       if (ctrl.signal.aborted) return;
       setSelectedClip(null);
       setUploadedName(file.name);
-      const res = await inspectUploadedMp4(file, ctrl.signal, 30_000);
+      const res = await inspectUploadedMp4(file, ctrl.signal, 45_000);
       if (ctrl.signal.aborted) return;
       setInspection(res);
       onInspectionRef.current?.(res);
+      setInspectionSeq((n) => n + 1);
       setFrameIdx(0);
       setStatus("ok");
       setSelfTestState({ kind: "verified", frames: res.timeline.length, clipId: targetClip });
@@ -586,7 +594,7 @@ export function YoloStudioTab({
   }, [currentFrame, decodedTick, inspection, safeIdx, showBoxes, showDpdp, showVectors, status, timeline]);
 
   const handleDispatchToMesh = async () => {
-    if (!inspection || dispatchLockRef.current) return;
+    if (!inspection || !inspection.is_crash || dispatchLockRef.current) return;
     dispatchLockRef.current = true;
     setDispatchState({ kind: "busy" });
     try {
@@ -684,6 +692,7 @@ export function YoloStudioTab({
                 key={clip.id}
                 size="sm"
                 tone={active ? "primary" : "chip"}
+                className="min-h-[44px] sm:min-h-[36px]"
                 aria-pressed={active}
                 onClick={() => void runClipInspection(clip.id)}
               >
@@ -700,7 +709,7 @@ export function YoloStudioTab({
             type="file"
             accept="video/mp4,video/*"
             aria-label="Upload custom mp4 dashcam clip"
-            className="sr-only"
+            className="sr-only text-[16px]"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void runUploadInspection(f);
@@ -710,7 +719,7 @@ export function YoloStudioTab({
           <Pill
             size="sm"
             tone={uploadedName ? "sky" : "ghost"}
-            className="min-h-9"
+            className="min-h-[44px] sm:min-h-[36px]"
             icon={<Upload {...ICON} className={uploadedName ? "text-on-sky" : "text-ink-icon"} />}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -719,7 +728,7 @@ export function YoloStudioTab({
           <Pill
             size="sm"
             tone="chip"
-            className="min-h-9"
+            className="min-h-[44px] sm:min-h-[36px]"
             data-testid="vision-mp4-selftest"
             busy={selfTestState.kind === "busy"}
             busyLabel="Testing .mp4 upload…"
@@ -788,7 +797,7 @@ export function YoloStudioTab({
                     aria-pressed={theaterMode}
                     title={theaterMode ? "Exit theater viewport" : "Maximize theater viewport"}
                     onClick={() => setTheaterMode((v) => !v)}
-                    className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill bg-chip px-4 text-[13px] font-medium text-ink hover:bg-surface-subtle"
+                    className="press hidden h-9 cursor-pointer place-items-center rounded-pill bg-chip px-4 text-[13px] font-medium text-ink hover:bg-surface-subtle xl:inline-grid"
                   >
                     <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
                       <Minimize2 {...ICON} />
@@ -859,7 +868,7 @@ export function YoloStudioTab({
                   type="button"
                   disabled={timeline.length <= 1}
                   onClick={() => setPlaying((p) => !p)}
-                  className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-[13px] font-medium text-on-action hover:opacity-92 disabled:cursor-default disabled:opacity-50"
+                  className="press inline-grid min-h-[44px] cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-[13px] font-medium text-on-action hover:opacity-92 disabled:cursor-default disabled:opacity-50 sm:h-9 sm:min-h-0"
                 >
                   <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
                     <Pause {...ICON} />
@@ -878,6 +887,7 @@ export function YoloStudioTab({
                 <Pill
                   size="sm"
                   tone={slowMo ? "sky" : "chip"}
+                  className="min-h-[44px] sm:min-h-[36px]"
                   aria-pressed={slowMo}
                   icon={<Gauge {...ICON} className={slowMo ? "text-on-sky" : "text-ink-icon"} />}
                   onClick={() => setSlowMo((s) => !s)}
@@ -888,6 +898,7 @@ export function YoloStudioTab({
                 <Pill
                   size="sm"
                   tone="chip"
+                  className="min-h-[44px] sm:min-h-[36px]"
                   disabled={timeline.length === 0}
                   icon={<Crosshair {...ICON} className="text-ink-icon" />}
                   onClick={() => {
@@ -904,6 +915,7 @@ export function YoloStudioTab({
                 <Pill
                   size="sm"
                   tone={showBoxes ? "secondary" : "ghost"}
+                  className="min-h-[44px] sm:min-h-[36px]"
                   aria-pressed={showBoxes}
                   icon={<Eye {...ICON} className="text-ink-icon" />}
                   onClick={() => setShowBoxes((v) => !v)}
@@ -913,6 +925,7 @@ export function YoloStudioTab({
                 <Pill
                   size="sm"
                   tone={showVectors ? "secondary" : "ghost"}
+                  className="min-h-[44px] sm:min-h-[36px]"
                   aria-pressed={showVectors}
                   onClick={() => setShowVectors((v) => !v)}
                 >
@@ -921,6 +934,7 @@ export function YoloStudioTab({
                 <Pill
                   size="sm"
                   tone={showDpdp ? "secondary" : "ghost"}
+                  className="min-h-[44px] sm:min-h-[36px]"
                   aria-pressed={showDpdp}
                   icon={<ShieldCheck {...ICON} className="text-ink-icon" />}
                   onClick={() => setShowDpdp((v) => !v)}
@@ -948,7 +962,7 @@ export function YoloStudioTab({
                   setPlaying(false);
                   setFrameIdx(Number(e.target.value));
                 }}
-                className="min-h-6 flex-1 cursor-pointer accent-[var(--accent-link)] disabled:cursor-default disabled:opacity-50"
+                className="min-h-[44px] flex-1 cursor-pointer text-[16px] accent-[var(--accent-link)] disabled:cursor-default disabled:opacity-50 sm:min-h-[28px] sm:text-sm"
               />
               <span className="font-mono text-xs tabular text-ink-muted">
                 {chartGeom.maxT.toFixed(1)}s · {safeIdx + 1}/{Math.max(1, timeline.length)}
@@ -1264,7 +1278,7 @@ export function YoloStudioTab({
                   aria-expanded={dpdpLogOpen}
                   aria-controls={dpdpLogPanelId}
                   onClick={() => setDpdpLogOpen((v) => !v)}
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:text-ink"
+                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:text-ink sm:min-h-8"
                 >
                   <span className="inline-flex items-center gap-2">
                     <FileCheck2 {...ICON} className="text-ink-icon" />
@@ -1327,7 +1341,7 @@ export function YoloStudioTab({
                 aria-expanded={keyframesOpen}
                 aria-controls={keyframesPanelId}
                 onClick={() => setKeyframesOpen((v) => !v)}
-                className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
+                className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black sm:min-h-8"
               >
                 <span className="inline-flex items-center gap-2">
                   <Film {...ICON} className="text-ink-icon" />
@@ -1410,8 +1424,8 @@ export function YoloStudioTab({
               <Pill
                 tone="sky"
                 size="md"
-                className="w-full"
-                disabled={!inspection}
+                className="min-h-[44px] w-full sm:min-h-10"
+                disabled={!inspection || !inspection.is_crash}
                 busy={dispatchState.kind === "busy"}
                 busyLabel="Dispatching to NH-16 mesh…"
                 icon={<Radio {...ICON} className="text-on-sky" />}
@@ -1420,10 +1434,16 @@ export function YoloStudioTab({
                 Dispatch detection to live NH-16 mesh
               </Pill>
               <p className="mt-2 text-xs text-ink-muted">
-                Target corridor:{" "}
-                <span className="font-medium text-ink-2">
-                  {activeClipMeta?.chainageNh ?? "NH-16 Km 388+400 (Khordha Bypass)"}
-                </span>
+                {inspection && !inspection.is_crash ? (
+                  "Non-crash clip rejected by M-02b — live NH-16 emergency dispatch gated"
+                ) : (
+                  <>
+                    Target corridor:{" "}
+                    <span className="font-medium text-ink-2">
+                      {activeClipMeta?.chainageNh ?? "NH-16 Km 388+400 (Khordha Bypass · sandbox default)"}
+                    </span>
+                  </>
+                )}
               </p>
 
               {dispatchState.kind === "done" ? (
@@ -1435,7 +1455,13 @@ export function YoloStudioTab({
                     <CheckCircle2 {...ICON} />
                     Incident {shortHash(dispatchState.res.incident_id, 8, 4)} · leaf {dispatchState.res.merkle_leaf_index}
                   </span>
-                  <PillLink href="/console" tone="chip" size="sm" icon={<ArrowRight {...ICON} className="text-ink-icon" />}>
+                  <PillLink
+                    href="/console"
+                    tone="chip"
+                    size="sm"
+                    className="min-h-[44px] sm:min-h-[36px]"
+                    icon={<ArrowRight {...ICON} className="text-ink-icon" />}
+                  >
                     View live mesh
                   </PillLink>
                 </div>
