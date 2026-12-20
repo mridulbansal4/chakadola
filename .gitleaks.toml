@@ -8,6 +8,7 @@ description = "Reviewed false positives"
 regexTarget = "line"
 regexes = [
   '''"poa_token_id": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"''',
+  '''const tokenId = '0193d9c4-7a12-7b40-9e11-44a8b12c900[0-9]';''',
   '''headers = \{"content-type": "application/json"\}''',
   '''for h in \("Idempotency-Key", "X-Ed25519-Signature", "X-Ed25519-Pubkey"\)''',
 ]

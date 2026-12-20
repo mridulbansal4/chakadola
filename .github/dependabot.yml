@@ -40,7 +40,13 @@ updates:
     open-pull-requests-limit: 5
 
   - package-ecosystem: docker
-    directory: /
+    directories:
+      - /apps/web
+      - /apps/rakshak-pwa
+      - /crates/chakadola-ingestor
+      - /crates/chakadola-router
+      - /services/agent-orchestrator
+      - /services/vision-moi
     schedule:
       interval: monthly
     labels: ["dependencies", "docker"]
