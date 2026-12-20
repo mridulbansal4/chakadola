@@ -57,9 +57,9 @@ const OFFICIAL_LOGOS: Record<OdishaBodyId, OfficialLogoSpec> = {
     lightPlate: true,
   },
   "eit-ocac": {
-    src: "/logos/eit-ocac.png",
+    src: "/logos/eit-ocac.webp",
     alt: "Official Logo of Odisha Computer Application Centre (OCAC)",
-    padClass: "px-2 py-1.5",
+    padClass: "px-2 py-1",
     lightPlate: true,
   },
   "iitm-coers": {

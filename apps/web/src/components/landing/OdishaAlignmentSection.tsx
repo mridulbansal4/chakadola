@@ -1,131 +1,153 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { ODISHA_BODY_IDS, OdishaBodyEmblem } from "./OdishaEmblems";
+import Link from "next/link";
 
-interface MandateRailItem {
-  title: string;
-  reference: string;
-  detail: string;
+interface MandateRow {
+  mandate: string;
+  description: string;
+  cta: string;
+  href: string;
 }
 
 interface LeaderItem {
+  id: string;
   name: string;
   role: string;
   photo?: string;
+  objectPos?: string;
   initials: string;
 }
 
-const ODISHA_EXISTING_MANDATES: readonly MandateRailItem[] = [
+interface LogoItem {
+  id: string;
+  label: string;
+  src: string;
+  heightClass: string;
+}
+
+const EXISTING_MANDATES: readonly MandateRow[] = [
   {
-    title: "Odisha AI Policy-2025",
-    reference: "Res. 3227/E&IT · Guidelines 30.03.2026",
-    detail: "₹8.40L excl. GST PoC sandbox & startup IP lock",
+    mandate: "Odisha AI Policy-2025",
+    description:
+      "Res. 3227/E&IT PoC sandbox — ₹8.40L excl. GST, 96 km NH-16 pilot with startup IP lock",
+    cta: "Open Odisha DPI",
+    href: "/#odisha-dpi",
   },
   {
-    title: "PM-RAHAT Cashless Trauma",
-    reference: "Gazette S.O. 2489(E) · TMS 2.0",
-    detail: "₹1.5L pre-authorization inside the Golden Hour",
+    mandate: "PM-RAHAT S.O. 2489(E)",
+    description:
+      "TMS 2.0 cashless ₹1.5L trauma pre-authorization inside the Golden Hour with e-RaktKosh",
+    cta: "Open ER Trauma Desk",
+    href: "/er",
   },
   {
-    title: "Rah-Veer Good Samaritan",
-    reference: "Sec 134A MV Act · Zero-PII DBT",
-    detail: "₹25,000 bystander reward via Ed25519 proof",
+    mandate: "Rah-Veer Sec 134A",
+    description:
+      "₹25,000 bystander DBT reward verified by non-exportable Zero-PII Ed25519 proofs",
+    cta: "Open Bystander Stage",
+    href: "/bystander",
   },
   {
-    title: "BSA 2023 Admissible Evidence",
-    reference: "Sec 63(4)(c) · RFC 3161 Merkle",
-    detail: "Tamper-evident court-ready crash certificates",
+    mandate: "BSA 2023 Sec 63(4)(c)",
+    description:
+      "Court-ready eDAR certificates backed by SHA-256 Merkle chains and 90-second SHO sign-off",
+    cta: "Open SHO eDAR Desk",
+    href: "/sho",
   },
   {
-    title: "DPDP Act 2023 Privacy Guard",
-    reference: "Sec 7(f) · RAM-only inference",
-    detail: "Faces & plates anonymized before disk write",
-  },
-  {
-    title: "AIS-140 Commercial VLTD",
-    reference: "TCP :9140 · $EPB / $PVT frames",
-    detail: "Sub-1.8 ms Rust ingest + 160-byte CHK1 2G SMS",
-  },
-  {
-    title: "CoERS Scientific DPI Stack",
-    reference: "TPL · eDAR · VEERA · Sanjaya · RATH",
-    detail: "Live 0–60 min reflex bridge to national registries",
-  },
-  {
-    title: "ABDM UHI Blood & Trauma",
-    reference: "e-RaktKosh · nic2008:86906",
-    detail: "Pre-arrival O− blood & trauma-bay reservation",
+    mandate: "AIS-140 & CoERS DPI",
+    description:
+      "TCP :9140 $EPB collision ingest, 160-byte CHK1 2G SMS & live Sanjaya/RATH GeoJSON bridge",
+    cta: "Open Command Console",
+    href: "/console",
   },
 ] as const;
 
 const LEADERSHIP_AND_PATRONS: readonly LeaderItem[] = [
   {
+    id: "pm-modi",
     name: "Shri Narendra Modi",
     role: "Hon’ble PM of India",
     photo: "/leadership/narendra-modi.jpg",
+    objectPos: "50% 15%",
     initials: "NM",
   },
   {
+    id: "cm-majhi",
     name: "Shri Mohan Charan Majhi",
     role: "Hon’ble CM, Odisha",
-    photo: "/leadership/mohan-charan-majhi.jpg",
+    photo: "/leadership/mohan-charan-majhi.webp",
+    objectPos: "50% 18%",
     initials: "MM",
   },
   {
+    id: "morth-gadkari",
     name: "Shri Nitin Gadkari",
     role: "Hon’ble Union Minister, MoRTH",
     photo: "/leadership/nitin-gadkari.jpg",
+    objectPos: "50% 18%",
     initials: "NG",
   },
   {
+    id: "pk-mishra",
     name: "Dr. P. K. Mishra, IAS",
     role: "Principal Secy. to PM",
-    photo: "/leadership/pk-mishra.jpg",
+    photo: "/leadership/pk-mishra.webp",
+    objectPos: "50% 15%",
     initials: "PK",
   },
   {
+    id: "mukesh-mahaling",
     name: "Dr. Mukesh Mahaling",
-    role: "Hon’ble Minister, Health & FW · E&IT, Odisha",
-    photo: "/leadership/mukesh-mahaling.jpg",
+    role: "Health & E&IT Minister, Odisha",
+    photo: "/leadership/mukesh-mahaling.webp",
+    objectPos: "50% 18%",
     initials: "MM",
   },
   {
+    id: "bibhuti-jena",
     name: "Shri Bibhuti Bhusan Jena",
-    role: "Hon’ble Minister, Commerce & Transport, Odisha",
+    role: "Transport Minister, Odisha",
     photo: "/leadership/bibhuti-bhusan-jena.jpg",
+    objectPos: "50% 18%",
     initials: "BJ",
   },
   {
+    id: "anu-garg",
     name: "Smt. Anu Garg, IAS",
     role: "Chief Secretary, Odisha",
-    photo: "/leadership/anu-garg.jpg",
+    photo: "/leadership/anu-garg.webp",
+    objectPos: "50% 15%",
     initials: "AG",
   },
   {
+    id: "rp-koche",
     name: "Shri R. P. Koche, IPS",
     role: "DGP, Odisha Police",
     initials: "RK",
   },
   {
-    name: "Prof. Venkatesh Balasubramanian",
-    role: "Head, CoERS & RBG Labs, IIT Madras",
+    id: "venkatesh-b",
+    name: "Prof. V. Balasubramanian",
+    role: "Head, CoERS & RBG Labs, IITM",
     initials: "VB",
   },
 ] as const;
 
-const PARTNER_LOGO_LABELS: Record<(typeof ODISHA_BODY_IDS)[number], string> = {
-  "odisha-gov": "Govt. of Odisha",
-  "sta-odisha": "STA Odisha",
-  "iitm-coers": "IIT Madras CoERS",
-  "morth-rahveer": "MoRTH",
-  "eit-ocac": "OCAC · E&IT",
-  "odisha-police": "Odisha Police",
-  "health-108": "NHM · 108 EMAS",
-  "nha-pmrahat": "NHA · PM-RAHAT",
-};
+const HOST_AND_PARTNER_LOGOS: readonly LogoItem[] = [
+  { id: "odisha-gov", label: "Government of Odisha", src: "/logos/odisha-gov.svg", heightClass: "h-11" },
+  { id: "emblem-india", label: "State Emblem of India", src: "/logos/emblem-of-india.svg", heightClass: "h-11" },
+  { id: "iitm-coers", label: "IIT Madras CoERS & RBG Labs", src: "/logos/iitm-madras.svg", heightClass: "h-11" },
+  { id: "ocac", label: "OCAC — E&IT Dept., Odisha", src: "/logos/eit-ocac.webp", heightClass: "h-9" },
+  { id: "morth", label: "Ministry of Road Transport and Highways", src: "/logos/morth-rahveer.svg", heightClass: "h-10" },
+  { id: "odisha-police", label: "Odisha Police", src: "/logos/odisha-police.svg", heightClass: "h-11" },
+  { id: "nhm", label: "National Health Mission (108 EMAS)", src: "/logos/nhm-108.png", heightClass: "h-10" },
+  { id: "nha", label: "National Health Authority (PM-RAHAT)", src: "/logos/nha-pmrahat.png", heightClass: "h-10" },
+] as const;
 
-const RAIL_WORDMARKS: readonly string[] = [
+const STATUTORY_RAILS: readonly string[] = [
   "Odisha AI Policy-2025",
   "PM-RAHAT S.O. 2489(E)",
   "Rah-Veer Sec 134A",
@@ -140,160 +162,161 @@ export function OdishaAlignmentSection() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <section
-      id="alignment"
-      aria-labelledby="alignment-heading"
-      className="border-t border-hairline bg-canvas py-20 sm:py-24"
-    >
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        {/* Compact strip: Plugs into Odisha mandates that already exist */}
-        <div
-          id="mandates"
-          aria-labelledby="mandates-heading"
-          className="border-b border-hairline pb-14"
-        >
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="font-mono text-[12px] tracking-[0.04em] text-ink-muted">
-                Zero rip-and-replace deployment
-              </p>
-              <h3
-                id="mandates-heading"
-                className="font-display mt-2 text-[clamp(1.6rem,3vw,2.2rem)] leading-[1.12] tracking-[-0.02em] text-ink"
-              >
-                Plugs into Odisha mandates that already exist
-              </h3>
-            </div>
-            <p className="max-w-[44ch] text-[13.5px] leading-[1.55] text-ink-secondary">
-              Every API route binds directly to active Gazette notifications, Odisha policy rails,
-              and national road-safety registries.
-            </p>
-          </div>
+    <div id="alignment" className="border-t border-hairline bg-canvas">
+      {/* Section A: Plugs into Odisha mandates that already exist — crisp 5-row ruled list */}
+      <section
+        id="mandates"
+        aria-labelledby="mandates-heading"
+        className="scroll-mt-16 py-24 lg:py-28"
+      >
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <motion.h2
+            id="mandates-heading"
+            initial={reducedMotion ? undefined : { opacity: 0, y: 14 }}
+            whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="font-display mb-10 text-[clamp(2.2rem,4.1vw,3.25rem)] leading-[1.08] font-normal tracking-[-0.025em] text-ink"
+          >
+            Plugs into Odisha mandates that already exist
+          </motion.h2>
 
-          <div className="mt-7 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-            {ODISHA_EXISTING_MANDATES.map((item) => (
+          <div className="border-b border-hairline">
+            {EXISTING_MANDATES.map((row) => (
               <div
-                key={item.title}
-                className="border-t border-hairline pt-3.5"
+                key={row.mandate}
+                className="grid grid-cols-1 items-baseline gap-3 border-t border-hairline py-6 md:grid-cols-12 md:gap-5"
               >
-                <p className="text-[14px] font-semibold leading-[1.3] text-ink">
-                  {item.title}
+                <div className="font-display text-[19px] leading-[1.25] font-normal text-ink md:col-span-3">
+                  {row.mandate}
+                </div>
+                <p className="m-0 text-[15px] leading-[1.55] text-ink-secondary md:col-span-6">
+                  {row.description}
                 </p>
-                <p className="mt-1 font-mono text-[11px] leading-[1.4] text-ink-muted">
-                  {item.reference}
-                </p>
-                <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-secondary">
-                  {item.detail}
-                </p>
+                <div className="md:col-span-3 md:text-right">
+                  <Link
+                    href={row.href}
+                    className="inline-flex items-center gap-1.5 text-[14px] font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:text-vermilion"
+                  >
+                    <span>{row.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
         </div>
+      </section>
 
-        {/* Main matrix: Aligned with national vision, Odisha leadership & summit partners */}
-        <motion.div
-          initial={reducedMotion ? undefined : { opacity: 0, y: 16 }}
-          whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="pt-16"
-        >
-          <h2
+      {/* Section B: Aligned with national vision, Odisha leadership & summit partners */}
+      <section
+        aria-labelledby="alignment-heading"
+        className="scroll-mt-16 pt-2 pb-24 lg:pb-28"
+      >
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <motion.h2
             id="alignment-heading"
-            className="font-display max-w-3xl text-[clamp(2.15rem,4.4vw,3.45rem)] leading-[1.06] tracking-[-0.025em] text-ink"
+            initial={reducedMotion ? undefined : { opacity: 0, y: 14 }}
+            whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="font-display mb-9 max-w-3xl text-[clamp(2.2rem,4.1vw,3.25rem)] leading-[1.08] font-normal tracking-[-0.025em] text-ink"
           >
             Aligned with national vision, Odisha leadership &amp; summit partners
-          </h2>
+          </motion.h2>
 
-          {/* Row 1: Leadership & Patrons */}
-          <div className="mt-12 grid grid-cols-1 gap-6 border-t border-hairline pt-8 md:grid-cols-[200px_1fr] md:gap-8">
-            <div className="text-[14.5px] font-medium text-ink-secondary md:pt-2">
-              Leadership &amp; Patrons
-            </div>
+          <div className="border-b border-hairline">
+            {/* Row 1: Leadership & Patrons */}
+            <div className="grid grid-cols-1 items-start gap-5 border-t border-hairline py-7 md:grid-cols-12">
+              <div className="font-display pt-1 text-[18px] font-normal text-ink md:col-span-3">
+                Leadership &amp; Patrons
+              </div>
 
-            <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-              {LEADERSHIP_AND_PATRONS.map((person) => (
-                <div key={person.name} className="flex items-center gap-3.5">
-                  {person.photo ? (
-                    <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-hairline bg-surface-subtle">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 md:col-span-9">
+                {LEADERSHIP_AND_PATRONS.map((person) => (
+                  <div key={person.id} className="flex min-w-0 items-center gap-3">
+                    {person.photo ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={person.photo}
-                        alt={`${person.name}, ${person.role}`}
-                        width={48}
-                        height={48}
+                        alt={person.name}
+                        width={44}
+                        height={44}
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full object-cover object-top"
+                        className="h-11 w-11 shrink-0 rounded-full border border-hairline bg-surface-subtle object-cover"
+                        style={{ objectPosition: person.objectPos ?? "50% 15%" }}
                       />
-                    </span>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-subtle font-mono text-[13px] font-semibold text-ink-secondary"
-                    >
-                      {person.initials}
-                    </span>
-                  )}
-
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-semibold leading-[1.28] text-ink">
-                      {person.name}
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] leading-[1.35] text-ink-muted">
-                      {person.role}
-                    </p>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-subtle font-mono text-[12px] font-semibold text-ink-secondary"
+                      >
+                        {person.initials}
+                      </span>
+                    )}
+                    <div className="flex min-w-0 flex-col leading-tight">
+                      <span className="text-[13.5px] font-medium text-ink">
+                        {person.name}
+                      </span>
+                      <span className="text-[12px] text-ink-muted">
+                        {person.role}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Row 2: Host Govt. & Summit Partners (Real self-hosted official logos) */}
-          <div className="mt-10 grid grid-cols-1 gap-6 border-t border-hairline pt-8 md:grid-cols-[200px_1fr] md:gap-8">
-            <div className="text-[14.5px] font-medium text-ink-secondary md:pt-2">
-              Host Govt. &amp; Partners
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-              {ODISHA_BODY_IDS.map((bodyId) => (
-                <div key={bodyId} className="inline-flex items-center gap-2.5">
-                  <OdishaBodyEmblem id={bodyId} size={40} decorative={false} />
-                  <span className="text-[12.5px] font-medium text-ink-secondary">
-                    {PARTNER_LOGO_LABELS[bodyId]}
+            {/* Row 2: Host Govt. & Partners — clean crisp logos, zero extra borders */}
+            <div className="grid grid-cols-1 items-center gap-5 border-t border-hairline py-7 md:grid-cols-12">
+              <div className="font-display text-[18px] font-normal text-ink md:col-span-3">
+                Host Govt. &amp; Partners
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-5 dark:rounded-[12px] dark:bg-white dark:px-4 dark:py-3 md:col-span-9">
+                {HOST_AND_PARTNER_LOGOS.map((logo) => (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    key={logo.id}
+                    src={logo.src}
+                    alt={logo.label}
+                    title={logo.label}
+                    loading="lazy"
+                    decoding="async"
+                    className={`${logo.heightClass} w-auto max-w-[165px] object-contain`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Row 3: Odisha DPI & Mandates */}
+            <div className="grid grid-cols-1 items-center gap-5 border-t border-hairline py-6 md:grid-cols-12">
+              <div className="font-display text-[18px] font-normal text-ink md:col-span-3">
+                Odisha DPI &amp; Mandates
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 md:col-span-9">
+                {STATUTORY_RAILS.map((rail) => (
+                  <span
+                    key={rail}
+                    className="font-mono text-[12px] font-medium tracking-[0.01em] text-ink-secondary"
+                  >
+                    {rail}
                   </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Row 3: Odisha Statutory Rails */}
-          <div className="mt-10 grid grid-cols-1 gap-6 border-t border-hairline pt-8 md:grid-cols-[200px_1fr] md:gap-8">
-            <div className="text-[14.5px] font-medium text-ink-secondary md:pt-1">
-              Odisha DPI &amp; Mandates
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
-              {RAIL_WORDMARKS.map((rail) => (
-                <span
-                  key={rail}
-                  className="font-mono text-[12px] font-medium tracking-[0.01em] text-ink-secondary"
-                >
-                  {rail}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Institutional reference disclaimer */}
-          <p className="mt-10 max-w-4xl text-[12.5px] leading-[1.6] text-ink-muted">
+          <p className="mt-4 mb-0 text-[12px] leading-[1.6] text-ink-muted">
             Independent Theme 03 submission for IIT Madras CoERS &amp; RBG Labs Road Safety
             Hackathon 2027 (Unstop #1849206, PanIIT Odisha Summit 2027). Official portraits &amp;
-            emblems are shown strictly for institutional identification and reference under
-            GODL-India—no official endorsement is implied.
+            emblems shown for institutional reference under GODL-India — no official endorsement
+            implied.
           </p>
-        </motion.div>
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
   );
 }

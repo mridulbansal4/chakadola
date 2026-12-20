@@ -324,5 +324,8 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     expect(fullLandingHtml).toContain("Aligned with national vision, Odisha leadership");
     expect(fullLandingHtml).toContain("Shri R. P. Koche, IPS");
     expect(fullLandingHtml).toContain("Smt. Anu Garg, IAS");
+    expect(fullLandingHtml).toContain("/team/pune-agri.png");
+    expect(fullLandingHtml).toContain("/leadership/anu-garg.webp");
+    expect(fullLandingHtml).toContain("/leadership/pk-mishra.webp");
   });
 });
