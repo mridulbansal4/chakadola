@@ -92,3 +92,18 @@ CHAKADOLA builds upon the following open-source ecosystems (complete dependency 
   - `tweetnacl` (Bernstein et al. / Dmitry Chestnykh) — `Public Domain` / `Unlicense`
   - `@noble/ed25519`, `@noble/hashes` (Paul Miller) — `MIT`
   - Fonts (`Google Sans Flex`, `Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`, `Noto Sans Oriya`, `Noto Sans Tamil`, `Noto Sans Devanagari`) — **SIL Open Font License 1.1 (`OFL-1.1`)**
+
+## 5. Official Institutional Emblems (Reference Only — No Official Endorsement Implied)
+Self-hosted under `apps/web/public/logos/` strictly to identify the public-sector DPI authorities referenced in the CHAKADOLA hackathon architecture:
+- `odisha-gov.svg` — Seal of the Government of Odisha (Wikimedia Commons, Public Domain / official state emblem)
+- `emblem-of-india.svg` — State Emblem of India (Wikimedia Commons, Public Domain / Govt. of India)
+- `odisha-police.svg` — Commissionerate Police Bhubaneswar–Cuttack crest (`bhubaneswarcuttackpolice.gov.in`)
+- `nhm-108.png` — National Health Mission (NHM) logo (Wikipedia, MoHFW)
+- `eit-ocac.png` — Odisha Computer Application Centre (OCAC) logo (`odisha.gov.in`)
+- `iitm-madras.svg` — Indian Institute of Technology Madras crest (Wikipedia / IIT Madras)
+- `nha-pmrahat.png` — Ayushman Bharat PM-JAY / National Health Authority logo (Wikipedia / NHA)
+- `morth-rahveer.svg` — Ministry of Road Transport and Highways (MoRTH) logo (Wikimedia Commons)
+
+## 6. Official Leadership Portraits & Team Podium Photos (Reference Only)
+- **Public Leadership Portraits (`apps/web/public/leadership/`):** `narendra-modi.jpg`, `mohan-charan-majhi.jpg`, `nitin-gadkari.jpg`, `mukesh-mahaling.jpg`, and `bibhuti-bhusan-jena.jpg` sourced from Wikimedia Commons / Wikipedia under GODL-India or Creative Commons attribution; `pk-mishra.jpg` and `anu-garg.jpg` cropped from user-supplied PanIIT Odisha Summit 2027 reference art. Shown strictly for institutional identification — no official endorsement implied.
+- **Team Podium Photography (`apps/web/public/team/`):** `pune-agri.jpg`, `iitb-health.jpg`, `yc-bolna.jpg`, and `iqoo-finale.jpg` supplied by **Team Chanakya · MindstriX** documenting prior national hackathon awards.

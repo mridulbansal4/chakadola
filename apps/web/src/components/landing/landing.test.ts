@@ -275,7 +275,8 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     const trainingHtml = renderToStaticMarkup(React.createElement(TrainingEvolutionSlider));
     expect(trainingHtml).toContain('id="training"');
     expect(trainingHtml).toContain("0.0% stub → 47.1% 5-fold OOF ONNX");
-    expect(trainingHtml).toContain("0 / 47 STRIDE FPR");
+    expect(trainingHtml).toContain("0 / 47");
+    expect(trainingHtml).toContain("STRIDE pothole FPR");
     expect(trainingHtml).toContain("translate3d(-0px, 0, 0)");
 
     const footerHtml = renderToStaticMarkup(
@@ -304,6 +305,9 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
       'id="odisha-dpi"',
       'id="surfaces"',
       'id="training"',
+      'id="team"',
+      'id="alignment"',
+      'id="mandates"',
       'data-testid="launch-obsidian-banner"',
       'data-testid="monumental-chakadola-wordmark"',
     ];
@@ -313,5 +317,12 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
       expect(idx, `Expected LandingView SSR markup to include ${marker}`).toBeGreaterThan(cursor);
       cursor = idx;
     }
+
+    expect(fullLandingHtml).not.toMatch(/NILADRI/i);
+    expect(fullLandingHtml).toContain("Team Chanakya · MindstriX");
+    expect(fullLandingHtml).toContain("Plugs into Odisha mandates that already exist");
+    expect(fullLandingHtml).toContain("Aligned with national vision, Odisha leadership");
+    expect(fullLandingHtml).toContain("Shri R. P. Koche, IPS");
+    expect(fullLandingHtml).toContain("Smt. Anu Garg, IAS");
   });
 });

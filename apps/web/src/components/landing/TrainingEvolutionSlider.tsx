@@ -163,33 +163,32 @@ export const TRAINING_EVOLUTION_CARDS: readonly TrainingEvolutionCard[] = [
 function CardVisualPlate({ step }: { step: string }) {
   if (step === "01") {
     return (
-      <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
-        <div className="flex items-center justify-between font-mono tabular text-xs text-[var(--stage-obsidian-muted)]">
-          <span>5-fold stratified OOF recall (N=58)</span>
-          <span className="text-[var(--stage-obsidian-ink)]">8 / 17 crashes</span>
+      <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
+            47.1%
+          </span>
+          <span className="text-[12px] text-ink-muted tabular">8 of 17 crashes</span>
         </div>
-        <div className="mt-3.5 space-y-2.5">
+
+        <div className="space-y-3">
           <div>
-            <div className="flex justify-between font-mono tabular text-xs">
-              <span className="text-[var(--stage-obsidian-muted)]">Naive HSV / fixed-CCTV stub</span>
-              <span className="text-[var(--stage-obsidian-muted)]">0.0% (0/17)</span>
+            <div className="flex items-center justify-between text-[12px] text-ink-muted">
+              <span>Naive HSV stub</span>
+              <span className="font-mono tabular">0.0%</span>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-[var(--stage-obsidian-elevated)]">
-              <div className="h-full w-[2%] rounded-pill bg-[var(--stage-obsidian-muted)]" />
+            <div className="mt-1.5 h-[3px] w-full overflow-clip rounded-pill bg-hairline">
+              <div className="h-full w-[2%] rounded-pill bg-ink-muted/40" />
             </div>
           </div>
           <div>
-            <div className="flex justify-between font-mono tabular text-xs">
-              <span className="text-[var(--stage-obsidian-ink)]">YOLO11n + M-02b DashcamCrashNet</span>
-              <span className="font-medium text-[var(--accent-gemini-sky)]">47.1% (8/17)</span>
+            <div className="flex items-center justify-between text-[12px] text-ink">
+              <span>YOLO11n + M-02b OOF</span>
+              <span className="font-mono font-medium tabular text-ink-black">47.1%</span>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-[var(--stage-obsidian-elevated)]">
-              <div className="h-full w-[47.1%] rounded-pill bg-[var(--accent-gemini-sky)]" />
+            <div className="mt-1.5 h-[3px] w-full overflow-clip rounded-pill bg-hairline">
+              <div className="h-full w-[47.1%] rounded-pill bg-ink-black" />
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--stage-obsidian-border)] pt-2.5 font-mono tabular text-[11px] text-[var(--stage-obsidian-muted)]">
-            <span>Day 50.0% · Rain 50.0%</span>
-            <span>5.56 ms head · 9887.2 ms e2e p50</span>
           </div>
         </div>
       </div>
@@ -197,28 +196,37 @@ function CardVisualPlate({ step }: { step: string }) {
   }
 
   if (step === "02") {
+    const sensors = [
+      { code: "01", name: "Vision" },
+      { code: "02", name: "AIS-140" },
+      { code: "03", name: "1D-TCN" },
+      { code: "04", name: "LoRa" },
+    ];
     return (
-      <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
-        <div className="flex items-center justify-between border-b border-[var(--stage-obsidian-border)] pb-2.5 font-mono tabular text-xs">
-          <span className="text-[var(--stage-obsidian-muted)]">Orthogonal physical quorum (R-05)</span>
-          <span className="text-[var(--logo-gold-hi)]">≥ 2 sensors</span>
+      <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
+            ≥ 2
+          </span>
+          <span className="text-[12px] text-ink-muted">orthogonal sensors</span>
         </div>
-        <div className="divide-y divide-[var(--stage-obsidian-border)] font-mono tabular text-xs">
-          <div className="flex items-center justify-between py-1.5">
-            <span className="text-[var(--stage-obsidian-ink)]">01 · RTSP Vision</span>
-            <span className="text-[var(--stage-obsidian-muted)]">47.1% OOF · 25.0% Day FPR</span>
-          </div>
-          <div className="flex items-center justify-between py-1.5">
-            <span className="text-[var(--stage-obsidian-ink)]">02 · AIS-140 $EPB</span>
-            <span className="text-[var(--stage-obsidian-muted)]">TCP :9140 · 4 µs</span>
-          </div>
-          <div className="flex items-center justify-between py-1.5">
-            <span className="text-[var(--stage-obsidian-ink)]">03 · 1D-TCN IMU</span>
-            <span className="text-[var(--stage-obsidian-muted)]">50 Hz · 0 / 47 FPR</span>
-          </div>
-          <div className="flex items-center justify-between pt-1.5">
-            <span className="text-[var(--stage-obsidian-ink)]">04 · 865 MHz LoRa</span>
-            <span className="text-[var(--stage-obsidian-muted)]">Dead-zone relay</span>
+
+        <div className="relative pt-2">
+          <div aria-hidden="true" className="absolute top-[15px] right-3 left-3 h-px bg-hairline" />
+          <div className="relative grid grid-cols-4 gap-2">
+            {sensors.map((sensor, idx) => (
+              <div key={sensor.code} className="flex flex-col items-start gap-2">
+                <span
+                  className={`size-3.5 rounded-full border ${
+                    idx < 2 ? "border-ink-black bg-ink-black" : "border-ink-muted/50 bg-surface"
+                  }`}
+                />
+                <div className="leading-tight">
+                  <div className="text-[12px] font-medium text-ink">{sensor.name}</div>
+                  <div className="font-mono text-[11px] tabular text-ink-muted">{sensor.code}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -227,30 +235,36 @@ function CardVisualPlate({ step }: { step: string }) {
 
   if (step === "03") {
     return (
-      <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
-        <div className="flex items-center justify-between font-mono tabular text-xs">
-          <span className="text-[var(--stage-obsidian-muted)]">M-03 1D-TCN (22,604 B INT8)</span>
-          <span className="font-medium text-[var(--logo-gold-hi)]">0 / 47 STRIDE FPR</span>
+      <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
+            0 / 47
+          </span>
+          <span className="text-[12px] text-ink-muted">STRIDE pothole FPR</span>
         </div>
-        <svg viewBox="0 0 260 64" aria-hidden="true" className="mt-2.5 block h-auto w-full">
+
+        <svg viewBox="0 0 260 48" aria-hidden="true" className="block h-12 w-full">
           <path
-            d="M 4 44 L 34 43 L 48 21 L 58 52 L 68 42 L 112 43 L 256 43"
+            d="M 4 34 L 38 33 L 52 19 L 62 41 L 72 33 L 256 33"
             fill="none"
-            stroke="var(--stage-obsidian-muted)"
-            strokeWidth="1.5"
+            stroke="var(--ink-muted)"
+            strokeOpacity="0.45"
+            strokeWidth="1.25"
             strokeDasharray="3 3"
           />
           <path
-            d="M 4 36 L 76 34 L 94 8 L 106 56 L 118 12 L 134 36 L 256 36"
+            d="M 4 28 L 88 28 L 106 6 L 118 44 L 130 12 L 146 28 L 256 28"
             fill="none"
-            stroke="var(--accent-gemini-sky)"
-            strokeWidth="2"
+            stroke="var(--ink-black)"
+            strokeWidth="1.75"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
-        <div className="mt-2 flex items-center justify-between border-t border-[var(--stage-obsidian-border)] pt-2 font-mono tabular text-[11px] text-[var(--stage-obsidian-muted)]">
-          <span>Peak 2.35 g bumps rejected</span>
-          <span className="text-[var(--stage-obsidian-ink)]">97.8% / 98.3% synth recall</span>
+
+        <div className="flex items-center justify-between text-[12px] text-ink-muted">
+          <span>22.6 KB INT8 · 50 Hz IMU</span>
+          <span className="font-mono tabular text-ink">0.0% FPR</span>
         </div>
       </div>
     );
@@ -258,33 +272,32 @@ function CardVisualPlate({ step }: { step: string }) {
 
   if (step === "04") {
     return (
-      <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
-        <div className="flex items-center justify-between font-mono tabular text-xs text-ink-muted">
-          <span>M-09 peri-urban 60-min TBI curve</span>
-          <span className="text-ink">&lt;4 ms Rust solve</span>
+      <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
+            89%
+          </span>
+          <span className="text-[12px] text-ink-muted tabular">vs 31% double-transfer</span>
         </div>
-        <div className="mt-3.5 space-y-2.5">
+
+        <div className="space-y-3">
           <div>
-            <div className="flex justify-between font-mono tabular text-xs">
-              <span className="text-ink-muted">Peri-urban double-transfer (58m)</span>
-              <span className="text-p1">Ps 31%</span>
+            <div className="flex items-center justify-between text-[12px] text-ink-muted">
+              <span>Peri-urban legacy (58 min)</span>
+              <span className="font-mono tabular">31%</span>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
-              <div className="h-full w-[31%] rounded-pill bg-p1" />
+            <div className="mt-1.5 h-[3px] w-full overflow-clip rounded-pill bg-hairline">
+              <div className="h-full w-[31%] rounded-pill bg-ink-muted/45" />
             </div>
           </div>
           <div>
-            <div className="flex justify-between font-mono tabular text-xs">
-              <span className="text-ink">M-08 peri-urban curve (24m)</span>
-              <span className="font-medium text-p3">Ps 89%</span>
+            <div className="flex items-center justify-between text-[12px] text-ink">
+              <span>M-08 direct solve (24 min)</span>
+              <span className="font-mono font-medium tabular text-p3">89%</span>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
+            <div className="mt-1.5 h-[3px] w-full overflow-clip rounded-pill bg-hairline">
               <div className="h-full w-[89%] rounded-pill bg-p3" />
             </div>
-          </div>
-          <div className="flex items-center justify-between border-t border-border-subtle pt-2 font-mono tabular text-[11px] text-ink-muted">
-            <span>Live Clip B long-haul (Tangi CHC 8m)</span>
-            <span>150.5m → 120.5m</span>
           </div>
         </div>
       </div>
@@ -292,49 +305,65 @@ function CardVisualPlate({ step }: { step: string }) {
   }
 
   if (step === "05") {
+    const langs = ["ଓଡ଼ିଆ", "தமிழ்", "हिन्दी", "English"];
     return (
-      <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
-        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 font-mono tabular text-xs">
-          <span className="text-ink-muted">Clinical R-01 &amp; DPDP Sec 7(f)</span>
-          <span className="font-medium text-p3">0 / 184 hallucinations</span>
+      <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
+            0 / 184
+          </span>
+          <span className="text-[12px] text-ink-muted">hallucinations</span>
         </div>
-        <div className="divide-y divide-border-subtle font-mono tabular text-xs">
-          <div className="flex items-center justify-between py-2">
-            <span className="text-ink">LiveSlotSchema</span>
-            <span className="text-ink-muted">temp=0.0 · extra=forbid</span>
-          </div>
-          <div className="flex items-center justify-between py-2">
-            <span className="text-ink">Tier-1 ATLS voice bank</span>
-            <span className="text-ink-muted">64 WAVs · or/ta/hi/en</span>
-          </div>
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-ink">RFC 7578 RAM redaction</span>
-            <span className="text-p3">0 /tmp disk spills</span>
-          </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-4">
+          {langs.map((lang) => (
+            <span key={lang} className="inline-flex items-center gap-1.5 text-[13px] text-ink">
+              <span className="size-1.5 rounded-full bg-p3" aria-hidden="true" />
+              <span>{lang}</span>
+            </span>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between text-[12px] text-ink-muted">
+          <span>64 locked ATLS WAVs</span>
+          <span className="font-mono tabular text-ink">0 /tmp spills</span>
         </div>
       </div>
     );
   }
 
+  const stages = [
+    { label: "T0", desc: "Crash" },
+    { label: "T3", desc: "ER lock" },
+    { label: "T4", desc: "eDAR" },
+  ];
   return (
-    <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
-      <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 font-mono tabular text-xs">
-        <span className="text-ink-muted">Statutory &amp; cryptographic seal</span>
-        <span className="font-medium text-sealed">114 µs PDF 1.4</span>
+    <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
+          114 µs
+        </span>
+        <span className="text-[12px] text-ink-muted">BSA Sec 63 PDF 1.4</span>
       </div>
-      <div className="divide-y divide-border-subtle font-mono tabular text-xs">
-        <div className="flex items-center justify-between py-2">
-          <span className="text-ink">PM-RAHAT S.O. 2489(E)</span>
-          <span className="text-ink-muted">&lt;90s vs 19.3% loss</span>
+
+      <div className="relative pt-1">
+        <div aria-hidden="true" className="absolute top-[11px] right-4 left-4 h-px bg-hairline" />
+        <div className="relative grid grid-cols-3 gap-2">
+          {stages.map((stage) => (
+            <div key={stage.label} className="flex flex-col items-start gap-2">
+              <span className="size-3 rounded-full bg-ink-black" />
+              <div className="leading-tight">
+                <div className="font-mono text-[12px] font-medium tabular text-ink">{stage.label}</div>
+                <div className="text-[11px] text-ink-muted">{stage.desc}</div>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="flex items-center justify-between py-2">
-          <span className="text-ink">RFC 6962 Merkle chain</span>
-          <span className="text-ink-muted">SHA-256 · BSA Sec 63</span>
-        </div>
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-ink">Ed25519 SHA-256(pk_B)</span>
-          <span className="text-p3">₹25,000 · 0 B PII</span>
-        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-[12px] text-ink-muted">
+        <span>Ed25519 · RFC 6962</span>
+        <span className="font-mono tabular text-p3">0 B bystander PII</span>
       </div>
     </div>
   );
@@ -690,43 +719,42 @@ export function TrainingEvolutionSlider() {
                   onFocusCapture={() => {
                     if (activeIndexRef.current !== idx) animateToIndex(idx);
                   }}
-                  className={`mr-5 flex w-[88%] shrink-0 flex-col justify-between border-t-2 border-r border-r-hairline pt-4 pr-5 transition-colors duration-150 last:mr-0 last:border-r-0 sm:mr-7 sm:w-[74%] sm:pr-7 md:w-[46%] xl:w-[38%] ${
-                    isCurrent ? "border-t-vermilion" : "border-t-transparent"
+                  className={`flex w-[88%] shrink-0 flex-col justify-between pr-6 sm:w-[72%] sm:pr-10 md:w-[46%] xl:w-[37%] ${
+                    idx < total - 1 ? "mr-6 border-r border-hairline sm:mr-10" : ""
                   }`}
                 >
                   <div>
+                    <div
+                      aria-hidden="true"
+                      className={`mb-5 h-[2px] w-full rounded-pill transition-colors duration-200 ${
+                        isCurrent ? "bg-ink-black" : "bg-transparent"
+                      }`}
+                    />
                     <CardVisualPlate step={card.step} />
 
-                    {/* Unboxed quiet mono metadata line (zero colored/grey pill confetti) */}
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 font-mono tabular text-xs">
-                      <span className={isCurrent ? "font-medium text-ink" : "text-ink-muted"}>
-                        {card.metricCallout}
-                      </span>
-                      <span className="text-ink-muted">{card.category}</span>
-                    </div>
+                    {/* Single quiet editorial eyebrow (zero crammed double-mono line) */}
+                    <p className="mt-5 text-[12px] tracking-[0.01em] text-ink-muted">{card.category}</p>
 
-                    <h3 className="mt-3 text-[19px] leading-[1.28] font-[480] tracking-[-0.015em] text-ink-black sm:text-[21px]">
+                    <h3 className="mt-2 text-[20px] leading-[1.26] font-[460] tracking-[-0.02em] text-ink-black sm:text-[22px]">
                       {card.title}
                     </h3>
 
-                    <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-2">{card.whatChanged}</p>
+                    <p className="mt-3 text-[14.5px] leading-[1.62] text-ink-2">{card.whatChanged}</p>
 
-                    <p className="mt-3 border-t border-border-subtle pt-3 text-[14px] leading-[1.6] text-ink">
-                      {card.conclusion}
-                    </p>
+                    <p className="mt-3.5 text-[14px] leading-[1.6] text-ink">{card.conclusion}</p>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-4 pt-1">
+                  <div className="mt-6 flex flex-wrap items-center gap-3 pt-1">
                     {card.links.map((link) => (
                       <Link
                         key={link.href}
                         href={link.href}
                         draggable={false}
                         onClick={(e) => e.stopPropagation()}
-                        className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-[13.5px] font-medium text-ink transition-colors duration-150 hover:bg-chip sm:min-h-[36px]"
+                        className="press inline-flex min-h-[44px] items-center gap-1 rounded-pill px-0 pr-2 text-[13.5px] font-medium text-ink transition-colors duration-150 hover:text-link sm:min-h-[36px]"
                       >
                         <span>{link.label}</span>
-                        <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                        <ChevronRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                       </Link>
                     ))}
                   </div>

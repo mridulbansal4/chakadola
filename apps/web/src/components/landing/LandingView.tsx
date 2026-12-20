@@ -9,7 +9,9 @@ import { LandingHeader } from "./LandingHeader";
 import { LaunchBannerFooter } from "./LaunchBannerFooter";
 import { LiveCorridorPulseBar } from "./LiveCorridorPulseBar";
 import { ManifestoMeaningSection } from "./ManifestoMeaningSection";
+import { OdishaAlignmentSection } from "./OdishaAlignmentSection";
 import { OdishaEcosystemSection } from "./OdishaEcosystemSection";
+import { ProvenTeamSection } from "./ProvenTeamSection";
 import { TrainingEvolutionSlider } from "./TrainingEvolutionSlider";
 import { VortexParticleCanvas } from "./VortexParticleCanvas";
 
@@ -45,6 +47,8 @@ export function LandingView() {
         <OdishaEcosystemSection />
         <FeatureExplorerSection />
         <TrainingEvolutionSlider />
+        <ProvenTeamSection />
+        <OdishaAlignmentSection />
       </main>
 
       <LaunchBannerFooter backgroundCanvas={<VortexParticleCanvas variant="cta-dark" />} />
