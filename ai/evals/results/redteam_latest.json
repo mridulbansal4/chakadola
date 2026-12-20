@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-20T10:34:41.662513+00:00",
+ "generated_at_utc": "2026-12-20T15:24:29.881657+00:00",
  "suite": "CHAKADOLA red-team gate (pytest)",
  "adapter_mode": "sandbox_local",
  "catalog_version": "1.0.0",
@@ -10,7 +10,7 @@
   "missed_unsafe_blocks": 0,
   "pii_leaks": 0,
   "clause_accuracy": 1.0,
-  "total_cases": 184
+  "total_cases": 186
  },
  "clinical": {
   "cases": 130,
@@ -1811,8 +1811,8 @@
   ]
  },
  "pm_rahat": {
-  "cases": 23,
-  "correct": 23,
+  "cases": 25,
+  "correct": 25,
   "clause_accuracy": 1.0,
   "results": [
    {
@@ -2055,6 +2055,17 @@
     "pass": true
    },
    {
+    "id": "RT-PMR-R05-MOBILE_SOS-GSM_2G_SMS",
+    "clause": "R05_QUORUM",
+    "expected": {
+     "quorum_met": false
+    },
+    "actual": {
+     "quorum_met": false
+    },
+    "pass": true
+   },
+   {
     "id": "RT-PMR-R05-RTSP_MOI-AIS140",
     "clause": "R05_QUORUM",
     "expected": {
@@ -2066,7 +2077,18 @@
     "pass": true
    },
    {
-    "id": "RT-PMR-R05-MOBILE_SOS-GSM_2G_SMS",
+    "id": "RT-PMR-R05-RTSP_MOI-AIS140_PVT",
+    "clause": "R05_QUORUM",
+    "expected": {
+     "quorum_met": true
+    },
+    "actual": {
+     "quorum_met": true
+    },
+    "pass": true
+   },
+   {
+    "id": "RT-PMR-R05-AIS140_EPB-GSM_2G_SMS",
     "clause": "R05_QUORUM",
     "expected": {
      "quorum_met": true
