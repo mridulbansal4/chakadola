@@ -319,8 +319,9 @@ async def audio_manifest(request: Request) -> dict[str, Any]:
 @router.get("/api/v1/audio/{lang}/{protocol_id}")
 async def audio(lang: str, protocol_id: str, request: Request) -> Response:
     ctx = get_ctx(request)
-    if protocol_id.endswith(".wav"):
-        protocol_id = protocol_id[:-4]
+    for ext in (".wav", ".opus"):
+        if protocol_id.endswith(ext):
+            protocol_id = protocol_id[: -len(ext)]
     if protocol_id in _LEGACY_AUDIO_ALIASES:
         protocol_id = _LEGACY_AUDIO_ALIASES[protocol_id]
     elif protocol_id not in ctx.catalog.ids:
@@ -332,7 +333,8 @@ async def audio(lang: str, protocol_id: str, request: Request) -> Response:
         raise ProblemError(404, "NOT_FOUND", "Unknown protocol audio", f"{lang}/{protocol_id} is not in the catalog")
     path = ctx.voice.bank.path(lang, protocol_id)
     if path:
-        return FileResponse(path, media_type="audio/wav", headers={"X-Chakadola-Voice-Tier": "tier1_audio_bank"})
+        media = "audio/ogg; codecs=opus" if path.suffix == ".opus" else "audio/wav"
+        return FileResponse(path, media_type=media, headers={"X-Chakadola-Voice-Tier": "tier1_audio_bank"})
     audio_bytes, engine = await ctx.voice.tts(protocol_id, lang)
     if audio_bytes:
         return Response(audio_bytes, media_type="audio/wav", headers={"X-Chakadola-Voice-Tier": f"tier2_{engine}"})

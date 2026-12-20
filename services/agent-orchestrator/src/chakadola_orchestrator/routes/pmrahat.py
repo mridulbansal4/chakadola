@@ -244,8 +244,9 @@ async def verify_claim(request: Request, idempotency_key: str | None = Header(de
 @router.post("/api/v1/rah-veer/demo-emt-sign")
 async def demo_emt_sign(request: Request) -> Response:
     """Sandbox-only helper: router signs as a demo 108 EMT so the PWA / contract tests can finish API-12."""
-    if get_ctx(request).settings.live_mode:
-        raise ProblemError(403, "SANDBOX_ONLY", "Demo EMT signer disabled", "Only available in sandbox_local mode")
+    if not get_ctx(request).settings.dpi_simulated:
+        raise ProblemError(403, "SANDBOX_ONLY", "Demo EMT signer disabled",
+                           "Only available while government DPI is simulated (not in production_nic)")
     return await _rahveer_proxy(request, "/internal/rah-veer/demo-emt-sign", None)
 
 
@@ -322,8 +323,13 @@ def _format_clock_response(ctx: Any, now: datetime, cases_after: list[dict[str, 
 async def clock_advance(body: ClockAdvance, request: Request) -> dict[str, Any]:
     """Sandbox-only fast-forward or reset of the statutory clock (demo T+18h DC escalation)."""
     ctx = get_ctx(request)
-    if ctx.settings.live_mode:
-        raise ProblemError(403, "SANDBOX_ONLY", "Clock control disabled", "Only available in sandbox_local mode")
+    if not ctx.settings.dpi_simulated:
+        raise ProblemError(
+            403,
+            "SANDBOX_ONLY",
+            "Clock control disabled",
+            "Only available while government DPI is simulated (not in production_nic)",
+        )
     if body.reset:
         now, cleared = ctx.clock.reset()
         await rebase_sandbox_after_clock_reset(ctx, now, cleared)
@@ -344,8 +350,13 @@ async def clock_advance(body: ClockAdvance, request: Request) -> dict[str, Any]:
 async def clock_reset(request: Request) -> dict[str, Any]:
     """Sandbox-only reset of statutory simulated clock back to 0h NTP wall-clock."""
     ctx = get_ctx(request)
-    if ctx.settings.live_mode:
-        raise ProblemError(403, "SANDBOX_ONLY", "Clock control disabled", "Only available in sandbox_local mode")
+    if not ctx.settings.dpi_simulated:
+        raise ProblemError(
+            403,
+            "SANDBOX_ONLY",
+            "Clock control disabled",
+            "Only available while government DPI is simulated (not in production_nic)",
+        )
     now, cleared = ctx.clock.reset()
     await rebase_sandbox_after_clock_reset(ctx, now, cleared)
     cases_after = await list_cases(ctx, emit_sse=False)

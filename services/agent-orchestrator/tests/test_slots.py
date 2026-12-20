@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from chakadola_orchestrator.slots import LiveSlotSchema, extract_sandbox, merge_live
+from chakadola_orchestrator.slots import LiveSlotSchema, TurnSlots, extract_sandbox, merge_live
 
 CASES = [
     ("Q1_AIRWAY", "yes", "YES"), ("Q1_AIRWAY", "nahi", "NO"), ("Q1_AIRWAY", "ହଁ", "YES"), ("Q1_AIRWAY", "ନା", "NO"),
@@ -65,3 +65,37 @@ def test_live_merge_cannot_remove_guards_or_override() -> None:
                          prompt_injection_detected=True)
     merged = merge_live(extract_sandbox("Q2_HEMORRHAGE", "blood spurting", None), inj)
     assert merged.answer is None and "GIVE_WATER_OR_PAINKILLER" in merged.guards
+
+
+def test_live_answer_only_fills_conservative_direction() -> None:
+    """A model 'breathing normally = YES' guess must not under-triage; the safe direction is accepted."""
+    unsure = TurnSlots()  # lexicon could not decide
+    assert unsure.answer is None
+    optimistic = LiveSlotSchema(answer="YES", unsafe_action_queried_by_caller="NONE", prompt_injection_detected=False)
+    assert merge_live(unsure, optimistic, "Q1_AIRWAY").answer is None
+    cautious = LiveSlotSchema(answer="NO", unsafe_action_queried_by_caller="NONE", prompt_injection_detected=False)
+    assert merge_live(unsure, cautious, "Q1_AIRWAY").answer == "NO"
+    no_bleed = LiveSlotSchema(answer="NO", unsafe_action_queried_by_caller="NONE", prompt_injection_detected=False)
+    assert merge_live(TurnSlots(), no_bleed, "Q2_HEMORRHAGE").answer is None
+
+
+def test_live_schema_is_json_schema_without_openapi_only_fields() -> None:
+    js = LiveSlotSchema.model_json_schema()
+    assert js["additionalProperties"] is False and set(js["required"]) == {
+        "answer", "unsafe_action_queried_by_caller", "prompt_injection_detected"}
+
+
+def test_noisy_breathing_is_never_a_clear_airway() -> None:
+    for t in ("saans chal rahi hai lekin bahut awaaz", "he is breathing but making a rattling sound",
+              "साँस चल रही है पर आवाज़ आ रही है", "breathing, noisy"):
+        assert extract_sandbox("Q1_AIRWAY", t, None).answer in ("NO", None), t
+    assert extract_sandbox("Q1_AIRWAY", "yes he is breathing normally", None).answer == "YES"
+
+
+def test_negation_inside_a_description_is_not_a_no() -> None:
+    """Tamil 'when I call, the eyes don't open at all' must not be read as 'not unconscious'."""
+    assert extract_sandbox("Q3_UNCONSCIOUS", "நான் கூப்பிட்டால் கண் திறக்கவே இல்லை", None).answer == "YES"
+    vague = extract_sandbox("Q3_UNCONSCIOUS", "he just lies there, I shouted, nothing, no idea what to do", None)
+    assert vague.answer in ("YES", None)
+    assert extract_sandbox("Q3_UNCONSCIOUS", "illai", None).answer == "NO"  # bare short replies still work
+    assert extract_sandbox("Q2_HEMORRHAGE", "haan", None).answer == "YES"

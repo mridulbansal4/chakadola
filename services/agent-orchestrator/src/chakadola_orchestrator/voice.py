@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -44,16 +45,34 @@ class AudioBank:
     def path(self, lang: str, protocol_id: str) -> Path | None:
         if lang not in SARVAM_LANG or not protocol_id.replace("_", "").isalnum():
             return None
-        p = self.root / lang / f"{protocol_id}.wav"
-        return p if p.is_file() else None
+        for ext in (".opus", ".wav"):  # Opus bank (build_audio_bank.py + ffmpeg) preferred, WAV fallback
+            p = self.root / lang / f"{protocol_id}{ext}"
+            if p.is_file():
+                return p
+        return None
+
+
+def audio_kind(audio: bytes) -> tuple[str, str]:
+    """(filename, mime) from magic bytes: browsers record WebM/Ogg Opus, some devices send WAV."""
+    if audio[:4] == b"RIFF":
+        return "turn.wav", "audio/wav"
+    if audio[:4] == b"\x1a\x45\xdf\xa3":
+        return "turn.webm", "audio/webm"
+    if audio[:3] == b"ID3" or audio[:2] == b"\xff\xfb":
+        return "turn.mp3", "audio/mpeg"
+    return "turn.ogg", "audio/ogg"
 
 
 class SarvamClient:
     def __init__(self, api_key: str | None, transport: httpx.AsyncBaseTransport | None = None,
-                 stt_model: str = "saaras:v3", tts_model: str = "bulbul:v2") -> None:
+                 stt_model: str | None = None, tts_model: str | None = None) -> None:
         self.api_key = api_key
-        self.stt_model, self.tts_model = stt_model, tts_model
-        self.client = httpx.AsyncClient(base_url=SARVAM_BASE, transport=transport, timeout=1.8)
+        # bulbul:v2 was retired by Sarvam (HTTP 400 "deprecated"); v3 is the current TTS model.
+        self.stt_model = stt_model or os.getenv("SARVAM_STT_MODEL") or "saaras:v3"
+        self.tts_model = tts_model or os.getenv("SARVAM_TTS_MODEL") or "bulbul:v3"
+        # Measured: STT ~1-2 s, TTS ~1-3 s per catalog sentence. Tier-1 local audio stays the primary path.
+        self.client = httpx.AsyncClient(base_url=SARVAM_BASE, transport=transport,
+                                        timeout=httpx.Timeout(6.0, connect=2.0))
 
     @property
     def configured(self) -> bool:
@@ -81,7 +100,7 @@ class SarvamClient:
         try:
             r = await self.client.post(
                 "/text-to-speech", headers={"api-subscription-key": str(self.api_key)},
-                json={"inputs": [msg.text], "target_language_code": SARVAM_LANG[msg.language_code],
+                json={"text": msg.text, "target_language_code": SARVAM_LANG[msg.language_code],
                       "model": self.tts_model},
             )
             r.raise_for_status()
@@ -162,7 +181,8 @@ class VoiceStack:
     async def tts(self, protocol_id: str, lang: str) -> tuple[bytes | None, str]:
         if not self.live_mode:
             return None, "sandbox_local"
-        for name, adapter in (("sarvam_bulbul_v2", self.sarvam), ("bhashini_iitm_tts", self.bhashini)):
+        for name, adapter in ((f"sarvam_{self.sarvam.tts_model.replace(':', '_')}", self.sarvam),
+                              ("bhashini_iitm_tts", self.bhashini)):
             audio = await adapter.synthesize_catalog(self.catalog, protocol_id, lang)
             if audio:
                 return audio, name

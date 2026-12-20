@@ -136,7 +136,7 @@ async def triage_turn(ctx: AppContext, incident_id: str, body: dict[str, Any]) -
         )
         slots = extract_sandbox(server_node, transcript, body.get("button_override"))
         if red and ctx.live.enabled() and (slots.answer is None or not slots.guards):
-            slots = merge_live(slots, await ctx.live.extract_slots(server_node, red))
+            slots = merge_live(slots, await ctx.live.extract_slots(server_node, red), server_node)
         if stale_answered:
             slots = TurnSlots(
                 answer=None, guards=list(slots.guards),

@@ -199,7 +199,8 @@ def main() -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(create_app(), host="0.0.0.0", port=8080)
+    host, _, port = os.getenv("AGENT_ORCHESTRATOR_BIND", "0.0.0.0:8080").rpartition(":")
+    uvicorn.run(create_app(), host=host or "0.0.0.0", port=int(port or 8080))
 
 
 if __name__ == "__main__":
