@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { formatLatency, formatPct } from "@/lib/format";
 import type { RunRecord } from "./use-replay";
@@ -10,9 +9,9 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
       <CardTitle
         id="runs-title"
         aside={
-          <Badge tone="neutral">
-            <span className="font-mono tabular">{runs.length}</span>&nbsp;{runs.length === 1 ? "run" : "runs"}
-          </Badge>
+          <span className="font-mono text-xs tabular text-ink-muted">
+            {runs.length} {runs.length === 1 ? "run" : "runs"}
+          </span>
         }
       >
         Measured replay ledger
@@ -37,7 +36,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
               <th scope="col" className="py-3 pr-4 font-medium">Gateway RTT</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-hairline">
             {runs.map((r) => {
               const faultLabels = [
                 r.faults.cut4g ? "Cut 4G" : null,
@@ -51,16 +50,22 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
                   : null;
 
               return (
-                <tr key={r.at} className="border-b border-hairline last:border-0">
+                <tr key={r.at} className="transition-colors duration-150 hover:bg-surface-subtle">
                   <td className="py-3.5 pr-4 whitespace-nowrap">
                     <span className="font-mono font-semibold text-ink">{r.clip}</span>
-                    <span className="ml-1.5 text-xs text-ink-muted">({r.language})</span>
+                    <span className="ml-1.5 font-mono text-xs text-ink-muted">({r.language})</span>
                   </td>
-                  <td className="py-3.5 pr-4">
+                  <td className="py-3.5 pr-4 text-xs">
                     {faultLabels.length ? (
-                      <Badge tone={r.faults.ctDown ? "critical" : "urgent"}>{faultLabels.join(" + ")}</Badge>
+                      <span className="inline-flex items-center gap-1.5 text-ink">
+                        <span
+                          aria-hidden="true"
+                          className={`size-1.5 shrink-0 rounded-full ${r.faults.ctDown ? "bg-p1" : "bg-p2"}`}
+                        />
+                        <span>{faultLabels.join(" + ")}</span>
+                      </span>
                     ) : (
-                      <Badge tone="ready">Nominal</Badge>
+                      <span className="text-ink-muted">Nominal</span>
                     )}
                   </td>
                   <td className="py-3.5 pr-4 text-ink">
@@ -70,7 +75,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
                       <>
                         <span>{r.summary.chakadola.hospital ?? "not reported"}</span>
                         {r.summary.chakadola.pitstop ? (
-                          <span className="ml-1.5 text-xs text-p2">via {r.summary.chakadola.pitstop}</span>
+                          <span className="ml-1.5 text-xs text-ink-muted">via {r.summary.chakadola.pitstop}</span>
                         ) : null}
                       </>
                     )}

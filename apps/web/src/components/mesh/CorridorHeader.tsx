@@ -5,7 +5,6 @@ import {
   Droplets,
   Radio,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -244,7 +243,7 @@ export function CorridorHeader({
           busy={simState === "busy"}
           activeLabel={simLabel}
           reserveLabels={SIMULATE_LABELS}
-          icon={<Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />}
+          icon={<Activity size={16} strokeWidth={1.5} aria-hidden="true" />}
         />
         <ActionPill
           tone="chip"
@@ -253,7 +252,7 @@ export function CorridorHeader({
           busy={aisState === "busy"}
           activeLabel={aisLabel}
           reserveLabels={AIS140_LABELS}
-          icon={<Radio size={15} strokeWidth={1.75} aria-hidden="true" />}
+          icon={<Radio size={16} strokeWidth={1.5} aria-hidden="true" />}
         />
         <ActionPill
           tone="ghost"
@@ -262,7 +261,7 @@ export function CorridorHeader({
           busy={exportState === "busy"}
           activeLabel={exportLabel}
           reserveLabels={EXPORT_LABELS}
-          icon={<Download size={15} strokeWidth={1.75} aria-hidden="true" />}
+          icon={<Download size={16} strokeWidth={1.5} aria-hidden="true" />}
         />
       </PageHeading>
 
@@ -271,41 +270,39 @@ export function CorridorHeader({
           data-testid="corridor-action-readout"
           role="status"
           aria-live="polite"
-          className={`mb-4 flex items-center justify-between gap-3 rounded-pill border px-4 py-2 text-xs ${
-            feedback.tone === "ok"
-              ? "border-hairline bg-surface text-ink-2"
-              : "border-p1 bg-surface text-p1"
+          className={`mb-4 flex items-center justify-between gap-3 border-y border-border-subtle py-2 text-xs ${
+            feedback.tone === "ok" ? "text-ink-2" : "text-p1"
           }`}
         >
           <span className="min-w-0 truncate font-mono tabular">{feedback.text}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="shrink-0 cursor-pointer rounded-pill px-2 py-1 text-xs font-medium text-ink-muted hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            className="inline-flex min-h-[28px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
           >
             Dismiss
           </button>
         </div>
       ) : null}
 
-      {/* Spacious 4-Column KPI Strip: zero corner badges, single-line non-wrapping primary figures */}
+      {/* Architectural 4-Column KPI Strip: monochrome 1.5-stroke icons, 4px-grid rhythm, semantic dot only on live incident */}
       <section
         aria-label="Corridor live telemetry"
-        className="my-6 grid grid-cols-2 gap-3.5 sm:gap-5 xl:grid-cols-4"
+        className="my-6 grid grid-cols-2 gap-4 sm:gap-5 xl:grid-cols-4"
       >
         <div className="bezel-card flex min-w-0 flex-col justify-between gap-2 rounded-card p-4 sm:p-5">
-          <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ink-2">
-            <Activity
-              size={15}
-              strokeWidth={1.75}
-              className={incidents.length > 0 ? "shrink-0 text-p1" : "shrink-0 text-ink-muted"}
-              aria-hidden="true"
-            />
-            <span className="truncate whitespace-nowrap">Active incidents</span>
+          <div className="flex min-w-0 items-center justify-between gap-2 text-[13px] font-medium text-ink-2">
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <Activity size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
+              <span className="truncate whitespace-nowrap">Active incidents</span>
+            </span>
+            {incidents.length > 0 ? (
+              <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-p1" />
+            ) : null}
           </div>
           <p
             data-kpi-primary
-            className="font-mono tabular text-[26px] leading-[34px] font-semibold tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
+            className="font-mono tabular text-[26px] leading-[34px] font-medium tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
           >
             {incidents.length}
           </p>
@@ -318,12 +315,12 @@ export function CorridorHeader({
 
         <div className="bezel-card flex min-w-0 flex-col justify-between gap-2 rounded-card p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ink-2">
-            <Stethoscope size={15} strokeWidth={1.75} className="shrink-0 text-p3" aria-hidden="true" />
+            <Stethoscope size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
             <span className="truncate whitespace-nowrap">Verified TPL bays</span>
           </div>
           <p
             data-kpi-primary
-            className="font-mono tabular text-[26px] leading-[34px] font-semibold tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
+            className="font-mono tabular text-[26px] leading-[34px] font-medium tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
           >
             {tplVerifiedCentres.length}
             <span className="text-[18px] font-normal text-ink-muted"> / {definitiveCentres.length}</span>
@@ -335,12 +332,12 @@ export function CorridorHeader({
 
         <div className="bezel-card flex min-w-0 flex-col justify-between gap-2 rounded-card p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ink-2">
-            <Droplets size={15} strokeWidth={1.75} className="shrink-0 text-p1" aria-hidden="true" />
+            <Droplets size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
             <span className="truncate whitespace-nowrap">O-negative stock</span>
           </div>
           <p
             data-kpi-primary
-            className="font-mono tabular text-[26px] leading-[34px] font-semibold tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
+            className="font-mono tabular text-[26px] leading-[34px] font-medium tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
           >
             {bloodStats.totalONeg}
             <span className="ml-1.5 font-sans text-[14px] font-normal text-ink-muted">units</span>
@@ -352,12 +349,12 @@ export function CorridorHeader({
 
         <div className="bezel-card flex min-w-0 flex-col justify-between gap-2 rounded-card p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-ink-2">
-            <ShieldCheck size={15} strokeWidth={1.75} className="shrink-0 text-sealed" aria-hidden="true" />
+            <ShieldCheck size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
             <span className="truncate whitespace-nowrap">PM-RAHAT SLA</span>
           </div>
           <p
             data-kpi-primary
-            className="font-mono tabular text-[26px] leading-[34px] font-semibold tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
+            className="font-mono tabular text-[26px] leading-[34px] font-medium tracking-tight whitespace-nowrap text-ink sm:text-[30px] sm:leading-[36px]"
           >
             ₹1.5L
           </p>

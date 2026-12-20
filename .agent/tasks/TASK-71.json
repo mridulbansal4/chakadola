@@ -1,0 +1,14 @@
+{
+  "id": "TASK-71",
+  "title": "Add Dynamic-Island Scroll Capsule in LandingHeader, Unbox Hero Lockup/Rubric & Polish 3D Stage HUD",
+  "steps": [
+    "Compress LandingHeader smoothly from 1400px bar into a <=980px floating frosted-glass capsule on scroll (hysteresis 40px/14px) with grid-rows-[0fr] announcement collapse.",
+    "Unbox HeroVortexSection lockup and rubric line + add useScroll/useSpring exit compression.",
+    "Upgrade Chakadola3DOrbitalStage maximize-in/minimize-out scroll springs and replace multi-color 3D callout borders with neutral obsidian hairlines."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck",
+  "verified_by": "Live Chromium verified 1400px -> <=980px -> 1400px capsule physics & 0px internal/page overflow",
+  "status": "done",
+  "passes": true,
+  "notes": "Uniform 16px/18px strokeWidth={1.5} monochrome icons and 0px hover movement."
+}

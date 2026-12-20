@@ -1,0 +1,14 @@
+{
+  "id": "TASK-70",
+  "title": "Sync ui-ux-pro-max & .21st Design Context, Add Zero-Hover-Jump Lint Gate & Fluid Shell Compression",
+  "steps": [
+    "Persist design-system/chakadola/MASTER.md, .21st/design.json, .21st/DESIGN.md, and packages/design-tokens/21st-theme.css, and add zero-hover-movement regex gate in apps/web/scripts/lint-design.mjs.",
+    "Refine tokens.css & globals.css (.disclosure-collapse grid-template-rows, .press scale(0.98) with 0px hover shift, prefers-reduced-transparency/contrast).",
+    "Unbox Badge/States/Telemetry/JudgeVerifyModal, animate Rail 288px <-> 72px spring compression, and add compositor-only TopBar scroll-edge glass."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test",
+  "verified_by": "0 lint:design & static-audit violations, 51/51 web Vitest, live Rail & TopBar physics verified",
+  "status": "done",
+  "passes": true,
+  "notes": "Mechanically prevents hover translation/scaling across apps/web/src/**."
+}

@@ -1,0 +1,14 @@
+{
+  "id": "TASK-79",
+  "title": "Rebuild Web & PWA Containers, Audit Zero-Hover & Apple Scroll/Drag Physics, Pass 24/24 WCAG & Seal Zip",
+  "steps": [
+    "Pass static-audit.mjs, just verify (76 Rust, 124+40 Py, 51+62 Vitest, 9 Next routes, 5.67 MB PWA), just evals (10/10), rebuild web + rakshak-pwa containers (7/7 healthy), just contract (18/18), 24/24 WCAG 2.2 AA, and 1/1 offline E2E.",
+    "Verify 0px hover movement (<0.5px delta), Dynamic-Island capsule scroll physics (1400px <-> <=980px), 1:1 pointer-drag slider snap, Odisha/Rail/TopBar/Theater compression, and capture 6 unslop-*.png screenshots.",
+    "Sync README.md & ci.yml (51 web Vitest), hydrate TASK-70..TASK-79 ledger, commit cleanly locally, and clean-room verify dist-submission/chakadola_repo.zip."
+  ],
+  "spec_pass_command": "just verify && just contract && pnpm --filter @chakadola/web test:a11y && pnpm --filter @chakadola/rakshak-pwa test:e2e && python scripts/package_unstop_submission.py",
+  "verified_by": "All gates 100% green; 0px hover shift & smooth scroll/drag/theater physics verified in Chromium; clean-room zip sealed",
+  "status": "done",
+  "passes": true,
+  "notes": "Caught and verified pre-Docker fixes for TopBar compositor-only transition and 980px capsule internal fit."
+}

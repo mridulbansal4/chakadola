@@ -1,16 +1,14 @@
 "use client";
-import { Check, CheckCircle2, Droplets, Search, X, XCircle } from "lucide-react";
+import { Check, Search, X, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { capabilityOf, type Capability } from "@/lib/hospitals";
 import type { HospitalState } from "@/lib/seed";
 import type { BloodUnits } from "./use-mesh-data";
 
-const TONE: Record<Capability, BadgeTone> = { ready: "ready", degraded: "urgent", down: "critical" };
-const SHORT_STATUS: Record<Capability, string> = {
-  ready: "TPL ready",
-  degraded: "Partial",
-  down: "Bypass",
+const STATUS_STYLE: Record<Capability, { dot: string; text: string; label: string }> = {
+  ready: { dot: "bg-p3", text: "text-p3", label: "Ready" },
+  degraded: { dot: "bg-p2", text: "text-p2", label: "Partial" },
+  down: { dot: "bg-p1", text: "text-p1", label: "Bypass" },
 };
 
 type HospitalFilter = "all" | "level1" | "ct_neuro" | "pm_rahat";
@@ -82,7 +80,7 @@ export function HospitalList({
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="hosp-title" className="text-[17px] font-[540] tracking-[-0.01em] text-ink">
+          <h2 id="hosp-title" className="text-[17px] font-medium tracking-[-0.01em] text-ink">
             CoERS TPL &amp; e-RaktKosh capability
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -93,27 +91,27 @@ export function HospitalList({
 
         <div className="relative w-full sm:w-60">
           <Search
-            size={15}
-            strokeWidth={1.75}
+            size={16}
+            strokeWidth={1.5}
             aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-icon"
           />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search hospital or HFR…"
+            placeholder="Search hospital or HFR"
             aria-label="Search NH-16 hospitals by name, district, or HFR ID"
-            className="h-9 w-full rounded-pill border border-hairline bg-surface-subtle pl-9 pr-8 text-base text-ink placeholder:text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:text-sm"
+            className="h-9 w-full rounded-pill border border-hairline bg-surface-subtle pl-9 pr-8 text-base text-ink placeholder:text-ink-muted outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:text-sm"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear hospital search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-pill p-1 text-ink-muted hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              className="absolute right-1.5 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
             >
-              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
           ) : null}
         </div>
@@ -128,8 +126,10 @@ export function HospitalList({
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(chip.id)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs font-medium outline-none transition-[transform,scale,background-color,color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
-                active ? "bg-action text-on-action" : "bg-chip text-ink hover:bg-surface-subtle"
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                active
+                  ? "bg-action text-on-action"
+                  : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
               }`}
             >
               <span>{chip.label}</span>
@@ -147,26 +147,27 @@ export function HospitalList({
       >
         <table className="w-full min-w-[620px] table-fixed border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-surface text-xs text-ink-muted">
-            <tr className="border-b border-hairline">
-              <th scope="col" className="w-[38%] py-3 pr-3 font-medium">Hospital</th>
-              <th scope="col" className="w-[13%] py-3 pr-2 font-medium">Tier</th>
+            <tr className="border-b border-border-subtle">
+              <th scope="col" className="w-[40%] py-3 pr-3 font-medium">Hospital</th>
+              <th scope="col" className="w-[12%] py-3 pr-2 font-medium">Tier</th>
               <th scope="col" className="w-[10%] py-3 pr-2 font-medium">CT</th>
               <th scope="col" className="w-[11%] py-3 pr-2 font-medium">Neuro</th>
-              <th scope="col" className="w-[9%] py-3 pr-2 text-right font-medium">Vents</th>
+              <th scope="col" className="w-[8%] py-3 pr-2 text-right font-medium">Vents</th>
               <th scope="col" className="w-[9%] py-3 pr-3 text-right font-medium">O-neg</th>
               <th scope="col" className="w-[10%] py-3 text-right font-medium">Status</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-border-subtle">
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-8 text-center text-sm text-ink-muted">
-                  No NH-16 facilities match the current filter.
+                  No NH-16 facilities match the current filter
                 </td>
               </tr>
             ) : (
               filtered.map((h) => {
                 const cap = capabilityOf(h);
+                const status = STATUS_STYLE[cap];
                 const oNeg = bloodByFacility[h.hfr_id]?.o_neg_prbc_units ?? 0;
                 const isChc = h.tpl_tier === "LEVEL_4_CHC";
                 const isOptimal = optimalHfrId === h.hfr_id;
@@ -175,47 +176,57 @@ export function HospitalList({
                 return (
                   <tr
                     key={h.hfr_id}
-                    className={`border-b border-hairline last:border-0 transition-colors duration-150 ${
+                    className={`transition-colors duration-150 ${
                       isOptimal || isPitstop ? "bg-surface-subtle" : "hover:bg-surface-subtle"
                     }`}
                   >
-                    <th scope="row" className="py-3.5 pr-3 font-medium text-ink">
+                    <th scope="row" className="py-3 pr-3 font-medium text-ink">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="truncate">{h.name}</span>
-                        {isOptimal ? <Badge tone="info">Optimal</Badge> : null}
-                        {isPitstop ? <Badge tone="urgent">Pit-stop</Badge> : null}
+                        {isOptimal ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium text-p3">
+                            <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-p3" />
+                            Optimal
+                          </span>
+                        ) : null}
+                        {isPitstop ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium text-p2">
+                            <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-p2" />
+                            Pit-stop
+                          </span>
+                        ) : null}
                       </div>
                       <span className="mt-0.5 block truncate font-mono tabular text-xs font-normal text-ink-muted">
                         {h.district} · {h.hfr_id}
                       </span>
                     </th>
 
-                    <td className="py-3.5 pr-2 whitespace-nowrap text-xs font-medium text-ink-2">
+                    <td className="py-3 pr-2 font-mono text-xs whitespace-nowrap text-ink-muted">
                       {formatTierLabel(h.tpl_tier)}
                     </td>
 
-                    <td className="py-3.5 pr-2 whitespace-nowrap">
+                    <td className="py-3 pr-2 whitespace-nowrap">
                       {isChc ? (
                         <span className="text-xs text-ink-muted">Airway</span>
                       ) : h.ct_functional ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-p3">
-                          <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <Check size={16} strokeWidth={1.5} aria-hidden="true" />
                           Up
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-p1">
-                          <XCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <XCircle size={16} strokeWidth={1.5} aria-hidden="true" />
                           Down
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3.5 pr-2 whitespace-nowrap">
+                    <td className="py-3 pr-2 whitespace-nowrap">
                       {isChc ? (
                         <span className="text-xs text-ink-muted">8m bay</span>
                       ) : h.neurosurgeon_on_call ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-p3">
-                          <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <Check size={16} strokeWidth={1.5} aria-hidden="true" />
                           Yes
                         </span>
                       ) : (
@@ -223,24 +234,23 @@ export function HospitalList({
                       )}
                     </td>
 
-                    <td className="py-3.5 pr-2 text-right font-mono tabular text-xs whitespace-nowrap text-ink">
+                    <td className="py-3 pr-2 text-right font-mono tabular text-xs whitespace-nowrap text-ink">
                       {isChc ? "—" : h.icu_ventilators_free}
                     </td>
 
-                    <td className="py-3.5 pr-3 text-right whitespace-nowrap">
-                      <span className="inline-flex items-center justify-end gap-1 font-mono tabular text-xs font-medium text-ink">
-                        <Droplets
-                          size={12}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                          className={oNeg >= 2 ? "text-p1" : "text-ink-muted"}
-                        />
-                        {oNeg}
-                      </span>
+                    <td
+                      className={`py-3 pr-3 text-right font-mono tabular text-xs whitespace-nowrap ${
+                        oNeg >= 2 ? "font-medium text-ink" : "text-ink-muted"
+                      }`}
+                    >
+                      {oNeg}
                     </td>
 
-                    <td className="py-3.5 text-right whitespace-nowrap">
-                      <Badge tone={TONE[cap]}>{SHORT_STATUS[cap]}</Badge>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      <span className={`inline-flex items-center justify-end gap-1.5 text-xs font-medium ${status.text}`}>
+                        <span aria-hidden="true" className={`inline-block size-1.5 rounded-full ${status.dot}`} />
+                        <span>{status.label}</span>
+                      </span>
                     </td>
                   </tr>
                 );

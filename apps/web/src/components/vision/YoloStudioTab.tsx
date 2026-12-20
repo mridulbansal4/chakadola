@@ -2,18 +2,22 @@
 
 import {
   ArrowRight,
+  CheckCircle2,
+  ChevronDown,
   Crosshair,
   Eye,
   Film,
   FlaskConical,
   Gauge,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   Radio,
   ShieldCheck,
-  Sparkles,
   Upload,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle, Divider } from "@/components/ui/Card";
@@ -34,7 +38,7 @@ import {
   type VisionInspectionResponse,
 } from "./vision-types";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 interface CanvasPalette {
   bg: string;
@@ -128,6 +132,8 @@ function drawCornerBrackets(
 export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId }) {
   const fileInputId = useId();
   const scrubberId = useId();
+  const keyframesPanelId = useId();
+  const reducedMotion = useReducedMotion();
 
   const [selectedClip, setSelectedClip] = useState<ClipId | null>(initialClipId);
   const [uploadedName, setUploadedName] = useState<string | null>(null);
@@ -142,6 +148,8 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
   const [showVectors, setShowVectors] = useState(true);
   const [showDpdp, setShowDpdp] = useState(true);
   const [dragActive, setDragActive] = useState(false);
+  const [theaterMode, setTheaterMode] = useState(false);
+  const [keyframesOpen, setKeyframesOpen] = useState(true);
 
   const [dispatchState, setDispatchState] = useState<
     | { kind: "idle" }
@@ -561,6 +569,10 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
 
   const activeClipMeta = VISION_CLIPS.find((c) => c.id === selectedClip) ?? null;
 
+  const springTransition = reducedMotion
+    ? { duration: 0 }
+    : ({ type: "spring", bounce: 0, duration: 0.34 } as const);
+
   return (
     <div className="flex flex-col gap-6">
       {/* Clip selector & multipart .mp4 upload strip */}
@@ -600,7 +612,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
             size="sm"
             tone={uploadedName ? "sky" : "ghost"}
             className="min-h-[36px]"
-            icon={<Upload {...ICON} />}
+            icon={<Upload {...ICON} className={uploadedName ? "text-on-sky" : "text-ink-icon"} />}
             onClick={() => fileInputRef.current?.click()}
           >
             {uploadedName ? `Uploaded: ${uploadedName.slice(0, 20)}` : "Upload .mp4"}
@@ -612,7 +624,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
             data-testid="vision-mp4-selftest"
             busy={selfTestState.kind === "busy"}
             busyLabel="Testing .mp4 upload…"
-            icon={<FlaskConical {...ICON} />}
+            icon={<FlaskConical {...ICON} className="text-ink-icon" />}
             onClick={() => void handleMp4SelfTest()}
           >
             Self-test .mp4 upload
@@ -622,7 +634,7 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
 
       {selfTestState.kind === "verified" ? (
         <div role="status" className="flex flex-wrap items-center gap-2">
-          <Badge tone="sealed" icon={<ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />}>
+          <Badge tone="sealed" icon={<ShieldCheck {...ICON} />}>
             Multipart upload verified · DPDP RAM-redacted · {selfTestState.frames} frames
           </Badge>
         </div>
@@ -639,532 +651,598 @@ export function YoloStudioTab({ initialClipId = "A" }: { initialClipId?: ClipId 
         />
       ) : null}
 
-      {/* Main 8/4 Workbench Grid */}
+      {/* Main Workbench Grid (smooth Theater Maximize / Minimize expansion) */}
       <div className="grid items-start gap-6 xl:grid-cols-12">
-        {/* Left 8 cols: 16:9 Tactical Vision Canvas + Synchronized Temporal Signal Chart */}
-        <Card className="xl:col-span-8">
-          <CardTitle
-            subtitle={
-              uploadedName
-                ? `Multipart in-RAM upload (${uploadedName}) · zero unredacted frames persisted`
-                : `${activeClipMeta?.fullTitle ?? inspection?.title ?? "Dashcam sequence"} · CC BY-NC 4.0 real dashcam`
-            }
-            aside={
-              status === "loading" ? (
-                <LoadingState label="Running YOLO11n ONNX" />
-              ) : inspection ? (
-                <Badge tone="neutral">
-                  {inspection.width}×{inspection.height} · {timeline.length} redacted frames
-                </Badge>
-              ) : null
-            }
-          >
-            Tactical vision &amp; optical-flow viewport
-          </CardTitle>
-
-          {/* 16:9 Canvas Stage + Drag-and-Drop Zone */}
-          <div
-            ref={stageWrapRef}
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!dragActive) setDragActive(true);
-            }}
-            onDragLeave={() => setDragActive(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragActive(false);
-              const f = e.dataTransfer.files?.[0];
-              if (f) void runUploadInspection(f);
-            }}
-            className={`relative aspect-video w-full overflow-clip rounded-2xl bg-canvas-warm transition-colors duration-150 ${
-              dragActive ? "ring-2 ring-[var(--ring-focus)]" : ""
-            }`}
-          >
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={360}
-              role="img"
-              aria-label={
-                inspection
-                  ? `Redacted dashcam viewport for ${inspection.title}, frame ${safeIdx + 1} of ${timeline.length}, ${
-                      currentFrame?.detections.length ?? 0
-                    } tracked road actors`
-                  : "Tactical dashcam viewport"
+        {/* Left Stage: 16:9 Tactical Vision Canvas + Synchronized Temporal Signal Chart */}
+        <motion.div
+          layout={reducedMotion ? false : "position"}
+          transition={springTransition}
+          className={theaterMode ? "min-w-0 xl:col-span-12" : "min-w-0 xl:col-span-8"}
+        >
+          <Card>
+            <CardTitle
+              subtitle={
+                uploadedName
+                  ? `Multipart in-RAM upload (${uploadedName}) · zero unredacted frames persisted`
+                  : `${activeClipMeta?.fullTitle ?? inspection?.title ?? "Dashcam sequence"} · CC BY-NC 4.0 real dashcam`
               }
-              className="block h-full w-full object-contain"
-            />
-            {dragActive ? (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/85 text-sm font-medium text-ink">
-                Drop .mp4 video to run in-RAM YOLO11n + DPDP Sec 7(f) inspection
-              </div>
-            ) : null}
-          </div>
+              aside={
+                <div className="flex flex-wrap items-center gap-3">
+                  {status === "loading" ? (
+                    <LoadingState label="Running YOLO11n ONNX" />
+                  ) : inspection ? (
+                    <span className="font-mono text-xs tabular text-ink-muted">
+                      {inspection.width}×{inspection.height} · {timeline.length} redacted frames
+                    </span>
+                  ) : null}
 
-          {/* Transport + Layer Controls */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={timeline.length <= 1}
-                onClick={() => setPlaying((p) => !p)}
-                className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-[13px] font-medium text-on-action disabled:cursor-default disabled:opacity-50"
-              >
-                <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
-                  <Pause {...ICON} />
-                  Pause
-                </span>
-                <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
-                  <Play {...ICON} />
-                  Play
-                </span>
-                <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
-                  {playing ? <Pause {...ICON} /> : <Play {...ICON} />}
-                  {playing ? "Pause" : "Play"}
-                </span>
-              </button>
-
-              <Pill
-                size="sm"
-                tone={slowMo ? "sky" : "chip"}
-                aria-pressed={slowMo}
-                icon={<Gauge {...ICON} />}
-                onClick={() => setSlowMo((s) => !s)}
-              >
-                0.25x impact slow-mo
-              </Pill>
-
-              <Pill
-                size="sm"
-                tone="chip"
-                disabled={timeline.length === 0}
-                icon={<Crosshair {...ICON} />}
-                onClick={() => {
-                  if (!inspection || timeline.length === 0) return;
-                  setPlaying(false);
-                  setFrameIdx(findNearestFrameIndex(timeline, inspection.impact_t_s));
-                }}
-              >
-                Jump to T0
-              </Pill>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Canvas overlay layers">
-              <Pill
-                size="sm"
-                tone={showBoxes ? "secondary" : "ghost"}
-                aria-pressed={showBoxes}
-                icon={<Eye {...ICON} />}
-                onClick={() => setShowBoxes((v) => !v)}
-              >
-                YOLO11 boxes
-              </Pill>
-              <Pill
-                size="sm"
-                tone={showVectors ? "secondary" : "ghost"}
-                aria-pressed={showVectors}
-                onClick={() => setShowVectors((v) => !v)}
-              >
-                Velocity vectors
-              </Pill>
-              <Pill
-                size="sm"
-                tone={showDpdp ? "secondary" : "ghost"}
-                aria-pressed={showDpdp}
-                icon={<ShieldCheck {...ICON} />}
-                onClick={() => setShowDpdp((v) => !v)}
-              >
-                DPDP blur zones
-              </Pill>
-            </div>
-          </div>
-
-          {/* Accessible Frame Scrubber */}
-          <div className="mt-3 flex items-center gap-3">
-            <label htmlFor={scrubberId} className="font-mono text-xs tabular text-ink-muted">
-              {currentFrame ? `${currentFrame.t_s.toFixed(2)}s` : "0.00s"}
-            </label>
-            <input
-              id={scrubberId}
-              type="range"
-              min={0}
-              max={Math.max(0, timeline.length - 1)}
-              step={1}
-              value={safeIdx}
-              disabled={timeline.length <= 1}
-              aria-label="Timeline frame scrubber"
-              onChange={(e) => {
-                setPlaying(false);
-                setFrameIdx(Number(e.target.value));
-              }}
-              className="h-2 flex-1 cursor-pointer accent-[var(--accent-link)] disabled:cursor-default disabled:opacity-50"
-            />
-            <span className="font-mono text-xs tabular text-ink-muted">
-              {chartGeom.maxT.toFixed(1)}s · {safeIdx + 1}/{Math.max(1, timeline.length)}
-            </span>
-          </div>
-
-          <Divider />
-
-          {/* Synchronized Temporal Signal Chart */}
-          <div>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-              <span className="font-medium text-ink">Synchronized crash probability &amp; optical-flow shockwave</span>
-              <div className="flex flex-wrap items-center gap-4 font-mono tabular">
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`inline-block size-2 rounded-pill ${
-                      inspection?.is_crash ? "bg-p1" : "bg-link"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  Crash prob {currentFrame ? formatPct(currentFrame.crash_prob, 0) : "—"}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block size-2 rounded-pill bg-ink-muted" aria-hidden="true" />
-                  Flow / looming {currentFrame ? currentFrame.flow_shock.toFixed(2) : "—"}
-                </span>
-              </div>
-            </div>
-
-            <svg
-              ref={chartSvgRef}
-              viewBox={`0 0 ${chartGeom.W} ${chartGeom.H}`}
-              role="img"
-              aria-label="Temporal crash probability and optical-flow shockwave chart across video timeline"
-              onPointerDown={(e) => {
-                if (timeline.length === 0) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                scrubChartFromClientX(e.clientX);
-              }}
-              onPointerMove={(e) => {
-                if (e.buttons !== 1 || timeline.length === 0) return;
-                scrubChartFromClientX(e.clientX);
-              }}
-              className="h-32 w-full cursor-crosshair select-none rounded-2xl bg-surface-subtle"
+                  <button
+                    type="button"
+                    data-testid="vision-theater-toggle"
+                    aria-pressed={theaterMode}
+                    title={theaterMode ? "Exit theater viewport" : "Maximize theater viewport"}
+                    onClick={() => setTheaterMode((v) => !v)}
+                    className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill bg-chip px-3.5 text-[13px] font-medium text-ink hover:bg-surface-subtle"
+                  >
+                    <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                      <Minimize2 {...ICON} />
+                      Exit theater
+                    </span>
+                    <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                      <Maximize2 {...ICON} />
+                      Theater view
+                    </span>
+                    <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                      {theaterMode ? (
+                        <Minimize2 {...ICON} className="text-ink-icon" />
+                      ) : (
+                        <Maximize2 {...ICON} className="text-ink-icon" />
+                      )}
+                      {theaterMode ? "Exit theater" : "Theater view"}
+                    </span>
+                  </button>
+                </div>
+              }
             >
-              {[0, 0.5, 1].map((tick) => {
-                const y = chartGeom.yOf(tick);
-                return (
-                  <g key={tick}>
+              Tactical vision &amp; optical-flow viewport
+            </CardTitle>
+
+            {/* 16:9 Canvas Stage + Drag-and-Drop Zone */}
+            <div
+              ref={stageWrapRef}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!dragActive) setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragActive(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f) void runUploadInspection(f);
+              }}
+              className={`relative aspect-video w-full overflow-clip rounded-2xl bg-canvas-warm transition-colors duration-150 ${
+                dragActive ? "ring-2 ring-[var(--ring-focus)]" : ""
+              }`}
+            >
+              <canvas
+                ref={canvasRef}
+                width={640}
+                height={360}
+                role="img"
+                aria-label={
+                  inspection
+                    ? `Redacted dashcam viewport for ${inspection.title}, frame ${safeIdx + 1} of ${timeline.length}, ${
+                        currentFrame?.detections.length ?? 0
+                      } tracked road actors`
+                    : "Tactical dashcam viewport"
+                }
+                className="block h-full w-full object-contain"
+              />
+              {dragActive ? (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/85 text-sm font-medium text-ink">
+                  Drop .mp4 video to run in-RAM YOLO11n + DPDP Sec 7(f) inspection
+                </div>
+              ) : null}
+            </div>
+
+            {/* Transport + Layer Controls */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={timeline.length <= 1}
+                  onClick={() => setPlaying((p) => !p)}
+                  className="press inline-grid h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-[13px] font-medium text-on-action hover:opacity-92 disabled:cursor-default disabled:opacity-50"
+                >
+                  <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                    <Pause {...ICON} />
+                    Pause
+                  </span>
+                  <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
+                    <Play {...ICON} />
+                    Play
+                  </span>
+                  <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                    {playing ? <Pause {...ICON} /> : <Play {...ICON} />}
+                    {playing ? "Pause" : "Play"}
+                  </span>
+                </button>
+
+                <Pill
+                  size="sm"
+                  tone={slowMo ? "sky" : "chip"}
+                  aria-pressed={slowMo}
+                  icon={<Gauge {...ICON} className={slowMo ? "text-on-sky" : "text-ink-icon"} />}
+                  onClick={() => setSlowMo((s) => !s)}
+                >
+                  0.25x impact slow-mo
+                </Pill>
+
+                <Pill
+                  size="sm"
+                  tone="chip"
+                  disabled={timeline.length === 0}
+                  icon={<Crosshair {...ICON} className="text-ink-icon" />}
+                  onClick={() => {
+                    if (!inspection || timeline.length === 0) return;
+                    setPlaying(false);
+                    setFrameIdx(findNearestFrameIndex(timeline, inspection.impact_t_s));
+                  }}
+                >
+                  Jump to T0
+                </Pill>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Canvas overlay layers">
+                <Pill
+                  size="sm"
+                  tone={showBoxes ? "secondary" : "ghost"}
+                  aria-pressed={showBoxes}
+                  icon={<Eye {...ICON} className="text-ink-icon" />}
+                  onClick={() => setShowBoxes((v) => !v)}
+                >
+                  YOLO11 boxes
+                </Pill>
+                <Pill
+                  size="sm"
+                  tone={showVectors ? "secondary" : "ghost"}
+                  aria-pressed={showVectors}
+                  onClick={() => setShowVectors((v) => !v)}
+                >
+                  Velocity vectors
+                </Pill>
+                <Pill
+                  size="sm"
+                  tone={showDpdp ? "secondary" : "ghost"}
+                  aria-pressed={showDpdp}
+                  icon={<ShieldCheck {...ICON} className="text-ink-icon" />}
+                  onClick={() => setShowDpdp((v) => !v)}
+                >
+                  DPDP blur zones
+                </Pill>
+              </div>
+            </div>
+
+            {/* Accessible Frame Scrubber */}
+            <div className="mt-3 flex items-center gap-3">
+              <label htmlFor={scrubberId} className="font-mono text-xs tabular text-ink-muted">
+                {currentFrame ? `${currentFrame.t_s.toFixed(2)}s` : "0.00s"}
+              </label>
+              <input
+                id={scrubberId}
+                type="range"
+                min={0}
+                max={Math.max(0, timeline.length - 1)}
+                step={1}
+                value={safeIdx}
+                disabled={timeline.length <= 1}
+                aria-label="Timeline frame scrubber"
+                onChange={(e) => {
+                  setPlaying(false);
+                  setFrameIdx(Number(e.target.value));
+                }}
+                className="h-2 flex-1 cursor-pointer accent-[var(--accent-link)] disabled:cursor-default disabled:opacity-50"
+              />
+              <span className="font-mono text-xs tabular text-ink-muted">
+                {chartGeom.maxT.toFixed(1)}s · {safeIdx + 1}/{Math.max(1, timeline.length)}
+              </span>
+            </div>
+
+            <Divider />
+
+            {/* Synchronized Temporal Signal Chart */}
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                <span className="font-medium text-ink">Synchronized crash probability &amp; optical-flow shockwave</span>
+                <div className="flex flex-wrap items-center gap-4 font-mono tabular">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`inline-block size-2 rounded-pill ${
+                        inspection?.is_crash ? "bg-p1" : "bg-link"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    Crash prob {currentFrame ? formatPct(currentFrame.crash_prob, 0) : "—"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block size-2 rounded-pill bg-ink-muted" aria-hidden="true" />
+                    Flow / looming {currentFrame ? currentFrame.flow_shock.toFixed(2) : "—"}
+                  </span>
+                </div>
+              </div>
+
+              <svg
+                ref={chartSvgRef}
+                viewBox={`0 0 ${chartGeom.W} ${chartGeom.H}`}
+                role="img"
+                aria-label="Temporal crash probability and optical-flow shockwave chart across video timeline"
+                onPointerDown={(e) => {
+                  if (timeline.length === 0) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  scrubChartFromClientX(e.clientX);
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons !== 1 || timeline.length === 0) return;
+                  scrubChartFromClientX(e.clientX);
+                }}
+                className="h-32 w-full cursor-crosshair select-none rounded-2xl bg-surface-subtle"
+              >
+                {[0, 0.5, 1].map((tick) => {
+                  const y = chartGeom.yOf(tick);
+                  return (
+                    <g key={tick}>
+                      <line
+                        x1={chartGeom.padL}
+                        x2={chartGeom.W - chartGeom.padR}
+                        y1={y}
+                        y2={y}
+                        stroke="var(--border-hairline)"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={chartGeom.padL - 6}
+                        y={y + 3.5}
+                        textAnchor="end"
+                        fill="var(--ink-muted)"
+                        fontSize="9.5"
+                        fontFamily="var(--font-mono)"
+                      >
+                        {Math.round(tick * 100)}%
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {chartGeom.probArea ? (
+                  <path
+                    d={chartGeom.probArea}
+                    fill={inspection?.is_crash ? "var(--state-p1-critical)" : "var(--accent-link)"}
+                    opacity="0.11"
+                  />
+                ) : null}
+
+                {chartGeom.shockPath ? (
+                  <path
+                    d={chartGeom.shockPath}
+                    fill="none"
+                    stroke="var(--ink-muted)"
+                    strokeWidth="1.4"
+                    strokeDasharray="4 3"
+                    opacity="0.7"
+                  />
+                ) : null}
+
+                {chartGeom.probPath ? (
+                  <path
+                    d={chartGeom.probPath}
+                    fill="none"
+                    stroke={inspection?.is_crash ? "var(--state-p1-critical)" : "var(--accent-link)"}
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                ) : null}
+
+                {inspection?.impact_t_s !== null && inspection?.impact_t_s !== undefined ? (
+                  <g>
                     <line
-                      x1={chartGeom.padL}
-                      x2={chartGeom.W - chartGeom.padR}
-                      y1={y}
-                      y2={y}
-                      stroke="var(--border-hairline)"
-                      strokeWidth="1"
+                      x1={chartGeom.xOf(inspection.impact_t_s)}
+                      x2={chartGeom.xOf(inspection.impact_t_s)}
+                      y1={chartGeom.padT}
+                      y2={chartGeom.H - chartGeom.padB}
+                      stroke="var(--state-p1-critical)"
+                      strokeWidth="1.4"
+                      strokeDasharray="3 2"
                     />
                     <text
-                      x={chartGeom.padL - 6}
-                      y={y + 3.5}
-                      textAnchor="end"
+                      x={chartGeom.xOf(inspection.impact_t_s) + 4}
+                      y={chartGeom.padT + 10}
+                      fill="var(--state-p1-critical)"
+                      fontSize="9.5"
+                      fontFamily="var(--font-mono)"
+                    >
+                      T0 {inspection.impact_t_s.toFixed(1)}s
+                    </text>
+                  </g>
+                ) : null}
+
+                {currentFrame ? (
+                  <g>
+                    <line
+                      x1={chartGeom.xOf(currentFrame.t_s)}
+                      x2={chartGeom.xOf(currentFrame.t_s)}
+                      y1={chartGeom.padT}
+                      y2={chartGeom.H - chartGeom.padB}
+                      stroke="var(--ink-primary)"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx={chartGeom.xOf(currentFrame.t_s)}
+                      cy={chartGeom.yOf(currentFrame.crash_prob)}
+                      r="4"
+                      fill={inspection?.is_crash ? "var(--state-p1-critical)" : "var(--accent-link)"}
+                      stroke="var(--bg-surface)"
+                      strokeWidth="1.5"
+                    />
+                  </g>
+                ) : null}
+
+                {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                  const t = frac * chartGeom.maxT;
+                  return (
+                    <text
+                      key={frac}
+                      x={chartGeom.xOf(t)}
+                      y={chartGeom.H - 6}
+                      textAnchor={frac === 0 ? "start" : frac === 1 ? "end" : "middle"}
                       fill="var(--ink-muted)"
                       fontSize="9.5"
                       fontFamily="var(--font-mono)"
                     >
-                      {Math.round(tick * 100)}%
+                      {t.toFixed(1)}s
                     </text>
-                  </g>
-                );
-              })}
-
-              {chartGeom.probArea ? (
-                <path
-                  d={chartGeom.probArea}
-                  fill={inspection?.is_crash ? "var(--state-p1-critical)" : "var(--accent-link)"}
-                  opacity="0.11"
-                />
-              ) : null}
-
-              {chartGeom.shockPath ? (
-                <path
-                  d={chartGeom.shockPath}
-                  fill="none"
-                  stroke="var(--ink-muted)"
-                  strokeWidth="1.4"
-                  strokeDasharray="4 3"
-                  opacity="0.7"
-                />
-              ) : null}
-
-              {chartGeom.probPath ? (
-                <path
-                  d={chartGeom.probPath}
-                  fill="none"
-                  stroke={inspection?.is_crash ? "var(--state-p1-critical)" : "var(--accent-link)"}
-                  strokeWidth="2.2"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              ) : null}
-
-              {inspection?.impact_t_s !== null && inspection?.impact_t_s !== undefined ? (
-                <g>
-                  <line
-                    x1={chartGeom.xOf(inspection.impact_t_s)}
-                    x2={chartGeom.xOf(inspection.impact_t_s)}
-                    y1={chartGeom.padT}
-                    y2={chartGeom.H - chartGeom.padB}
-                    stroke="var(--state-p1-critical)"
-                    strokeWidth="1.4"
-                    strokeDasharray="3 2"
-                  />
-                  <text
-                    x={chartGeom.xOf(inspection.impact_t_s) + 4}
-                    y={chartGeom.padT + 10}
-                    fill="var(--state-p1-critical)"
-                    fontSize="9.5"
-                    fontFamily="var(--font-mono)"
-                  >
-                    T0 {inspection.impact_t_s.toFixed(1)}s
-                  </text>
-                </g>
-              ) : null}
-
-              {currentFrame ? (
-                <g>
-                  <line
-                    x1={chartGeom.xOf(currentFrame.t_s)}
-                    x2={chartGeom.xOf(currentFrame.t_s)}
-                    y1={chartGeom.padT}
-                    y2={chartGeom.H - chartGeom.padB}
-                    stroke="var(--ink-primary)"
-                    strokeWidth="1.5"
-                  />
-                  <circle
-                    cx={chartGeom.xOf(currentFrame.t_s)}
-                    cy={chartGeom.yOf(currentFrame.crash_prob)}
-                    r="4"
-                    fill={inspection?.is_crash ? "var(--state-p1-critical)" : "var(--accent-link)"}
-                    stroke="var(--bg-surface)"
-                    strokeWidth="1.5"
-                  />
-                </g>
-              ) : null}
-
-              {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-                const t = frac * chartGeom.maxT;
-                return (
-                  <text
-                    key={frac}
-                    x={chartGeom.xOf(t)}
-                    y={chartGeom.H - 6}
-                    textAnchor={frac === 0 ? "start" : frac === 1 ? "end" : "middle"}
-                    fill="var(--ink-muted)"
-                    fontSize="9.5"
-                    fontFamily="var(--font-mono)"
-                  >
-                    {t.toFixed(1)}s
-                  </text>
-                );
-              })}
-            </svg>
-          </div>
-        </Card>
-
-        {/* Right 4 cols: Forensic MOI & DPDP Dossier */}
-        <Card className="xl:col-span-4">
-          <CardTitle
-            subtitle="Mechanism-of-injury kinematics & statutory privacy proof"
-            aside={
-              inspection ? (
-                <Badge tone={inspection.is_crash ? "critical" : "ready"}>
-                  {inspection.is_crash ? "Crash confirmed" : "Non-crash rejected"} · {formatPct(inspection.confidence, 0)}
-                </Badge>
-              ) : null
-            }
-          >
-            Forensic MOI &amp; DPDP dossier
-          </CardTitle>
-
-          {/* Model provenance badges */}
-          <div className="mb-4 flex flex-wrap items-center gap-1.5">
-            <Badge tone="info">{inspection?.detector_backend ?? "yolo11-onnx:yolo11n.onnx"}</Badge>
-            <Badge tone="neutral">{inspection?.temporal_model ?? "M-02b DashcamCrashNet"}</Badge>
-            <Badge tone="neutral">
-              {inspection?.kinematic_mode === "calibrated_homography" ? "Calibrated IPM" : "Flow & looming proxy"}
-            </Badge>
-          </div>
-
-          {/* 3 Borderless Telemetry Tiles */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-surface-subtle p-3.5">
-              <span className="text-xs text-ink-muted">Est. Δv</span>
-              <p className="mt-1 font-mono text-xl font-semibold leading-none tabular text-ink">
-                {inspection ? `${inspection.delta_v_kmh.toFixed(1)}` : "—"}
-              </p>
-              <span className="mt-1 block text-[11px] text-ink-muted">km/h proxy</span>
-            </div>
-
-            <div className="rounded-2xl bg-surface-subtle p-3.5">
-              <span className="text-xs text-ink-muted">Peak g</span>
-              <p className="mt-1 font-mono text-xl font-semibold leading-none tabular text-ink">
-                {inspection ? `${inspection.peak_g.toFixed(1)}g` : "—"}
-              </p>
-              <span className="mt-1 block text-[11px] text-ink-muted">impact pulse</span>
-            </div>
-
-            <div className="rounded-2xl bg-surface-subtle p-3.5">
-              <span className="text-xs text-ink-muted">Inference</span>
-              <p className="mt-1 font-mono text-xl font-semibold leading-none tabular text-ink">
-                {inspection ? `${Math.round(inspection.latency_ms)}` : "—"}
-              </p>
-              <span className="mt-1 block text-[11px] text-ink-muted">ms CPU total</span>
-            </div>
-          </div>
-
-          {/* MOI Flags Strip */}
-          {inspection ? (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <Badge tone={inspection.rollover_flag ? "critical" : "neutral"}>
-                Rollover: {inspection.rollover_flag ? "yes" : "no"}
-              </Badge>
-              <Badge tone={inspection.rider_ejection_flag ? "critical" : "neutral"}>
-                Ejection: {inspection.rider_ejection_flag ? "yes" : "no"}
-              </Badge>
-              <Badge tone={inspection.fire_smoke_flag ? "critical" : "neutral"}>
-                Fire/smoke: {inspection.fire_smoke_flag ? "yes" : "no"}
-              </Badge>
-              {inspection.offending_vrn_anpr ? (
-                <Badge tone="urgent">ANPR: {inspection.offending_vrn_anpr}</Badge>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* DPDP Sec 7(f) In-RAM Redaction Proof */}
-          <div className="mt-4 rounded-2xl bg-surface-subtle p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-                <ShieldCheck {...ICON} className="text-sealed" />
-                DPDP Act Sec 7(f) in-RAM guard
-              </span>
-              <Badge tone="sealed">Verified</Badge>
-            </div>
-            <dl className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <dt className="text-ink-muted">Faces blurred</dt>
-                <dd className="mt-0.5 font-mono font-medium tabular text-ink">
-                  {inspection ? inspection.faces_blurred : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">Plates blurred</dt>
-                <dd className="mt-0.5 font-mono font-medium tabular text-ink">
-                  {inspection ? inspection.plates_blurred : "—"}
-                </dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-ink-muted">Redacted SHA-256 digest</dt>
-                <dd className="mt-0.5 font-mono text-[11.5px] tabular text-ink-2">
-                  {inspection ? shortHash(inspection.redacted_frame_sha256, 12, 10) : "—"}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* 2x2 Clickable Forensic Keyframe Strip */}
-          <div className="mt-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-                <Film {...ICON} className="text-ink-icon" />
-                Forensic keyframe strip (click to seek)
-              </h3>
-              <span className="font-mono text-[11px] tabular text-ink-muted">
-                {inspection?.keyframes.length ?? 0} frames
-              </span>
-            </div>
-
-            {inspection && inspection.keyframes.length > 0 ? (
-              <div className="grid grid-cols-2 gap-2.5">
-                {inspection.keyframes.slice(0, 4).map((kf) => {
-                  const targetIdx = findNearestFrameIndex(timeline, kf.t_s);
-                  const isCurrent = timeline.length > 0 && Math.abs(targetIdx - safeIdx) <= 1;
-                  const src = kf.jpeg_b64.startsWith("data:")
-                    ? kf.jpeg_b64
-                    : `data:image/jpeg;base64,${kf.jpeg_b64}`;
-                  return (
-                    <button
-                      key={`${kf.label}-${kf.frame}`}
-                      type="button"
-                      onClick={() => {
-                        setPlaying(false);
-                        setFrameIdx(targetIdx);
-                      }}
-                      className={`press group overflow-clip rounded-2xl bg-surface-subtle text-left ${
-                        isCurrent ? "ring-2 ring-[var(--accent-link)]" : ""
-                      }`}
-                    >
-                      <div className="aspect-video w-full overflow-clip bg-canvas-warm">
-                        {kf.jpeg_b64 ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={src}
-                            alt={`Redacted keyframe ${kf.label} at ${kf.t_s.toFixed(1)} seconds`}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="flex items-center justify-between gap-1 px-2.5 py-1.5 font-mono text-[11px] tabular">
-                        <span className="font-medium text-ink">{kf.label}</span>
-                        <span className="text-ink-muted">{shortHash(kf.sha256, 4, 4)}</span>
-                      </div>
-                    </button>
                   );
                 })}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5">
-                {["T-2.0s", "T0", "T+1.5s", "T+5.0s"].map((slot) => (
-                  <div key={slot} className="rounded-2xl bg-surface-subtle p-3 font-mono text-xs tabular text-ink-muted">
-                    {slot} · awaiting clip
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+              </svg>
+            </div>
+          </Card>
+        </motion.div>
 
-          {/* Width-Locked Primary Sky Action Pill */}
-          <div className="mt-5">
-            <Pill
-              tone="sky"
-              size="md"
-              className="w-full"
-              disabled={!inspection}
-              busy={dispatchState.kind === "busy"}
-              busyLabel="Dispatching to NH-16 mesh…"
-              icon={<Radio {...ICON} />}
-              onClick={() => void handleDispatchToMesh()}
+        {/* Right Dossier: Forensic MOI & DPDP Dossier (clean hairline rows, zero nested boxes) */}
+        <motion.div
+          layout={reducedMotion ? false : "position"}
+          transition={springTransition}
+          className={theaterMode ? "min-w-0 xl:col-span-12" : "min-w-0 xl:col-span-4"}
+        >
+          <Card>
+            <CardTitle
+              subtitle="Mechanism-of-injury kinematics & statutory privacy proof"
+              aside={
+                inspection ? (
+                  <Badge tone={inspection.is_crash ? "critical" : "ready"}>
+                    {inspection.is_crash ? "Crash confirmed" : "Non-crash rejected"} · {formatPct(inspection.confidence, 0)}
+                  </Badge>
+                ) : null
+              }
             >
-              Dispatch detection to live NH-16 mesh
-            </Pill>
-            <p className="mt-2 text-xs text-ink-muted">
-              Target corridor:{" "}
-              <span className="font-medium text-ink-2">
-                {activeClipMeta?.chainageNh ?? "NH-16 Km 388+400 (Khordha Bypass)"}
-              </span>
+              Forensic MOI &amp; DPDP dossier
+            </CardTitle>
+
+            {/* Quiet model provenance hairline row (zero colored pill confetti) */}
+            <p className="border-b border-border-subtle pb-3 font-mono text-xs leading-relaxed text-ink-muted">
+              {inspection?.detector_backend ?? "yolo11-onnx:yolo11n.onnx"} ·{" "}
+              {inspection?.temporal_model ?? "M-02b DashcamCrashNet"} ·{" "}
+              {inspection?.kinematic_mode === "calibrated_homography" ? "calibrated IPM" : "flow & looming proxy"}
             </p>
 
-            {dispatchState.kind === "done" ? (
-              <div
-                role="status"
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-tint-sealed p-3 text-xs text-sealed"
-              >
-                <span className="inline-flex items-center gap-1.5 font-mono tabular">
-                  <Sparkles {...ICON} />
-                  Incident {shortHash(dispatchState.res.incident_id, 8, 4)} · leaf {dispatchState.res.merkle_leaf_index}
-                </span>
-                <PillLink href="/console" tone="chip" size="sm" icon={<ArrowRight {...ICON} />}>
-                  View live mesh
-                </PillLink>
+            {/* 3 Hairline-Divided Telemetry Figures (zero nested bordered boxes) */}
+            <div className="grid grid-cols-3 divide-x divide-border-subtle border-b border-border-subtle py-4">
+              <div className="pr-3">
+                <span className="text-xs text-ink-muted">Est. Δv</span>
+                <p className="mt-1 font-mono text-2xl font-semibold leading-none tabular text-ink">
+                  {inspection ? `${inspection.delta_v_kmh.toFixed(1)}` : "—"}
+                </p>
+                <span className="mt-1 block text-[11px] text-ink-muted">km/h proxy</span>
               </div>
-            ) : dispatchState.kind === "error" ? (
-              <p role="alert" className="mt-2.5 rounded-2xl bg-tint-p1 p-3 text-xs text-p1">
-                {dispatchState.msg}
-              </p>
+
+              <div className="px-3">
+                <span className="text-xs text-ink-muted">Peak g</span>
+                <p className="mt-1 font-mono text-2xl font-semibold leading-none tabular text-ink">
+                  {inspection ? `${inspection.peak_g.toFixed(1)}g` : "—"}
+                </p>
+                <span className="mt-1 block text-[11px] text-ink-muted">impact pulse</span>
+              </div>
+
+              <div className="pl-3">
+                <span className="text-xs text-ink-muted">Inference</span>
+                <p className="mt-1 font-mono text-2xl font-semibold leading-none tabular text-ink">
+                  {inspection ? `${Math.round(inspection.latency_ms)}` : "—"}
+                </p>
+                <span className="mt-1 block text-[11px] text-ink-muted">ms CPU total</span>
+              </div>
+            </div>
+
+            {/* Quiet MOI Hazard Flags Hairline Row */}
+            {inspection ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border-subtle py-3 font-mono text-xs tabular text-ink-muted">
+                <span className={inspection.rollover_flag ? "inline-flex items-center gap-1.5 font-medium text-p1" : ""}>
+                  {inspection.rollover_flag ? <span className="inline-block size-1.5 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                  Rollover: {inspection.rollover_flag ? "yes" : "no"}
+                </span>
+                <span className={inspection.rider_ejection_flag ? "inline-flex items-center gap-1.5 font-medium text-p1" : ""}>
+                  {inspection.rider_ejection_flag ? <span className="inline-block size-1.5 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                  Ejection: {inspection.rider_ejection_flag ? "yes" : "no"}
+                </span>
+                <span className={inspection.fire_smoke_flag ? "inline-flex items-center gap-1.5 font-medium text-p1" : ""}>
+                  {inspection.fire_smoke_flag ? <span className="inline-block size-1.5 rounded-pill bg-p1" aria-hidden="true" /> : null}
+                  Fire/smoke: {inspection.fire_smoke_flag ? "yes" : "no"}
+                </span>
+                {inspection.offending_vrn_anpr ? (
+                  <span className="font-medium text-p2">ANPR: {inspection.offending_vrn_anpr}</span>
+                ) : null}
+              </div>
             ) : null}
-          </div>
-        </Card>
+
+            {/* DPDP Sec 7(f) In-RAM Redaction Proof (architectural hairline section) */}
+            <div className="border-b border-border-subtle py-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-ink">
+                  <ShieldCheck {...ICON} className="text-ink-icon" />
+                  DPDP Act Sec 7(f) in-RAM guard
+                </span>
+                <Badge tone="sealed">DPDP verified</Badge>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-ink-muted">Faces blurred</dt>
+                  <dd className="font-mono font-medium tabular text-ink">
+                    {inspection ? inspection.faces_blurred : "—"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-ink-muted">Plates blurred</dt>
+                  <dd className="font-mono font-medium tabular text-ink">
+                    {inspection ? inspection.plates_blurred : "—"}
+                  </dd>
+                </div>
+                <div className="col-span-2 flex items-baseline justify-between gap-2 pt-0.5">
+                  <dt className="text-ink-muted">SHA-256 digest</dt>
+                  <dd className="font-mono text-[11.5px] tabular text-ink-2">
+                    {inspection ? shortHash(inspection.redacted_frame_sha256, 10, 8) : "—"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Collapsible 2x2 Forensic Keyframe Strip (smooth grid-template-rows compression/extension) */}
+            <div className="border-b border-border-subtle py-3.5">
+              <button
+                type="button"
+                data-testid="vision-keyframes-toggle"
+                aria-expanded={keyframesOpen}
+                aria-controls={keyframesPanelId}
+                onClick={() => setKeyframesOpen((v) => !v)}
+                className="flex min-h-[32px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Film {...ICON} className="text-ink-icon" />
+                  Forensic keyframe strip (click frame to seek)
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular text-ink-muted">
+                  <span>{inspection?.keyframes.length ?? 0} frames</span>
+                  <ChevronDown
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className={`text-ink-icon transition-transform duration-200 ${
+                      keyframesOpen ? "rotate-180" : "rotate-0"
+                    }`}
+                  />
+                </span>
+              </button>
+
+              <div
+                id={keyframesPanelId}
+                inert={!keyframesOpen || undefined}
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  keyframesOpen ? "mt-2.5 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="min-h-0 overflow-clip">
+                  {inspection && inspection.keyframes.length > 0 ? (
+                    <div className={theaterMode ? "grid grid-cols-2 gap-3 sm:grid-cols-4" : "grid grid-cols-2 gap-2.5"}>
+                      {inspection.keyframes.slice(0, 4).map((kf) => {
+                        const targetIdx = findNearestFrameIndex(timeline, kf.t_s);
+                        const isCurrent = timeline.length > 0 && Math.abs(targetIdx - safeIdx) <= 1;
+                        const src = kf.jpeg_b64.startsWith("data:")
+                          ? kf.jpeg_b64
+                          : `data:image/jpeg;base64,${kf.jpeg_b64}`;
+                        return (
+                          <button
+                            key={`${kf.label}-${kf.frame}`}
+                            type="button"
+                            onClick={() => {
+                              setPlaying(false);
+                              setFrameIdx(targetIdx);
+                            }}
+                            className={`press overflow-clip rounded-2xl bg-surface-subtle text-left hover:bg-chip ${
+                              isCurrent ? "ring-2 ring-[var(--accent-link)]" : ""
+                            }`}
+                          >
+                            <div className="aspect-video w-full overflow-clip bg-canvas-warm">
+                              {kf.jpeg_b64 ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={src}
+                                  alt={`Redacted keyframe ${kf.label} at ${kf.t_s.toFixed(1)} seconds`}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : null}
+                            </div>
+                            <div className="flex items-center justify-between gap-1 px-2.5 py-1.5 font-mono text-[11px] tabular">
+                              <span className="font-medium text-ink">{kf.label}</span>
+                              <span className="text-ink-muted">{shortHash(kf.sha256, 4, 4)}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {["T-2.0s", "T0", "T+1.5s", "T+5.0s"].map((slot) => (
+                        <div key={slot} className="rounded-xl bg-surface-subtle p-3 font-mono text-xs tabular text-ink-muted">
+                          {slot} · awaiting clip
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Width-Locked Primary Sky Action Pill */}
+            <div className="mt-5">
+              <Pill
+                tone="sky"
+                size="md"
+                className="w-full"
+                disabled={!inspection}
+                busy={dispatchState.kind === "busy"}
+                busyLabel="Dispatching to NH-16 mesh…"
+                icon={<Radio {...ICON} className="text-on-sky" />}
+                onClick={() => void handleDispatchToMesh()}
+              >
+                Dispatch detection to live NH-16 mesh
+              </Pill>
+              <p className="mt-2 text-xs text-ink-muted">
+                Target corridor:{" "}
+                <span className="font-medium text-ink-2">
+                  {activeClipMeta?.chainageNh ?? "NH-16 Km 388+400 (Khordha Bypass)"}
+                </span>
+              </p>
+
+              {dispatchState.kind === "done" ? (
+                <div
+                  role="status"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs text-sealed"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular">
+                    <CheckCircle2 {...ICON} />
+                    Incident {shortHash(dispatchState.res.incident_id, 8, 4)} · leaf {dispatchState.res.merkle_leaf_index}
+                  </span>
+                  <PillLink href="/console" tone="chip" size="sm" icon={<ArrowRight {...ICON} className="text-ink-icon" />}>
+                    View live mesh
+                  </PillLink>
+                </div>
+              ) : dispatchState.kind === "error" ? (
+                <p role="alert" className="mt-2.5 rounded-xl bg-tint-p1 p-3 text-xs text-p1">
+                  {dispatchState.msg}
+                </p>
+              ) : null}
+            </div>
+          </Card>
+        </motion.div>
       </div>
     </div>
   );

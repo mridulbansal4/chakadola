@@ -8,11 +8,11 @@ export type PillSize = "sm" | "md" | "lg";
 const TONES: Record<PillTone, string> = {
   sky: "bg-sky text-on-sky border-transparent hover:brightness-[0.97]",
   primary: "bg-action text-on-action border-transparent hover:opacity-92",
-  chip: "bg-chip text-ink border-transparent hover:bg-surface-subtle",
-  secondary: "bg-chip text-ink border-transparent hover:bg-surface-subtle",
-  ghost: "bg-surface text-ink border-hairline hover:bg-chip",
-  critical: "bg-tint-p1 text-p1 border-p1/35 hover:border-p1",
-  link: "bg-transparent text-link border-transparent hover:bg-tint-sky",
+  chip: "bg-chip text-ink border-transparent hover:bg-surface-subtle hover:text-ink-black",
+  secondary: "bg-chip text-ink border-transparent hover:bg-surface-subtle hover:text-ink-black",
+  ghost: "bg-surface text-ink border-hairline hover:bg-chip hover:text-ink-black",
+  critical: "bg-tint-p1 text-p1 border-p1/30 hover:border-p1/60",
+  link: "bg-transparent text-link border-transparent hover:bg-surface-subtle",
 };
 
 const SIZES: Record<PillSize, string> = {
@@ -73,7 +73,7 @@ export function Pill({
           className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${busy ? "" : "invisible"}`}
           aria-hidden={busy ? undefined : "true"}
         >
-          <Loader2 size={16} strokeWidth={1.75} aria-hidden="true" className={busy ? "spin shrink-0" : "shrink-0"} />
+          <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={busy ? "spin shrink-0" : "shrink-0"} />
           {busyLabel ?? children}
         </span>
       </button>
@@ -120,3 +120,5 @@ export function PillLink({
     </Link>
   );
 }
+
+export const PillButton = Pill;

@@ -1,5 +1,6 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+"use client";
+import { ChevronDown, ShieldCheck } from "lucide-react";
+import { useId, useState } from "react";
 import { Divider } from "@/components/ui/Card";
 import { formatInr, formatLatency, formatPct } from "@/lib/format";
 import type { LaneSummary, TimelineStep } from "@/lib/replay";
@@ -124,8 +125,8 @@ export interface LanePanelProps {
 
 /**
  * Spacious side-by-side comparison lane.
- * Every block above <Timeline> has matched vertical geometry across Legacy and Chakadola
- * so both metric tiles AND both T+00:00 timelines align on the exact same horizontal y-axis.
+ * Uses open hairline columns instead of nested rounded-rectangle boxes, keeping semantic red/green
+ * strictly on 58 min failure vs 24 min survival and locking vertical alignment across both lanes.
  */
 export function LanePanel({
   tone,
@@ -143,6 +144,9 @@ export function LanePanel({
   mvafBucket = null,
   legacyTimeoutRate = null,
 }: LanePanelProps) {
+  const bypassPanelId = useId();
+  const [bypassOpen, setBypassOpen] = useState(false);
+
   const legacy = tone === "legacy";
   const survivalScale = clamp01(lane.survival_prob);
   const etaScale =
@@ -150,141 +154,158 @@ export function LanePanel({
       ? Math.max(0.04, Math.min(1, lane.time_to_definitive_min / 60))
       : 0;
   const bypassAudit = !legacy ? formatBypassReasons(bypassReasons) : null;
+  const legacyDelayed = legacy && (lane.time_to_definitive_min ?? 0) > 40;
 
   return (
     <section
       aria-labelledby={`${tone}-title`}
-      className={`flex flex-col gap-5 overflow-clip rounded-card p-6 ${
-        legacy
-          ? "border border-hairline bg-surface-subtle"
-          : "border-[1.5px] border-indigo bg-surface shadow-[var(--shadow-card)]"
+      className={`flex flex-col gap-5 overflow-clip rounded-card border border-hairline p-6 ${
+        legacy ? "bg-surface-subtle" : "bg-surface shadow-[var(--shadow-card)]"
       }`}
     >
       <header className="min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id={`${tone}-title`} className="min-w-0 truncate text-[18px] font-semibold tracking-[-0.01em] text-ink">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id={`${tone}-title`} className="min-w-0 truncate text-[18px] font-medium tracking-[-0.01em] text-ink">
             {legacy ? "Legacy Euclidean 108" : "Chakadola capacitated solver"}
           </h2>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular">
             {legacy ? (
-              <Badge tone={isPreview ? "neutral" : "urgent"}>{isPreview ? "Baseline" : "Distance-only"}</Badge>
+              <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-p1" />
+                <span>{isPreview ? "Baseline · distance-only" : "Distance-only"}</span>
+              </span>
             ) : isCrash && survivalDelta !== null ? (
-              <Badge tone="ready">
-                <span className="font-mono font-semibold tabular">
+              <span className="inline-flex items-center gap-1.5 font-medium text-p3">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-p3" />
+                <span>
                   {survivalDelta >= 0 ? "+" : ""}
-                  {formatPct(survivalDelta)} gain
+                  {formatPct(survivalDelta)} survival
+                  {timeSavedMin !== null && timeSavedMin > 0 ? ` · ${timeSavedMin.toFixed(1)}m faster` : ""}
                 </span>
-                {timeSavedMin !== null && timeSavedMin > 0 ? (
-                  <span className="font-mono tabular"> · {timeSavedMin.toFixed(1)}m faster</span>
-                ) : null}
-              </Badge>
+              </span>
             ) : (
-              <Badge tone={isPreview ? "neutral" : "ready"}>{isPreview ? "Baseline" : "TPL + blood"}</Badge>
+              <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-p3" />
+                <span>{isPreview ? "Baseline" : "TPL + blood"}</span>
+              </span>
             )}
           </div>
         </div>
 
         <p className="mt-1.5 truncate text-sm text-ink-muted">
           {legacy
-            ? "Nearest clinic by road distance — blind to CT, neurosurgeon, and O-negative blood."
+            ? "Nearest clinic by road distance — blind to CT, neurosurgeon, and O-negative blood"
             : solveMicros !== null
-              ? `Live CoERS TPL + e-RaktKosh solver (${formatLatency(solveMicros)}) · S.O. 2489(E) pre-auth.`
-              : "Live CoERS TPL + e-RaktKosh solver with 8-min airway pit-stop & S.O. 2489(E) pre-auth."}
+              ? `Live CoERS TPL + e-RaktKosh solver (${formatLatency(solveMicros)}) · S.O. 2489(E) pre-auth`
+              : "Live CoERS TPL + e-RaktKosh solver with 8-min airway pit-stop & S.O. 2489(E) pre-auth"}
         </p>
       </header>
 
       {!isCrash ? (
-        <div className="flex items-start gap-3 rounded-card bg-chip p-4 text-sm text-ink">
-          <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-p3" />
+        <div className="flex items-start gap-3 border-y border-hairline py-4 text-sm text-ink">
+          <ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-icon" />
           <div>
             <p className="font-medium text-ink">Hard-negative control — zero false ambulance dispatch</p>
             <p className="mt-0.5 text-ink-2">
-              Classified as non-crash road noise; emergency units held in corridor reserve.
+              Classified as non-crash road noise; emergency units held in corridor reserve
             </p>
           </div>
         </div>
       ) : (
         <>
-          {/* Borderless tonal metric tiles with composited scaleX bars */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-card bg-chip p-4">
+          {/* Open hairline-divided 2-column metric ledger (zero nested rounded-rectangle sub-boxes) */}
+          <div className="grid border-y border-hairline py-4 sm:grid-cols-2 sm:divide-x sm:divide-hairline">
+            <div className="pb-4 sm:pb-0 sm:pr-5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-medium text-ink-muted">Modelled survival</span>
-                <span className="font-mono text-[26px] font-semibold leading-none tabular whitespace-nowrap text-ink">
+                <span className="font-mono text-[28px] font-semibold leading-none tabular whitespace-nowrap text-ink">
                   {formatPct(lane.survival_prob)}
                 </span>
               </div>
-              <div className="mt-3 h-2 w-full overflow-clip rounded-pill bg-surface" aria-hidden="true">
+              <div className="mt-3 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
                 <div
                   style={{ transform: `scaleX(${survivalScale})` }}
                   className={`h-full w-full origin-left rounded-pill transition-transform duration-300 ease-out motion-reduce:transition-none ${
-                    legacy ? "bg-p2" : "bg-p3"
+                    legacy ? "bg-p1" : "bg-p3"
                   }`}
                 />
               </div>
             </div>
 
-            <div className="rounded-card bg-chip p-4">
+            <div className="border-t border-hairline pt-4 sm:border-t-0 sm:pt-0 sm:pl-5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-medium text-ink-muted">Definitive CT / OT</span>
-                <span className="font-mono text-[26px] font-semibold leading-none tabular whitespace-nowrap text-ink">
+                <span
+                  className={`font-mono text-[28px] font-semibold leading-none tabular whitespace-nowrap ${
+                    legacyDelayed ? "text-p1" : !legacy ? "text-p3" : "text-ink"
+                  }`}
+                >
                   {lane.time_to_definitive_min !== null ? `${lane.time_to_definitive_min.toFixed(1)} min` : "not reported"}
                 </span>
               </div>
-              <div className="mt-3 h-2 w-full overflow-clip rounded-pill bg-surface" aria-hidden="true">
+              <div className="mt-3 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
                 <div
                   style={{ transform: `scaleX(${etaScale})` }}
                   className={`h-full w-full origin-left rounded-pill transition-transform duration-300 ease-out motion-reduce:transition-none ${
-                    legacy && (lane.time_to_definitive_min ?? 0) > 40 ? "bg-p1" : legacy ? "bg-p2" : "bg-indigo"
+                    legacyDelayed ? "bg-p1" : !legacy ? "bg-p3" : "bg-ink-muted"
                   }`}
                 />
               </div>
             </div>
           </div>
 
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <div className="min-w-0">
+          <dl className="grid gap-4 text-sm sm:grid-cols-2 sm:divide-x sm:divide-hairline">
+            <div className="min-w-0 sm:pr-5">
               <dt className="text-xs text-ink-muted">Destination &amp; transfer audit</dt>
               <dd className="mt-1 truncate font-medium text-ink" title={lane.hospital ?? undefined}>
                 {lane.hospital ?? "not reported"}
               </dd>
-              <dd className="mt-1.5 flex items-center gap-1.5 overflow-x-clip">
+              <dd className="mt-1 flex items-center gap-2 overflow-x-clip text-xs text-ink-2">
                 {lane.pitstop ? (
-                  <Badge tone="urgent">8m pit-stop: {shortFacilityName(lane.pitstop)}</Badge>
+                  <>
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ink-muted" />
+                    <span className="truncate">8m pit-stop: {shortFacilityName(lane.pitstop)}</span>
+                  </>
                 ) : lane.transfers !== null ? (
                   lane.transfers > 0 ? (
-                    <Badge tone="critical" icon={<AlertTriangle size={12} strokeWidth={1.75} aria-hidden="true" />}>
-                      <span className="font-mono tabular">{lane.transfers}</span>&nbsp;secondary transfer
-                    </Badge>
+                    <>
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-p1" />
+                      <span>
+                        <span className="font-mono tabular text-p1">{lane.transfers}</span> secondary transfer
+                      </span>
+                    </>
                   ) : (
-                    <Badge tone="ready" icon={<CheckCircle2 size={12} strokeWidth={1.75} aria-hidden="true" />}>
-                      Direct trauma bay
-                    </Badge>
+                    <>
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-p3" />
+                      <span>Direct trauma bay</span>
+                    </>
                   )
                 ) : (
-                  <Badge tone="neutral">Pending</Badge>
+                  <span className="text-ink-muted">Pending</span>
                 )}
               </dd>
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 sm:pl-5">
               <dt className="text-xs text-ink-muted">PM-RAHAT cashless cover</dt>
-              <dd className="mt-1 flex items-center gap-1.5">
+              <dd className="mt-1 flex items-center gap-2 font-mono font-medium tabular text-ink">
                 {lane.pm_rahat_unlock_min !== null ? (
-                  <Badge tone={legacy ? "critical" : "sealed"}>
-                    <span className="font-mono tabular">{formatMinutes(lane.pm_rahat_unlock_min)}</span>
-                  </Badge>
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`size-1.5 shrink-0 rounded-full ${legacy ? "bg-p1" : "bg-p3"}`}
+                    />
+                    <span className={legacy ? "text-p1" : "text-ink"}>{formatMinutes(lane.pm_rahat_unlock_min)}</span>
+                  </>
                 ) : (
-                  <span className="truncate text-ink">{lane.pm_rahat_status ?? "not reported"}</span>
+                  <span className="truncate font-sans">{lane.pm_rahat_status ?? "not reported"}</span>
                 )}
                 {!legacy && pmRahatCapInr !== null ? (
-                  <Badge tone="ready">
-                    <span className="font-mono tabular">{formatInr(pmRahatCapInr)}</span>
-                  </Badge>
+                  <span className="text-ink-2">· {formatInr(pmRahatCapInr)}</span>
                 ) : null}
               </dd>
-              <dd className="mt-1.5 truncate text-xs text-ink-muted">
+              <dd className="mt-1 truncate text-xs text-ink-muted">
                 {legacy
                   ? legacyTimeoutRate !== null
                     ? `${formatPct(legacyTimeoutRate)} national 24h police timeout cliff`
@@ -300,37 +321,61 @@ export function LanePanel({
           <div className="min-h-6 text-xs leading-6 text-ink-muted">
             {legacy ? (
               <p className="truncate">
-                No TPL or e-RaktKosh check — nearest clinic selected regardless of CT or blood stock.
+                No TPL or e-RaktKosh check — nearest clinic selected regardless of CT or blood stock
               </p>
             ) : bypassAudit ? (
-              <details className="group">
-                <summary className="inline-flex max-w-full cursor-pointer list-none items-center gap-1.5 rounded-pill bg-chip px-3 py-0.5 font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]">
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={bypassOpen}
+                  aria-controls={bypassPanelId}
+                  onClick={() => setBypassOpen((v) => !v)}
+                  className="inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-pill px-2 -mx-2 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                >
                   <span className="truncate">{bypassAudit.summaryText}</span>
                   <ChevronDown
-                    size={13}
-                    strokeWidth={1.75}
+                    size={16}
+                    strokeWidth={1.5}
                     aria-hidden="true"
-                    className="shrink-0 text-ink-muted transition-transform duration-150 group-open:rotate-180"
+                    className={`shrink-0 text-ink-icon transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                      bypassOpen ? "rotate-180" : ""
+                    }`}
                   />
-                </summary>
-                <ul className="mt-2 space-y-1 rounded-card bg-chip px-3.5 py-2.5 text-xs leading-relaxed text-ink-2">
-                  {bypassAudit.entries.map((e) => (
-                    <li key={e.facility}>
-                      <span className="font-medium text-ink">{e.facility}:</span> {e.reasons.join(", ")}
-                    </li>
-                  ))}
-                </ul>
-              </details>
+                </button>
+                <div
+                  id={bypassPanelId}
+                  data-open={bypassOpen}
+                  inert={!bypassOpen}
+                  style={{
+                    transition: bypassOpen
+                      ? "grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0ms linear 0ms"
+                      : "grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0ms linear 260ms",
+                  }}
+                  className={`grid motion-reduce:!transition-none ${
+                    bypassOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="min-h-0 overflow-clip">
+                    <ul className="mt-2 space-y-1 border-l border-hairline pl-3 text-xs leading-relaxed text-ink-2">
+                      {bypassAudit.entries.map((e) => (
+                        <li key={e.facility}>
+                          <span className="font-medium text-ink">{e.facility}:</span> {e.reasons.join(", ")}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
             ) : (
               <p className="truncate">
-                Verified Level-1 CoERS TPL trauma bay + e-RaktKosh O-negative blood soft-locked.
+                Verified Level-1 CoERS TPL trauma bay + e-RaktKosh O-negative blood soft-locked
               </p>
             )}
           </div>
         </>
       )}
 
-      <Divider />
+      <Divider className="!my-0" />
       <Timeline steps={steps} runKey={runKey} tone={tone} clock={clock} />
     </section>
   );

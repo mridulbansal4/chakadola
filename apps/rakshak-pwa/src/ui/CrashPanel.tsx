@@ -2,6 +2,7 @@ import {
   Activity,
   Car,
   CheckCircle2,
+  ChevronDown,
   Copy,
   FlaskConical,
   MessageSquare,
@@ -22,6 +23,8 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
   const [sensor, setSensor] = useState<SensorHandle | null>(null);
   const [sensorErr, setSensorErr] = useState<string | null>(null);
   const [simKind, setSimKind] = useState<TraceKind | null>(null);
+  const [specsOpen, setSpecsOpen] = useState(false);
+  const [kinematicsOpen, setKinematicsOpen] = useState(true);
   const flowRef = useRef(flow);
   const sensorBusyRef = useRef(false);
   const simBusyRef = useRef(false);
@@ -58,6 +61,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
       sensor?.stop();
       setSensor(null);
       setSimKind(kind);
+      setKinematicsOpen(true);
       const r = await runTrace(flow.detector, syntheticTrace(kind));
       if (r) flow.onDetection(r);
     } finally {
@@ -72,28 +76,13 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
     <div className="panel-stack">
       <Card>
         <Card.Header>
-          <Card.Title icon={<Activity size={18} strokeWidth={1.75} aria-hidden="true" />}>Edge crash detector</Card.Title>
-          <Badge variant={sensor ? 'online' : 'neutral'} className="mono">
-            <span data-testid="detector-backend">{flow.backend}</span>
-          </Badge>
+          <Card.Title icon={<Activity size={18} strokeWidth={1.5} aria-hidden="true" />}>Edge crash detector</Card.Title>
+          <span className="meta-label mono" data-testid="detector-backend">
+            {flow.backend}
+          </span>
         </Card.Header>
         <Card.Body>
-          <Card.Description>On-device IMU + acoustic crash gate rejecting potholes.</Card.Description>
-
-          <div className="telemetry-strip" aria-label="Detector parameters">
-            <div className="telemetry-cell">
-              <span className="telemetry-k">Buffer</span>
-              <span className="telemetry-v mono">100Hz · 5s</span>
-            </div>
-            <div className="telemetry-cell">
-              <span className="telemetry-k">Wake gate</span>
-              <span className="telemetry-v mono">2.8 g</span>
-            </div>
-            <div className="telemetry-cell">
-              <span className="telemetry-k">Audio</span>
-              <span className="telemetry-v mono">RMS only</span>
-            </div>
-          </div>
+          <Card.Description>On-device IMU and acoustic crash gate rejecting potholes</Card.Description>
 
           <div className="action-pair">
             <Button
@@ -103,7 +92,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
               reserveLabels={['Start live sensing', 'Stop live sensing']}
               onClick={() => void toggleSensors()}
               data-testid="live-sensors"
-              icon={<Radio size={20} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Radio size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
               {sensor ? 'Stop live sensing' : 'Start live sensing'}
             </Button>
@@ -113,7 +102,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
               haptic
               onClick={flow.manualSos}
               data-testid="manual-sos"
-              icon={<Siren size={20} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Siren size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
               Report crash now
             </Button>
@@ -121,20 +110,50 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
 
           {sensor && (
             <p className="note">
-              Mic {sensor.micActive ? 'active — RMS envelope only' : 'unavailable — IMU only'}.
+              Mic {sensor.micActive ? 'active — RMS envelope only' : 'unavailable — IMU only'}
             </p>
           )}
           {sensorErr && <p className="note">Sensors unavailable: {sensorErr}</p>}
+
+          <div>
+            <button
+              type="button"
+              className="disclosure-bar"
+              aria-expanded={specsOpen}
+              onClick={() => setSpecsOpen((v) => !v)}
+            >
+              <span>Sensor parameters · 100Hz · 2.8 g gate</span>
+              <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+            </button>
+            <div className="disclosure-collapse" data-open={specsOpen ? 'true' : 'false'}>
+              <div className="disclosure-inner">
+                <div className="telemetry-strip" aria-label="Detector parameters">
+                  <div className="telemetry-cell">
+                    <span className="telemetry-k">Buffer</span>
+                    <span className="telemetry-v mono">100Hz · 5s</span>
+                  </div>
+                  <div className="telemetry-cell">
+                    <span className="telemetry-k">Wake gate</span>
+                    <span className="telemetry-v mono">2.8 g</span>
+                  </div>
+                  <div className="telemetry-cell">
+                    <span className="telemetry-k">Audio</span>
+                    <span className="telemetry-v mono">RMS only</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </Card.Body>
       </Card>
 
       <Card testId="judge-panel">
         <Card.Header>
-          <Card.Title icon={<FlaskConical size={18} strokeWidth={1.75} aria-hidden="true" />}>Judge synthetic trace</Card.Title>
-          <Badge variant="neutral">Live path</Badge>
+          <Card.Title icon={<FlaskConical size={18} strokeWidth={1.5} aria-hidden="true" />}>Judge synthetic trace</Card.Title>
+          <span className="meta-label">Live pipeline</span>
         </Card.Header>
         <Card.Body>
-          <Card.Description>Replay collision vs. pothole traces on the live sensor gate.</Card.Description>
+          <Card.Description>Replay collision vs pothole waveforms on the live classifier</Card.Description>
 
           <div className="btn-grid-2">
             <Button
@@ -143,7 +162,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
               haptic
               onClick={() => void simulate('crash')}
               data-testid="sim-crash"
-              icon={<Car size={20} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Car size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
               Simulate crash
             </Button>
@@ -153,7 +172,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
               haptic
               onClick={() => void simulate('pothole')}
               data-testid="sim-pothole"
-              icon={<Waves size={20} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Waves size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
               Simulate pothole
             </Button>
@@ -163,7 +182,7 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
             <div className="verdict-box" data-testid="detection-result">
               <div className="verdict-head">
                 <span className="verdict-source">
-                  Trace: <strong className="mono">{simKind ?? 'live'}</strong>
+                  Trace <span className="mono">{simKind ?? 'live'}</span>
                 </span>
                 <span className={`badge ${d.isCrash ? 'critical' : 'online'}`} data-testid="detection-label">
                   {d.label}
@@ -184,42 +203,56 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
                 </div>
               </div>
 
-              <dl className="telemetry-grid">
-                <div className="telemetry-tile">
-                  <dt>Peak |a|</dt>
-                  <dd className="mono">
-                    {d.features.peakG.toFixed(2)} g
-                    <span className="telemetry-sub">
-                      H {d.features.peakHorizontalG.toFixed(1)} · V {d.features.peakVerticalG.toFixed(1)}
-                    </span>
-                  </dd>
+              <div>
+                <button
+                  type="button"
+                  className="disclosure-bar"
+                  aria-expanded={kinematicsOpen}
+                  onClick={() => setKinematicsOpen((v) => !v)}
+                >
+                  <span>Kinematic breakdown</span>
+                  <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+                </button>
+                <div className="disclosure-collapse" data-open={kinematicsOpen ? 'true' : 'false'}>
+                  <div className="disclosure-inner">
+                    <dl className="telemetry-grid">
+                      <div className="telemetry-tile">
+                        <dt>Peak |a|</dt>
+                        <dd className="mono">
+                          {d.features.peakG.toFixed(2)} g
+                          <span className="telemetry-sub">
+                            H {d.features.peakHorizontalG.toFixed(1)} · V {d.features.peakVerticalG.toFixed(1)}
+                          </span>
+                        </dd>
+                      </div>
+                      <div className="telemetry-tile">
+                        <dt>Est. Δv</dt>
+                        <dd className="mono">
+                          {d.features.deltaVKmh.toFixed(1)} km/h
+                          <span className="telemetry-sub">{d.backend}</span>
+                        </dd>
+                      </div>
+                      <div className="telemetry-tile">
+                        <dt>Ride harmonic</dt>
+                        <dd className="mono">
+                          {d.features.velocityCollapse ? 'Collapse' : 'Continues'}
+                          <span className="telemetry-sub">
+                            {d.features.preRideStdG.toFixed(2)} → {d.features.postRideStdG.toFixed(2)} g
+                          </span>
+                        </dd>
+                      </div>
+                      <div className="telemetry-tile">
+                        <dt>Acoustic</dt>
+                        <dd className="mono">
+                          {d.features.acousticCrestDb.toFixed(1)} dB
+                          <span className="telemetry-sub">p={d.features.acousticCrashProb.toFixed(2)}</span>
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="note verdict-reason">{d.reason}</p>
+                  </div>
                 </div>
-                <div className="telemetry-tile">
-                  <dt>Est. Δv</dt>
-                  <dd className="mono">
-                    {d.features.deltaVKmh.toFixed(1)} km/h
-                    <span className="telemetry-sub">{d.backend}</span>
-                  </dd>
-                </div>
-                <div className="telemetry-tile">
-                  <dt>Ride harmonic</dt>
-                  <dd className="mono">
-                    {d.features.velocityCollapse ? 'Collapse' : 'Continues'}
-                    <span className="telemetry-sub">
-                      {d.features.preRideStdG.toFixed(2)} → {d.features.postRideStdG.toFixed(2)} g
-                    </span>
-                  </dd>
-                </div>
-                <div className="telemetry-tile">
-                  <dt>Acoustic</dt>
-                  <dd className="mono">
-                    {d.features.acousticCrestDb.toFixed(1)} dB
-                    <span className="telemetry-sub">p={d.features.acousticCrashProb.toFixed(2)}</span>
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="note verdict-reason">{d.reason}</p>
+              </div>
             </div>
           )}
         </Card.Body>
@@ -228,11 +261,11 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
       {flow.phase === 'cancelled' && (
         <Card tone="subtle">
           <Card.Header>
-            <Card.Title icon={<CheckCircle2 size={18} strokeWidth={1.75} aria-hidden="true" />}>SOS cancelled</Card.Title>
+            <Card.Title icon={<CheckCircle2 size={18} strokeWidth={1.5} aria-hidden="true" />}>SOS cancelled</Card.Title>
             <Badge variant="online">Safe</Badge>
           </Card.Header>
           <Card.Body>
-            <Card.Description>Glad you are safe. Zero alerts or coordinates were transmitted.</Card.Description>
+            <Card.Description>Zero alerts or coordinates transmitted</Card.Description>
           </Card.Body>
         </Card>
       )}
@@ -240,11 +273,11 @@ export function CrashPanel({ flow }: { flow: CrashFlow }) {
       {flow.phase === 'sending' && (
         <Card tone="warn">
           <Card.Header>
-            <Card.Title icon={<ShieldAlert size={18} strokeWidth={1.75} aria-hidden="true" />}>Dispatching SOS cascade</Card.Title>
+            <Card.Title icon={<ShieldAlert size={18} strokeWidth={1.5} aria-hidden="true" />}>Dispatching SOS cascade</Card.Title>
             <Badge variant="critical">Active</Badge>
           </Card.Header>
           <Card.Body>
-            <Card.Description>Acquiring GPS fix and attempting HTTPS API-03 before 2G SMS fallback.</Card.Description>
+            <Card.Description>Acquiring GPS fix and attempting HTTPS API-03 before 2G SMS fallback</Card.Description>
           </Card.Body>
         </Card>
       )}
@@ -263,14 +296,20 @@ function SosResult({ flow }: { flow: CrashFlow }) {
     return (
       <Card tone="warn" testId="sos-https">
         <Card.Header>
-          <Card.Title icon={<Siren size={18} strokeWidth={1.75} aria-hidden="true" />}>SOS delivered (HTTPS · API-03)</Card.Title>
-          <Badge variant="online">Tier 1</Badge>
+          <Card.Title icon={<Siren size={18} strokeWidth={1.5} aria-hidden="true" />}>SOS delivered</Card.Title>
+          <Badge variant="online">
+            <span className="status-dot" aria-hidden="true" />
+            HTTPS · API-03
+          </Badge>
         </Card.Header>
         <Card.Body>
-          <div className="cascade-pills" aria-label="Transport cascade status">
-            <span className="cascade-step active">1. HTTPS API-03</span>
-            <span className="cascade-step">2. 2G SMS 112</span>
-            <span className="cascade-step">3. BLE relay</span>
+          <div className="cascade-strip" aria-label="Transport cascade status">
+            <span className="cascade-step active">
+              <span className="status-dot" aria-hidden="true" />
+              HTTPS API-03
+            </span>
+            <span className="cascade-step">2G SMS 112</span>
+            <span className="cascade-step">BLE relay</span>
           </div>
           <dl className="kv">
             <dt>Incident</dt>
@@ -282,7 +321,7 @@ function SosResult({ flow }: { flow: CrashFlow }) {
             <dt>ATLS prompt</dt>
             <dd className="mono">{o.response.initial_atls_opus_prompt_id}</dd>
           </dl>
-          <p className="note">Switch to the Coach tab for deterministic Platinum-10 triage.</p>
+          <p className="note">Open the Coach tab for deterministic Platinum-10 triage</p>
         </Card.Body>
       </Card>
     );
@@ -291,23 +330,26 @@ function SosResult({ flow }: { flow: CrashFlow }) {
   return (
     <Card tone="warn" testId="sos-sms">
       <Card.Header>
-        <Card.Title icon={<MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />}>Offline SMS to 112 (CHK1)</Card.Title>
-        <Badge variant="critical" className="mono">
+        <Card.Title icon={<MessageSquare size={18} strokeWidth={1.5} aria-hidden="true" />}>Offline SMS to 112 (CHK1)</Card.Title>
+        <span className="meta-label mono">
           {o.smsBody.length}/{SMS_MAX_CHARS}
-        </Badge>
+        </span>
       </Card.Header>
       <Card.Body>
-        <div className="cascade-pills" aria-label="Transport cascade status">
-          <span className="cascade-step muted-step">1. HTTPS offline</span>
-          <span className="cascade-step active-critical">2. 2G SMS 112</span>
-          <span className="cascade-step">3. BLE standby</span>
+        <div className="cascade-strip" aria-label="Transport cascade status">
+          <span className="cascade-step">HTTPS offline</span>
+          <span className="cascade-step active-critical">
+            <span className="status-dot" aria-hidden="true" />
+            2G SMS 112
+          </span>
+          <span className="cascade-step">BLE standby</span>
         </div>
-        <Card.Description>Offline 2G payload ready ({o.reason}).</Card.Description>
+        <Card.Description>Offline 2G payload ready ({o.reason})</Card.Description>
         <p className="mono sms-body" data-testid="sms-body">
           {o.smsBody}
         </p>
         <p className="note">
-          GPS: <strong className="mono">{flow.geo?.source ?? 'none'}</strong> · BackgroundSync armed
+          GPS <span className="mono">{flow.geo?.source ?? 'none'}</span> · BackgroundSync armed
         </p>
         <div className="action-pair">
           <PillLink
@@ -316,7 +358,7 @@ function SosResult({ flow }: { flow: CrashFlow }) {
             haptic
             href={o.uri}
             data-testid="sms-uri"
-            icon={<MessageSquare size={20} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<MessageSquare size={18} strokeWidth={1.5} aria-hidden="true" />}
           >
             Send SMS to 112
           </PillLink>
@@ -328,7 +370,7 @@ function SosResult({ flow }: { flow: CrashFlow }) {
             onClick={() => {
               void navigator.clipboard?.writeText(o.smsBody).then(() => setCopied(true));
             }}
-            icon={<Copy size={18} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<Copy size={18} strokeWidth={1.5} aria-hidden="true" />}
           >
             {copied ? 'Copied text' : 'Copy CHK1 text'}
           </Button>

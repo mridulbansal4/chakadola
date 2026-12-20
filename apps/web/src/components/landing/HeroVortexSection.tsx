@@ -1,20 +1,36 @@
 "use client";
 
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  ShieldCheck,
-} from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import Link from "next/link";
 import { useCallback } from "react";
 import { EyeEmblem } from "@/components/shell/EyeEmblem";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
 import { VortexParticleCanvas } from "./VortexParticleCanvas";
 
+const HERO_SCROLL_SPRING = {
+  stiffness: 260,
+  damping: 32,
+  mass: 0.8,
+} as const;
+
 export function HeroVortexSection() {
   const reducedMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+
+  const rawScale = useTransform(scrollY, [0, 500], [1, 0.94]);
+  const rawOpacity = useTransform(scrollY, [0, 500], [1, 0.28]);
+  const rawY = useTransform(scrollY, [0, 500], [0, 24]);
+
+  const heroScale = useSpring(rawScale, HERO_SCROLL_SPRING);
+  const heroOpacity = useSpring(rawOpacity, HERO_SCROLL_SPRING);
+  const heroY = useSpring(rawY, HERO_SCROLL_SPRING);
 
   const openJudgeVerify = useCallback(() => {
     window.dispatchEvent(new CustomEvent(JUDGE_VERIFY_OPEN_EVENT));
@@ -24,31 +40,33 @@ export function HeroVortexSection() {
     <section
       id="top"
       aria-labelledby="hero-vortex-heading"
-      className="relative flex min-h-[780px] w-full scroll-mt-28 flex-col items-center justify-start overflow-clip px-4 pt-9 pb-20 sm:px-6 sm:pt-12 sm:pb-24 lg:min-h-[840px] lg:px-8 lg:pt-12 lg:pb-28"
+      className="relative flex min-h-[780px] w-full scroll-mt-28 flex-col items-center justify-start overflow-clip px-4 pt-12 pb-20 sm:px-6 sm:pt-14 sm:pb-24 lg:min-h-[840px] lg:px-8 lg:pt-16 lg:pb-28"
     >
-      {/* Subtle top atmospheric sky glow + interactive Antigravity capsule vortex */}
+      {/* Subtle top atmospheric neutral/sky elevation + interactive Antigravity capsule vortex */}
       <div
         aria-hidden="true"
-        className="atmosphere pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-75"
+        className="atmosphere pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-60"
       />
       <VortexParticleCanvas variant="hero" />
 
-      {/* Central Quiet-Zone Content Column (fits cleanly inside 1280x800 above fold) */}
+      {/* Central Quiet-Zone Content Column with Apple Scroll-Exit Compression */}
       <motion.div
-        initial={reducedMotion ? false : { y: 14 }}
-        animate={{ y: 0 }}
-        transition={
+        style={
           reducedMotion
-            ? { duration: 0 }
-            : { type: "spring", bounce: 0, duration: 0.45 }
+            ? undefined
+            : {
+                scale: heroScale,
+                opacity: heroOpacity,
+                y: heroY,
+              }
         }
-        className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-col items-center text-center"
+        className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-col items-center text-center will-change-[transform,opacity]"
       >
-        {/* Centered Sacred-Tech Chakadola Lockup */}
-        <div className="inline-flex items-center gap-3 rounded-pill border border-border-subtle bg-surface/90 px-4 py-1.5 shadow-[var(--shadow-card)] backdrop-blur-md">
-          <EyeEmblem active={true} size={46} />
+        {/* Unboxed Sacred-Tech Chakadola Lockup Sitting Directly on Open Calm Space */}
+        <div className="inline-flex items-center gap-3">
+          <EyeEmblem active={false} size={40} />
           <div className="flex flex-wrap items-center gap-2 text-left">
-            <span className="text-[19px] leading-6 font-medium tracking-[-0.015em] text-ink-black sm:text-[21px]">
+            <span className="text-[18px] leading-6 font-medium tracking-[-0.015em] text-ink-black sm:text-[20px]">
               Chakadola
             </span>
             <span aria-hidden="true" className="text-ink-muted">
@@ -56,7 +74,7 @@ export function HeroVortexSection() {
             </span>
             <span
               lang="or"
-              className="font-odia text-[18px] leading-7 font-medium text-ink-2 sm:text-[20px]"
+              className="font-odia text-[17px] leading-7 font-medium text-ink-2 sm:text-[19px]"
             >
               ଚକାଡୋଳା
             </span>
@@ -66,7 +84,7 @@ export function HeroVortexSection() {
         {/* Monumental Antigravity Display Headline */}
         <h1
           id="hero-vortex-heading"
-          className="mt-5 max-w-[980px] text-[clamp(2.6rem,5.4vw,4.5rem)] leading-[1.08] font-[420] tracking-[-0.03em] text-ink-black [overflow-wrap:break-word]"
+          className="mt-6 max-w-[980px] text-[clamp(2.6rem,5.4vw,4.5rem)] leading-[1.08] font-[420] tracking-[-0.03em] text-ink-black [overflow-wrap:break-word]"
         >
           Unblinking liftoff for India&apos;s golden hour
         </h1>
@@ -78,53 +96,51 @@ export function HeroVortexSection() {
           and Bharat.
         </p>
 
-        {/* Dual Antigravity Pill CTAs */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 pt-2">
+        {/* Dual Antigravity Pill CTAs (0px hover movement, calm tonal highlight) */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/console"
-            className="press inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-pill bg-ink-black px-6 text-[15px] leading-5 font-medium text-canvas shadow-[var(--shadow-card)] hover:opacity-90"
+            className="press inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-pill bg-ink-black px-6 text-[15px] leading-5 font-medium text-canvas shadow-[var(--shadow-card)] transition-opacity duration-150 hover:opacity-90"
           >
             <span>Go to command dashboard</span>
-            <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
 
           <Link
             href="/vision"
-            className="press inline-flex min-h-[46px] items-center justify-center gap-2 rounded-pill border border-hairline bg-surface/90 px-6 text-[15px] leading-5 font-medium text-ink-black backdrop-blur-md hover:bg-chip"
+            className="press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-pill border border-hairline bg-surface/90 px-6 text-[15px] leading-5 font-medium text-ink-black backdrop-blur-md transition-colors duration-150 hover:bg-chip"
           >
             <span>Launch vision &amp; ML studio</span>
-            <ArrowUpRight size={17} strokeWidth={1.9} aria-hidden="true" />
+            <ArrowUpRight
+              size={16}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className="text-ink-icon"
+            />
           </Link>
         </div>
 
-        {/* Institutional & Jury Notice Pill Bar (Antigravity Workspace/Cloud Ribbon Pattern) */}
-        <div className="mt-7 flex w-full max-w-[920px] flex-col items-center justify-between gap-2.5 rounded-[24px] border border-hairline bg-surface/95 p-2 shadow-[var(--shadow-card)] backdrop-blur-md sm:flex-row sm:rounded-pill sm:py-1.5 sm:pr-2 sm:pl-3">
-          <div className="flex min-w-0 items-center gap-2.5 px-1 sm:px-0">
-            <span
-              aria-hidden="true"
-              className="hidden shrink-0 items-center gap-1.5 rounded-pill bg-chip px-2.5 py-1 sm:inline-flex"
-            >
-              <ShieldCheck
-                size={14}
-                strokeWidth={2}
-                className="text-vermilion"
-              />
-              <Activity size={14} strokeWidth={2} className="text-link" />
-            </span>
-
-            <p className="text-center text-[13px] leading-5 text-ink-2 sm:text-left sm:text-[13.5px]">
-              IIT Madras CoERS &amp; RBG Labs Hackathon 2027 · 96 km Odisha
-              NH-16 mesh · Offline &lt;12 MB Rakshak PWA
-            </p>
-          </div>
-
+        {/* Quiet Unboxed Institutional Metadata & Inline Jury Trigger */}
+        <div className="mt-8 flex max-w-[920px] flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13.5px] leading-5 text-ink-muted">
+          <span>
+            IIT Madras CoERS &amp; RBG Labs Hackathon 2027 · 96 km Odisha NH-16
+            mesh · Offline &lt;12 MB Rakshak PWA
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
           <button
             type="button"
             onClick={openJudgeVerify}
-            className="press inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-pill bg-[var(--action-primary)] px-4 py-1.5 text-[13px] leading-5 font-medium text-[var(--ink-on-dark)] hover:opacity-90"
+            className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-2 font-medium text-ink-2 underline-offset-4 transition-colors duration-150 hover:text-ink-black hover:underline"
           >
             <span>Verify all 8 rubric gates (⌘J)</span>
-            <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+            <ArrowRight
+              size={16}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className="text-ink-icon"
+            />
           </button>
         </div>
       </motion.div>

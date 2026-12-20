@@ -215,7 +215,7 @@ scripted SHO tap.
 | Rust `cargo fmt --check` + `clippy -D warnings` + `cargo test --workspace` | 76 tests pass (incl. proptest Merkle/Ed25519, AIS-140 TCP DoS & `CHK1` SMS guards) |
 | Orchestrator `ruff` + `pytest` | 124 pass, incl. 183-case red-team & fuzz guard: **0** free-form clinical outputs, **0** PII leaks, **100%** S.O. 2489(E) clause accuracy |
 | Vision `ruff` + `pytest` | 40 pass (crash A–D detected, E–F rejected, face/plate pixels redacted in RAM, zero `/tmp` disk spill) |
-| Web `tsc` + design lint + vitest + `next build` + `axe` a11y | 49 pass, **9 routes** (`/` Antigravity overview & 3D architecture, `/console` live NH-16 mesh, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks`), **24/24 WCAG 2.2 AA**, 0 raw hex / `transition: all` / gradients |
+| Web `tsc` + design lint + vitest + `next build` + `axe` a11y | 51 pass, **9 routes** (`/` Antigravity overview & 3D architecture, `/console` live NH-16 mesh, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks`), **24/24 WCAG 2.2 AA**, 0 raw hex / `transition: all` / gradients / hover jumps |
 | PWA `tsc` + vitest + build + Playwright offline | 62 unit + 1 offline E2E (Odia triage, per-incident Ed25519 key, 8-field `CHK1` 2G-SMS URI with network cut) · precache 5.67 MB / 12 MB |
 | Live OpenAPI contract suite (`just contract`) | **18/18** canonical `API-01..API-18` endpoints validated against `api/openapi.yaml` (`41` total public routes documented) |
 | PostGIS | all 14 entities (E-01..E-14) written; `DEFAULT` partition on `ais140_packet_logs`; append-only trigger rejects UPDATE/DELETE on the Merkle ledger |

@@ -34,12 +34,12 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={night}
-      className="press inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-hairline bg-surface px-3.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip"
+      className="press inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-hairline bg-surface px-3.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black"
     >
       {night ? (
-        <Moon size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-sky" />
+        <Moon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
       ) : (
-        <Sun size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-icon" />
+        <Sun size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
       )}
       <span className="inline-grid place-items-center">
         <span className="col-start-1 row-start-1 invisible" aria-hidden="true">

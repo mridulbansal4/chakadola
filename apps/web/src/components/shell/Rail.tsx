@@ -21,64 +21,64 @@ function RailList({
   pathname,
   activeCount,
   collapsed,
+  reducedMotion,
   onNavigate,
 }: {
   pathname: string;
   activeCount: number;
   collapsed: boolean;
+  reducedMotion: boolean;
   onNavigate?: () => void;
 }) {
   return (
-    <ul className="mt-6 space-y-1.5">
+    <ul className="mt-6 space-y-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const current = href === "/" ? pathname === "/" : pathname.startsWith(href);
-        if (collapsed) {
-          return (
-            <li key={href} className="flex justify-center">
-              <Link
-                href={href}
-                onClick={onNavigate}
-                aria-label={label}
-                aria-current={current ? "page" : undefined}
-                title={label}
-                className={`press relative inline-flex size-10 items-center justify-center rounded-pill ${
-                  current ? "bg-chip font-[540] text-ink-black" : "text-ink-icon hover:bg-surface-subtle hover:text-ink"
-                }`}
-              >
-                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                {href === "/console" && activeCount > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 inline-block size-2 rounded-pill bg-p1"
-                  />
-                ) : null}
-              </Link>
-            </li>
-          );
-        }
-
         return (
-          <li key={href}>
+          <li key={href} className={collapsed ? "flex justify-center" : ""}>
             <Link
               href={href}
               onClick={onNavigate}
               aria-current={current ? "page" : undefined}
-              className={`press nav-rail-item ${current ? "nav-rail-item-active" : ""}`}
+              title={collapsed ? label : undefined}
+              className={
+                collapsed
+                  ? `press relative inline-flex size-10 items-center justify-center rounded-pill ${
+                      current
+                        ? "bg-chip font-[540] text-ink-black"
+                        : "text-ink-icon hover:bg-surface-subtle hover:text-ink-black"
+                    }`
+                  : `press nav-rail-item overflow-clip ${current ? "nav-rail-item-active" : ""}`
+              }
             >
               <Icon
                 size={18}
-                strokeWidth={1.75}
+                strokeWidth={1.5}
                 aria-hidden="true"
                 className={current ? "shrink-0 text-ink-black" : "shrink-0 text-ink-icon"}
               />
-              <span className="truncate">{label}</span>
+              <motion.span
+                initial={false}
+                animate={{ opacity: collapsed ? 0 : 1 }}
+                transition={{ duration: reducedMotion ? 0 : 0.16 }}
+                className={collapsed ? "sr-only" : "truncate"}
+              >
+                {label}
+              </motion.span>
               {href === "/console" && activeCount > 0 ? (
-                <span
-                  className="ml-auto rounded-pill bg-tint-p1 px-2 py-0.5 font-mono tabular text-xs leading-4 font-medium text-p1"
-                  aria-label={`${activeCount} active incidents`}
-                >
-                  {activeCount}
-                </span>
+                collapsed ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 inline-block size-2 rounded-pill bg-p1"
+                  />
+                ) : (
+                  <span
+                    className="ml-auto rounded-pill bg-tint-p1 px-2 py-0.5 font-mono tabular text-xs leading-4 font-medium text-p1"
+                    aria-label={`${activeCount} active incidents`}
+                  >
+                    {activeCount}
+                  </span>
+                )
               ) : null}
             </Link>
           </li>
@@ -106,35 +106,37 @@ function RailFooter({
           title="Open Rakshak PWA"
           className="press inline-flex size-10 items-center justify-center rounded-pill bg-sky text-on-sky hover:brightness-[0.97]"
         >
-          <Smartphone size={17} strokeWidth={1.75} aria-hidden="true" />
+          <Smartphone size={18} strokeWidth={1.5} aria-hidden="true" />
         </a>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3.5 pt-4">
+    <div className="space-y-3.5 overflow-clip pt-4">
       <div className="space-y-0.5 px-1.5">
         <div className="flex items-center gap-1.5">
-          <MapPin size={13} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-link" />
+          <MapPin size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
           <Link href="/console" onClick={onNavigate} className="corridor-link truncate text-[13px] leading-5 font-[370]">
             Odisha NH-16 · 96 km
           </Link>
         </div>
-        <p className="pl-[19px] text-xs leading-relaxed text-ink-muted">NIC NTP synced · Zero-PII</p>
+        <p className="pl-[22px] text-xs leading-relaxed text-ink-muted whitespace-nowrap">
+          NIC NTP synced · Zero-PII
+        </p>
       </div>
 
       <a
         href={pwaUrl()}
         target="_blank"
         rel="noreferrer"
-        className="press flex h-10 w-full items-center justify-between rounded-pill bg-sky px-4 text-[13.5px] leading-5 font-medium text-on-sky hover:brightness-[0.97]"
+        className="press flex h-10 w-full items-center justify-between rounded-pill bg-sky px-4 text-[13.5px] leading-5 font-medium whitespace-nowrap text-on-sky hover:brightness-[0.97]"
       >
         <span className="inline-flex items-center gap-2">
-          <Smartphone size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Smartphone size={16} strokeWidth={1.5} aria-hidden="true" />
           Open Rakshak PWA
         </span>
-        <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+        <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
       </a>
     </div>
   );
@@ -149,7 +151,7 @@ export function Rail({
 }: RailProps) {
   const pathname = usePathname();
   const { active } = useLive();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = Boolean(useReducedMotion());
   const drawerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -168,10 +170,13 @@ export function Rail({
 
   return (
     <>
-      <nav
+      <motion.nav
         aria-label="Primary"
-        className={`hidden h-dvh shrink-0 flex-col justify-between overflow-y-auto overscroll-contain border-r border-border-subtle bg-surface dark:border-hairline lg:flex ${
-          collapsed ? "w-[var(--rail-collapsed-width)] px-2.5 py-6" : "w-[var(--rail-width)] px-4 py-6"
+        initial={false}
+        animate={{ width: collapsed ? 72 : 288 }}
+        transition={reducedMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.3 }}
+        className={`hidden h-dvh shrink-0 flex-col justify-between overflow-x-clip overflow-y-auto overscroll-contain border-r border-border-subtle bg-surface py-6 dark:border-hairline lg:flex ${
+          collapsed ? "px-2.5" : "px-4"
         }`}
       >
         <div>
@@ -179,17 +184,22 @@ export function Rail({
             <Link
               href="/"
               aria-label={collapsed ? "Chakadola overview home" : undefined}
-              className="press flex min-w-0 items-center gap-2.5 rounded-pill py-1"
+              className="press flex min-w-0 items-center gap-2.5 overflow-clip rounded-pill py-1"
             >
               <EyeEmblem active={active.length > 0} size={collapsed ? 34 : 38} />
               {!collapsed ? (
-                <span className="min-w-0">
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                  className="min-w-0 whitespace-nowrap"
+                >
                   <span className="sr-only">Chakadola</span>
                   <ChakadolaWordmark height={15} />
                   <span lang="or" className="font-odia mt-0.5 block truncate text-xs leading-[1.7] text-ink-muted">
                     ଚକାଡୋଳା · Golden-hour OS
                   </span>
-                </span>
+                </motion.span>
               ) : null}
             </Link>
             {onToggleCollapse ? (
@@ -198,22 +208,27 @@ export function Rail({
                 onClick={onToggleCollapse}
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
-                className="press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink"
+                className="press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
               >
                 {collapsed ? (
-                  <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <PanelLeftOpen size={18} strokeWidth={1.5} aria-hidden="true" />
                 ) : (
-                  <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <PanelLeftClose size={18} strokeWidth={1.5} aria-hidden="true" />
                 )}
               </button>
             ) : null}
           </div>
 
-          <RailList pathname={pathname} activeCount={active.length} collapsed={collapsed} />
+          <RailList
+            pathname={pathname}
+            activeCount={active.length}
+            collapsed={collapsed}
+            reducedMotion={reducedMotion}
+          />
         </div>
 
         <RailFooter collapsed={collapsed} />
-      </nav>
+      </motion.nav>
 
       <AnimatePresence>
         {mobileOpen ? (
@@ -269,9 +284,9 @@ export function Rail({
                       mobileTriggerRef?.current?.focus({ preventScroll: true });
                     }}
                     aria-label="Close navigation menu"
-                    className="press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink"
+                    className="press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
                   >
-                    <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <X size={18} strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -279,6 +294,7 @@ export function Rail({
                   pathname={pathname}
                   activeCount={active.length}
                   collapsed={false}
+                  reducedMotion={reducedMotion}
                   onNavigate={onCloseMobile}
                 />
               </div>

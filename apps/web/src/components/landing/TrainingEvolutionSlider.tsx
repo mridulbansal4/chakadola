@@ -1,9 +1,17 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { animate, type AnimationPlaybackControls, useMotionValue, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import React, { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 export interface TrainingCardLink {
   label: string;
@@ -18,6 +26,21 @@ export interface TrainingEvolutionCard {
   whatChanged: string;
   conclusion: string;
   links: readonly TrainingCardLink[];
+}
+
+/**
+ * Apple WWDC Designing Fluid Interfaces (§9) progressive boundary resistance.
+ */
+export function appleRubberband(overshoot: number, dimension: number, constant = 0.55): number {
+  if (dimension <= 0 || overshoot === 0) return 0;
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
+/**
+ * Apple WWDC Designing Fluid Interfaces (§6) exponential-decay momentum projection.
+ */
+export function appleProject(initialVelocityPxPerSec: number, decelerationRate = 0.994): number {
+  return ((initialVelocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
 }
 
 /**
@@ -139,10 +162,10 @@ export const TRAINING_EVOLUTION_CARDS: readonly TrainingEvolutionCard[] = [
 function CardVisualPlate({ step }: { step: string }) {
   if (step === "01") {
     return (
-      <div className="rounded-[22px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
+      <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
         <div className="flex items-center justify-between font-mono tabular text-xs text-[var(--stage-obsidian-muted)]">
           <span>5-fold stratified OOF recall (N=58)</span>
-          <span className="text-[var(--accent-gemini-sky)]">8 / 17 crashes</span>
+          <span className="text-[var(--stage-obsidian-ink)]">8 / 17 crashes</span>
         </div>
         <div className="mt-3.5 space-y-2.5">
           <div>
@@ -150,20 +173,20 @@ function CardVisualPlate({ step }: { step: string }) {
               <span className="text-[var(--stage-obsidian-muted)]">Naive HSV / fixed-CCTV stub</span>
               <span className="text-[var(--stage-obsidian-muted)]">0.0% (0/17)</span>
             </div>
-            <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-[var(--stage-obsidian-elevated)]">
+            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-[var(--stage-obsidian-elevated)]">
               <div className="h-full w-[2%] rounded-pill bg-[var(--stage-obsidian-muted)]" />
             </div>
           </div>
           <div>
             <div className="flex justify-between font-mono tabular text-xs">
               <span className="text-[var(--stage-obsidian-ink)]">YOLO11n + M-02b DashcamCrashNet</span>
-              <span className="font-semibold text-[var(--accent-gemini-sky)]">47.1% (8/17)</span>
+              <span className="font-medium text-[var(--accent-gemini-sky)]">47.1% (8/17)</span>
             </div>
-            <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-[var(--stage-obsidian-elevated)]">
+            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-[var(--stage-obsidian-elevated)]">
               <div className="h-full w-[47.1%] rounded-pill bg-[var(--accent-gemini-sky)]" />
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono tabular text-[11px] text-[var(--stage-obsidian-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--stage-obsidian-border)] pt-2.5 font-mono tabular text-[11px] text-[var(--stage-obsidian-muted)]">
             <span>Day 50.0% · Rain 50.0%</span>
             <span>CPU p50 1081.8 ms</span>
           </div>
@@ -174,60 +197,59 @@ function CardVisualPlate({ step }: { step: string }) {
 
   if (step === "02") {
     return (
-      <div className="rounded-[22px] border border-hairline bg-surface-subtle p-4">
-        <div className="flex items-center justify-between font-mono tabular text-xs text-ink-muted">
-          <span>Orthogonal physical quorum (R-05)</span>
-          <span className="font-semibold text-p2">&gt;= 2 sensors required</span>
+      <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
+        <div className="flex items-center justify-between border-b border-[var(--stage-obsidian-border)] pb-2.5 font-mono tabular text-xs">
+          <span className="text-[var(--stage-obsidian-muted)]">Orthogonal physical quorum (R-05)</span>
+          <span className="text-[var(--logo-gold-hi)]">&gt;= 2 sensors</span>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs">
-          <div className="rounded-[12px] border border-hairline bg-surface px-3 py-2 text-ink">
-            01 · RTSP Vision
+        <div className="divide-y divide-[var(--stage-obsidian-border)] font-mono tabular text-xs">
+          <div className="flex items-center justify-between py-1.5">
+            <span className="text-[var(--stage-obsidian-ink)]">01 · RTSP Vision</span>
+            <span className="text-[var(--stage-obsidian-muted)]">47.1% OOF · 25.0% Day FPR</span>
           </div>
-          <div className="rounded-[12px] border border-hairline bg-surface px-3 py-2 text-ink">
-            02 · AIS-140 $EPB
+          <div className="flex items-center justify-between py-1.5">
+            <span className="text-[var(--stage-obsidian-ink)]">02 · AIS-140 $EPB</span>
+            <span className="text-[var(--stage-obsidian-muted)]">TCP :9140 · 4 µs</span>
           </div>
-          <div className="rounded-[12px] border border-hairline bg-surface px-3 py-2 text-ink">
-            03 · 1D-TCN IMU
+          <div className="flex items-center justify-between py-1.5">
+            <span className="text-[var(--stage-obsidian-ink)]">03 · 1D-TCN IMU</span>
+            <span className="text-[var(--stage-obsidian-muted)]">50 Hz · 0 / 47 FPR</span>
           </div>
-          <div className="rounded-[12px] border border-hairline bg-surface px-3 py-2 text-ink">
-            04 · 865 MHz LoRa
+          <div className="flex items-center justify-between pt-1.5">
+            <span className="text-[var(--stage-obsidian-ink)]">04 · 865 MHz LoRa</span>
+            <span className="text-[var(--stage-obsidian-muted)]">Dead-zone relay</span>
           </div>
         </div>
-        <p className="mt-2.5 font-mono tabular text-[11px] text-ink-muted">
-          Day FPR 25.0% · Night/Rain FPR 0.0% · Subtle miss 52.9%
-        </p>
       </div>
     );
   }
 
   if (step === "03") {
     return (
-      <div className="rounded-[22px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
+      <div className="rounded-[20px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] p-4 text-[var(--stage-obsidian-ink)]">
         <div className="flex items-center justify-between font-mono tabular text-xs">
           <span className="text-[var(--stage-obsidian-muted)]">M-03 1D-TCN (22,604 B INT8)</span>
-          <span className="font-semibold text-[var(--logo-gold-hi)]">0 / 47 STRIDE FPR</span>
+          <span className="font-medium text-[var(--logo-gold-hi)]">0 / 47 STRIDE FPR</span>
         </div>
-        <svg viewBox="0 0 260 66" aria-hidden="true" className="mt-2.5 block h-auto w-full">
-          {/* Pothole transient damped out */}
+        <svg viewBox="0 0 260 64" aria-hidden="true" className="mt-2.5 block h-auto w-full">
           <path
-            d="M 4 46 L 34 45 L 48 22 L 58 54 L 68 44 L 112 45 L 256 45"
+            d="M 4 44 L 34 43 L 48 21 L 58 52 L 68 42 L 112 43 L 256 43"
             fill="none"
             stroke="var(--stage-obsidian-muted)"
-            strokeWidth="1.6"
+            strokeWidth="1.5"
             strokeDasharray="3 3"
           />
-          {/* Crash impulse + velocity collapse + stillness */}
           <path
-            d="M 4 38 L 76 36 L 94 8 L 106 58 L 118 12 L 134 38 L 256 38"
+            d="M 4 36 L 76 34 L 94 8 L 106 56 L 118 12 L 134 36 L 256 36"
             fill="none"
             stroke="var(--accent-gemini-sky)"
-            strokeWidth="2.2"
+            strokeWidth="2"
             strokeLinecap="round"
           />
         </svg>
-        <div className="mt-1.5 flex items-center justify-between font-mono tabular text-[11px] text-[var(--stage-obsidian-muted)]">
+        <div className="mt-2 flex items-center justify-between border-t border-[var(--stage-obsidian-border)] pt-2 font-mono tabular text-[11px] text-[var(--stage-obsidian-muted)]">
           <span>Peak 2.35 g bumps rejected</span>
-          <span className="text-[var(--accent-gemini-sky)]">97.8% / 98.3% synth recall</span>
+          <span className="text-[var(--stage-obsidian-ink)]">97.8% / 98.3% synth recall</span>
         </div>
       </div>
     );
@@ -235,10 +257,10 @@ function CardVisualPlate({ step }: { step: string }) {
 
   if (step === "04") {
     return (
-      <div className="rounded-[22px] border border-hairline bg-surface-subtle p-4">
+      <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
         <div className="flex items-center justify-between font-mono tabular text-xs text-ink-muted">
           <span>Severe TBI golden-hour survival</span>
-          <span className="font-semibold text-p3">&lt;4 ms Rust solve</span>
+          <span className="text-ink">&lt;4 ms Rust solve</span>
         </div>
         <div className="mt-3.5 space-y-2.5">
           <div>
@@ -246,18 +268,22 @@ function CardVisualPlate({ step }: { step: string }) {
               <span className="text-ink-muted">Euclidean nearest clinic (58 min)</span>
               <span className="text-p1">Ps 31%</span>
             </div>
-            <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-chip">
+            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
               <div className="h-full w-[31%] rounded-pill bg-p1" />
             </div>
           </div>
           <div>
             <div className="flex justify-between font-mono tabular text-xs">
               <span className="text-ink">M-08 + 8-min airway pit-stop (24 min)</span>
-              <span className="font-semibold text-p3">Ps 89%</span>
+              <span className="font-medium text-p3">Ps 89%</span>
             </div>
-            <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-chip">
+            <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
               <div className="h-full w-[89%] rounded-pill bg-p3" />
             </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-border-subtle pt-2 font-mono tabular text-[11px] text-ink-muted">
+            <span>98.1% rural clinics lack CT+Neuro</span>
+            <span>+58 pts gain</span>
           </div>
         </div>
       </div>
@@ -266,19 +292,23 @@ function CardVisualPlate({ step }: { step: string }) {
 
   if (step === "05") {
     return (
-      <div className="rounded-[22px] border border-hairline bg-surface-subtle p-4">
-        <div className="flex items-center justify-between font-mono tabular text-xs text-ink-muted">
-          <span>Clinical R-01 &amp; DPDP Sec 7(f)</span>
-          <span className="font-semibold text-p3">0 / 183 hallucinations</span>
+      <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
+        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 font-mono tabular text-xs">
+          <span className="text-ink-muted">Clinical R-01 &amp; DPDP Sec 7(f)</span>
+          <span className="font-medium text-p3">0 / 183 hallucinations</span>
         </div>
-        <div className="mt-3 space-y-2 font-mono text-xs">
-          <div className="flex items-center justify-between rounded-[12px] border border-hairline bg-surface px-3 py-2">
-            <span className="text-ink">LiveSlotSchema (temp=0.0)</span>
-            <span className="text-p3">64 WAVs</span>
+        <div className="divide-y divide-border-subtle font-mono tabular text-xs">
+          <div className="flex items-center justify-between py-2">
+            <span className="text-ink">LiveSlotSchema</span>
+            <span className="text-ink-muted">temp=0.0 · extra=forbid</span>
           </div>
-          <div className="flex items-center justify-between rounded-[12px] border border-hairline bg-surface px-3 py-2">
-            <span className="text-ink">RFC 7578 RAM Gaussian blur</span>
-            <span className="text-sealed">0 /tmp spills</span>
+          <div className="flex items-center justify-between py-2">
+            <span className="text-ink">Tier-1 ATLS voice bank</span>
+            <span className="text-ink-muted">64 WAVs · or/ta/hi/en</span>
+          </div>
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-ink">RFC 7578 RAM redaction</span>
+            <span className="text-p3">0 /tmp disk spills</span>
           </div>
         </div>
       </div>
@@ -286,17 +316,21 @@ function CardVisualPlate({ step }: { step: string }) {
   }
 
   return (
-    <div className="rounded-[22px] border border-hairline bg-surface-subtle p-4">
-      <div className="flex items-center justify-between font-mono tabular text-xs text-ink-muted">
-        <span>Statutory &amp; cryptographic seal</span>
-        <span className="font-semibold text-sealed">114 µs PDF 1.4</span>
+    <div className="rounded-[20px] border border-border-subtle bg-surface-subtle p-4">
+      <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 font-mono tabular text-xs">
+        <span className="text-ink-muted">Statutory &amp; cryptographic seal</span>
+        <span className="font-medium text-sealed">114 µs PDF 1.4</span>
       </div>
-      <div className="mt-3 space-y-2 font-mono text-xs">
-        <div className="flex items-center justify-between rounded-[12px] border border-hairline bg-surface px-3 py-2">
+      <div className="divide-y divide-border-subtle font-mono tabular text-xs">
+        <div className="flex items-center justify-between py-2">
           <span className="text-ink">PM-RAHAT S.O. 2489(E)</span>
-          <span className="text-sealed">&lt;90s vs 19.3% loss</span>
+          <span className="text-ink-muted">&lt;90s vs 19.3% loss</span>
         </div>
-        <div className="flex items-center justify-between rounded-[12px] border border-hairline bg-surface px-3 py-2">
+        <div className="flex items-center justify-between py-2">
+          <span className="text-ink">RFC 6962 Merkle chain</span>
+          <span className="text-ink-muted">SHA-256 · BSA Sec 63</span>
+        </div>
+        <div className="flex items-center justify-between pt-2">
           <span className="text-ink">Ed25519 SHA-256(pk_B)</span>
           <span className="text-p3">₹25,000 · 0 B PII</span>
         </div>
@@ -305,46 +339,223 @@ function CardVisualPlate({ step }: { step: string }) {
   );
 }
 
+interface VelocitySample {
+  x: number;
+  t: number;
+}
+
 export function TrainingEvolutionSlider() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [offsetPx, setOffsetPx] = useState(0);
   const reducedMotion = useReducedMotion();
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const firstCardRef = useRef<HTMLElement | null>(null);
+  const animRef = useRef<AnimationPlaybackControls | null>(null);
+  const activeIndexRef = useRef(0);
+  const hasDraggedRef = useRef(false);
 
+  const dragRef = useRef<{
+    pointerId: number | null;
+    startClientX: number;
+    startClientY: number;
+    baseTrackX: number;
+    committed: boolean;
+    samples: VelocitySample[];
+  }>({
+    pointerId: null,
+    startClientX: 0,
+    startClientY: 0,
+    baseTrackX: 0,
+    committed: false,
+    samples: [],
+  });
+
+  const x = useMotionValue(0);
   const total = TRAINING_EVOLUTION_CARDS.length;
 
-  const recomputeOffset = useCallback((index: number) => {
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  useEffect(() => {
+    const unsub = x.on("change", (latest) => {
+      if (trackRef.current) {
+        const clean = Math.abs(latest) < 0.05 ? "-0" : latest.toFixed(2);
+        trackRef.current.style.transform = `translate3d(${clean}px, 0, 0)`;
+      }
+    });
+    return () => unsub();
+  }, [x]);
+
+  useEffect(() => {
+    return () => {
+      animRef.current?.stop();
+    };
+  }, []);
+
+  const readLayoutMetrics = useCallback(() => {
     const viewport = viewportRef.current;
     const track = trackRef.current;
     const firstCard = firstCardRef.current;
     if (!viewport || !track || !firstCard) {
-      setOffsetPx(0);
-      return;
+      return { stride: 0, maxOffset: 0, viewportWidth: 0 };
     }
     const stride = firstCard.getBoundingClientRect().width;
-    const maxOffset = Math.max(0, track.scrollWidth - viewport.clientWidth);
-    const target = Math.min(index * stride, maxOffset);
-    setOffsetPx(Math.max(0, Math.round(target)));
+    const viewportWidth = viewport.clientWidth;
+    const maxOffset = Math.max(0, track.scrollWidth - viewportWidth);
+    return { stride, maxOffset, viewportWidth };
   }, []);
 
-  useEffect(() => {
-    recomputeOffset(activeIndex);
-  }, [activeIndex, recomputeOffset]);
+  const targetTrackXForIndex = useCallback(
+    (index: number) => {
+      const { stride, maxOffset } = readLayoutMetrics();
+      if (stride <= 0) return 0;
+      const clampedOffset = Math.min(Math.max(0, index * stride), maxOffset);
+      return -clampedOffset;
+    },
+    [readLayoutMetrics],
+  );
+
+  const animateToIndex = useCallback(
+    (nextIndex: number, initialVelocityPxPerSec = 0) => {
+      const clamped = Math.max(0, Math.min(total - 1, nextIndex));
+      setActiveIndex(clamped);
+      activeIndexRef.current = clamped;
+
+      const targetX = targetTrackXForIndex(clamped);
+      animRef.current?.stop();
+
+      if (reducedMotion) {
+        x.set(targetX);
+        return;
+      }
+
+      animRef.current = animate(x, targetX, {
+        type: "spring",
+        bounce: 0,
+        duration: 0.38,
+        velocity: initialVelocityPxPerSec,
+      });
+    },
+    [reducedMotion, targetTrackXForIndex, total, x],
+  );
 
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport || typeof ResizeObserver === "undefined") return;
-    const obs = new ResizeObserver(() => recomputeOffset(activeIndex));
+    const obs = new ResizeObserver(() => {
+      if (dragRef.current.pointerId !== null) return;
+      animRef.current?.stop();
+      x.set(targetTrackXForIndex(activeIndexRef.current));
+    });
     obs.observe(viewport);
     if (firstCardRef.current) obs.observe(firstCardRef.current);
     return () => obs.disconnect();
-  }, [activeIndex, recomputeOffset]);
+  }, [targetTrackXForIndex, x]);
 
-  const goPrev = () => setActiveIndex((prev) => Math.max(0, prev - 1));
-  const goNext = () => setActiveIndex((prev) => Math.min(total - 1, prev + 1));
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    animRef.current?.stop();
+    hasDraggedRef.current = false;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      baseTrackX: x.get(),
+      committed: false,
+      samples: [{ x: e.clientX, t: performance.now() }],
+    };
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (d.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - d.startClientX;
+    const dy = e.clientY - d.startClientY;
+
+    if (!d.committed) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        d.pointerId = null;
+        return;
+      }
+      if (Math.abs(dx) < 10) return;
+      d.committed = true;
+      hasDraggedRef.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic event fallback */
+      }
+    }
+
+    const now = performance.now();
+    d.samples.push({ x: e.clientX, t: now });
+    while (d.samples.length > 5 && now - d.samples[0]!.t > 95) {
+      d.samples.shift();
+    }
+
+    const { maxOffset, viewportWidth } = readLayoutMetrics();
+    const rawX = d.baseTrackX + dx;
+    let nextX = rawX;
+    if (rawX > 0) {
+      nextX = appleRubberband(rawX, viewportWidth || 400);
+    } else if (rawX < -maxOffset) {
+      nextX = -maxOffset - appleRubberband(-maxOffset - rawX, viewportWidth || 400);
+    }
+    x.set(nextX);
+  };
+
+  const finishPointerGesture = (e: PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (d.pointerId !== e.pointerId) return;
+    const wasCommitted = d.committed;
+    d.pointerId = null;
+    d.committed = false;
+
+    if (!wasCommitted) return;
+
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      /* ignore */
+    }
+
+    let velocityPxPerSec = 0;
+    if (d.samples.length >= 2) {
+      const first = d.samples[0]!;
+      const last = d.samples[d.samples.length - 1]!;
+      const dtMs = last.t - first.t;
+      if (dtMs > 4) {
+        velocityPxPerSec = ((last.x - first.x) / dtMs) * 1000;
+      }
+    }
+
+    const { stride } = readLayoutMetrics();
+    if (stride <= 0) {
+      animateToIndex(activeIndexRef.current, 0);
+      return;
+    }
+
+    const currentScroll = -x.get();
+    const projectedScroll = currentScroll + appleProject(-velocityPxPerSec, 0.994);
+    const snappedIndex = Math.round(projectedScroll / stride);
+    animateToIndex(snappedIndex, velocityPxPerSec);
+  };
+
+  const onTrackClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+    if (hasDraggedRef.current) {
+      hasDraggedRef.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const goPrev = () => animateToIndex(activeIndex - 1);
+  const goNext = () => animateToIndex(activeIndex + 1);
 
   const onRegionKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowLeft") {
@@ -355,10 +566,10 @@ export function TrainingEvolutionSlider() {
       goNext();
     } else if (e.key === "Home") {
       e.preventDefault();
-      setActiveIndex(0);
+      animateToIndex(0);
     } else if (e.key === "End") {
       e.preventDefault();
-      setActiveIndex(total - 1);
+      animateToIndex(total - 1);
     }
   };
 
@@ -372,7 +583,7 @@ export function TrainingEvolutionSlider() {
       className="relative scroll-mt-20 overflow-x-clip border-t border-hairline py-20 outline-none focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--ring-focus)] sm:py-24"
     >
       <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-10">
-        {/* Top header + step pills 01..06 + tactile Antigravity < > pill cluster */}
+        {/* Top header + calm 01..06 step indicators + tactile < > control cluster */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-[720px]">
             <h2
@@ -388,8 +599,12 @@ export function TrainingEvolutionSlider() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Clickable 01..06 step pills */}
-            <div role="group" aria-label="Select engineering milestone card" className="flex flex-wrap items-center gap-1.5">
+            {/* Clickable 01..06 step indicators (calm tonal hover, 0px movement) */}
+            <div
+              role="group"
+              aria-label="Select engineering milestone card"
+              className="inline-flex flex-wrap items-center gap-1 rounded-pill bg-surface-subtle p-1"
+            >
               {TRAINING_EVOLUTION_CARDS.map((card, idx) => {
                 const selected = idx === activeIndex;
                 return (
@@ -398,11 +613,11 @@ export function TrainingEvolutionSlider() {
                     type="button"
                     aria-pressed={selected}
                     aria-label={`Jump to card ${card.step}: ${card.title}`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`press inline-flex h-9 min-w-[40px] items-center justify-center rounded-pill px-3 font-mono tabular text-xs font-medium ${
+                    onClick={() => animateToIndex(idx)}
+                    className={`press inline-flex h-8 min-w-[36px] items-center justify-center rounded-pill px-2.5 font-mono tabular text-xs transition-colors duration-150 ${
                       selected
-                        ? "bg-action text-on-action"
-                        : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink"
+                        ? "bg-action font-medium text-on-action"
+                        : "text-ink-muted hover:bg-chip hover:text-ink"
                     }`}
                   >
                     {card.step}
@@ -412,39 +627,45 @@ export function TrainingEvolutionSlider() {
             </div>
 
             {/* Antigravity tactile rounded pill < > controls */}
-            <div className="inline-flex items-center gap-1 rounded-pill bg-chip p-1">
+            <div className="inline-flex items-center gap-1 rounded-pill bg-surface-subtle p-1">
               <button
                 type="button"
                 onClick={goPrev}
                 disabled={activeIndex === 0}
                 aria-label="Previous engineering card"
-                className="press inline-flex size-9 items-center justify-center rounded-pill text-ink hover:bg-surface disabled:opacity-40"
+                className="press inline-flex size-8 items-center justify-center rounded-pill text-ink transition-colors duration-150 hover:bg-chip disabled:opacity-40"
               >
-                <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={goNext}
                 disabled={activeIndex === total - 1}
                 aria-label="Next engineering card"
-                className="press inline-flex size-9 items-center justify-center rounded-pill text-ink hover:bg-surface disabled:opacity-40"
+                className="press inline-flex size-8 items-center justify-center rounded-pill text-ink transition-colors duration-150 hover:bg-chip disabled:opacity-40"
               >
-                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Horizontal sliding track (transform: translate3d, vertical hairline dividers) */}
-        <div ref={viewportRef} className="mt-12 overflow-clip">
+        {/* 1:1 Pointer-draggable horizontal sliding track with rubber-band boundaries & velocity projection */}
+        <div
+          ref={viewportRef}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={finishPointerGesture}
+          onPointerCancel={finishPointerGesture}
+          onClickCapture={onTrackClickCapture}
+          className="mt-12 cursor-grab overflow-clip select-none active:cursor-grabbing"
+          style={{ touchAction: "pan-y" }}
+        >
           <div
             ref={trackRef}
             data-testid="training-slider-track"
-            className="flex will-change-transform transition-transform ease-[cubic-bezier(0.16,1,0.3,1)]"
-            style={{
-              transform: `translate3d(-${offsetPx}px, 0, 0)`,
-              transitionDuration: reducedMotion ? "0ms" : "360ms",
-            }}
+            className="flex will-change-transform"
+            style={{ transform: "translate3d(-0px, 0, 0)" }}
           >
             {TRAINING_EVOLUTION_CARDS.map((card, idx) => {
               const isCurrent = idx === activeIndex;
@@ -453,26 +674,23 @@ export function TrainingEvolutionSlider() {
                   key={card.step}
                   ref={idx === 0 ? firstCardRef : undefined}
                   aria-label={card.title}
-                  onClick={() => setActiveIndex(idx)}
-                  className={`flex w-full shrink-0 flex-col justify-between md:w-1/2 xl:w-1/3 ${
+                  onClick={() => animateToIndex(idx)}
+                  className={`flex w-full shrink-0 flex-col justify-between transition-colors duration-150 md:w-1/2 xl:w-1/3 ${
                     idx === 0 ? "pr-5 sm:pr-7" : "border-l border-hairline px-5 sm:px-7"
                   }`}
                 >
                   <div>
                     <CardVisualPlate step={card.step} />
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`rounded-pill px-2.5 py-0.5 font-mono tabular text-xs font-medium ${
-                          isCurrent ? "bg-sky text-on-sky" : "bg-chip text-ink-2"
-                        }`}
-                      >
+                    {/* Unboxed quiet mono metadata line (zero colored/grey pill confetti) */}
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 font-mono tabular text-xs">
+                      <span className={isCurrent ? "font-medium text-ink" : "text-ink-muted"}>
                         {card.metricCallout}
                       </span>
-                      <span className="text-xs text-ink-muted">{card.category}</span>
+                      <span className="text-ink-muted">{card.category}</span>
                     </div>
 
-                    <h3 className="mt-3.5 text-[19px] leading-[1.28] font-[480] tracking-[-0.015em] text-ink-black sm:text-[21px]">
+                    <h3 className="mt-3 text-[19px] leading-[1.28] font-[480] tracking-[-0.015em] text-ink-black sm:text-[21px]">
                       {card.title}
                     </h3>
 
@@ -483,16 +701,17 @@ export function TrainingEvolutionSlider() {
                     </p>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-3 pt-1">
+                  <div className="mt-5 flex flex-wrap items-center gap-4 pt-1">
                     {card.links.map((link) => (
                       <Link
                         key={link.href}
                         href={link.href}
+                        draggable={false}
                         onClick={(e) => e.stopPropagation()}
-                        className="press inline-flex min-h-[36px] items-center gap-1 rounded-pill bg-chip px-3.5 text-[13.5px] font-medium text-ink hover:bg-surface-subtle"
+                        className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-3 text-[13.5px] font-medium text-ink transition-colors duration-150 hover:bg-chip"
                       >
                         <span>{link.label}</span>
-                        <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" className="text-ink-icon" />
+                        <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                       </Link>
                     ))}
                   </div>
@@ -502,17 +721,18 @@ export function TrainingEvolutionSlider() {
           </div>
         </div>
 
-        {/* Accessible live slide status + secondary bottom navigation matching Antigravity blog carousel */}
+        {/* Accessible live slide status + quiet secondary link */}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
           <p aria-live="polite" className="font-mono tabular text-xs text-ink-muted">
-            Milestone {TRAINING_EVOLUTION_CARDS[activeIndex]!.step} of 0{total} · Use Left/Right arrow keys or step pills to inspect
+            Milestone {TRAINING_EVOLUTION_CARDS[activeIndex]!.step} of 0{total} · Drag cards, use Left/Right keys, or
+            select a step
           </p>
           <Link
             href="/benchmarks"
-            className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-3 text-[13.5px] font-medium text-link hover:bg-tint-sky"
+            className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill px-3 text-[13.5px] font-medium text-link transition-colors duration-150 hover:bg-surface-subtle"
           >
             <span>View complete CoERS Rule 02 stratified JSON &amp; per-clip logs</span>
-            <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
+            <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>
       </div>

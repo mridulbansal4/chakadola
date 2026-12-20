@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ArrowUpRight, ClipboardCheck, ExternalLink } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import React, { type ReactNode, useRef } from "react";
 import { EyeEmblem } from "@/components/shell/EyeEmblem";
@@ -145,14 +145,30 @@ const GIANT_WORDMARK_GLYPHS: readonly GiantWordmarkGlyph[] = [
 
 export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: ReactNode }) {
   const bannerRef = useRef<HTMLDivElement | null>(null);
+  const wordmarkRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useReducedMotion();
 
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: bannerProgress } = useScroll({
     target: bannerRef,
     offset: ["start end", "center center"],
   });
 
-  const bannerScale = useTransform(scrollYProgress, [0, 1], [0.9, 1]);
+  const rawBannerScale = useTransform(bannerProgress, [0, 1], [0.88, 1]);
+  const rawBannerOpacity = useTransform(bannerProgress, [0, 0.45, 1], [0.78, 0.96, 1]);
+  const bannerScale = useSpring(rawBannerScale, { stiffness: 260, damping: 32, mass: 0.8 });
+  const bannerOpacity = useSpring(rawBannerOpacity, { stiffness: 260, damping: 32, mass: 0.8 });
+
+  const { scrollYProgress: wordmarkProgress } = useScroll({
+    target: wordmarkRef,
+    offset: ["start end", "end end"],
+  });
+
+  const rawWordmarkY = useTransform(wordmarkProgress, [0, 1], [18, 0]);
+  const rawWordmarkScale = useTransform(wordmarkProgress, [0, 1], [0.975, 1]);
+  const rawWordmarkOpacity = useTransform(wordmarkProgress, [0, 0.6, 1], [0.72, 0.94, 1]);
+  const wordmarkY = useSpring(rawWordmarkY, { stiffness: 220, damping: 30, mass: 0.85 });
+  const wordmarkScale = useSpring(rawWordmarkScale, { stiffness: 220, damping: 30, mass: 0.85 });
+  const wordmarkOpacity = useSpring(rawWordmarkOpacity, { stiffness: 220, damping: 30, mass: 0.85 });
 
   const openJudgeChecklist = () => {
     if (typeof window !== "undefined") {
@@ -162,16 +178,15 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
 
   return (
     <div className="overflow-x-clip bg-canvas text-ink">
-      {/* Scroll-Scaling Inset Obsidian Vortex Banner (.download-section homage) */}
+      {/* Smooth useScroll + useSpring maximize-on-entry (scale 0.88 -> 1.0) obsidian launch stage */}
       <section aria-labelledby="launch-banner-heading" className="px-4 pt-10 pb-14 sm:px-6 lg:px-10">
         <div className="mx-auto w-full max-w-[1400px]">
           <motion.div
             ref={bannerRef}
             data-testid="launch-obsidian-banner"
-            style={{ scale: reducedMotion ? 1 : bannerScale }}
+            style={reducedMotion ? { scale: 1, opacity: 1 } : { scale: bannerScale, opacity: bannerOpacity }}
             className="relative flex min-h-[420px] items-center overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] will-change-transform sm:min-h-[490px] sm:rounded-[40px]"
           >
-            {/* Background vortex canvas slot (or subtle token-only radial fallback) */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-clip">
               {backgroundCanvas ?? <div className="h-full w-full bg-[image:var(--aura-card-glow)] opacity-35" />}
             </div>
@@ -189,23 +204,23 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                   or run the 8-point CoERS jury verification checklist in one click.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                  {/* White primary inverse pill */}
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  {/* White primary inverse pill (calm hover highlight, 0px movement) */}
                   <Link
                     href={LAUNCH_BANNER_ACTIONS.dashboardHref}
-                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill bg-[var(--logo-sclera-hi)] px-6 text-[14.5px] leading-5 font-medium text-[var(--ink-on-sky)] hover:opacity-92"
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill bg-[var(--logo-sclera-hi)] px-6 text-[14.5px] leading-5 font-medium text-[var(--ink-on-sky)] transition-opacity duration-150 hover:opacity-92"
                   >
                     <span>Go to command dashboard</span>
-                    <ArrowRight size={16} strokeWidth={1.85} aria-hidden="true" />
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
 
                   {/* Translucent blurred obsidian pill */}
                   <Link
                     href={LAUNCH_BANNER_ACTIONS.visionHref}
-                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-6 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] backdrop-blur-md hover:opacity-90"
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-6 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] backdrop-blur-md transition-opacity duration-150 hover:opacity-90"
                   >
                     <span>Launch vision &amp; ML studio</span>
-                    <ArrowUpRight size={16} strokeWidth={1.85} aria-hidden="true" />
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
 
                   {/* Ghost border pill triggering JudgeVerifyModal */}
@@ -213,9 +228,9 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                     type="button"
                     onClick={openJudgeChecklist}
                     data-testid="launch-open-judge-verify"
-                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-5 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] hover:bg-[var(--stage-obsidian-elevated)]"
+                    className="press inline-flex min-h-[46px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-5 text-[14.5px] leading-5 font-medium text-[var(--stage-obsidian-ink)] transition-colors duration-150 hover:bg-[var(--stage-obsidian-elevated)]"
                   >
-                    <ClipboardCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <ClipboardCheck size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Run 8-point jury checklist (⌘J)</span>
                   </button>
                 </div>
@@ -228,7 +243,6 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
       {/* Architectural Footer + Monumental Levitating CHAKADOLA Wordmark */}
       <footer className="border-t border-hairline px-6 pt-14 pb-10 lg:px-10">
         <div className="mx-auto w-full max-w-[1400px]">
-          {/* Top architectural navigation grid */}
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <div className="flex items-center gap-3">
@@ -240,7 +254,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                   </span>
                 </p>
               </div>
-              <p className="mt-3.5 max-w-[400px] text-[14.5px] leading-[1.6] text-ink-muted">
+              <p className="mt-4 max-w-[400px] text-[14.5px] leading-[1.6] text-ink-muted">
                 Closed-loop golden-hour trauma orchestration connecting roadside cameras, AIS-140 telemetry, CoERS TPL,
                 e-RaktKosh, NHA TMS 2.0, and Odisha&apos;s 30,000 Rakshak responders.
               </p>
@@ -253,7 +267,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
               {FOOTER_LINK_GROUPS.map((group) => (
                 <div key={group.heading}>
                   <h3 className="text-[13.5px] leading-5 font-medium text-ink-muted">{group.heading}</h3>
-                  <ul className="mt-3.5 space-y-2.5">
+                  <ul className="mt-3.5 space-y-2">
                     {group.links.map((item) => (
                       <li key={`${group.heading}-${item.label}`}>
                         {item.external ? (
@@ -261,15 +275,15 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                             href={item.href}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex min-h-[28px] items-center gap-1.5 rounded-pill py-1 text-[14.5px] leading-5 text-ink hover:text-link"
+                            className="inline-flex min-h-[28px] items-center gap-1.5 rounded-pill py-1 text-[14.5px] leading-5 text-ink transition-colors duration-150 hover:text-ink-black"
                           >
                             <span>{item.label}</span>
-                            <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" className="text-ink-icon" />
+                            <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                           </a>
                         ) : (
                           <Link
                             href={item.href}
-                            className="inline-flex min-h-[28px] items-center rounded-pill py-1 text-[14.5px] leading-5 text-ink hover:text-link"
+                            className="inline-flex min-h-[28px] items-center rounded-pill py-1 text-[14.5px] leading-5 text-ink transition-colors duration-150 hover:text-ink-black"
                           >
                             {item.label}
                           </Link>
@@ -282,8 +296,16 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
             </nav>
           </div>
 
-          {/* Centerpiece: Full-width Monumental Levitating CHAKADOLA Wordmark */}
-          <div className="mt-16 mb-12 sm:mt-20 sm:mb-14">
+          {/* Centerpiece: Scroll-linked settling Monumental Levitating CHAKADOLA Wordmark */}
+          <motion.div
+            ref={wordmarkRef}
+            style={
+              reducedMotion
+                ? undefined
+                : { y: wordmarkY, scale: wordmarkScale, opacity: wordmarkOpacity }
+            }
+            className="mt-16 mb-12 will-change-transform sm:mt-20 sm:mb-14"
+          >
             <span className="sr-only">CHAKADOLA</span>
             <svg
               viewBox="-4 -18 780 128"
@@ -318,7 +340,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
                 );
               })}
             </svg>
-          </div>
+          </motion.div>
 
           {/* Bottom attribution bar */}
           <div className="flex flex-col gap-3 border-t border-hairline pt-6 text-[13px] leading-5 text-ink-muted sm:flex-row sm:items-center sm:justify-between">
@@ -331,16 +353,22 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
               Apache-2.0 / NOTICE.md attributed
             </p>
             <div className="flex flex-wrap items-center gap-4">
-              <Link href="/console" className="inline-flex min-h-[32px] items-center hover:text-ink">
+              <Link
+                href="/console"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-150 hover:text-ink-black"
+              >
                 Command console
               </Link>
-              <Link href="/benchmarks" className="inline-flex min-h-[32px] items-center hover:text-ink">
+              <Link
+                href="/benchmarks"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-150 hover:text-ink-black"
+              >
                 Rule 02 matrix
               </Link>
               <button
                 type="button"
                 onClick={openJudgeChecklist}
-                className="press inline-flex min-h-[32px] items-center font-mono tabular hover:text-ink"
+                className="press inline-flex min-h-[32px] items-center font-mono tabular transition-colors duration-150 hover:text-ink-black"
               >
                 Jury verify (⌘J)
               </button>

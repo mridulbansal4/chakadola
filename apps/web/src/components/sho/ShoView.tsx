@@ -18,7 +18,7 @@ import { deriveJurisdictionDefaults, describeMvafBucket } from "./sho-helpers";
 
 type FilterMode = "all" | "pending" | "verified";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const DRAFT_SPOTS = [
   {
@@ -224,7 +224,7 @@ export function ShoView() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="SHO eDAR desk"
-        lede="Gazette S.O. 2489(E) · Clauses 6.3–7.9 statutory verification unlocking ₹1,50,000 NHA TMS 2.0 cashless trauma cover."
+        lede="Gazette S.O. 2489(E) · Clauses 6.3–7.9 statutory verification unlocking ₹1,50,000 NHA TMS 2.0 cashless trauma cover"
       >
         <Pill
           tone="sky"
@@ -256,10 +256,10 @@ export function ShoView() {
         <Card className="p-6">
           <EmptyState title="No PM-RAHAT pre-authorisation dossiers in queue">
             Provisional <code className="font-mono text-xs">S.O. 2489(E)</code> dossiers assemble automatically once a
-            multi-sensor crash reaches pre-authorisation.
+            multi-sensor crash reaches pre-authorisation
           </EmptyState>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3.5 text-xs text-ink-2">
-            <span>Draft a live unverified multi-sensor dossier right here to test 1-tap SHO eDAR sign-off and the 24h countdown ring.</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 text-xs text-ink-2">
+            <span>Draft a live unverified multi-sensor dossier right here to test 1-tap SHO eDAR sign-off and the 24h countdown ring</span>
             <div className="flex flex-wrap items-center gap-2">
               <PillLink href="/simulator" tone="chip" size="sm">
                 Open simulator
@@ -281,12 +281,12 @@ export function ShoView() {
 
       {allCases.length > 0 ? (
         <div className="grid items-start gap-6 xl:grid-cols-12">
-          {/* 4 Cols: Airy Jurisdiction Queue with Borderless Tonal Item Pills */}
+          {/* 4 Cols: Hairline-Divided Jurisdiction Queue (Zero Nested Rounded Boxes) */}
           <Card aria-labelledby="queue-title" className="min-w-0 p-6 xl:col-span-4">
             <CardTitle
               id="queue-title"
               aside={
-                <span className="font-mono tabular text-xs font-medium text-ink-muted">
+                <span className="font-mono tabular text-xs text-ink-muted">
                   {pendingCount} pending · {verifiedCount} sealed
                 </span>
               }
@@ -307,7 +307,7 @@ export function ShoView() {
                   type="button"
                   aria-pressed={filter === tab.id}
                   onClick={() => setFilter(tab.id)}
-                  className={`press h-8 cursor-pointer rounded-pill px-3.5 text-xs font-medium transition-[background-color,color,scale,transform] duration-150 active:scale-[0.97] ${
+                  className={`press h-8 cursor-pointer rounded-pill px-3.5 text-xs font-medium ${
                     filter === tab.id ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                   }`}
                 >
@@ -317,10 +317,10 @@ export function ShoView() {
             </div>
 
             {pendingCount === 0 && filter !== "verified" ? (
-              <div className="mb-3 flex flex-col gap-2.5 rounded-2xl bg-surface-subtle p-3.5 text-xs text-ink-2">
+              <div className="mb-3 flex flex-col gap-2.5 border-t border-border-subtle pt-3.5 text-xs text-ink-2">
                 <span>
-                  Zero unverified dossiers waiting in queue. Draft a provisional S.O. 2489(E) case to exercise 1-tap
-                  SHO sign-off.
+                  Zero unverified dossiers waiting in queue — draft a provisional S.O. 2489(E) case to exercise 1-tap
+                  SHO sign-off
                 </span>
                 <div>
                   <Pill
@@ -338,9 +338,9 @@ export function ShoView() {
             ) : null}
 
             {filteredCases.length === 0 ? (
-              <p className="py-4 text-xs text-ink-2">No dossiers match this filter.</p>
+              <p className="border-t border-border-subtle py-4 text-xs text-ink-2">No dossiers match this filter</p>
             ) : (
-              <ul className="max-h-[580px] space-y-2 overflow-y-auto overscroll-contain pr-0.5">
+              <ul className="max-h-[580px] divide-y divide-border-subtle overflow-y-auto overscroll-contain border-t border-border-subtle pr-0.5">
                 {filteredCases.map((c) => {
                   const isVerified = Boolean(c.police_verified_at) || c.case_status === "POLICE_VERIFIED_ACTIVE";
                   const startIso = (c as unknown as Record<string, unknown>).crash_detected_at_utc;
@@ -359,12 +359,15 @@ export function ShoView() {
                         type="button"
                         aria-current={active ? "true" : undefined}
                         onClick={() => setSelected(c.case_id)}
-                        className={`press flex w-full cursor-pointer flex-col gap-1.5 rounded-2xl px-4 py-3.5 text-left transition-[background-color,color,scale,transform] duration-150 active:scale-[0.98] ${
+                        className={`press relative flex w-full cursor-pointer flex-col gap-1.5 px-3.5 py-3.5 text-left ${
                           active
-                            ? "bg-chip text-ink"
-                            : "bg-surface-subtle/65 text-ink hover:bg-surface-subtle"
+                            ? "bg-surface-subtle text-ink"
+                            : "bg-transparent text-ink hover:bg-surface-subtle"
                         }`}
                       >
+                        {active ? (
+                          <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-pill bg-sky" />
+                        ) : null}
                         <div className="flex w-full items-center justify-between gap-2">
                           <span className="font-mono tabular text-xs font-semibold text-ink">
                             {shortHash(c.case_id, 8, 4)}
@@ -386,7 +389,7 @@ export function ShoView() {
                         </div>
                         <div className="flex w-full items-center justify-between gap-2 text-xs text-ink-2">
                           <span className="truncate">{ps.stationLabel}</span>
-                          <span className="shrink-0 font-medium text-ink">
+                          <span className="shrink-0 font-mono text-ink-2">
                             {mvaf.label.split(" ")[0]}
                           </span>
                         </div>

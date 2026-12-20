@@ -1,0 +1,68 @@
+{
+  "$schema": "https://21st.dev/schemas/design-context-v1.json",
+  "name": "CHAKADOLA Sovereign Fluid Command System",
+  "version": "2.1.0",
+  "framework": {
+    "name": "nextjs-app-router",
+    "react": "19.x",
+    "styling": "tailwindcss-v4",
+    "motion": "motion-v12",
+    "icons": {
+      "library": "lucide-react",
+      "sizes": [16, 18],
+      "strokeWidth": 1.5
+    }
+  },
+  "paths": {
+    "tokensCss": "packages/design-tokens/tokens.css",
+    "tailwindThemeCss": "packages/design-tokens/tailwind-theme.css",
+    "standalone21stThemeCss": "packages/design-tokens/21st-theme.css",
+    "globalsCss": "apps/web/src/app/globals.css",
+    "primitivesDir": "apps/web/src/components/ui",
+    "shellDir": "apps/web/src/components/shell",
+    "lintScript": "apps/web/scripts/lint-design.mjs"
+  },
+  "modes": {
+    "light": {
+      "selector": ":root",
+      "name": "day-civic",
+      "canvas": "#FAF9F9",
+      "surface": "#FFFFFF",
+      "chip": "#F2F0F0",
+      "ink": "#1F1F1F",
+      "muted": "#444746",
+      "accent": "#9DD2FF",
+      "onAccent": "#000000"
+    },
+    "dark": {
+      "selector": ".dark, [data-theme=\"night-command\"]",
+      "name": "night-command",
+      "canvas": "#090B10",
+      "surface": "#111621",
+      "chip": "#1E2638",
+      "ink": "#F5F7FA",
+      "muted": "#96A2B8",
+      "accent": "#9DD2FF",
+      "onAccent": "#000000"
+    }
+  },
+  "typography": {
+    "sans": "\"Google Sans Flex\", \"Plus Jakarta Sans\", \"Noto Sans Oriya\", \"Noto Sans Tamil\", \"Noto Sans Devanagari\", system-ui, sans-serif",
+    "display": "\"Instrument Serif\", \"Newsreader\", Georgia, serif",
+    "mono": "\"JetBrains Mono\", ui-monospace, monospace",
+    "casing": "sentence-case-only",
+    "numeric": "tabular-nums"
+  },
+  "radii": {
+    "card": "24px",
+    "panel": "28px",
+    "showcase": "40px",
+    "pill": "9999px"
+  },
+  "decisions": [
+    "Zero element movement on hover: hover:-translate-* and hover:scale-* are banned by lint-design.mjs; hover uses 150ms surface/ink highlight and :active uses scale(0.98) over 100ms ease-out.",
+    "Single-job semantic color: neutral/static metadata renders as quiet muted text or subtle dot + text; semantic tints (p1, p2, p3, sealed) are reserved strictly for live clinical and cryptographic state.",
+    "Zero card-in-card nesting: internal card groups use open 4px-grid spacing and divide-y / divide-x hairlines rather than nested bordered boxes.",
+    "Apple fluid compression and materialization: Rail animates 288px <-> 72px with critically damped spring (bounce: 0, duration: 0.30s), TopBar compresses and materializes backdrop-blur-xl chrome on scroll, and disclosures use .disclosure-collapse (grid-template-rows: 0fr <-> 1fr)."
+  ]
+}

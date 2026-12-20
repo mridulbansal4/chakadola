@@ -57,6 +57,7 @@ const rules = [
   { name: "purple/blue linear-gradient", re: /linear-gradient\([^)]*(purple|violet|indigo|blue|cyan|magenta)/i },
   { name: "emoji used as UI glyph (use lucide icons)", re: /\p{Extended_Pictographic}/u },
   { name: "uppercase eyebrow (sentence case only)", re: /\buppercase\b|text-transform\s*:\s*uppercase/ },
+  { name: "hover element movement (use calm tonal/ink highlight, 0px hover shift)", re: /\b(?:group-)?hover:-?translate-[xy]-|\b(?:group-)?hover:scale-/ },
 ];
 
 const failures = [];

@@ -224,13 +224,13 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 6 }}
-            transition={reducedMotion ? { duration: 0.1 } : { type: "spring", bounce: 0, duration: 0.3 }}
+            transition={reducedMotion ? { duration: 0.1 } : { type: "spring", bounce: 0, duration: 0.32 }}
             className="bezel-card relative z-10 flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-clip rounded-panel shadow-[var(--shadow-omnibox)] outline-none"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-6 py-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle px-6 py-4">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ClipboardCheck size={18} strokeWidth={1.75} aria-hidden="true" className="text-link" />
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <ClipboardCheck size={18} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                   <h2 id="judge-verify-title" className="text-[18px] leading-6 font-[540] tracking-[-0.01em] text-ink">
                     CoERS jury quick-verify checklist
                   </h2>
@@ -254,20 +254,20 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   onClick={() => void runProbes()}
                   disabled={probing}
                   aria-busy={probing || undefined}
-                  className="press inline-grid min-h-[36px] place-items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
+                  className="press inline-grid min-h-[36px] place-items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface-subtle hover:text-ink-black disabled:opacity-50"
                 >
                   <span
                     className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${probing ? "invisible" : ""}`}
                     aria-hidden={probing ? "true" : undefined}
                   >
-                    <RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                     <span>Re-probe</span>
                   </span>
                   <span
                     className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${probing ? "" : "invisible"}`}
                     aria-hidden={probing ? undefined : "true"}
                   >
-                    <Loader2 size={13} strokeWidth={1.75} aria-hidden="true" className={probing ? "spin" : ""} />
+                    <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={probing ? "spin" : ""} />
                     <span>Re-probe</span>
                   </span>
                 </button>
@@ -278,22 +278,22 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                     triggerRef?.current?.focus({ preventScroll: true });
                   }}
                   aria-label="Close judge verification checklist"
-                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink"
+                  className="press inline-flex size-9 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
                 >
-                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <X size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <ol className="space-y-2.5 overflow-y-auto overscroll-contain px-6 py-4">
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+            <ol className="divide-y divide-border-subtle overflow-y-auto overscroll-contain">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">01</span>
-                    <span className="text-[14px] font-[540] text-ink">Multi-sensor crash &amp; survival solve</span>
-                    <Badge tone={probe.incidentsTotal > 0 ? "ready" : "info"}>
-                      {probe.incidentsTotal} active/logged
-                    </Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">01</span>
+                    <span className="text-[14px] font-[500] text-ink">Multi-sensor crash &amp; survival solve</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">
+                      {probe.incidentsTotal} logged
+                    </span>
                   </div>
                   {replayNote ? <p className="mt-1 font-mono tabular text-xs text-ink-2">{replayNote}</p> : null}
                 </div>
@@ -309,35 +309,37 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "invisible" : ""}`}
                       aria-hidden={replayBusy ? "true" : undefined}
                     >
-                      <Play size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <Play size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>Run Night NH-16 P1 scenario</span>
                     </span>
                     <span
                       className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "" : "invisible"}`}
                       aria-hidden={replayBusy ? undefined : "true"}
                     >
-                      <Loader2 size={13} strokeWidth={1.75} aria-hidden="true" className={replayBusy ? "spin" : ""} />
+                      <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={replayBusy ? "spin" : ""} />
                       <span>Run Night NH-16 P1 scenario</span>
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => jump("/simulator")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                   >
                     Open /simulator
                   </button>
                 </div>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">02</span>
-                    <span className="text-[14px] font-[540] text-ink">Rust AIS-140 $EPB hot-path</span>
-                    <Badge tone={aisNote ? "ready" : gateTone(probe.gatewayOk)}>
-                      {aisNote ? "Verified <1.8 ms" : "API-02 ready"}
-                    </Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">02</span>
+                    <span className="text-[14px] font-[500] text-ink">Rust AIS-140 $EPB hot-path</span>
+                    {aisNote ? (
+                      <Badge tone="ready">Verified &lt;1.8 ms</Badge>
+                    ) : (
+                      <span className="font-mono tabular text-xs text-ink-muted">API-02</span>
+                    )}
                   </div>
                   {aisNote ? <p className="mt-1 font-mono tabular text-xs text-ink-2">{aisNote}</p> : null}
                 </div>
@@ -353,90 +355,96 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${aisBusy ? "invisible" : ""}`}
                       aria-hidden={aisBusy ? "true" : undefined}
                     >
-                      <Radio size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <Radio size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>Inject $EPB frame</span>
                     </span>
                     <span
                       className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${aisBusy ? "" : "invisible"}`}
                       aria-hidden={aisBusy ? undefined : "true"}
                     >
-                      <Loader2 size={13} strokeWidth={1.75} aria-hidden="true" className={aisBusy ? "spin" : ""} />
+                      <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={aisBusy ? "spin" : ""} />
                       <span>Inject $EPB frame</span>
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => jump("/console")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                   >
                     Open /console
                   </button>
                 </div>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">03</span>
-                    <span className="text-[14px] font-[540] text-ink">Real YOLO11n + 1D-TCN + M-09/M-10 lab</span>
-                    <Badge tone={gateTone(probe.gatewayOk)}>
-                      {probe.promptsCount ? `${probe.promptsCount * 4} ATLS WAVs` : "ONNX + DPDP"}
-                    </Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">03</span>
+                    <span className="text-[14px] font-[500] text-ink">Real YOLO11n + 1D-TCN + M-09/M-10 lab</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">
+                      {probe.promptsCount ? `${probe.promptsCount * 4} ATLS WAVs` : "ONNX · DPDP"}
+                    </span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => jump("/vision")}
-                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                 >
                   Open /vision
                 </button>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">04</span>
-                    <span className="text-[14px] font-[540] text-ink">ER pre-arrival bay &amp; blood soft-lock</span>
-                    <Badge tone={gateTone(probe.gatewayOk)}>CoERS TPL + e-RaktKosh</Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">04</span>
+                    <span className="text-[14px] font-[500] text-ink">ER pre-arrival bay &amp; blood soft-lock</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">CoERS TPL · e-RaktKosh</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => jump("/er")}
-                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                 >
                   Open /er
                 </button>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">05</span>
-                    <span className="text-[14px] font-[540] text-ink">PM-RAHAT S.O. 2489(E) 24h SHO verification</span>
-                    <Badge tone={probe.casesTotal > 0 ? "sealed" : "info"}>
-                      {probe.casesPending} pending · {probe.casesVerified} sealed
-                    </Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">05</span>
+                    <span className="text-[14px] font-[500] text-ink">PM-RAHAT S.O. 2489(E) 24h SHO verification</span>
+                    {probe.casesTotal > 0 ? (
+                      <Badge tone={probe.casesPending > 0 ? "urgent" : "sealed"}>
+                        {probe.casesPending} pending · {probe.casesVerified} sealed
+                      </Badge>
+                    ) : (
+                      <span className="font-mono tabular text-xs text-ink-muted">0 cases</span>
+                    )}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => jump("/sho")}
-                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                 >
                   Open /sho
                 </button>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">06</span>
-                    <span className="text-[14px] font-[540] text-ink">RFC 6962 Merkle &amp; BSA Sec 63 court PDF</span>
-                    <Badge tone={probe.latestIncidentId ? "sealed" : "neutral"}>
-                      {probe.latestIncidentId ? `Root ${shortHash(probe.latestIncidentId, 8)}` : "Ed25519 ready"}
-                    </Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">06</span>
+                    <span className="text-[14px] font-[500] text-ink">RFC 6962 Merkle &amp; BSA Sec 63 court PDF</span>
+                    {probe.latestIncidentId ? (
+                      <Badge tone="sealed">Root {shortHash(probe.latestIncidentId, 8)}</Badge>
+                    ) : (
+                      <span className="font-mono tabular text-xs text-ink-muted">Ed25519 ready</span>
+                    )}
                   </div>
                 </div>
                 <button
@@ -448,27 +456,27 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                         : "/audit",
                     )
                   }
-                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                  className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                 >
                   Open /audit
                 </button>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">07</span>
-                    <span className="text-[14px] font-[540] text-ink">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">07</span>
+                    <span className="text-[14px] font-[500] text-ink">
                       Zero-PII Rah-Veer &amp; &lt;12 MB offline Rakshak PWA
                     </span>
-                    <Badge tone="sealed">SHA-256(pk_B) only</Badge>
+                    <span className="font-mono tabular text-xs text-ink-muted">SHA-256(pk_B) only</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => jump("/bystander")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                   >
                     Open /bystander
                   </button>
@@ -476,31 +484,31 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                     href={PWA_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="press inline-flex min-h-[36px] items-center gap-1 rounded-pill bg-chip px-3.5 text-xs font-medium text-link hover:bg-surface"
+                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                   >
                     <span>PWA :3001</span>
-                    <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                   </a>
                 </div>
               </li>
 
-              <li className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-subtle px-4 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs font-medium text-ink-muted">08</span>
-                    <span className="text-[14px] font-[540] text-ink">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono tabular text-xs text-ink-muted">08</span>
+                    <span className="text-[14px] font-[500] text-ink">
                       CoERS Rule 02 honest failure matrix &amp; OpenAPI
                     </span>
-                    <Badge tone={probe.evalRecallPct ? "ready" : "info"}>
-                      {probe.evalRecallPct ?? "5-fold OOF + STRIDE"}
-                    </Badge>
+                    <span className="font-mono tabular text-xs text-ink-muted">
+                      {probe.evalRecallPct ?? "5-fold OOF · STRIDE"}
+                    </span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => jump("/benchmarks")}
-                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface"
+                    className="press inline-flex min-h-[36px] items-center rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                   >
                     Open /benchmarks
                   </button>
@@ -508,25 +516,25 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                     href={`${API_BASE}/docs`}
                     target="_blank"
                     rel="noreferrer"
-                    className="press inline-flex min-h-[36px] items-center gap-1 rounded-pill bg-chip px-3.5 text-xs font-medium text-link hover:bg-surface"
+                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-chip px-3.5 text-xs font-medium text-ink hover:bg-surface hover:text-ink-black"
                   >
                     <span>OpenAPI :8080/docs</span>
-                    <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                   </a>
                 </div>
               </li>
             </ol>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-6 py-3 text-xs text-ink-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-6 py-3 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" className="text-p3" />
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" className="text-p3" />
                 Clinical R-01 lock: zero free-form LLM first-aid generation · DPDP Sec 7(f) RAM redaction
               </span>
               <span className="inline-flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => jump("/")}
-                  className="press inline-flex min-h-[28px] items-center rounded-pill px-2.5 text-xs font-medium text-link hover:bg-tint-sky"
+                  className="press inline-flex min-h-[28px] items-center rounded-pill px-2.5 text-xs font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
                 >
                   Platform overview (/)
                 </button>

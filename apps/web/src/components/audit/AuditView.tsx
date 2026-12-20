@@ -1,5 +1,5 @@
 "use client";
-import { Search, Sparkles } from "lucide-react";
+import { Layers, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CrashIncident, MerkleProofResponse } from "@chakadola/shared-schemas";
@@ -12,12 +12,11 @@ import { shortHash } from "@/lib/format";
 import { MerkleStageStrip, ProofViewer } from "./ProofViewer";
 import { RahVeerPanel } from "./RahVeerPanel";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const SKY_SEARCH_BTN =
   "press inline-grid h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
-  "leading-none whitespace-nowrap text-on-sky transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
 export function AuditView() {
@@ -134,12 +133,12 @@ export function AuditView() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Audit explorer"
-        lede="Client-side Web Crypto RFC 6962 SHA-256 Merkle chain, Ed25519 signature verifier, BSA Sec 63 certificate, and zero-PII Rah-Veer inspector."
+        lede="Client-side Web Crypto RFC 6962 SHA-256 Merkle chain, Ed25519 signature verifier, BSA Sec 63 certificate, and zero-PII Rah-Veer inspector"
       >
         <Pill
           tone="sky"
           size="sm"
-          icon={<Sparkles {...ICON} />}
+          icon={<Layers {...ICON} />}
           busy={genBusy}
           busyLabel="Sealing T0–T4…"
           onClick={() => void generateLiveChain()}
@@ -166,7 +165,7 @@ export function AuditView() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               list="incident-ids"
-              placeholder="Paste or select incident UUID…"
+              placeholder="Paste or select incident UUID"
               className="h-10 min-w-0 flex-1 rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs"
             />
             <datalist id="incident-ids">
@@ -194,7 +193,7 @@ export function AuditView() {
                     type="button"
                     aria-current={active ? "true" : undefined}
                     onClick={() => selectIncident(inc.incident_id)}
-                    className={`press h-9 cursor-pointer whitespace-nowrap rounded-pill px-3.5 font-mono tabular text-xs font-medium transition-[background-color,color,scale,transform] duration-150 active:scale-[0.97] ${
+                    className={`press h-9 cursor-pointer whitespace-nowrap rounded-pill px-3.5 font-mono tabular text-xs font-medium ${
                       active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                     }`}
                   >
@@ -207,7 +206,7 @@ export function AuditView() {
         </div>
       </Card>
 
-      {/* 6-Step T0..T4 Flat Tonal Chain Cards */}
+      {/* 6-Step T0..T4 Unified Architectural Lifecycle Strip */}
       {effectiveIncidentId ? (
         <MerkleStageStrip
           proof={proof.data ?? null}
@@ -225,10 +224,10 @@ export function AuditView() {
             <Card className="p-6">
               <EmptyState title="No recorded incidents in ledger yet">
                 Generate a live corridor incident in place or enter an incident UUID above to inspect its RFC 6962
-                Merkle chain and BSA Section 63 certificate.
+                Merkle chain and BSA Section 63 certificate
               </EmptyState>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3.5 text-xs text-ink-2">
-                <span>Seals signed T0 through T4 leaves into the Rust Ed25519 Merkle ledger on the spot.</span>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 text-xs text-ink-2">
+                <span>Seals signed T0 through T4 leaves into the Rust Ed25519 Merkle ledger on the spot</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <PillLink href="/simulator" tone="chip" size="sm">
                     Open simulator
@@ -236,7 +235,7 @@ export function AuditView() {
                   <Pill
                     tone="sky"
                     size="sm"
-                    icon={<Sparkles {...ICON} />}
+                    icon={<Layers {...ICON} />}
                     busy={genBusy}
                     busyLabel="Sealing T0–T4…"
                     onClick={() => void generateLiveChain()}
@@ -253,12 +252,12 @@ export function AuditView() {
           ) : proof.status === "error" ? (
             <div className="space-y-3">
               <OfflineState what="Merkle proof" detail={proof.error} />
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3 text-xs text-ink-2">
-                <span>Mint a fresh live corridor incident to load a valid RFC 6962 Merkle proof immediately.</span>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3 text-xs text-ink-2">
+                <span>Mint a fresh live corridor incident to load a valid RFC 6962 Merkle proof immediately</span>
                 <Pill
                   tone="sky"
                   size="sm"
-                  icon={<Sparkles {...ICON} />}
+                  icon={<Layers {...ICON} />}
                   busy={genBusy}
                   busyLabel="Sealing T0–T4…"
                   onClick={() => void generateLiveChain()}

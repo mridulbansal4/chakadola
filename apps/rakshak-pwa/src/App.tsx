@@ -68,9 +68,9 @@ function PhoneStatusBar({ online }: { online: boolean }) {
         </span>
       </span>
       <span className="phone-indicators">
-        <Signal size={13} strokeWidth={2.2} aria-hidden="true" />
-        {online ? <Wifi size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
-        <BatteryFull size={16} strokeWidth={2} aria-hidden="true" />
+        <Signal size={16} strokeWidth={1.5} aria-hidden="true" />
+        {online ? <Wifi size={16} strokeWidth={1.5} aria-hidden="true" /> : null}
+        <BatteryFull size={16} strokeWidth={1.5} aria-hidden="true" />
       </span>
     </div>
   );
@@ -200,7 +200,7 @@ export function App() {
                     aria-controls="tabpanel-main"
                     onClick={() => setTab('sos')}
                     data-testid="tab-sos"
-                    icon={<Siren size={16} strokeWidth={1.75} aria-hidden="true" />}
+                    icon={<Siren size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
                     Crash SOS
                   </Button>
@@ -212,7 +212,7 @@ export function App() {
                     aria-controls="tabpanel-main"
                     onClick={() => setTab('coach')}
                     data-testid="tab-coach"
-                    icon={<HeartPulse size={16} strokeWidth={1.75} aria-hidden="true" />}
+                    icon={<HeartPulse size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
                     Coach
                   </Button>
@@ -224,7 +224,7 @@ export function App() {
                     aria-controls="tabpanel-main"
                     onClick={() => setTab('rahveer')}
                     data-testid="tab-rahveer"
-                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
+                    icon={<ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
                     Rah-Veer
                   </Button>

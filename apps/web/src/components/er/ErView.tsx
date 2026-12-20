@@ -25,7 +25,7 @@ import { IncomingPanel } from "./IncomingPanel";
 type Obj = Record<string, unknown>;
 const s = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const PRIMARY_HFR_PILLS = [
   { hfr_id: "IN0410000001", short: "SCB Cuttack" },
@@ -111,7 +111,7 @@ export function ErView() {
         <Badge tone={cap === "ready" ? "ready" : cap === "degraded" ? "urgent" : "critical"}>
           {CAPABILITY_LABEL[cap]}
         </Badge>
-        <Badge tone="info">{formatTplTier(h.tpl_tier)}</Badge>
+        <span className="font-mono text-xs text-ink-muted">{formatTplTier(h.tpl_tier)}</span>
       </PageHeading>
 
       {/* Single-Row Facility Selector Bar (6 primary pills + compact overflow select for remaining 12) */}
@@ -126,7 +126,7 @@ export function ErView() {
                 type="button"
                 aria-current={active ? "true" : undefined}
                 onClick={() => selectFacility(q.hfr_id)}
-                className={`press h-9 cursor-pointer rounded-pill px-4 text-xs font-medium transition-[background-color,color,scale,transform] duration-150 active:scale-[0.97] ${
+                className={`press h-9 cursor-pointer rounded-pill px-4 text-xs font-medium ${
                   active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
                 }`}
               >
@@ -145,10 +145,10 @@ export function ErView() {
                 id="er-overflow-select"
                 value={isOverflowSelected ? h.hfr_id : ""}
                 onChange={(e) => selectFacility(e.target.value)}
-                className={`h-9 max-w-[230px] cursor-pointer appearance-none truncate rounded-pill pr-8 pl-3.5 text-base font-medium sm:text-xs ${
+                className={`h-9 max-w-[230px] cursor-pointer appearance-none truncate rounded-pill pr-8 pl-3.5 text-base font-medium transition-colors duration-150 sm:text-xs ${
                   isOverflowSelected
                     ? "bg-sky text-on-sky"
-                    : "bg-chip text-ink"
+                    : "bg-chip text-ink hover:bg-surface-subtle"
                 }`}
               >
                 <option value="" disabled>
@@ -164,11 +164,11 @@ export function ErView() {
                 })}
               </select>
               <ChevronDown
-                size={14}
-                strokeWidth={1.75}
+                size={16}
+                strokeWidth={1.5}
                 aria-hidden="true"
                 className={`pointer-events-none absolute right-2.5 ${
-                  isOverflowSelected ? "text-on-sky" : "text-ink-2"
+                  isOverflowSelected ? "text-on-sky" : "text-ink-icon"
                 }`}
               />
             </div>
@@ -180,19 +180,19 @@ export function ErView() {
         </span>
       </div>
 
-      {/* Borderless 6-Capability TPL Summary Strip */}
+      {/* Unified 6-Column Architectural Hairline TPL Ledger */}
       <motion.section
         key={h.hfr_id}
         aria-label="Current trauma bay capability"
         initial={reduceMotion ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-        className="rounded-[20px] bg-surface-subtle p-4 sm:p-5"
+        className="overflow-clip rounded-card border border-border-subtle bg-surface"
       >
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-              <ScanLine {...ICON} />
+        <dl className="grid grid-cols-2 divide-y divide-border-subtle sm:grid-cols-3 sm:divide-y-0 xl:grid-cols-6 xl:divide-x">
+          <div className="px-4 py-3.5 sm:border-r sm:border-b sm:border-border-subtle xl:border-b-0">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <ScanLine {...ICON} className="text-ink-icon" />
               CT scanner
             </dt>
             <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-ink-2" : h.ct_functional ? "text-p3" : "text-p1"}`}>
@@ -200,9 +200,9 @@ export function ErView() {
             </dd>
           </div>
 
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-              <Brain {...ICON} />
+          <div className="px-4 py-3.5 sm:border-r sm:border-b sm:border-border-subtle xl:border-b-0">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <Brain {...ICON} className="text-ink-icon" />
               Neurosurgery
             </dt>
             <dd className={`mt-1.5 text-sm font-semibold ${h.neurosurgeon_on_call ? "text-ink" : "text-ink-muted"}`}>
@@ -210,9 +210,9 @@ export function ErView() {
             </dd>
           </div>
 
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-              <Activity {...ICON} />
+          <div className="px-4 py-3.5 sm:border-b sm:border-border-subtle xl:border-b-0">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <Activity {...ICON} className="text-ink-icon" />
               Orthopaedics
             </dt>
             <dd className={`mt-1.5 text-sm font-semibold ${h.ortho_on_call ? "text-ink" : "text-ink-muted"}`}>
@@ -220,9 +220,9 @@ export function ErView() {
             </dd>
           </div>
 
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-              <HeartPulse {...ICON} />
+          <div className="px-4 py-3.5 sm:border-r sm:border-border-subtle">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <HeartPulse {...ICON} className="text-ink-icon" />
               Trauma OT
             </dt>
             <dd className={`mt-1.5 text-sm font-semibold ${h.ot_available ? "text-ink" : "text-p2"}`}>
@@ -230,9 +230,9 @@ export function ErView() {
             </dd>
           </div>
 
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-              <BedDouble {...ICON} />
+          <div className="px-4 py-3.5 sm:border-r sm:border-border-subtle">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <BedDouble {...ICON} className="text-ink-icon" />
               ICU ventilators
             </dt>
             <dd className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
@@ -240,9 +240,9 @@ export function ErView() {
             </dd>
           </div>
 
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-              <Droplets {...ICON} />
+          <div className="px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-xs text-ink-2">
+              <Droplets {...ICON} className="text-ink-icon" />
               O-negative stock
             </dt>
             <dd className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">

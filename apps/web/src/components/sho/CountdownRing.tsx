@@ -120,7 +120,7 @@ export function CountdownRing({
         </figcaption>
       </figure>
 
-      <span className="rounded-pill bg-chip px-2.5 py-0.5 font-mono tabular text-[11px] font-medium text-ink-2">
+      <span className="font-mono tabular text-xs text-ink-2">
         {verified
           ? "Zero timeout risk"
           : esc.escalated

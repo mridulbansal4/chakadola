@@ -757,5 +757,115 @@
     "passes": true,
     "status": "done",
     "notes": "Captured 6 full-viewport 1440x900 landing proof screenshots and verified clean-room submission bundle."
+  },
+  {
+    "id": "TASK-70",
+    "priority": 70,
+    "category": "design-tokens-shell",
+    "feature": "UNSLOP+APPLE+21ST+UI-UX-PRO-MAX",
+    "owner": "tokens-shell",
+    "title": "Sync ui-ux-pro-max & .21st Design Context, Add Zero-Hover-Jump Lint Gate & Fluid Shell Compression",
+    "passes": true,
+    "status": "done",
+    "notes": "Mechanically prevents hover translation/scaling across apps/web/src/**."
+  },
+  {
+    "id": "TASK-71",
+    "priority": 71,
+    "category": "web-landing-hero",
+    "feature": "DYNAMIC-ISLAND-HEADER+UNBOXED-3D",
+    "owner": "landing-hero-3d",
+    "title": "Add Dynamic-Island Scroll Capsule in LandingHeader, Unbox Hero Lockup/Rubric & Polish 3D Stage HUD",
+    "passes": true,
+    "status": "done",
+    "notes": "Uniform 16px/18px strokeWidth={1.5} monochrome icons and 0px hover movement."
+  },
+  {
+    "id": "TASK-72",
+    "priority": 72,
+    "category": "web-landing-gov",
+    "feature": "ENGRAVED-SEALS+HAIRLINE-MATRIX",
+    "owner": "landing-meaning-gov",
+    "title": "Scrub Sine-Wave Orbs on Scroll, Engrave 8 Odisha Seals & Unify Hairline DPI Matrix + Compressible Dossier",
+    "passes": true,
+    "status": "done",
+    "notes": "Eliminated all rainbow category pill confetti and separate card-in-card wrappers."
+  },
+  {
+    "id": "TASK-73",
+    "priority": 73,
+    "category": "web-landing-ml",
+    "feature": "ACCORDION-SURFACES+APPLE-DRAG-SLIDER",
+    "owner": "landing-ml-surfaces",
+    "title": "Unbox Surface Previews with Accordion Extension & Add Apple Rubber-Band Drag Physics to Training Slider",
+    "passes": true,
+    "status": "done",
+    "notes": "Zero React re-renders during drag via useMotionValue."
+  },
+  {
+    "id": "TASK-74",
+    "priority": 74,
+    "category": "web-mesh",
+    "feature": "SCROLL-PROGRESS+UNSLOP-MESH",
+    "owner": "mesh-console",
+    "title": "Add 2px Landing Scroll-Progress Bar & Unslop /console Incident/Hospital/Event Panels with Hairline Rows",
+    "passes": true,
+    "status": "done",
+    "notes": "Standardized 16px strokeWidth={1.5} monochrome icons across mesh components."
+  },
+  {
+    "id": "TASK-75",
+    "priority": 75,
+    "category": "web-vision",
+    "feature": "UNSLOP-VISION+THEATER-MODE",
+    "owner": "vision-lab-ui",
+    "title": "Unslop /vision Telemetry into Hairline Rows & Add Spring Theater Maximize/Minimize Toggle",
+    "passes": true,
+    "status": "done",
+    "notes": "Preserved all data-testids and semantic clinical/DPDP indicators."
+  },
+  {
+    "id": "TASK-76",
+    "priority": 76,
+    "category": "web-clinical-legal",
+    "feature": "UNSLOP-ER-SHO-AUDIT",
+    "owner": "clinical-legal",
+    "title": "Replace Nested Rounded Boxes Across /sho, /er & /audit with Architectural Hairlines & Leaf Disclosures",
+    "passes": true,
+    "status": "done",
+    "notes": "Standardized 16px/18px strokeWidth={1.5} monochrome icons with 0 Sparkles."
+  },
+  {
+    "id": "TASK-77",
+    "priority": 77,
+    "category": "web-sim-bench",
+    "feature": "UNSLOP-SIM-BENCH-BYSTANDER",
+    "owner": "sim-bench",
+    "title": "Unslop /simulator, /benchmarks & /bystander with Hairline Ledgers & Smooth Disclosure Compression",
+    "passes": true,
+    "status": "done",
+    "notes": "Kept semantic red/green strictly on 58.0 min failure vs 24.0 min survival."
+  },
+  {
+    "id": "TASK-78",
+    "priority": 78,
+    "category": "pwa-unslop",
+    "feature": "UNSLOP-RAKSHAK-PWA",
+    "owner": "rakshak-pwa",
+    "title": "Unslop Rakshak Offline PWA (:3001) with Zero-Hover-Jump, Hairline Rows & Smooth Disclosures",
+    "passes": true,
+    "status": "done",
+    "notes": "Preserved all 25/25 offline E2E data-testids and 1.5-stroke monochrome icons."
+  },
+  {
+    "id": "TASK-79",
+    "priority": 79,
+    "category": "qa-release",
+    "feature": "UNSLOP-PHYSICS-QA+CLEANROOM-ZIP",
+    "owner": "qa-verifier",
+    "title": "Rebuild Web & PWA Containers, Audit Zero-Hover & Apple Scroll/Drag Physics, Pass 24/24 WCAG & Seal Zip",
+    "passes": true,
+    "status": "done",
+    "notes": "Caught and verified pre-Docker fixes for TopBar compositor-only transition and 980px capsule internal fit."
   }
 ]

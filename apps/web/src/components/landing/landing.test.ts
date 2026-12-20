@@ -9,6 +9,8 @@ import { LandingView } from "./LandingView";
 import { FOOTER_LINK_GROUPS, LAUNCH_BANNER_ACTIONS, LaunchBannerFooter } from "./LaunchBannerFooter";
 import { ODISHA_BODIES } from "./OdishaEcosystemSection";
 import {
+  appleProject,
+  appleRubberband,
   TRAINING_EVOLUTION_CARDS,
   TRAINING_METRICS_LOCK,
   TrainingEvolutionSlider,
@@ -222,6 +224,23 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     }
 
     expect(LAUNCH_BANNER_ACTIONS.judgeEvent).toBe("chakadola:open-judge-verify");
+  });
+
+  it("enforces Apple WWDC rubber-band boundary resistance and exponential-decay momentum projection", () => {
+    expect(appleRubberband(0, 400)).toBe(0);
+    expect(appleRubberband(100, 0)).toBe(0);
+
+    const smallPull = appleRubberband(40, 400);
+    const largePull = appleRubberband(200, 400);
+    expect(smallPull).toBeGreaterThan(0);
+    expect(smallPull).toBeLessThan(40);
+    expect(largePull).toBeGreaterThan(smallPull);
+    expect(largePull).toBeLessThan(400);
+    expect(appleRubberband(-120, 400)).toBeCloseTo(-appleRubberband(120, 400), 6);
+
+    expect(appleProject(0)).toBe(0);
+    expect(appleProject(1200)).toBeGreaterThan(150);
+    expect(appleProject(-1200)).toBeCloseTo(-appleProject(1200), 6);
   });
 
   it("renders FeatureExplorerSection, TrainingEvolutionSlider, LaunchBannerFooter, and LandingView cleanly on the server", () => {

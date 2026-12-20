@@ -10,7 +10,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SseEnvelope } from "@chakadola/shared-schemas";
 import { useLive } from "@/components/live/LiveProvider";
-import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import { humanizeType, pad2, shortHash } from "@/lib/format";
@@ -69,11 +68,19 @@ function cryptoTag(ev: SseEnvelope): string | null {
 
 function EventIcon({ type }: { type: string }) {
   const cat = categoryOf(type);
-  if (cat === "crypto") return <Lock size={14} strokeWidth={1.75} className="shrink-0 text-sealed" aria-hidden="true" />;
-  if (type.startsWith("corridor.")) return <Radio size={14} strokeWidth={1.75} className="shrink-0 text-p2" aria-hidden="true" />;
-  if (cat === "routing") return <Navigation size={14} strokeWidth={1.75} className="shrink-0 text-indigo" aria-hidden="true" />;
-  if (type.startsWith("pmrahat.")) return <ShieldCheck size={14} strokeWidth={1.75} className="shrink-0 text-sealed" aria-hidden="true" />;
-  return <Activity size={14} strokeWidth={1.75} className="shrink-0 text-p1" aria-hidden="true" />;
+  const cls = "shrink-0 text-ink-icon";
+  if (cat === "crypto") return <Lock size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
+  if (type.startsWith("corridor.")) return <Radio size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
+  if (cat === "routing") return <Navigation size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
+  if (type.startsWith("pmrahat.")) return <ShieldCheck size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
+  return <Activity size={16} strokeWidth={1.5} className={cls} aria-hidden="true" />;
+}
+
+function eventStateDotClass(type: string): string | null {
+  if (type === "incident.detected") return "bg-p1";
+  if (type.startsWith("merkle.") || type.startsWith("pmrahat.") || type.startsWith("poa.")) return "bg-sealed";
+  if (type === "route.decided") return "bg-p3";
+  return null;
 }
 
 /**
@@ -144,9 +151,13 @@ export function EventFeed({
       <CardTitle
         id="feed-title"
         aside={
-          <Badge tone={stream === "live" ? "ready" : "neutral"}>
-            <span className="font-mono tabular">{state.events.length}</span> frames
-          </Badge>
+          <span className="inline-flex items-center gap-1.5 font-mono tabular text-xs text-ink-muted">
+            <span
+              aria-hidden="true"
+              className={`inline-block size-1.5 rounded-full ${stream === "live" ? "bg-p3" : "bg-ink-muted"}`}
+            />
+            <span>{state.events.length} frames</span>
+          </span>
         }
       >
         {title}
@@ -161,8 +172,10 @@ export function EventFeed({
               type="button"
               aria-pressed={active}
               onClick={() => setCat(c.id)}
-              className={`cursor-pointer rounded-pill px-3 py-1.5 text-xs font-medium outline-none transition-[transform,scale,background-color,color] duration-150 active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
-                active ? "bg-action text-on-action" : "bg-chip text-ink-2 hover:text-ink"
+              className={`inline-flex h-8 cursor-pointer items-center rounded-pill px-3 text-xs font-medium outline-none transition-[transform,background-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                active
+                  ? "bg-action text-on-action"
+                  : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
               }`}
             >
               {c.label}
@@ -176,9 +189,9 @@ export function EventFeed({
           <button
             type="button"
             onClick={jumpToLatest}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-pill bg-sky px-3.5 py-1.5 text-xs font-medium text-on-sky outline-none transition-[transform,scale,opacity] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill bg-sky px-3.5 text-xs font-medium text-on-sky outline-none transition-[transform,opacity] duration-150 hover:opacity-92 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
           >
-            <ArrowUp size={12} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowUp size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Jump to latest · {unseenCount} new</span>
           </button>
         </div>
@@ -198,16 +211,17 @@ export function EventFeed({
           aria-labelledby="feed-title"
           aria-live="polite"
           aria-relevant="additions"
-          className="max-h-[460px] min-h-0 flex-1 divide-y divide-hairline overflow-y-auto overscroll-contain rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+          className="max-h-[460px] min-h-0 flex-1 divide-y divide-border-subtle overflow-y-auto overscroll-contain border-t border-border-subtle outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
         >
           {events.map((ev) => {
             const tag = cryptoTag(ev);
+            const dotCls = eventStateDotClass(ev.type);
             return (
               <li
                 key={ev.event_id}
-                className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 py-3.5 first:pt-1 last:pb-1 text-xs"
+                className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 py-3 text-xs transition-colors duration-150 hover:bg-surface-subtle"
               >
-                <span className="mt-0.5 inline-flex items-center gap-1.5">
+                <span className="mt-0.5 inline-flex items-center gap-2">
                   <EventIcon type={ev.type} />
                   <time
                     className="font-mono tabular text-xs text-ink-muted"
@@ -218,9 +232,14 @@ export function EventFeed({
                 </span>
                 <span className="min-w-0">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-ink">{humanizeType(ev.type)}</span>
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      {dotCls ? (
+                        <span aria-hidden="true" className={`inline-block size-1.5 shrink-0 rounded-full ${dotCls}`} />
+                      ) : null}
+                      <span className="truncate font-medium text-ink">{humanizeType(ev.type)}</span>
+                    </span>
                     {tag ? (
-                      <span className="shrink-0 rounded-pill bg-chip px-2 py-0.5 font-mono tabular text-[11px] text-ink-2">
+                      <span className="shrink-0 font-mono tabular text-[11px] text-ink-muted">
                         {tag}
                       </span>
                     ) : null}

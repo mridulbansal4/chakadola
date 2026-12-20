@@ -36,9 +36,9 @@ export function Header({
         role="status"
         icon={
           online ? (
-            <Wifi size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Wifi size={16} strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            <WifiOff size={14} strokeWidth={1.75} aria-hidden="true" />
+            <WifiOff size={16} strokeWidth={1.5} aria-hidden="true" />
           )
         }
       >
@@ -52,7 +52,7 @@ export function Header({
         onClick={onToggleNight}
         data-testid="theme-toggle"
       >
-        {night ? <Sun size={19} strokeWidth={1.75} aria-hidden="true" /> : <Moon size={19} strokeWidth={1.75} aria-hidden="true" />}
+        {night ? <Sun size={18} strokeWidth={1.5} aria-hidden="true" /> : <Moon size={18} strokeWidth={1.5} aria-hidden="true" />}
       </Button>
     </header>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type UIEvent } from "react";
 import { LiveProvider } from "@/components/live/LiveProvider";
 import { JUDGE_VERIFY_OPEN_EVENT, JudgeVerifyModal } from "./JudgeVerifyModal";
 import { Rail } from "./Rail";
@@ -13,6 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [judgeOpen, setJudgeOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const judgeTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMobileOpen(false);
+    setScrolled(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -65,6 +67,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   };
 
+  const handleMainScroll = (e: UIEvent<HTMLElement>) => {
+    const next = e.currentTarget.scrollTop > 16;
+    setScrolled((prev) => (prev === next ? prev : next));
+  };
+
   if (pathname === "/") {
     return (
       <LiveProvider>
@@ -88,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
         <div className="relative flex min-w-0 flex-1 flex-col overflow-x-clip">
           <TopBar
+            scrolled={scrolled}
             mobileOpen={mobileOpen}
             onOpenMobile={() => setMobileOpen(true)}
             mobileTriggerRef={mobileTriggerRef}
@@ -98,6 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             id="main"
             tabIndex={0}
             aria-label="Workspace"
+            onScroll={handleMainScroll}
             className="atmosphere min-h-0 flex-1 overflow-y-auto overflow-x-clip overscroll-contain px-6 py-7 lg:px-10 lg:py-8"
           >
             <div className="mx-auto w-full max-w-[1440px]">{children}</div>

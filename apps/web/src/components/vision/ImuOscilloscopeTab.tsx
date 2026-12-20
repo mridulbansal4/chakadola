@@ -1,9 +1,9 @@
 "use client";
 
-import { Activity, CheckCircle2, Cpu, RotateCcw, ShieldAlert, Sliders, Volume2 } from "lucide-react";
+import { Activity, ChevronDown, Cpu, RotateCcw, Sliders, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { Card, CardTitle, Divider } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { apiGet, apiRequest } from "@/lib/api";
 import { formatPct } from "@/lib/format";
@@ -22,7 +22,7 @@ import {
   perturbImuWaveform,
 } from "./vision-types";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 type ChannelGroup = "resultant" | "accel" | "gyro" | "audio";
 
@@ -47,10 +47,12 @@ function polyPath(values: number[], xOf: (i: number) => number, yOf: (v: number)
 
 export function ImuOscilloscopeTab() {
   const sliderId = useId();
+  const matrixPanelId = useId();
 
   const [metrics, setMetrics] = useState<ImuLabMetricsSummary>(DEFAULT_IMU_METRICS);
   const [presets, setPresets] = useState<ImuPresetTrace[]>(FALLBACK_IMU_PRESETS);
   const [sourceMode, setSourceMode] = useState<"loading" | "live" | "fallback">("loading");
+  const [matrixOpen, setMatrixOpen] = useState(true);
 
   const [selectedId, setSelectedId] = useState<ImuPresetId>("stride_pothole");
   const [scaleG, setScaleG] = useState<number>(1.0);
@@ -273,9 +275,9 @@ export function ImuOscilloscopeTab() {
               type="button"
               onClick={() => setScaleG(1.0)}
               aria-label="Reset g-force scale to 1.0x"
-              className="press inline-flex items-center gap-1 rounded-pill bg-chip px-2.5 py-1 text-xs font-medium text-ink"
+              className="press inline-flex items-center gap-1 rounded-pill bg-chip px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface"
             >
-              <RotateCcw size={12} strokeWidth={1.75} aria-hidden="true" />
+              <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
               Reset
             </button>
           ) : null}
@@ -284,14 +286,20 @@ export function ImuOscilloscopeTab() {
 
       {/* Main 8/4 Workbench Grid */}
       <div className="grid items-start gap-6 xl:grid-cols-12">
-        {/* Left 8 cols: 7-Channel 50 Hz SVG Oscilloscope + 4-Stage Physics Gate */}
+        {/* Left 8 cols: 7-Channel 50 Hz SVG Oscilloscope + 4-Stage Hairline Physics Gate */}
         <Card className="xl:col-span-8">
           <CardTitle
             subtitle={`${activePreset.provenance} · 4.0 s window (${scopeData.n} samples @ 50 Hz)`}
             aside={
-              <Badge tone={sourceMode === "live" ? "sealed" : "neutral"}>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular text-ink-muted">
+                <span
+                  className={`inline-block size-1.5 rounded-pill ${
+                    sourceMode === "live" ? "bg-sealed" : "bg-ink-muted"
+                  }`}
+                  aria-hidden="true"
+                />
                 {sourceMode === "live" ? "Live INT8 ONNX (:8080)" : "Deterministic physics + TCN"}
-              </Badge>
+              </span>
             }
           >
             7-channel 50 Hz sensor &amp; acoustic oscilloscope
@@ -307,7 +315,13 @@ export function ImuOscilloscopeTab() {
                   size="sm"
                   tone={on ? "secondary" : "ghost"}
                   aria-pressed={on}
-                  icon={g.id === "audio" ? <Volume2 {...ICON} /> : <Activity {...ICON} />}
+                  icon={
+                    g.id === "audio" ? (
+                      <Volume2 {...ICON} className="text-ink-icon" />
+                    ) : (
+                      <Activity {...ICON} className="text-ink-icon" />
+                    )
+                  }
                   onClick={() => toggleGroup(g.id)}
                 >
                   {g.label}
@@ -489,9 +503,9 @@ export function ImuOscilloscopeTab() {
             })}
           </svg>
 
-          {/* 4-Stage Deterministic Physics Gate Strip */}
-          <div className="mt-4">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          {/* 4-Stage Deterministic Physics Gate Strip (architectural hairline grid, zero nested boxes) */}
+          <div className="mt-5 border-t border-border-subtle pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-medium text-ink">
                 4-stage deterministic physics gate (both P(CRASH) &gt;= 82% &amp; gate required)
               </h3>
@@ -499,18 +513,25 @@ export function ImuOscilloscopeTab() {
                 {result.gate.passed ? "Physics gate triggered" : "Physics gate blocked false alarm"}
               </Badge>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-              {gateTiles.map((g) => (
-                <div key={g.title} className="rounded-2xl bg-surface-subtle p-3.5">
+            <div className="grid divide-y divide-border-subtle sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
+              {gateTiles.map((g, i) => (
+                <div
+                  key={g.title}
+                  className={`py-2.5 sm:py-1 ${
+                    i === 0 ? "xl:pr-4" : i === gateTiles.length - 1 ? "xl:pl-4" : "xl:px-4"
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-xs font-medium text-ink">{g.title}</span>
-                    {g.ok ? (
-                      <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-p3" />
-                    ) : (
-                      <ShieldAlert size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-muted" />
-                    )}
+                    <span className="text-xs text-ink-2">{g.title}</span>
+                    <span
+                      className={`inline-block size-2 shrink-0 rounded-pill ${
+                        g.ok ? "bg-p3" : "bg-ink-muted opacity-40"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{g.ok ? "Passed" : "Blocked"}</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-base font-semibold leading-none tabular text-ink">{g.val}</p>
+                  <p className="mt-1.5 font-mono text-lg font-semibold leading-none tabular text-ink">{g.val}</p>
                   <span className="mt-1 block text-[11px] text-ink-muted">{g.rule}</span>
                 </div>
               ))}
@@ -518,7 +539,7 @@ export function ImuOscilloscopeTab() {
           </div>
         </Card>
 
-        {/* Right 4 cols: Live Softmax, Quantization & Held-Out STRIDE Zero-FPR Table */}
+        {/* Right 4 cols: Live Softmax, Quantization & Held-Out STRIDE Zero-FPR Audit */}
         <Card className="xl:col-span-4">
           <CardTitle
             subtitle={`ONNX CPU latency ${result.latency_ms.toFixed(2)} ms${classifying ? " · updating" : ""}`}
@@ -539,18 +560,16 @@ export function ImuOscilloscopeTab() {
               const barColor =
                 cls === "CRASH"
                   ? "bg-p1"
-                  : cls === "POTHOLE_OR_SPEEDBUMP"
-                    ? "bg-indigo"
-                    : cls === "PHONE_DROP"
-                      ? "bg-p2"
-                      : "bg-p3";
+                  : isPred
+                    ? "bg-link"
+                    : "bg-ink-muted";
               return (
                 <div key={cls}>
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span className={`font-mono ${isPred ? "font-semibold text-ink" : "text-ink-2"}`}>{cls}</span>
                     <span className="font-mono font-medium tabular text-ink">{formatPct(p, 1)}</span>
                   </div>
-                  <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                  <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
                     <div
                       style={{ transform: `scaleX(${p})` }}
                       className={`h-full w-full origin-left rounded-pill transition-transform duration-200 ease-out motion-reduce:transition-none ${barColor}`}
@@ -561,144 +580,167 @@ export function ImuOscilloscopeTab() {
             })}
           </div>
 
-          {/* Quantization & Model Footprint Card */}
-          <div className="mt-4 rounded-2xl bg-surface-subtle p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-                <Cpu {...ICON} className="text-indigo" />
+          {/* Quiet Quantization Hairline Row */}
+          <div className="mt-4 border-t border-border-subtle pt-3.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                <Cpu {...ICON} className="text-ink-icon" />
                 FP32 (53.1 KB) → INT8 (22.6 KB)
               </span>
-              <Badge tone="info">{metrics.params.toLocaleString("en-IN")} params</Badge>
+              <span className="font-mono tabular text-ink-muted">
+                {metrics.params.toLocaleString("en-IN")} params
+              </span>
             </div>
-            <p className="mt-1.5 font-mono text-xs tabular text-ink-2">
+            <p className="mt-1 font-mono text-xs tabular text-ink-muted">
               {(metrics.fp32Bytes / 1024).toFixed(1)} KB → {(metrics.int8Bytes / 1024).toFixed(1)} KB ·{" "}
               {formatPct(metrics.synthAccuracyInt8, 2)} synth test acc
             </p>
           </div>
 
-          <Divider />
-
-          {/* Held-Out Real Dataset Zero-FPR Table */}
-          <div>
+          {/* Held-Out Real Dataset Zero-FPR Table (open hairline layout) */}
+          <div className="mt-4 border-t border-border-subtle pt-4">
             <h3 className="mb-2 text-xs font-medium text-ink">
               Held-out real dataset zero-FPR audit (STRIDE &amp; Austin TX)
             </h3>
-            <div className="rounded-2xl bg-surface-subtle p-3">
-              <table className="w-full text-left text-xs">
-                <thead className="text-[11px] text-ink-muted">
-                  <tr className="border-b border-hairline">
-                    <th scope="col" className="pb-2 pr-2 font-medium">Real road slice</th>
-                    <th scope="col" className="pb-2 pl-3 text-right font-medium whitespace-nowrap">False crashes</th>
-                    <th scope="col" className="pb-2 pl-4 text-right font-medium whitespace-nowrap">FPR</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono tabular text-ink">
-                  <tr className="border-b border-hairline">
-                    <th scope="row" className="py-2 pr-2 font-sans font-normal text-ink-2">
-                      STRIDE South-Asian potholes
-                    </th>
-                    <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
-                      {metrics.stridePotholeFalseCrash}/{metrics.stridePotholeWindows}
-                    </td>
-                    <td className="py-2 pl-4 text-right whitespace-nowrap">
-                      {formatPct(metrics.stridePotholeFalseCrash / Math.max(1, metrics.stridePotholeWindows), 1)}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-hairline">
-                    <th scope="row" className="py-2 pr-2 font-sans font-normal text-ink-2">
-                      STRIDE normal driving
-                    </th>
-                    <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
-                      {metrics.strideNormalFalseCrash}/{metrics.strideNormalWindows}
-                    </td>
-                    <td className="py-2 pl-4 text-right whitespace-nowrap">
-                      {formatPct(metrics.strideNormalFalseCrash / Math.max(1, metrics.strideNormalWindows), 1)}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-hairline">
-                    <th scope="row" className="py-2 pr-2 font-sans font-normal text-ink-2">
-                      STRIDE aggressive &gt;=2g
-                    </th>
-                    <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
-                      {metrics.strideAggressiveFalseCrash}/{metrics.strideAggressiveWindows}
-                    </td>
-                    <td className="py-2 pl-4 text-right whitespace-nowrap">
-                      {formatPct(
-                        metrics.strideAggressiveFalseCrash / Math.max(1, metrics.strideAggressiveWindows),
-                        1,
-                      )}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row" className="pt-2 pr-2 font-sans font-normal text-ink-2">
-                      warstad11/pothole (Austin TX)
-                    </th>
-                    <td className="pt-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
-                      {metrics.warstadFalseCrash}/{metrics.warstadTotalWindows}
-                    </td>
-                    <td className="pt-2 pl-4 text-right whitespace-nowrap">
-                      {formatPct(metrics.warstadFalseCrash / Math.max(1, metrics.warstadTotalWindows), 1)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
-                STRIDE DOI <code className="font-mono">10.6084/m9.figshare.25460755.v4</code> · zero session overlap
-              </p>
-            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] text-ink-muted">
+                <tr className="border-b border-border-subtle">
+                  <th scope="col" className="pb-2 pr-2 font-medium">Real road slice</th>
+                  <th scope="col" className="pb-2 pl-3 text-right font-medium whitespace-nowrap">False crashes</th>
+                  <th scope="col" className="pb-2 pl-4 text-right font-medium whitespace-nowrap">FPR</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono tabular text-ink">
+                <tr className="border-b border-border-subtle">
+                  <th scope="row" className="py-2 pr-2 font-sans font-normal text-ink-2">
+                    STRIDE South-Asian potholes
+                  </th>
+                  <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
+                    {metrics.stridePotholeFalseCrash}/{metrics.stridePotholeWindows}
+                  </td>
+                  <td className="py-2 pl-4 text-right whitespace-nowrap">
+                    {formatPct(metrics.stridePotholeFalseCrash / Math.max(1, metrics.stridePotholeWindows), 1)}
+                  </td>
+                </tr>
+                <tr className="border-b border-border-subtle">
+                  <th scope="row" className="py-2 pr-2 font-sans font-normal text-ink-2">
+                    STRIDE normal driving
+                  </th>
+                  <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
+                    {metrics.strideNormalFalseCrash}/{metrics.strideNormalWindows}
+                  </td>
+                  <td className="py-2 pl-4 text-right whitespace-nowrap">
+                    {formatPct(metrics.strideNormalFalseCrash / Math.max(1, metrics.strideNormalWindows), 1)}
+                  </td>
+                </tr>
+                <tr className="border-b border-border-subtle">
+                  <th scope="row" className="py-2 pr-2 font-sans font-normal text-ink-2">
+                    STRIDE aggressive &gt;=2g
+                  </th>
+                  <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
+                    {metrics.strideAggressiveFalseCrash}/{metrics.strideAggressiveWindows}
+                  </td>
+                  <td className="py-2 pl-4 text-right whitespace-nowrap">
+                    {formatPct(
+                      metrics.strideAggressiveFalseCrash / Math.max(1, metrics.strideAggressiveWindows),
+                      1,
+                    )}
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="pt-2 pr-2 font-sans font-normal text-ink-2">
+                    warstad11/pothole (Austin TX)
+                  </th>
+                  <td className="pt-2 pl-3 text-right font-semibold whitespace-nowrap text-p3">
+                    {metrics.warstadFalseCrash}/{metrics.warstadTotalWindows}
+                  </td>
+                  <td className="pt-2 pl-4 text-right whitespace-nowrap">
+                    {formatPct(metrics.warstadFalseCrash / Math.max(1, metrics.warstadTotalWindows), 1)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink-muted">
+              STRIDE DOI 10.6084/m9.figshare.25460755.v4 · zero session overlap
+            </p>
           </div>
 
-          {/* Clean 4x4 Confusion Matrix */}
-          <div className="mt-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-xs font-medium text-ink">4×4 confusion matrix (true row → pred col)</h3>
-              <span className="font-mono text-[11px] tabular text-ink-muted">n = 6,000</span>
-            </div>
-            <div className="overflow-x-auto overscroll-contain rounded-2xl bg-surface-subtle p-3">
-              <table className="w-full table-fixed text-right font-mono text-xs tabular">
-                <thead className="text-[11px] text-ink-muted">
-                  <tr className="border-b border-hairline">
-                    <th scope="col" className="pb-1.5 text-left font-sans font-medium">True \ Pred</th>
-                    {IMU_CLASSES.map((c) => (
-                      <th key={c} scope="col" className="pb-1.5 font-sans font-medium">
-                        {SHORT_CLASS_LABELS[c]}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrics.confusionMatrix.map((row, rIdx) => {
-                    const rowCls = IMU_CLASSES[rIdx]!;
-                    return (
-                      <tr key={rowCls} className="border-b border-hairline last:border-0">
-                        <th scope="row" className="py-1.5 text-left font-sans font-medium text-ink-2">
-                          {SHORT_CLASS_LABELS[rowCls]}
-                        </th>
-                        {row.map((cell, cIdx) => {
-                          const isDiag = rIdx === cIdx;
-                          const isFalseCrash = rIdx > 0 && cIdx === 0;
-                          return (
-                            <td
-                              key={`${rowCls}-${IMU_CLASSES[cIdx]}`}
-                              className={`py-1.5 ${
-                                isDiag
-                                  ? "font-semibold text-ink"
-                                  : isFalseCrash && cell === 0
-                                    ? "font-semibold text-p3"
-                                    : cell > 0
-                                      ? "text-p2"
-                                      : "text-ink-muted"
-                              }`}
-                            >
-                              {cell}
-                            </td>
-                          );
-                        })}
+          {/* Collapsible 4x4 Confusion Matrix (smooth grid-template-rows compression/extension) */}
+          <div className="mt-4 border-t border-border-subtle pt-3.5">
+            <button
+              type="button"
+              aria-expanded={matrixOpen}
+              aria-controls={matrixPanelId}
+              onClick={() => setMatrixOpen((v) => !v)}
+              className="flex min-h-[30px] w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-ink transition-colors duration-150 hover:text-ink-black"
+            >
+              <span>4×4 confusion matrix (true row → pred col)</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular text-ink-muted">
+                <span>n = 6,000</span>
+                <ChevronDown
+                  size={15}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className={`text-ink-icon transition-transform duration-200 ${matrixOpen ? "rotate-180" : "rotate-0"}`}
+                />
+              </span>
+            </button>
+
+            <div
+              id={matrixPanelId}
+              inert={!matrixOpen || undefined}
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                matrixOpen ? "mt-2 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="min-h-0 overflow-clip">
+                <div className="overflow-x-auto overscroll-contain">
+                  <table className="w-full table-fixed text-right font-mono text-xs tabular">
+                    <thead className="text-[11px] text-ink-muted">
+                      <tr className="border-b border-border-subtle">
+                        <th scope="col" className="pb-1.5 text-left font-sans font-medium">True \ Pred</th>
+                        {IMU_CLASSES.map((c) => (
+                          <th key={c} scope="col" className="pb-1.5 pl-2 font-sans font-medium">
+                            {SHORT_CLASS_LABELS[c]}
+                          </th>
+                        ))}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody>
+                      {metrics.confusionMatrix.map((row, rIdx) => {
+                        const rowCls = IMU_CLASSES[rIdx]!;
+                        return (
+                          <tr key={rowCls} className="border-b border-border-subtle last:border-0">
+                            <th scope="row" className="py-1.5 text-left font-sans font-medium text-ink-2">
+                              {SHORT_CLASS_LABELS[rowCls]}
+                            </th>
+                            {row.map((cell, cIdx) => {
+                              const isDiag = rIdx === cIdx;
+                              const isFalseCrash = rIdx > 0 && cIdx === 0;
+                              return (
+                                <td
+                                  key={`${rowCls}-${IMU_CLASSES[cIdx]}`}
+                                  className={`py-1.5 pl-2 ${
+                                    isDiag
+                                      ? "font-semibold text-ink"
+                                      : isFalseCrash && cell === 0
+                                        ? "font-semibold text-p3"
+                                        : cell > 0
+                                          ? "text-p2"
+                                          : "text-ink-muted"
+                                  }`}
+                                >
+                                  {cell}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </Card>

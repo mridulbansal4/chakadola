@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useOmnibox } from "./use-omnibox";
 import { useVoice } from "./use-voice";
 
-const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const QUICK_PRESETS = [
   { command: "judge verify", description: "Open 8-point CoERS jury verify checklist (⌘J)" },
@@ -83,11 +83,11 @@ export function Omnibox() {
           aria-expanded={presetsOpen}
           aria-controls="omnibox-presets"
           aria-label={presetsOpen ? "Close quick command presets" : "Open quick command presets"}
-          className="press inline-flex size-8 shrink-0 items-center justify-center rounded-pill bg-chip text-ink hover:bg-surface-subtle"
+          className="press inline-flex size-8 shrink-0 items-center justify-center rounded-pill bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink-black"
         >
           <Plus
             size={16}
-            strokeWidth={1.75}
+            strokeWidth={1.5}
             aria-hidden="true"
             className={
               presetsOpen
@@ -120,7 +120,7 @@ export function Omnibox() {
             className={`press inline-flex size-8 shrink-0 items-center justify-center rounded-pill ${
               voice.listening
                 ? "bg-sky text-on-sky"
-                : "bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink"
+                : "bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink-black"
             }`}
           >
             {voice.listening ? <MicOff {...ICON} /> : <Mic {...ICON} />}
@@ -138,14 +138,14 @@ export function Omnibox() {
             className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${busy ? "invisible" : ""}`}
             aria-hidden={busy ? "true" : undefined}
           >
-            <ArrowUp size={14} strokeWidth={1.9} aria-hidden="true" />
+            <ArrowUp size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Run</span>
           </span>
           <span
             className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${busy ? "" : "invisible"}`}
             aria-hidden={busy ? undefined : "true"}
           >
-            <Loader2 size={14} strokeWidth={1.9} aria-hidden="true" className={busy ? "spin" : ""} />
+            <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={busy ? "spin" : ""} />
             <span>Run</span>
           </span>
         </button>
@@ -156,23 +156,21 @@ export function Omnibox() {
           id="omnibox-presets"
           role="region"
           aria-label="Quick command presets"
-          className="bezel-card absolute top-[calc(100%+8px)] left-0 z-40 w-full overflow-y-auto overscroll-contain rounded-card p-2 shadow-[var(--shadow-omnibox)]"
+          className="bezel-card absolute top-[calc(100%+8px)] left-0 z-40 w-full overflow-clip rounded-card shadow-[var(--shadow-omnibox)]"
         >
-          <p className="px-3 py-1.5 text-xs font-medium text-ink-muted">
+          <p className="border-b border-border-subtle px-4 py-2 text-xs text-ink-muted">
             Command presets · click to execute immediately
           </p>
-          <ul className="space-y-0.5">
+          <ul className="divide-y divide-border-subtle">
             {QUICK_PRESETS.map((item) => (
               <li key={item.command}>
                 <button
                   type="button"
                   onClick={() => submit(item.command)}
-                  className="press flex w-full items-center justify-between gap-3 rounded-pill px-3 py-2 text-left text-[13.5px] text-ink hover:bg-chip"
+                  className="press flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13.5px] text-ink hover:bg-surface-subtle hover:text-ink-black"
                 >
                   <span className="truncate">{item.description}</span>
-                  <code className="shrink-0 rounded-pill bg-surface-subtle px-2.5 py-0.5 font-mono tabular text-xs text-link">
-                    {item.command}
-                  </code>
+                  <code className="shrink-0 font-mono tabular text-xs text-ink-muted">{item.command}</code>
                 </button>
               </li>
             ))}
@@ -201,9 +199,9 @@ export function Omnibox() {
             type="button"
             onClick={clear}
             aria-label="Dismiss command status"
-            className="press inline-flex size-6 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink"
+            className="press inline-flex size-6 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black"
           >
-            <X size={13} strokeWidth={1.75} aria-hidden="true" />
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
         ) : null}
       </div>

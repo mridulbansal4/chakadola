@@ -2,6 +2,7 @@
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   FileDown,
@@ -9,10 +10,9 @@ import {
   RotateCcw,
   ShieldAlert,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import type { MerkleProofResponse } from "@chakadola/shared-schemas";
-import { Card, CardTitle, Divider } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { PillLink } from "@/components/ui/Pill";
 import { LoadingState } from "@/components/ui/States";
 import { apiUrl } from "@/lib/config";
@@ -21,7 +21,7 @@ import { flipFirstHexNibble, merkleNodeSigMessage } from "./ed25519";
 import { useVerification } from "./use-verification";
 import { Verdict } from "./Verdict";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 export const CANONICAL_STAGES = [
   { code: "T0_CRASH_DETECTED", short: "T0 crash", detail: "Multi-sensor MOI" },
@@ -44,9 +44,7 @@ const STAGE_HUMAN: Record<string, string> = {
 
 const PILL_GRID_BTN =
   "press inline-grid h-9 cursor-pointer place-items-center rounded-pill border px-4 text-xs font-semibold leading-none " +
-  "whitespace-nowrap transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
-  "disabled:cursor-default disabled:opacity-50";
+  "whitespace-nowrap disabled:cursor-default disabled:opacity-50";
 
 export function CopyHashRow({
   label,
@@ -74,9 +72,9 @@ export function CopyHashRow({
     tone === "sealed" ? "text-sealed" : tone === "critical" ? "text-p1" : "text-ink";
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5">
+    <div className="flex items-center justify-between gap-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <span className="block text-[11px] font-medium text-ink-2">{label}</span>
+        <span className="block text-xs text-ink-2">{label}</span>
         <span className={`mt-0.5 block truncate font-mono tabular text-xs ${textColor}`} title={value}>
           {value}
         </span>
@@ -85,19 +83,19 @@ export function CopyHashRow({
         type="button"
         onClick={() => void copy()}
         aria-label={`Copy ${label.toLowerCase()}`}
-        className="press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-2 hover:text-ink"
+        className="press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink"
       >
         {copied ? (
-          <Check size={14} strokeWidth={1.75} aria-hidden="true" className="text-sealed" />
+          <Check {...ICON} className="text-sealed" />
         ) : (
-          <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+          <Copy {...ICON} />
         )}
       </button>
     </div>
   );
 }
 
-/** 6-Step T0..T4 Flat Tonal Lifecycle Chain Strip (zero outer box wrapper). */
+/** Unified 6-Column Architectural Hairline Lifecycle Strip (zero separate boxed mini-cards). */
 export function MerkleStageStrip({
   proof,
   selectedLeafIndex,
@@ -117,43 +115,49 @@ export function MerkleStageStrip({
 
   return (
     <section aria-label="Golden-hour Merkle lifecycle stages">
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <ol className="grid grid-cols-2 divide-y divide-border-subtle overflow-clip rounded-card border border-border-subtle bg-surface sm:grid-cols-3 sm:divide-y-0 xl:grid-cols-6 xl:divide-x">
         {CANONICAL_STAGES.map((st) => {
           const match = leafByStage.get(st.code);
           const selected = Boolean(match && selectedLeafIndex === match.leaf_index);
           return (
-            <li key={st.code}>
+            <li
+              key={st.code}
+              className="sm:[&:nth-child(-n+3)]:border-b sm:[&:nth-child(-n+3)]:border-border-subtle sm:[&:nth-child(3n+1)]:border-r sm:[&:nth-child(3n+2)]:border-r xl:border-b-0 xl:[&:nth-child(-n+3)]:border-b-0"
+            >
               {match ? (
                 <button
                   type="button"
                   onClick={() => onSelectLeaf(match.leaf_index)}
                   aria-current={selected ? "true" : undefined}
-                  className={`press flex h-full w-full cursor-pointer flex-col justify-between rounded-[20px] p-4 text-left transition-[background-color,color,scale,transform] duration-150 active:scale-[0.98] ${
+                  className={`press relative flex h-full w-full cursor-pointer flex-col justify-between p-4 text-left ${
                     selected
-                      ? "bg-chip text-ink"
-                      : "bg-surface text-ink hover:bg-surface-subtle"
+                      ? "bg-surface-subtle text-ink"
+                      : "bg-transparent text-ink hover:bg-surface-subtle"
                   }`}
                 >
+                  {selected ? (
+                    <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 rounded-pill bg-sky" />
+                  ) : null}
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-semibold text-ink">{st.short}</span>
-                    <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-sealed" />
+                    <CheckCircle2 {...ICON} className="shrink-0 text-sealed" />
                   </div>
                   <div className="mt-2">
                     <span className="block text-xs text-ink-2">{st.detail}</span>
-                    <span className="mt-0.5 block font-mono tabular text-[11px] font-medium text-sealed">
+                    <span className="mt-0.5 block font-mono tabular text-xs font-medium text-sealed">
                       Leaf {match.leaf_index}
                     </span>
                   </div>
                 </button>
               ) : (
-                <div className="flex h-full flex-col justify-between rounded-[20px] bg-surface-subtle p-4">
+                <div className="flex h-full flex-col justify-between p-4">
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-medium text-ink-2">{st.short}</span>
-                    <Clock size={13} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                    <Clock {...ICON} className="shrink-0 text-ink-icon" />
                   </div>
                   <div className="mt-2">
                     <span className="block text-xs text-ink-muted">{st.detail}</span>
-                    <span className="mt-0.5 block text-[11px] text-ink-muted">Pending</span>
+                    <span className="mt-0.5 block font-mono text-xs text-ink-muted">Pending</span>
                   </div>
                 </div>
               )}
@@ -174,17 +178,12 @@ export function ProofViewer({
   selectedLeaf?: number | null;
   onSelectLeaf?: (leafIndex: number) => void;
 }) {
-  const reduceMotion = useReducedMotion();
   const [internalSel, setInternalSel] = useState<number | null>(null);
   const [tamperLeaf, setTamperLeaf] = useState<number | null>(null);
+  const [payloadOpen, setPayloadOpen] = useState(true);
   const verifyGuardRef = useRef(false);
 
   const sel = selectedLeaf !== undefined ? selectedLeaf : internalSel;
-  const setSel = (idx: number) => {
-    setInternalSel(idx);
-    onSelectLeaf?.(idx);
-  };
-
   const v = useVerification(proof, tamperLeaf);
 
   const leaves = useMemo(
@@ -195,6 +194,16 @@ export function ProofViewer({
   const chosenRaw = leaves.find((l) => l.leaf_index === activeIndex) ?? leaves[leaves.length - 1];
   const chosenVerdict = v.tree?.leaves.find((l) => l.leaf_index === chosenRaw?.leaf_index);
   const chosenEdStatus = chosenRaw ? v.ed25519Leaves[chosenRaw.leaf_index] : undefined;
+
+  const setSel = (idx: number) => {
+    if (chosenRaw?.leaf_index === idx) {
+      setPayloadOpen((open) => !open);
+      return;
+    }
+    setPayloadOpen(true);
+    setInternalSel(idx);
+    onSelectLeaf?.(idx);
+  };
 
   const pdfHref = proof.bsa_sec63_pdf_url?.startsWith("http")
     ? proof.bsa_sec63_pdf_url
@@ -218,6 +227,15 @@ export function ProofViewer({
     chosenRaw && tamperLeaf === chosenRaw.leaf_index
       ? flipFirstHexNibble(chosenRaw.payload_sha256)
       : chosenRaw?.payload_sha256 ?? "";
+
+  const canonicalSigPayload = chosenRaw
+    ? merkleNodeSigMessage(
+        chosenRaw.incident_id ?? proof.incident_id,
+        chosenRaw.leaf_index,
+        displayedPayloadSha,
+        chosenRaw.new_root_hash,
+      )
+    : "";
 
   return (
     <Card aria-labelledby="leaves-title" className="p-6">
@@ -257,33 +275,37 @@ export function ProofViewer({
           role="status"
           className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-tint-p1 px-4 py-2.5 text-xs"
         >
-          <span className="inline-flex items-center gap-1.5 font-semibold text-p1">
+          <span className="inline-flex items-center gap-2 font-semibold text-p1">
             <ShieldAlert {...ICON} />
             Client-side 1-bit tamper test active on leaf {tamperLeaf} (server ledger untouched)
           </span>
           <button
             type="button"
             onClick={() => setTamperLeaf(null)}
-            className="press inline-flex cursor-pointer items-center gap-1 rounded-pill bg-surface px-3 py-1 font-semibold text-ink"
+            className="press inline-flex cursor-pointer items-center gap-1.5 rounded-pill bg-surface px-3 py-1 font-semibold text-ink hover:bg-surface-subtle"
           >
-            <RotateCcw size={12} strokeWidth={1.75} aria-hidden="true" />
+            <RotateCcw {...ICON} />
             Restore
           </button>
         </div>
       ) : null}
 
-      {/* Single-Line Truncated Mono Hashes + Copy Buttons (Zero 3-Line Hex Walls!) */}
-      <div className="grid gap-2.5 rounded-2xl bg-surface-subtle p-3.5 sm:grid-cols-2">
-        <CopyHashRow label="Claimed Merkle root" value={proof.current_root_hash} />
-        <CopyHashRow
-          label="Browser-recomputed root"
-          value={v.tree?.computed_root ?? "Computing…"}
-          tone={v.tree ? (v.tree.root_matches ? "sealed" : "critical") : "default"}
-        />
-        {proof.node_ed25519_pubkey ? (
-          <div className="sm:col-span-2">
-            <CopyHashRow label="Node Ed25519 public key (RFC 8032)" value={proof.node_ed25519_pubkey} />
+      {/* Hairline-Divided Cryptographic Root & Node Public Key Ledger (Zero Nested Boxes) */}
+      <div className="divide-y divide-border-subtle border-y border-border-subtle">
+        <div className="grid divide-y divide-border-subtle sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="sm:pr-4">
+            <CopyHashRow label="Claimed Merkle root" value={proof.current_root_hash} />
           </div>
+          <div className="sm:pl-4">
+            <CopyHashRow
+              label="Browser-recomputed root"
+              value={v.tree?.computed_root ?? "Computing…"}
+              tone={v.tree ? (v.tree.root_matches ? "sealed" : "critical") : "default"}
+            />
+          </div>
+        </div>
+        {proof.node_ed25519_pubkey ? (
+          <CopyHashRow label="Node Ed25519 public key (RFC 8032)" value={proof.node_ed25519_pubkey} />
         ) : null}
       </div>
 
@@ -295,7 +317,7 @@ export function ProofViewer({
             disabled={v.status === "running"}
             aria-busy={v.status === "running"}
             onClick={triggerRerun}
-            className={`${PILL_GRID_BTN} border-transparent bg-sky text-on-sky`}
+            className={`${PILL_GRID_BTN} border-transparent bg-sky text-on-sky hover:brightness-[0.97]`}
           >
             <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
               <RefreshCw {...ICON} />
@@ -351,18 +373,16 @@ export function ProofViewer({
         </p>
       ) : null}
 
-      <Divider className="my-5" />
-
       {/* Clean Merkle Leaves Table */}
       <div
-        className="overflow-x-auto overscroll-contain"
+        className="mt-5 overflow-x-auto overscroll-contain border-t border-border-subtle pt-3"
         tabIndex={0}
         role="region"
         aria-label="Merkle audit leaves table"
       >
         <table className="w-full min-w-[520px] text-left text-sm">
           <thead className="text-xs text-ink-2">
-            <tr className="border-b border-hairline">
+            <tr className="border-b border-border-subtle">
               <th scope="col" className="py-2 pr-3 font-medium">
                 Leaf
               </th>
@@ -380,7 +400,7 @@ export function ProofViewer({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-border-subtle">
             {leaves.map((l) => {
               const lv = v.tree?.leaves.find((x) => x.leaf_index === l.leaf_index);
               const serverOk = v.serverPaths[l.leaf_index];
@@ -392,12 +412,13 @@ export function ProofViewer({
               return (
                 <tr
                   key={l.leaf_index}
-                  className={`border-b border-hairline last:border-0 ${isChosen ? "bg-surface-subtle" : ""}`}
+                  className={`transition-colors duration-150 hover:bg-surface-subtle ${isChosen ? "bg-surface-subtle" : ""}`}
                 >
                   <td className="py-2.5 pr-3 font-mono tabular">
                     <button
                       type="button"
                       onClick={() => setSel(l.leaf_index)}
+                      aria-expanded={isChosen ? payloadOpen : false}
                       aria-label={`Inspect leaf ${l.leaf_index}`}
                       className={`press cursor-pointer rounded-pill px-2.5 py-0.5 text-xs font-semibold ${
                         isChosen ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
@@ -431,48 +452,57 @@ export function ProofViewer({
         </table>
       </div>
 
-      {/* Selected Leaf Inclusion Path Drawer-In-Place */}
+      {/* Expandable Cryptographic Leaf Payload & Inclusion Path (grid-template-rows Compression / Extension) */}
       {chosenRaw && chosenVerdict ? (
-        <motion.div
-          key={`${chosenRaw.leaf_index}-${tamperLeaf ?? "clean"}`}
-          initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-          className="mt-5 space-y-2.5 rounded-2xl bg-surface-subtle p-4 text-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-5 border-t border-border-subtle pt-4 text-xs">
+          <button
+            type="button"
+            aria-expanded={payloadOpen}
+            onClick={() => setPayloadOpen((open) => !open)}
+            className="press flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left"
+          >
             <span className="font-semibold text-ink">
               Leaf {chosenRaw.leaf_index} inclusion proof · {STAGE_HUMAN[chosenRaw.event_type] ?? chosenRaw.event_type}
             </span>
-            <span className="text-ink-2">
-              {chosenVerdict.path.length} sibling{chosenVerdict.path.length === 1 ? "" : "s"}
-              {chosenEdStatus === "verified" ? " · Ed25519 verified" : ""}
+            <span className="inline-flex items-center gap-2 font-mono tabular text-ink-2">
+              <span>
+                {chosenVerdict.path.length} sibling{chosenVerdict.path.length === 1 ? "" : "s"}
+                {chosenEdStatus === "verified" ? " · Ed25519 verified" : ""}
+              </span>
+              <ChevronDown
+                {...ICON}
+                className={`text-ink-icon transition-transform duration-200 ${payloadOpen ? "rotate-180" : ""}`}
+              />
             </span>
+          </button>
+
+          <div
+            data-open={payloadOpen ? "true" : "false"}
+            aria-hidden={!payloadOpen}
+            className={`disclosure-collapse ${payloadOpen ? "" : "invisible pointer-events-none"}`}
+          >
+            <div className="mt-2 divide-y divide-border-subtle border-t border-border-subtle">
+              <CopyHashRow label="Canonical signed message" value={canonicalSigPayload} />
+              <CopyHashRow label="Leaf hash H(0x00 || payload)" value={chosenVerdict.leaf_hash} />
+
+              {chosenVerdict.path.map((h, i) => (
+                <CopyHashRow
+                  key={`${i}-${h}`}
+                  label={`Sibling ${i + 1} · H(0x01 || left || right)`}
+                  value={h}
+                />
+              ))}
+
+              {chosenRaw.ed25519_node_sig ? (
+                <CopyHashRow
+                  label="Ed25519 node signature (RFC 8032)"
+                  value={chosenRaw.ed25519_node_sig}
+                  tone={chosenEdStatus === "verified" ? "sealed" : chosenEdStatus === "failed" ? "critical" : "default"}
+                />
+              ) : null}
+            </div>
           </div>
-
-          <CopyHashRow label="Leaf hash H(0x00 || payload)" value={chosenVerdict.leaf_hash} />
-
-          {chosenVerdict.path.map((h, i) => (
-            <CopyHashRow
-              key={`${i}-${h}`}
-              label={`Sibling ${i + 1} · H(0x01 || left || right)`}
-              value={h}
-            />
-          ))}
-
-          {chosenRaw.ed25519_node_sig ? (
-            <CopyHashRow
-              label={`Ed25519 signature over ${merkleNodeSigMessage(
-                chosenRaw.incident_id ?? proof.incident_id,
-                chosenRaw.leaf_index,
-                displayedPayloadSha,
-                chosenRaw.new_root_hash,
-              ).slice(0, 34)}…`}
-              value={chosenRaw.ed25519_node_sig}
-              tone={chosenEdStatus === "verified" ? "sealed" : chosenEdStatus === "failed" ? "critical" : "default"}
-            />
-          ) : null}
-        </motion.div>
+        </div>
       ) : null}
     </Card>
   );

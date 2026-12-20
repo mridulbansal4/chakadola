@@ -63,7 +63,7 @@
   --stage-obsidian-border: rgba(255, 255, 255, 0.10);
   --stage-obsidian-ink: #F8FAFC;
   --stage-obsidian-muted: #9BA7BD;
-  --aura-card-glow: radial-gradient(80% 80% at 20% 15%, rgba(157, 210, 255, 0.42) 0%, rgba(224, 159, 31, 0.20) 52%, rgba(217, 56, 30, 0.14) 82%, transparent 100%);
+  --aura-card-glow: radial-gradient(75% 75% at 50% 0%, rgba(157, 210, 255, 0.18) 0%, transparent 100%);
   --cursor-spectral: linear-gradient(180deg, var(--vortex-sky) 0%, var(--vortex-vermilion) 52%, var(--vortex-amber) 100%);
 
   /* Typography */
@@ -190,7 +190,7 @@
   --container-max: 1400px;
   --touch-min: 64px;
   --spring-duration: 0.35s;
-  --press-scale: 0.97;
+  --press-scale: 0.98;
 
   /* Realistic smartphone hardware chassis (constant matte obsidian in Day & Night) */
   --phone-chassis: #0F1115;

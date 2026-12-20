@@ -26,12 +26,14 @@ function formatGoldenHourElapsed(firstTsMs: number | undefined, nowMs: number): 
 }
 
 export function TopBar({
+  scrolled = false,
   mobileOpen = false,
   onOpenMobile,
   mobileTriggerRef,
   onOpenJudgeVerify,
   judgeTriggerRef,
 }: {
+  scrolled?: boolean;
   mobileOpen?: boolean;
   onOpenMobile?: () => void;
   mobileTriggerRef?: RefObject<HTMLButtonElement | null>;
@@ -55,8 +57,16 @@ export function TopBar({
   const goldenClock = nowMs !== null ? formatGoldenHourElapsed(leadIncident?.first_ts_ms, nowMs) : null;
 
   return (
-    <header className="relative z-30 shrink-0 px-6 py-2.5 md:py-0 lg:px-10">
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-3 md:h-16 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-5">
+    <header
+      className={`relative z-30 shrink-0 border-b px-6 py-2.5 transition-[transform,opacity,background-color,border-color] duration-200 ease-out md:h-16 md:py-0 lg:px-10 ${
+        scrolled ? "glass border-border-subtle" : "border-transparent bg-transparent"
+      }`}
+    >
+      <div
+        className={`mx-auto grid h-full w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-3 transition-transform duration-200 ease-out md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-5 ${
+          scrolled ? "md:scale-[0.99]" : "md:scale-100"
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           {onOpenMobile ? (
             <button
@@ -65,9 +75,9 @@ export function TopBar({
               onClick={onOpenMobile}
               aria-expanded={mobileOpen}
               aria-label="Open navigation menu"
-              className="surface-elevated press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink hover:bg-chip lg:hidden"
+              className="surface-elevated press inline-flex size-9 shrink-0 items-center justify-center rounded-pill text-ink-icon hover:bg-chip hover:text-ink-black lg:hidden"
             >
-              <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Menu size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>
           ) : null}
 
@@ -81,7 +91,7 @@ export function TopBar({
           >
             <span
               aria-hidden="true"
-              className={`inline-block size-2 shrink-0 rounded-pill ${isLive ? "bg-p3" : "bg-p2"}`}
+              className={`inline-block size-1.5 shrink-0 rounded-pill ${isLive ? "bg-p3" : "bg-p2"}`}
             />
             <span>
               {isLive ? "Live" : "Seed"} ·{" "}
@@ -117,16 +127,16 @@ export function TopBar({
               ref={judgeTriggerRef}
               type="button"
               onClick={onOpenJudgeVerify}
-              className="press inline-flex h-9 min-h-[36px] min-w-[36px] items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium text-ink hover:bg-chip sm:px-3.5"
+              className="press inline-flex h-9 min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-2 rounded-pill border border-hairline bg-surface px-2.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip hover:text-ink-black sm:px-3.5"
             >
-              <ClipboardCheck size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-icon" />
+              <ClipboardCheck size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />
               <span className="sr-only sm:not-sr-only">Judge verify</span>
-              <kbd
+              <span
                 aria-hidden="true"
-                className="hidden rounded-pill bg-chip px-1.5 py-0.5 font-mono text-[11px] leading-4 text-ink-muted md:inline"
+                className="hidden font-mono text-[11px] leading-4 text-ink-muted md:inline"
               >
                 ⌘J
-              </kbd>
+              </span>
             </button>
           ) : null}
 

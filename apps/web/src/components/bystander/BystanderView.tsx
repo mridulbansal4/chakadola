@@ -2,7 +2,6 @@
 import {
   ArrowLeft,
   BatteryFull,
-  Check,
   Cpu,
   ExternalLink,
   Languages,
@@ -18,14 +17,13 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
-import { Badge } from "@/components/ui/Badge";
 import { PageHeading } from "@/components/ui/Card";
 import { Pill, PillLink } from "@/components/ui/Pill";
 import { LoadingState, OfflineState } from "@/components/ui/States";
 import { apiUrl, PWA_URL, pwaUrl } from "@/lib/config";
 import { shortHash } from "@/lib/format";
 
-const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 type Theme = "day-civic" | "night-command";
 type PwaStatus = "checking" | "online" | "offline";
@@ -212,59 +210,76 @@ export function BystanderView() {
 
   const capabilities = [
     {
-      icon: <Cpu size={18} strokeWidth={1.75} aria-hidden="true" className="text-p3" />,
+      icon: <Cpu size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />,
       title: "<12 MB precache & 22.6 KB 1D-TCN gate",
       body: "Executes offline in Workbox and rejects South-Asian potholes (0/47 STRIDE false crashes) with a 15s cancel window.",
     },
     {
-      icon: <Languages size={18} strokeWidth={1.75} aria-hidden="true" className="text-indigo" />,
+      icon: <Languages size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />,
       title: "Odia, Tamil, Hindi & English ATLS",
       body: "Plays <18 ms verified Tier-1 prompts paired with 64×64 px bloody-hand buttons and zero free-form LLM advice.",
     },
     {
-      icon: <MessageSquareCode size={18} strokeWidth={1.75} aria-hidden="true" className="text-p2" />,
+      icon: <MessageSquareCode size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />,
       title: "CHK1 2G GSM sms:112 fallback",
       body: "Cascades automatically from HTTPS to 160-byte CRC-16 GSM SMS and BLE beacons during rural 4G blackouts.",
     },
     {
-      icon: <QrCode size={18} strokeWidth={1.75} aria-hidden="true" className="text-sealed" />,
+      icon: <QrCode size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-icon" />,
       title: "Ed25519 Zero-PII Rah-Veer QR",
       body: "Mints a per-incident keypair co-signed by the 108 EMT, logging only SHA-256(pk_B) to eDAR for ₹25,000 DBT.",
     },
   ];
 
+  const voiceOpen = Boolean(voiceNote);
+
   return (
     <div className="mx-auto grid w-full max-w-[1180px] items-center gap-10 lg:grid-cols-12 lg:gap-12">
-      {/* Left 7 columns: clean editorial heading, 2x2 borderless capability blocks, and deep-link controls */}
-      <div className="flex min-w-0 flex-col gap-8 lg:col-span-7">
+      {/* Left 7 columns: clean editorial heading, architectural 2x2 hairline capability matrix, and deep-link controls */}
+      <div className="flex min-w-0 flex-col gap-7 lg:col-span-7">
         <PageHeading
           title="Rakshak bystander stage"
           lede="Zero-install offline PWA for ₹8,000 highway phones: crash gate, deterministic Indic ATLS, and Zero-PII Rah-Veer QR"
         >
-          <Badge tone={status === "online" ? "ready" : status === "offline" ? "critical" : "neutral"}>
-            {status === "online" ? "PWA live on :3001" : status === "offline" ? "PWA offline" : "Connecting"}
-          </Badge>
+          <span className="inline-flex items-center gap-2 font-mono text-xs text-ink-2">
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${
+                status === "online" ? "bg-p3" : status === "offline" ? "bg-p1" : "bg-ink-muted"
+              }`}
+            />
+            <span>{status === "online" ? "PWA live on :3001" : status === "offline" ? "PWA offline" : "Connecting"}</span>
+          </span>
         </PageHeading>
 
-        {/* 4 borderless 2x2 capability blocks (zero nested boxed cards) */}
-        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-          {capabilities.map((cap) => (
-            <div key={cap.title} className="flex flex-col gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-pill bg-chip">
+        {/* Architectural 2x2 hairline capability grid (zero rainbow icon boxes, zero nested rounded cards) */}
+        <div className="grid border-y border-hairline sm:grid-cols-2">
+          {capabilities.map((cap, idx) => {
+            const rightBorder = idx % 2 === 0 ? "sm:border-r sm:border-hairline sm:pr-7" : "sm:pl-7";
+            const bottomBorder = idx < 2 ? "border-b border-hairline" : "border-b border-hairline sm:border-b-0";
+            return (
+              <div
+                key={cap.title}
+                className={`flex flex-col gap-2 py-5 last:border-b-0 ${rightBorder} ${bottomBorder}`.trim()}
+              >
+                <div className="flex items-center gap-2.5">
                   {cap.icon}
-                </span>
-                <h2 className="text-[15px] font-semibold leading-snug text-ink">{cap.title}</h2>
+                  <h2 className="text-[15px] font-medium leading-snug text-ink">{cap.title}</h2>
+                </div>
+                <p className="text-sm leading-relaxed text-ink-2">{cap.body}</p>
               </div>
-              <p className="text-sm leading-relaxed text-ink-2">{cap.body}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Clean deep-link, 4-language ATLS voice audition & hardware stage controls */}
-        <div className="space-y-4 border-t border-hairline pt-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <div role="radiogroup" aria-label="Rakshak PWA screen deep-link" className="flex flex-wrap items-center gap-1.5">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="radiogroup"
+              aria-label="Rakshak PWA screen deep-link"
+              className="inline-flex flex-wrap items-center gap-0.5 rounded-pill bg-chip p-1"
+            >
               {TABS.map((t) => {
                 const selected = activeTab === t.id;
                 return (
@@ -274,20 +289,21 @@ export function BystanderView() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setActiveTab(t.id)}
-                    className={`press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill px-3.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
-                      selected ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
+                    className={`press inline-flex h-8 cursor-pointer items-center rounded-pill px-3.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                      selected ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                     }`}
                   >
-                    {selected ? <Check size={13} strokeWidth={1.75} aria-hidden="true" /> : null}
                     <span>{t.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <span aria-hidden="true" className="hidden h-4 w-px bg-hairline sm:inline-block" />
-
-            <div role="radiogroup" aria-label="Rakshak PWA language deep-link" className="flex flex-wrap items-center gap-1.5">
+            <div
+              role="radiogroup"
+              aria-label="Rakshak PWA language deep-link"
+              className="inline-flex flex-wrap items-center gap-0.5 rounded-pill bg-chip p-1"
+            >
               {LANGS.map((l) => {
                 const selected = activeLang === l.code;
                 return (
@@ -297,8 +313,8 @@ export function BystanderView() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setActiveLang(l.code)}
-                    className={`press inline-flex h-9 cursor-pointer items-center gap-1 rounded-pill px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
-                      selected ? "bg-action text-on-action" : "bg-chip text-ink hover:bg-surface-subtle"
+                    className={`press inline-flex h-8 cursor-pointer items-center rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                      selected ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                     }`}
                   >
                     <span>{l.label}</span>
@@ -314,10 +330,10 @@ export function BystanderView() {
               aria-pressed={fastDemo}
               onClick={() => setFastDemo((v) => !v)}
               data-testid="toggle-fast-demo"
-              className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+              className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                 fastDemo
-                  ? "border-transparent bg-sky text-on-sky"
-                  : "border-hairline bg-surface text-ink hover:bg-surface-subtle"
+                  ? "border-transparent bg-sky text-on-sky hover:brightness-[0.97]"
+                  : "border-hairline bg-surface text-ink hover:bg-surface-subtle hover:text-ink-black"
               }`}
             >
               <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
@@ -329,7 +345,7 @@ export function BystanderView() {
                 Fast 1s countdown: on
               </span>
               <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
-                <Zap {...ICON} />
+                <Zap {...ICON} className={fastDemo ? undefined : "text-ink-icon"} />
                 {fastDemo ? "Fast 1s countdown: on" : "Standard 15s countdown"}
               </span>
             </button>
@@ -339,10 +355,10 @@ export function BystanderView() {
               aria-pressed={playingVoice}
               onClick={toggleVoiceAudition}
               data-testid="test-atls-voice"
-              className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+              className={`press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
                 playingVoice
-                  ? "border-indigo bg-tint-indigo text-indigo"
-                  : "border-hairline bg-surface text-ink hover:bg-chip"
+                  ? "border-transparent bg-action text-on-action"
+                  : "border-hairline bg-surface text-ink hover:bg-chip hover:text-ink-black"
               }`}
             >
               <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
@@ -354,20 +370,20 @@ export function BystanderView() {
                 Stop ATLS voice
               </span>
               <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
-                {playingVoice ? <Square {...ICON} /> : <Volume2 {...ICON} />}
+                {playingVoice ? <Square {...ICON} /> : <Volume2 {...ICON} className="text-ink-icon" />}
                 {playingVoice ? "Stop ATLS voice" : "Test 4-language ATLS voice"}
               </span>
             </button>
 
-            <Pill onClick={reloadPhone} icon={<RefreshCw {...ICON} />} data-testid="reload-phone">
+            <Pill onClick={reloadPhone} icon={<RefreshCw {...ICON} className="text-ink-icon" />} data-testid="reload-phone">
               Reload phone
             </Pill>
 
-            <PillLink href={standaloneHref} external icon={<ExternalLink {...ICON} />}>
+            <PillLink href={standaloneHref} external icon={<ExternalLink {...ICON} className="text-ink-icon" />}>
               Open standalone :3001
             </PillLink>
 
-            <PillLink href="/console" icon={<ArrowLeft {...ICON} />}>
+            <PillLink href="/console" icon={<ArrowLeft {...ICON} className="text-ink-icon" />}>
               Live mesh
             </PillLink>
 
@@ -382,14 +398,30 @@ export function BystanderView() {
             ) : null}
           </div>
 
-          {voiceNote ? (
-            <div className="rounded-card bg-chip px-4 py-3 text-xs">
-              <p className="font-mono text-ink-muted">{voiceNote} · 0% free-form LLM advice (R-01)</p>
-              <p lang={activeLang} className="mt-1 text-sm text-ink">
-                {ATLS_SAMPLE_TRANSCRIPTS[activeLang]}
-              </p>
+          {/* Smooth grid-template-rows compression/extension for verified ATLS catalog script */}
+          <div
+            data-open={voiceOpen}
+            inert={!voiceOpen}
+            style={{
+              transition: voiceOpen
+                ? "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0ms linear 0ms"
+                : "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0ms linear 280ms",
+            }}
+            className={`grid motion-reduce:!transition-none ${
+              voiceOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 overflow-clip">
+              <div className="border-l-2 border-hairline pl-3.5 py-0.5 text-xs">
+                <p className="font-mono text-ink-muted">
+                  {voiceNote ?? `Tier-1 WAV (${activeLang})`} · 0% free-form LLM advice (R-01)
+                </p>
+                <p lang={activeLang} className="mt-1 text-sm text-ink">
+                  {ATLS_SAMPLE_TRANSCRIPTS[activeLang]}
+                </p>
+              </div>
             </div>
-          ) : null}
+          </div>
 
           <p className="text-xs text-ink-muted">
             Session:{" "}
@@ -419,10 +451,10 @@ export function BystanderView() {
                     <span className="phone-camera-lens" />
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Signal size={13} strokeWidth={1.75} />
-                  <Wifi size={13} strokeWidth={1.75} />
-                  <BatteryFull size={16} strokeWidth={1.75} />
+                <span className="inline-flex items-center gap-1.5 text-ink-icon">
+                  <Signal size={14} strokeWidth={1.5} />
+                  <Wifi size={14} strokeWidth={1.5} />
+                  <BatteryFull size={16} strokeWidth={1.5} />
                 </span>
               </div>
 

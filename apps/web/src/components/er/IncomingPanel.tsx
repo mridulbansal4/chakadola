@@ -2,6 +2,7 @@
 import {
   Activity,
   ArrowUpRight,
+  ChevronDown,
   Clock,
   Droplets,
   Flame,
@@ -40,7 +41,7 @@ import {
 type Obj = Record<string, unknown>;
 const s = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
 const asObj = (v: unknown): Obj | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : null);
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 function randomHex64(): string {
   const buf = new Uint8Array(32);
@@ -61,8 +62,7 @@ interface InboundCandidate {
 
 const SKY_LOCK_BTN =
   "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-medium " +
-  "leading-none whitespace-nowrap text-on-sky transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
 function SoftLockCountdownStrip({ lock, now }: { lock: Obj; now: number }) {
@@ -73,8 +73,8 @@ function SoftLockCountdownStrip({ lock, now }: { lock: Obj; now: number }) {
   const ventHeld = lock.ventilator_reserved !== false;
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-subtle/50 px-5 py-3.5">
+      <div className="flex flex-wrap items-center gap-2.5">
         <Badge tone={expired ? "urgent" : "sealed"} icon={<Droplets {...ICON} />}>
           {expired ? "Soft-lock elapsed" : "30-min bay & O-neg lock"}
         </Badge>
@@ -85,7 +85,7 @@ function SoftLockCountdownStrip({ lock, now }: { lock: Obj; now: number }) {
       </div>
       {Number.isFinite(remaining) ? (
         <div className="flex items-center gap-1.5 text-xs text-ink-2">
-          <Clock {...ICON} />
+          <Clock {...ICON} className="text-ink-icon" />
           <time aria-live="off" className="font-mono tabular text-sm font-semibold text-ink">
             {formatCountdown(remaining)}
           </time>
@@ -100,17 +100,20 @@ function InboundPatientItem({
   hfr,
   hospital,
   now,
+  defaultExpanded = true,
 }: {
   item: InboundCandidate;
   hfr: string;
   hospital?: HospitalState;
   now: number;
+  defaultExpanded?: boolean;
 }) {
   const { state } = useLive();
   const detailApi = useApi<Obj>(`/api/v1/incidents/${encodeURIComponent(item.incidentId)}`);
   const [localLock, setLocalLock] = useState<PreAlertResponse | null>(null);
   const [status, setStatus] = useState<"idle" | "locking" | "locked">("idle");
   const [err, setErr] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const busyRef = useRef(false);
 
   const detail = detailApi.data;
@@ -294,155 +297,179 @@ function InboundPatientItem({
   };
 
   return (
-    <li className="rounded-[20px] bg-surface-subtle p-5">
-      {/* Header row */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="overflow-clip rounded-card border border-border-subtle bg-surface">
+      {/* Header Row (Zero Nested Pill Confetti — Semantic Acuity + Quiet Mono Telemetry) */}
+      <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Badge tone={iss.tone}>{iss.label}</Badge>
-            <Badge tone={role === "PITSTOP_8MIN_AIRWAY" ? "urgent" : "info"}>
-              {role === "PITSTOP_8MIN_AIRWAY" ? "Airway pit-stop (8 min)" : "Definitive trauma bay"}
-            </Badge>
-            <span className="font-mono tabular text-xs text-ink-2">
+            {role === "PITSTOP_8MIN_AIRWAY" ? (
+              <Badge tone="urgent">Airway pit-stop (8 min)</Badge>
+            ) : (
+              <span className="text-xs text-ink-2">Definitive trauma bay</span>
+            )}
+            <span className="font-mono tabular text-xs text-ink-muted">
               {shortHash(item.incidentId, 6, 4)} · {formatClock(item.tsMs).slice(0, 8)}
             </span>
           </div>
-          <p className="mt-1.5 text-sm font-medium text-ink">
+          <p className="mt-1 text-sm font-medium text-ink">
             <span className="text-link">{chainage}</span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-2">
           {amb ? (
-            <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface px-3 py-1 font-mono tabular text-xs font-medium text-ink">
-              <Truck {...ICON} />
+            <span className="inline-flex items-center gap-1.5 font-mono tabular text-ink">
+              <Truck {...ICON} className="text-ink-icon" />
               {amb}
             </span>
           ) : null}
           {etaMin !== null ? (
-            <span className="inline-flex items-center gap-1 rounded-pill bg-surface px-3 py-1 font-mono tabular text-xs font-semibold text-ink">
-              <Clock {...ICON} />
+            <span className="inline-flex items-center gap-1.5 font-mono tabular font-semibold text-ink">
+              <Clock {...ICON} className="text-ink-icon" />
               ETA {etaMin.toFixed(1)}m
             </span>
           ) : null}
-        </div>
-      </div>
-
-      {/* Borderless Kinematic MOI Tiles */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-surface px-3.5 py-2.5">
-          <span className="flex items-center gap-1 text-xs text-ink-2">
-            <Gauge {...ICON} />
-            Impact delta-v
-          </span>
-          <span className="mt-1 block font-mono tabular text-sm font-semibold text-ink">
-            {moi.deltaVKmh !== null ? `${moi.deltaVKmh.toFixed(1)} km/h` : "—"}
-          </span>
-        </div>
-        <div className="rounded-xl bg-surface px-3.5 py-2.5">
-          <span className="flex items-center gap-1 text-xs text-ink-2">
-            <Activity {...ICON} />
-            Peak g
-          </span>
-          <span className="mt-1 block font-mono tabular text-sm font-semibold text-ink">
-            {moi.peakG !== null ? `${moi.peakG.toFixed(1)} g` : "—"}
-          </span>
-        </div>
-        <div className="rounded-xl bg-surface px-3.5 py-2.5">
-          <span className="text-xs text-ink-2">Survival est</span>
-          <span className="mt-1 block font-mono tabular text-sm font-semibold text-ink">
-            {survivalProb !== null ? formatPct(survivalProb) : "—"}
-          </span>
-        </div>
-        <div className="rounded-xl bg-surface px-3.5 py-2.5">
-          <span className="flex items-center gap-1 text-xs text-ink-2">
-            <Flame {...ICON} />
-            Mechanism
-          </span>
-          <span className="mt-1 block truncate text-xs font-medium text-ink">
-            {moi.flags.length > 0 ? moi.flags.join(", ") : "Standard"}
-          </span>
-        </div>
-      </div>
-
-      {/* Compact Borderless bg-chip Physiological Risk & MTP Strip (M-09 · R-01 Telemetry Only) */}
-      <div
-        className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-xl bg-chip px-3.5 py-2.5 text-xs"
-        aria-label="M-09 physiological risk and massive transfusion telemetry"
-      >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
-          <span className="font-mono text-ink-muted">M-09</span>
-          <span>
-            Occult hemorrhage{" "}
-            <strong className="font-mono tabular font-semibold text-ink">
-              {Math.round(m09.occultHemorrhagePct)}%
-            </strong>
-          </span>
-          <span>
-            Evolving TBI{" "}
-            <strong className="font-mono tabular font-semibold text-ink">
-              {Math.round(m09.evolvingTbiPct)}%
-            </strong>
-          </span>
-          {m09.activateMtp ? (
-            <span className="font-semibold text-p1">
-              MTP: <span className="font-mono tabular">{m09.oNegUnits}u</span> O-neg +{" "}
-              <span className="font-mono tabular">{m09.ffpUnits}u</span> FFP
-            </span>
-          ) : (
-            <span className="font-medium text-ink">Standard crossmatch</span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="font-mono tabular font-semibold text-p3">
-            60m survival +{m09.gainPct.toFixed(1)}%
-          </span>
-          <Link
-            href="/vision"
-            className="inline-flex items-center gap-1 font-medium text-link hover:underline"
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={expanded ? "Compact clinical telemetry" : "Details — clinical telemetry"}
+            onClick={() => setExpanded((v) => !v)}
+            className="press inline-flex h-8 items-center gap-1 rounded-pill bg-chip px-2.5 text-xs font-medium text-ink hover:bg-surface-subtle"
           >
-            Hazard curve
-            <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
+            <span>{expanded ? "Compact" : "Details"}</span>
+            <ChevronDown
+              {...ICON}
+              className={`text-ink-icon transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+            />
+          </button>
         </div>
       </div>
 
-      {/* Deterministic ATLS Status Chips (R-01 Clinical Lock) */}
-      <div className="mt-3 rounded-xl bg-surface px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
-            <ShieldCheck {...ICON} className="text-sealed" />
-            Deterministic ATLS status (R-01 lock · 0 LLM free-text)
-          </span>
-          {pmRahatCaseId ? (
-            <Link
-              href={`/sho?case=${encodeURIComponent(pmRahatCaseId)}`}
-              className="inline-flex items-center gap-1 text-xs font-medium text-link hover:underline"
-            >
-              PM-RAHAT dossier
-              <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          ) : null}
+      {/* Hairline-Divided 4-Column Kinematic MOI Ledger (Zero Nested Boxes) */}
+      <dl className="grid grid-cols-2 divide-y divide-border-subtle border-t border-border-subtle sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="px-4 py-3">
+          <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+            <Gauge {...ICON} className="text-ink-icon" />
+            Impact delta-v
+          </dt>
+          <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
+            {moi.deltaVKmh !== null ? `${moi.deltaVKmh.toFixed(1)} km/h` : "—"}
+          </dd>
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {atlsChips.map((chip) => (
-            <Badge key={chip.key} tone={chip.tone}>
-              <span>{chip.label}:</span>{" "}
-              <span className={chip.mono ? "font-mono tabular font-semibold" : "font-semibold"}>{chip.value}</span>
-            </Badge>
-          ))}
+        <div className="px-4 py-3">
+          <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+            <Activity {...ICON} className="text-ink-icon" />
+            Peak g
+          </dt>
+          <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
+            {moi.peakG !== null ? `${moi.peakG.toFixed(1)} g` : "—"}
+          </dd>
         </div>
-        {mistText ? (
-          <p className="mt-2.5 text-xs leading-relaxed text-ink-2">{mistText}</p>
-        ) : null}
+        <div className="px-4 py-3">
+          <dt className="text-xs text-ink-2">Survival est</dt>
+          <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
+            {survivalProb !== null ? formatPct(survivalProb) : "—"}
+          </dd>
+        </div>
+        <div className="px-4 py-3">
+          <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+            <Flame {...ICON} className="text-ink-icon" />
+            Mechanism
+          </dt>
+          <dd className="mt-1 truncate text-xs font-medium text-ink">
+            {moi.flags.length > 0 ? moi.flags.join(", ") : "Standard"}
+          </dd>
+        </div>
+      </dl>
+
+      {/* Smooth Compression / Extension on Secondary M-09 & ATLS Telemetry */}
+      <div
+        data-open={expanded ? "true" : "false"}
+        aria-hidden={!expanded}
+        className={`disclosure-collapse ${expanded ? "" : "invisible pointer-events-none"}`}
+      >
+        <div>
+          {/* Hairline M-09 Physiological Risk & MTP Row */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border-subtle px-5 py-3 text-xs"
+            aria-label="M-09 physiological risk and massive transfusion telemetry"
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
+              <span className="font-mono text-ink-muted">M-09</span>
+              <span>
+                Occult hemorrhage{" "}
+                <strong className="font-mono tabular font-semibold text-ink">
+                  {Math.round(m09.occultHemorrhagePct)}%
+                </strong>
+              </span>
+              <span>
+                Evolving TBI{" "}
+                <strong className="font-mono tabular font-semibold text-ink">
+                  {Math.round(m09.evolvingTbiPct)}%
+                </strong>
+              </span>
+              {m09.activateMtp ? (
+                <span className="font-semibold text-p1">
+                  MTP: <span className="font-mono tabular">{m09.oNegUnits}u</span> O-neg +{" "}
+                  <span className="font-mono tabular">{m09.ffpUnits}u</span> FFP
+                </span>
+              ) : (
+                <span className="font-medium text-ink">Standard crossmatch</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="font-mono tabular font-semibold text-p3">
+                60m survival +{m09.gainPct.toFixed(1)}%
+              </span>
+              <Link
+                href="/vision"
+                className="inline-flex items-center gap-1 font-medium text-link transition-colors duration-150 hover:text-ink-black hover:underline"
+              >
+                Hazard curve
+                <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Deterministic ATLS Status Hairline Row (R-01 Clinical Lock) */}
+          <div className="border-t border-border-subtle px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-2">
+                <ShieldCheck {...ICON} className="text-sealed" />
+                Deterministic ATLS status (R-01 lock · 0 LLM free-text)
+              </span>
+              {pmRahatCaseId ? (
+                <Link
+                  href={`/sho?case=${encodeURIComponent(pmRahatCaseId)}`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-link transition-colors duration-150 hover:text-ink-black hover:underline"
+                >
+                  PM-RAHAT dossier
+                  <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                </Link>
+              ) : null}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {atlsChips.map((chip) => (
+                <Badge key={chip.key} tone={chip.tone}>
+                  <span>{chip.label}:</span>{" "}
+                  <span className={chip.mono ? "font-mono tabular font-semibold" : "font-semibold"}>{chip.value}</span>
+                </Badge>
+              ))}
+            </div>
+            {mistText ? (
+              <p className="mt-2.5 text-xs leading-relaxed text-ink-2">{mistText}</p>
+            ) : null}
+          </div>
+        </div>
       </div>
 
-      {/* 30-Min Trauma Bay + e-RaktKosh O-Neg Soft-Lock Bar */}
+      {/* 30-Min Trauma Bay + e-RaktKosh O-Neg Soft-Lock Hairline Footer */}
       {activeLock ? (
         <SoftLockCountdownStrip lock={activeLock} now={now} />
       ) : (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-subtle/50 px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <label htmlFor={unitInputId} className="text-xs font-medium text-ink-2">
@@ -455,7 +482,7 @@ function InboundPatientItem({
                 max={Math.max(0, maxONeg)}
                 value={units}
                 onChange={(e) => setUnits(Math.max(0, Math.min(maxONeg, Number(e.target.value) || 0)))}
-                className="h-9 w-16 rounded-pill border border-hairline bg-surface-subtle px-3 font-mono tabular text-base text-ink sm:text-sm"
+                className="h-9 w-16 rounded-pill border border-hairline bg-surface px-3 font-mono tabular text-base text-ink sm:text-sm"
               />
             </div>
             {role === "DEFINITIVE_TRAUMA_CENTRE" ? (
@@ -682,10 +709,13 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
         id="in-title"
         subtitle="Kinematic MOI, M-09 physiological risk telemetry, R-01 ATLS flags, and 30-min blood holds"
         aside={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={inbound.length > 0 ? "critical" : "neutral"}>
-              <span className="font-mono tabular">{inbound.length}</span> inbound
-            </Badge>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 font-mono tabular text-xs text-ink-2">
+              {inbound.length > 0 ? (
+                <span aria-hidden="true" className="size-1.5 rounded-pill bg-p1" />
+              ) : null}
+              <span>{inbound.length} inbound</span>
+            </span>
             {inbound.length > 0 ? (
               <Pill
                 tone="chip"
@@ -714,9 +744,9 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
         <div className="space-y-4 pt-2">
           <EmptyState title="No inbound polytrauma units routed to this bay">
             Pre-alerts appear automatically when the survival solver selects this facility, or you can dispatch a live
-            inbound P1 unit directly to this bay.
+            inbound P1 unit directly to this bay
           </EmptyState>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3.5 text-xs text-ink-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 text-xs text-ink-2">
             <span>Dispatch a live 15-minute pre-alert with M-09 MTP scoring and 1-tap O-neg soft-lock into this bay</span>
             <div className="flex flex-wrap items-center gap-2">
               <PillLink href="/vision" tone="chip" size="sm">
@@ -743,13 +773,14 @@ export function IncomingPanel({ hfr, hospital }: { hfr: string; hospital?: Hospi
           transition={{ type: "spring", bounce: 0, duration: 0.35 }}
           className="max-h-[640px] space-y-4 overflow-y-auto overscroll-contain pr-0.5"
         >
-          {inbound.map((item) => (
+          {inbound.map((item, idx) => (
             <InboundPatientItem
               key={item.key}
               item={item}
               hfr={hfr}
               hospital={hospital}
               now={now || Date.now()}
+              defaultExpanded={idx === 0}
             />
           ))}
         </motion.ul>

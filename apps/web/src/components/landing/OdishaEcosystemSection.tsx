@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowUpRight, CheckCircle2, FileCode2, Scale, Shield } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, FileCode2, Scale, Shield } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { PillLink } from "@/components/ui/Pill";
 import { ODISHA_BODY_IDS, OdishaBodyEmblem, type OdishaBodyId } from "./OdishaEmblems";
 
@@ -17,7 +16,6 @@ export interface ProtocolEndpointSpec {
 export interface OdishaBodyDossier {
   id: OdishaBodyId;
   domainTag: string;
-  domainTone: BadgeTone;
   odiaTitle: string;
   englishTitle: string;
   shortName: string;
@@ -36,8 +34,7 @@ export interface OdishaBodyDossier {
 export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "odisha-gov",
-    domainTag: "State apex",
-    domainTone: "neutral",
+    domainTag: "State executive",
     odiaTitle: "ଓଡ଼ିଶା ସରକାର",
     englishTitle: "Government of Odisha",
     shortName: "Odisha State Executive",
@@ -73,13 +70,12 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "sta-odisha",
     domainTag: "Transport · AIS-140",
-    domainTone: "sky",
     odiaTitle: "ରାଜ୍ୟ ପରିବହନ ପ୍ରାଧିକରଣ",
     englishTitle: "Commerce & Transport Dept. · STA Odisha",
     shortName: "STA Odisha",
     hook: "TCP :9140 AIS-140 $EPB + 12,865+ highway Rakshaks",
     roleSummary:
-      "Ingests commercial vehicle AIS-140 collision/tilt frames in under 1.8 ms and dispatches the nearest 3 STA-certified roadside Rakshaks within 1.5 km.",
+      "Ingests commercial vehicle AIS-140 collision and tilt frames in under 1.8 ms and dispatches the nearest 3 STA-certified roadside Rakshaks within 1.5 km.",
     statutoryMandate: [
       "AIS-140 commercial VLTD mandate (vltd.odishatransport.gov.in Alert ID 10 & 19)",
       "30,000+ trained Odisha Rakshaks (12,865+ certified along primary highway corridors)",
@@ -109,7 +105,6 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "odisha-police",
     domainTag: "Law & eDAR",
-    domainTone: "sealed",
     odiaTitle: "ଓଡ଼ିଶା ପୋଲିସ · ୧୧୨ ଓ eDAR",
     englishTitle: "Odisha Police · 112 ERSS & eDAR",
     shortName: "Odisha Police",
@@ -145,7 +140,6 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "health-108",
     domainTag: "EMS · 108",
-    domainTone: "ready",
     odiaTitle: "ଓଡ଼ିଶା ସ୍ୱାସ୍ଥ୍ୟ ବିଭାଗ · ୧୦୮ EMAS",
     englishTitle: "Health & Family Welfare Dept. · 108 EMAS",
     shortName: "Health & 108 EMAS",
@@ -181,13 +175,12 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "eit-ocac",
     domainTag: "AI Gazette No. 7662",
-    domainTone: "info",
     odiaTitle: "ଇଲେକ୍ଟ୍ରୋନିକ୍ସ ଓ ଆଇ.ଟି. ବିଭାଗ · OCAC",
     englishTitle: "Electronics & IT Dept., Odisha · OCAC",
     shortName: "E&IT · OCAC",
     hook: "Gazette No. 7662 PoC/Scale rails + DPDP Sec 7(f) RAM guard",
     roleSummary:
-      "Built natively for Odisha's sovereign cloud and March 2026 AI procurement pathway, enforcing in-RAM bystander face/plate Gaussian redaction and NIC NTP clock discipline.",
+      "Built natively for Odisha's sovereign cloud and March 2026 AI procurement pathway, enforcing in-RAM bystander face and plate Gaussian redaction and NIC NTP clock discipline.",
     statutoryMandate: [
       "Odisha AI Procurement Gazette No. 7662 Clauses 8.3 (₹10L direct PoC) & 8.4 (₹50L scale)",
       "Gazette No. 7662 Clause 7.3.4 guaranteeing 100% startup Intellectual Property retention",
@@ -217,13 +210,12 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "iitm-coers",
     domainTag: "Scientific DPI",
-    domainTone: "sky",
     odiaTitle: "ଆଇ.ଆଇ.ଟି. ମାଡ୍ରାସ CoERS ଓ RBG ଲ୍ୟାବ୍ସ",
     englishTitle: "IIT Madras CoERS & RBG Labs",
     shortName: "IITM CoERS",
     hook: "Live 0–60 min reflex bridge for TPL, eDAR, VEERA & Sanjaya",
     roleSummary:
-      "Zero overlap, 100% amplification: consumes live CoERS TPL shift capabilities, feeds cryptographic proof into eDAR, triggers VEERA on entrapment/fire, and exports MOI GeoJSON to Sanjaya and RATH.",
+      "Zero overlap, 100% amplification: consumes live CoERS TPL shift capabilities, feeds cryptographic proof into eDAR, triggers VEERA on entrapment or fire, and exports MOI GeoJSON to Sanjaya and RATH.",
     statutoryMandate: [
       "IIT Madras CoERS Road Safety Hackathon 2027 (Theme 03, Unstop ID 1849206)",
       "CoERS Rule 02 radical failure-mode honesty (5-fold OOF Day/Night/Monsoon metrics)",
@@ -253,7 +245,6 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "nha-pmrahat",
     domainTag: "TMS 2.0 & ABDM",
-    domainTone: "sealed",
     odiaTitle: "ଜାତୀୟ ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରାଧିକରଣ · PM-RAHAT",
     englishTitle: "National Health Authority · PM-RAHAT & ABDM",
     shortName: "NHA · ABDM",
@@ -289,7 +280,6 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
   {
     id: "morth-rahveer",
     domainTag: "Sec 134A · Rah-Veer",
-    domainTone: "urgent",
     odiaTitle: "ସଡ଼କ ପରିବହନ ଓ ରାଜମାର୍ଗ ମନ୍ତ୍ରଣାଳୟ",
     englishTitle: "MoRTH · Rah-Veer Good Samaritan Sec 134A",
     shortName: "MoRTH · Rah-Veer",
@@ -330,20 +320,55 @@ const CRITICALLY_DAMPED_SPRING = {
   duration: 0.32,
 } as const;
 
+/** Exact interior 1px hairline borders for 1x8 (mobile), 2x4 (sm), and 4x2 (lg) with zero double seams. */
+function matrixCellHairlineClass(idx: number): string {
+  switch (idx) {
+    case 0:
+      return "";
+    case 1:
+      return "border-t border-border-subtle sm:border-t-0 sm:border-l";
+    case 2:
+      return "border-t border-border-subtle lg:border-t-0 lg:border-l";
+    case 3:
+      return "border-t border-border-subtle sm:border-l lg:border-t-0";
+    case 4:
+      return "border-t border-border-subtle";
+    case 5:
+      return "border-t border-border-subtle sm:border-l";
+    case 6:
+      return "border-t border-border-subtle lg:border-l";
+    default:
+      return "border-t border-border-subtle sm:border-l";
+  }
+}
+
 export function OdishaEcosystemSection() {
   const [selectedId, setSelectedId] = useState<OdishaBodyId>("odisha-gov");
-  const reducedMotion = useReducedMotion();
+  const [dossierOpen, setDossierOpen] = useState<boolean>(true);
+  const reducedMotion = Boolean(useReducedMotion());
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const activeBody =
-    ODISHA_BODIES.find((b) => b.id === selectedId) ?? ODISHA_BODIES[0]!;
+  const activeBody = ODISHA_BODIES.find((b) => b.id === selectedId) ?? ODISHA_BODIES[0]!;
 
   const selectByIndex = useCallback((nextIndex: number) => {
     const wrapped = (nextIndex + ODISHA_BODY_IDS.length) % ODISHA_BODY_IDS.length;
     const nextId = ODISHA_BODY_IDS[wrapped]!;
     setSelectedId(nextId);
+    setDossierOpen(true);
     tabRefs.current[nextId]?.focus();
   }, []);
+
+  const handleCellClick = useCallback(
+    (id: OdishaBodyId) => {
+      if (id === selectedId) {
+        setDossierOpen((open) => !open);
+      } else {
+        setSelectedId(id);
+        setDossierOpen(true);
+      }
+    },
+    [selectedId],
+  );
 
   const handleTabKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -368,256 +393,283 @@ export function OdishaEcosystemSection() {
     <section
       id="odisha-dpi"
       aria-labelledby="odisha-dpi-heading"
-      className="relative scroll-mt-20 overflow-x-clip border-t border-hairline py-20 sm:py-28"
+      className="relative scroll-mt-20 overflow-x-clip border-t border-border-subtle py-20 sm:py-28"
     >
-      <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
-        {/* Institutional Framing Header */}
-        <header className="max-w-[920px]">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="neutral">
-              <span lang="or" className="font-odia">
-                ଓଡ଼ିଶା
-              </span>{" "}
-              &amp; Bharat DPI protocol bridge
-            </Badge>
-            <Badge tone="sealed">Rule 04 · Zero highway capex overlay</Badge>
+      <div className="mx-auto max-w-[1400px] px-6 sm:px-8 lg:px-12">
+        {/* Clean Unboxed Institutional Header (zero eyebrow pills) */}
+        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-[840px]">
+            <h2
+              id="odisha-dpi-heading"
+              className="heading-gemini text-[clamp(1.85rem,3.3vw,2.65rem)] leading-[1.15] text-ink-black"
+            >
+              Engineered for Odisha&apos;s sovereign infrastructure &amp; national DPI rails
+            </h2>
+
+            <p className="mt-3 text-[16px] leading-6 text-ink-2 sm:text-[17px] sm:leading-7">
+              Zero rip-and-replace overlay across 8 state and central authorities — aligned with
+              PanIIT Odisha Summit 2027 &amp; Odisha AI Procurement Gazette No. 7662
+            </p>
           </div>
 
-          <h2
-            id="odisha-dpi-heading"
-            className="heading-gemini mt-4 text-[clamp(1.85rem,3.3vw,2.65rem)] leading-[1.15] text-ink-black"
+          <button
+            type="button"
+            aria-expanded={dossierOpen}
+            aria-controls="odisha-dpi-inspector-panel"
+            onClick={() => setDossierOpen((open) => !open)}
+            className="inline-flex h-9 shrink-0 self-start items-center gap-2 rounded-pill border border-border-subtle bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] sm:self-auto"
           >
-            Engineered for Odisha&apos;s sovereign infrastructure &amp; national DPI rails
-          </h2>
-
-          <p className="mt-3 text-[16px] leading-[1.6] text-ink-2 sm:text-[17px]">
-            Zero rip-and-replace overlay across 8 state and central authorities — aligned with
-            PanIIT Odisha Summit 2027 &amp; Odisha AI Procurement Gazette No. 7662
-          </p>
+            <span>{dossierOpen ? "Minimize protocol dossier" : "Extend protocol dossier"}</span>
+            <ChevronDown
+              size={16}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className={`transition-transform duration-200 ${dossierOpen ? "rotate-180" : ""}`}
+            />
+          </button>
         </header>
 
-        {/* 8-Authority Sovereign Lattice Grid */}
-        <div
-          role="tablist"
-          aria-label="Odisha government and national DPI authorities"
-          data-testid="odisha-lattice-grid"
-          className="mt-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {ODISHA_BODIES.map((body, idx) => {
-            const isSelected = body.id === activeBody.id;
-            return (
-              <button
-                key={body.id}
-                ref={(el) => {
-                  tabRefs.current[body.id] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`odisha-tab-${body.id}`}
-                aria-selected={isSelected}
-                aria-controls="odisha-dpi-inspector-panel"
-                tabIndex={isSelected ? 0 : -1}
-                data-testid={`odisha-card-${body.id}`}
-                onClick={() => setSelectedId(body.id)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`press group relative flex min-h-[156px] min-w-0 flex-col justify-between overflow-clip rounded-card border p-4 text-left ${
-                  isSelected
-                    ? "border-ink bg-surface shadow-[var(--shadow-card)]"
-                    : "border-hairline bg-surface/80 hover:border-ink-muted hover:bg-surface"
-                }`}
-              >
-                {isSelected && !reducedMotion ? (
-                  <motion.span
-                    layoutId="odisha-lattice-active-bar"
-                    aria-hidden="true"
-                    transition={CRITICALLY_DAMPED_SPRING}
-                    className="pointer-events-none absolute inset-x-4 top-0 h-[2.5px] rounded-pill bg-vermilion"
-                  />
-                ) : isSelected ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 top-0 h-[2.5px] rounded-pill bg-vermilion"
-                  />
-                ) : null}
+        {/* Unified Architectural Hairline Matrix + Compressible Docked Dossier */}
+        <div className="mt-10 overflow-clip rounded-[28px] border border-border-subtle bg-surface shadow-[var(--shadow-card)]">
+          {/* 8-Authority Hairline Matrix */}
+          <div
+            role="tablist"
+            aria-label="Odisha government and national DPI authorities"
+            data-testid="odisha-lattice-grid"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {ODISHA_BODIES.map((body, idx) => {
+              const isSelected = body.id === activeBody.id;
+              return (
+                <button
+                  key={body.id}
+                  ref={(el) => {
+                    tabRefs.current[body.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`odisha-tab-${body.id}`}
+                  aria-selected={isSelected}
+                  aria-controls="odisha-dpi-inspector-panel"
+                  tabIndex={isSelected ? 0 : -1}
+                  data-testid={`odisha-card-${body.id}`}
+                  onClick={() => handleCellClick(body.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`relative flex min-h-[164px] min-w-0 flex-col justify-between p-6 text-left transition-colors duration-150 ${matrixCellHairlineClass(idx)} ${
+                    isSelected
+                      ? "bg-surface-subtle"
+                      : "bg-surface hover:bg-surface-subtle/60"
+                  }`}
+                >
+                  {isSelected && !reducedMotion ? (
+                    <motion.span
+                      layoutId="odisha-lattice-active-bar"
+                      aria-hidden="true"
+                      transition={CRITICALLY_DAMPED_SPRING}
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-ink-black"
+                    />
+                  ) : isSelected ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-ink-black"
+                    />
+                  ) : null}
 
-                <div className="flex items-start justify-between gap-3">
-                  <OdishaBodyEmblem id={body.id} size={46} active={isSelected} />
-                  <Badge tone={body.domainTone}>{body.domainTag}</Badge>
-                </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <OdishaBodyEmblem id={body.id} size={44} active={isSelected} />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+                      <span>{body.domainTag}</span>
+                      {isSelected ? (
+                        <ChevronDown
+                          size={16}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className={`transition-transform duration-200 ${
+                            dossierOpen ? "rotate-180 text-ink" : "text-ink-muted"
+                          }`}
+                        />
+                      ) : null}
+                    </span>
+                  </div>
 
-                <div className="mt-3.5 min-w-0">
-                  <p lang="or" className="font-odia truncate text-xs text-ink-muted">
-                    {body.odiaTitle}
-                  </p>
-                  <p className="mt-0.5 text-[15px] leading-[1.32] font-[540] tracking-[-0.01em] text-ink-black">
-                    {body.englishTitle}
-                  </p>
-                  <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-[1.45] text-ink-2">
-                    {body.hook}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Interactive Sliding Protocol & Statutory Dossier Drawer */}
-        <div
-          id="odisha-dpi-inspector-panel"
-          role="tabpanel"
-          aria-labelledby={`odisha-tab-${activeBody.id}`}
-          tabIndex={0}
-          data-testid="odisha-protocol-inspector"
-          className="bezel-card mt-5 overflow-clip rounded-panel p-6 sm:p-8"
-        >
-          <AnimatePresence initial={false} mode="wait">
-            <motion.div
-              key={activeBody.id}
-              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={reducedMotion ? { duration: 0 } : CRITICALLY_DAMPED_SPRING}
-              className="min-w-0"
-            >
-              {/* Dossier Top Header */}
-              <div className="flex flex-col justify-between gap-5 border-b border-hairline pb-6 lg:flex-row lg:items-center">
-                <div className="flex min-w-0 items-start gap-4 sm:items-center">
-                  <OdishaBodyEmblem
-                    id={activeBody.id}
-                    size={60}
-                    active={true}
-                    decorative={false}
-                  />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span lang="or" className="font-odia text-[14px] font-medium text-ink-2">
-                        {activeBody.odiaTitle}
-                      </span>
-                      <span aria-hidden="true" className="text-ink-muted">
-                        ·
-                      </span>
-                      <Badge tone={activeBody.domainTone}>{activeBody.domainTag}</Badge>
-                    </div>
-                    <h3 className="mt-1 text-[20px] leading-[1.26] font-[540] tracking-[-0.015em] text-ink-black sm:text-[22px]">
-                      {activeBody.englishTitle}
-                    </h3>
-                    <p className="mt-1.5 max-w-3xl text-[14.5px] leading-[1.58] text-ink-2">
-                      {activeBody.roleSummary}
+                  <div className="mt-4 min-w-0">
+                    <p lang="or" className="font-odia truncate text-xs text-ink-muted">
+                      {body.odiaTitle}
+                    </p>
+                    <p className="mt-1 text-[15px] leading-5 font-[500] text-ink-black">
+                      {body.englishTitle}
+                    </p>
+                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-ink-2">
+                      {body.hook}
                     </p>
                   </div>
-                </div>
+                </button>
+              );
+            })}
+          </div>
 
-                {/* 1-Click Live Workstation Actions */}
-                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                  <PillLink
-                    href={activeBody.workstationHref}
-                    tone="sky"
-                    size="md"
-                    icon={<ArrowUpRight size={16} strokeWidth={1.85} aria-hidden="true" />}
-                  >
-                    {activeBody.workstationLabel}
-                  </PillLink>
-                  <PillLink
-                    href={activeBody.secondaryHref}
-                    tone="chip"
-                    size="md"
-                    icon={<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />}
-                  >
-                    {activeBody.secondaryLabel}
-                  </PillLink>
-                </div>
-              </div>
-
-              {/* Three-Column Statutory + Live API + Operational Invariant Breakdown */}
-              <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
-                {/* Column 1: Statutory & Policy Mandate */}
-                <div className="min-w-0 rounded-card bg-surface-subtle p-5 lg:col-span-5">
-                  <div className="flex items-center gap-2 text-[13.5px] font-[540] text-ink">
-                    <Scale size={16} strokeWidth={1.75} aria-hidden="true" className="text-ink-icon" />
-                    <span>Statutory &amp; procurement mandate</span>
-                  </div>
-                  <ul className="mt-3.5 space-y-2.5">
-                    {activeBody.statutoryMandate.map((clause) => (
-                      <li
-                        key={clause}
-                        className="flex items-start gap-2.5 text-[13.5px] leading-[1.5] text-ink-2"
-                      >
-                        <CheckCircle2
-                          size={15}
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                          className="mt-0.5 shrink-0 text-sealed"
-                        />
-                        <span className="min-w-0">{clause}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Column 2: Live Protocol Endpoints (API-01..API-18) */}
-                <div className="min-w-0 rounded-card bg-surface-subtle p-5 lg:col-span-4">
-                  <div className="flex items-center gap-2 text-[13.5px] font-[540] text-ink">
-                    <FileCode2
-                      size={16}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                      className="text-ink-icon"
-                    />
-                    <span>Live protocol endpoints</span>
-                  </div>
-                  <div className="mt-3.5 space-y-3">
-                    {activeBody.endpoints.map((ep) => (
-                      <div
-                        key={ep.apiId}
-                        className="min-w-0 border-l-2 border-hairline pl-3"
-                      >
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono tabular text-[11.5px] font-semibold text-link">
-                            {ep.apiId}
+          {/* Docked Statutory & Live API Dossier Panel (smooth grid-template-rows compression/extension) */}
+          <div
+            id="odisha-dpi-inspector-panel"
+            role="tabpanel"
+            aria-labelledby={`odisha-tab-${activeBody.id}`}
+            tabIndex={dossierOpen ? 0 : -1}
+            inert={!dossierOpen || undefined}
+            data-testid="odisha-protocol-inspector"
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              dossierOpen
+                ? "grid-rows-[1fr] border-t border-border-subtle opacity-100"
+                : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 min-w-0 overflow-clip">
+              <AnimatePresence initial={false} mode="wait">
+                <motion.div
+                  key={activeBody.id}
+                  initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={reducedMotion ? { duration: 0 } : CRITICALLY_DAMPED_SPRING}
+                  className="min-w-0"
+                >
+                  {/* Dossier Header Strip */}
+                  <div className="flex flex-col justify-between gap-6 border-b border-border-subtle bg-surface-subtle/45 px-6 py-6 sm:px-8 lg:flex-row lg:items-center">
+                    <div className="flex min-w-0 items-start gap-4 sm:items-center">
+                      <OdishaBodyEmblem
+                        id={activeBody.id}
+                        size={56}
+                        active={true}
+                        decorative={false}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                          <span lang="or" className="font-odia text-[13px] text-ink-2">
+                            {activeBody.odiaTitle}
                           </span>
-                          <span className="rounded-pill bg-surface px-2 py-0.5 font-mono tabular text-[11px] font-medium text-ink">
-                            {ep.method}
-                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono">{activeBody.domainTag}</span>
                         </div>
-                        <p className="mt-1 break-all font-mono tabular text-[12px] leading-[1.45] font-medium text-ink-black">
-                          {ep.route}
-                        </p>
-                        <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-2">
-                          {ep.summary}
+                        <h3 className="mt-1 text-[20px] leading-7 font-[500] tracking-[-0.015em] text-ink-black sm:text-[22px]">
+                          {activeBody.englishTitle}
+                        </h3>
+                        <p className="mt-1 max-w-3xl text-[14px] leading-6 text-ink-2">
+                          {activeBody.roleSummary}
                         </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Column 3: Verified Operational Invariant */}
-                <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface-subtle p-5 lg:col-span-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-[13.5px] font-[540] text-ink">
-                      <Shield
-                        size={16}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                        className="text-ink-icon"
-                      />
-                      <span>Verified invariant</span>
                     </div>
-                    <p className="mt-3.5 font-mono tabular text-[24px] leading-[1.18] font-[560] tracking-[-0.02em] text-ink-black">
-                      {activeBody.invariantMetric}
-                    </p>
-                    <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">
-                      {activeBody.invariantDetail}
-                    </p>
+
+                    {/* 1-Click Live Workstation Actions */}
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <PillLink
+                        href={activeBody.workstationHref}
+                        tone="sky"
+                        size="md"
+                        icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
+                      >
+                        {activeBody.workstationLabel}
+                      </PillLink>
+                      <PillLink
+                        href={activeBody.secondaryHref}
+                        tone="chip"
+                        size="md"
+                        icon={<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
+                      >
+                        {activeBody.secondaryLabel}
+                      </PillLink>
+                    </div>
                   </div>
 
-                  <div className="mt-4 border-t border-hairline pt-3 text-xs leading-relaxed text-ink-muted">
-                    Synced to NIC NTP <span className="font-mono tabular text-ink">samay1.nic.in</span> ·
-                    Zero-PII DPDP Sec 7(f)
+                  {/* Open 3-Column Hairline Breakdown (zero nested bordered boxes) */}
+                  <div className="grid grid-cols-1 divide-y divide-border-subtle lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                    {/* Column 1: Statutory & Policy Mandate */}
+                    <div className="min-w-0 px-6 py-6 sm:px-8 lg:col-span-5">
+                      <div className="flex items-center gap-2 text-[13.5px] font-[500] text-ink">
+                        <Scale
+                          size={16}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="shrink-0 text-ink-icon"
+                        />
+                        <span>Statutory &amp; procurement mandate</span>
+                      </div>
+                      <ul className="mt-4 space-y-3">
+                        {activeBody.statutoryMandate.map((clause) => (
+                          <li
+                            key={clause}
+                            className="grid grid-cols-[16px_1fr] items-start gap-2.5 text-[13.5px] leading-5 text-ink-2"
+                          >
+                            <Check
+                              size={16}
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                              className="mt-0.5 text-ink-muted"
+                            />
+                            <span className="min-w-0">{clause}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Column 2: Live Protocol Endpoints (API-01..API-18) */}
+                    <div className="min-w-0 px-6 py-6 sm:px-8 lg:col-span-4">
+                      <div className="flex items-center gap-2 text-[13.5px] font-[500] text-ink">
+                        <FileCode2
+                          size={16}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="shrink-0 text-ink-icon"
+                        />
+                        <span>Live protocol endpoints</span>
+                      </div>
+                      <div className="mt-4 divide-y divide-border-subtle">
+                        {activeBody.endpoints.map((ep, epIdx) => (
+                          <div
+                            key={ep.apiId}
+                            className={`min-w-0 ${epIdx === 0 ? "pb-3" : "pt-3"}`}
+                          >
+                            <p className="font-mono tabular text-xs text-ink-muted">
+                              {ep.apiId} · {ep.method}
+                            </p>
+                            <p className="mt-1 break-all font-mono tabular text-[12.5px] leading-5 font-medium text-ink-black">
+                              {ep.route}
+                            </p>
+                            <p className="mt-1 text-[13px] leading-5 text-ink-2">{ep.summary}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Column 3: Verified Operational Invariant */}
+                    <div className="flex min-w-0 flex-col justify-between px-6 py-6 sm:px-8 lg:col-span-3">
+                      <div>
+                        <div className="flex items-center gap-2 text-[13.5px] font-[500] text-ink">
+                          <Shield
+                            size={16}
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                            className="shrink-0 text-ink-icon"
+                          />
+                          <span>Verified invariant</span>
+                        </div>
+                        <p className="mt-4 font-mono tabular text-[28px] leading-9 font-[500] tracking-[-0.02em] text-ink-black">
+                          {activeBody.invariantMetric}
+                        </p>
+                        <p className="mt-2 text-[13px] leading-5 text-ink-2">
+                          {activeBody.invariantDetail}
+                        </p>
+                      </div>
+
+                      <div className="mt-6 border-t border-border-subtle pt-4 text-xs leading-5 text-ink-muted">
+                        Synced to NIC NTP{" "}
+                        <span className="font-mono tabular text-ink">samay1.nic.in</span> · Zero-PII
+                        DPDP Sec 7(f)
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
       </div>
     </section>

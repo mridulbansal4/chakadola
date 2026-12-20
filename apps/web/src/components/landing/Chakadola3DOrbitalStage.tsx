@@ -11,6 +11,7 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "motion/react";
 import Link from "next/link";
@@ -1274,9 +1275,28 @@ export function Chakadola3DOrbitalStage() {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start end", "center center"],
+    offset: ["start end", "end start"],
   });
-  const stageScale = useTransform(scrollYProgress, [0, 1], [0.9, 1]);
+  const rawStageScale = useTransform(
+    scrollYProgress,
+    [0, 0.36, 0.68, 1],
+    [0.86, 1, 1, 0.94],
+  );
+  const rawStageOpacity = useTransform(
+    scrollYProgress,
+    [0, 0.68, 1],
+    [1, 1, 0.78],
+  );
+  const stageScale = useSpring(rawStageScale, {
+    stiffness: 260,
+    damping: 32,
+    mass: 0.8,
+  });
+  const stageOpacity = useSpring(rawStageOpacity, {
+    stiffness: 260,
+    damping: 32,
+    mass: 0.8,
+  });
 
   const [activeSceneId, setActiveSceneId] = useState<SceneId>("optical-core");
   const [playing, setPlaying] = useState(true);
@@ -1563,7 +1583,7 @@ export function Chakadola3DOrbitalStage() {
           const bx = Math.max(8, Math.min(width - boxW - 8, rawBx));
           const by = Math.max(8, Math.min(height - boxH - 8, rawBy));
 
-          // Leader line from 3D anchor to callout pill
+          // Crisp neutral leader line from 3D anchor to callout plate
           const attachX =
             Math.abs(item.anchor.sx - bx) < Math.abs(item.anchor.sx - (bx + boxW))
               ? bx
@@ -1571,22 +1591,22 @@ export function Chakadola3DOrbitalStage() {
           ctx.beginPath();
           ctx.moveTo(item.anchor.sx, item.anchor.sy);
           ctx.lineTo(attachX, by + boxH * 0.5);
-          ctx.strokeStyle = rgba(item.accent, 0.55);
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-
-          // Obsidian pill container
-          drawRoundedPill(ctx, bx, by, boxW, boxH, 12);
-          ctx.fillStyle = rgba(palette.obsidian, 0.88);
-          ctx.fill();
-          ctx.strokeStyle = rgba(item.accent, 0.52);
+          ctx.strokeStyle = rgba(palette.ink, 0.22);
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          // Accent dot inside callout
+          // Subtle hairline obsidian callout plate (zero rainbow border)
+          drawRoundedPill(ctx, bx, by, boxW, boxH, 8);
+          ctx.fillStyle = rgba(palette.obsidian, 0.9);
+          ctx.fill();
+          ctx.strokeStyle = rgba(palette.ink, 0.12);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Single 4px semantic indicator dot inside callout
           ctx.beginPath();
-          ctx.arc(bx + 10, by + (item.detail ? 13 : boxH * 0.5), 3, 0, Math.PI * 2);
-          ctx.fillStyle = rgba(item.accent, 0.98);
+          ctx.arc(bx + 10, by + (item.detail ? 13 : boxH * 0.5), 2, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(item.accent, 0.96);
           ctx.fill();
 
           // Title & detail text
@@ -1752,15 +1772,26 @@ export function Chakadola3DOrbitalStage() {
       id="stage-3d"
       ref={sectionRef}
       aria-labelledby="stage-3d-heading"
-      className="relative mx-auto w-full max-w-[1440px] scroll-mt-24 px-3 py-6 sm:px-6 lg:px-8"
+      className="relative mx-auto w-full max-w-[1400px] scroll-mt-24 px-4 py-6 sm:px-6 lg:px-8"
     >
       <motion.div
-        style={{ scale: reducedMotion ? 1 : stageScale }}
-        className="overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] shadow-[var(--shadow-omnibox)] will-change-transform sm:rounded-[40px]"
+        style={
+          reducedMotion
+            ? undefined
+            : {
+                scale: stageScale,
+                opacity: stageOpacity,
+              }
+        }
+        className="overflow-clip rounded-[32px] border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] shadow-[var(--shadow-omnibox)] will-change-[transform,opacity] sm:rounded-[40px]"
       >
-        {/* Top Stage Bar: 3 Interactive 3D Scene Pills + Orbit Controls */}
-        <div className="flex flex-col gap-3 border-b border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="3D architecture scenes">
+        {/* Top Stage Bar: 3 Interactive 3D Scene Pills + Quiet Unboxed Orbit Controls */}
+        <div className="flex flex-col gap-3 border-b border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label="3D architecture scenes"
+          >
             {SCENES.map((scene) => {
               const selected = scene.id === activeSceneId;
               return (
@@ -1772,10 +1803,10 @@ export function Chakadola3DOrbitalStage() {
                   aria-selected={selected}
                   aria-controls="stage-3d-viewport"
                   onClick={() => selectScene(scene)}
-                  className={`press inline-flex min-h-[36px] items-center rounded-pill px-3.5 py-1.5 text-[13px] leading-5 font-medium ${
+                  className={`press inline-flex min-h-[36px] items-center rounded-pill px-3.5 py-1.5 text-[13px] leading-5 font-medium whitespace-nowrap transition-colors duration-150 ${
                     selected
                       ? "bg-[var(--stage-obsidian-ink)] text-[var(--stage-obsidian)]"
-                      : "border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] hover:border-[var(--stage-obsidian-muted)]"
+                      : "text-[var(--stage-obsidian-muted)] hover:bg-[var(--stage-obsidian)] hover:text-[var(--stage-obsidian-ink)]"
                   }`}
                 >
                   {scene.pillLabel}
@@ -1784,9 +1815,9 @@ export function Chakadola3DOrbitalStage() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
-            <span className="inline-flex items-center gap-1.5 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-3 py-1 text-[12.5px] leading-5 text-[var(--stage-obsidian-muted)]">
-              <Compass size={14} strokeWidth={1.85} aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
+            <span className="inline-flex items-center gap-2 text-[12.5px] leading-5 text-[var(--stage-obsidian-muted)]">
+              <Compass size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>Drag to orbit 3D</span>
             </span>
 
@@ -1795,9 +1826,9 @@ export function Chakadola3DOrbitalStage() {
                 type="button"
                 onClick={resetOrbit}
                 aria-label="Reset 3D camera angle"
-                className="press inline-flex size-9 min-h-[36px] min-w-[36px] items-center justify-center rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] hover:border-[var(--stage-obsidian-muted)]"
+                className="press inline-flex size-9 min-h-[36px] min-w-[36px] items-center justify-center rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] text-[var(--stage-obsidian-ink)] transition-colors duration-150 hover:border-[var(--stage-obsidian-muted)]"
               >
-                <RotateCcw size={15} strokeWidth={1.85} aria-hidden="true" />
+                <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
 
               <button
@@ -1808,16 +1839,16 @@ export function Chakadola3DOrbitalStage() {
                     ? "Pause — stop 3D orbital rotation"
                     : "Orbit — play 3D orbital rotation"
                 }
-                className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-3.5 text-[13px] leading-5 font-medium text-[var(--stage-obsidian-ink)] hover:border-[var(--stage-obsidian-muted)]"
+                className="press inline-flex min-h-[36px] items-center gap-2 rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-3.5 text-[13px] leading-5 font-medium text-[var(--stage-obsidian-ink)] transition-colors duration-150 hover:border-[var(--stage-obsidian-muted)]"
               >
                 {playing ? (
                   <>
-                    <Pause size={14} strokeWidth={2} aria-hidden="true" />
+                    <Pause size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Pause</span>
                   </>
                 ) : (
                   <>
-                    <Play size={14} strokeWidth={2} aria-hidden="true" />
+                    <Play size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Orbit</span>
                   </>
                 )}
@@ -1831,7 +1862,7 @@ export function Chakadola3DOrbitalStage() {
           <div className="max-w-[780px]">
             <h2
               id="stage-3d-heading"
-              className="text-[20px] leading-7 font-[460] tracking-[-0.015em] text-[var(--stage-obsidian-ink)] sm:text-[23px]"
+              className="text-[20px] leading-7 font-medium tracking-[-0.015em] text-[var(--stage-obsidian-ink)] sm:text-[22px]"
             >
               {activeScene.shortTitle}
             </h2>
@@ -1854,7 +1885,7 @@ export function Chakadola3DOrbitalStage() {
           onPointerCancel={endPointerDrag}
           onPointerLeave={endPointerDrag}
           onKeyDown={onViewportKeyDown}
-          className="relative h-[400px] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-[470px] lg:h-[520px]"
+          className="relative h-[400px] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-[468px] lg:h-[520px]"
         >
           <canvas
             ref={canvasRef}
@@ -1867,15 +1898,20 @@ export function Chakadola3DOrbitalStage() {
           </p>
         </div>
 
-        {/* Bottom HUD Telemetry Strip + 1-Click S1 Simulator Replay */}
+        {/* Bottom HUD Hairline Telemetry Strip + 1-Click S1 Simulator Replay */}
         <div className="flex flex-col gap-4 border-t border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian-elevated)] px-5 py-4 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:gap-x-8">
-            {HUD_METRICS.map((m) => (
-              <div key={m.label} className="min-w-0">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-[var(--stage-obsidian-border)] sm:gap-x-0">
+            {HUD_METRICS.map((m, idx) => (
+              <div
+                key={m.label}
+                className={`min-w-0 ${
+                  idx === 0 ? "sm:pr-6" : "sm:px-6"
+                }`}
+              >
                 <dt className="text-[12.5px] leading-4 text-[var(--stage-obsidian-muted)]">
                   {m.label}
                 </dt>
-                <dd className="tabular mt-0.5 font-mono text-[16px] leading-6 font-medium text-[var(--stage-obsidian-ink)] sm:text-[17px]">
+                <dd className="tabular mt-1 font-mono text-[16px] leading-6 font-medium text-[var(--stage-obsidian-ink)] sm:text-[17px]">
                   {m.value}
                 </dd>
               </div>
@@ -1884,10 +1920,10 @@ export function Chakadola3DOrbitalStage() {
 
           <Link
             href="/simulator"
-            className="press inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-pill bg-[var(--accent-gemini-sky)] px-5 text-[14px] leading-5 font-medium text-[var(--ink-on-sky)] hover:opacity-90"
+            className="press inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-pill bg-[var(--stage-obsidian-ink)] px-5 text-[14px] leading-5 font-medium text-[var(--stage-obsidian)] transition-opacity duration-150 hover:opacity-90"
           >
             <span>Replay live S1 crash in simulator</span>
-            <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>
       </motion.div>

@@ -7,7 +7,7 @@ import type { ChaosFaultState } from "./use-replay";
 
 export const SCB_HFR = "IN0410000001";
 
-const ICON = { size: 14, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 interface ChaosToggleProps {
   faults: ChaosFaultState;
@@ -18,6 +18,7 @@ interface ChaosToggleProps {
 
 /**
  * Compact 9999px Chaos Fault Injection Pills for the single-bar Simulator control strip.
+ * Calm tonal surface highlight on hover (0px movement), crisp press feedback on pointer-down.
  */
 export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosToggleProps) {
   const { refreshHospitals } = useLive();
@@ -61,26 +62,26 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
 
   const busy = Boolean(disabled || pendingCt);
 
-  const pillClass = (active: boolean, variant: "sky" | "critical" | "urgent") => {
+  const pillClass = (active: boolean, variant: "neutral" | "critical" | "urgent") => {
     const base =
       "press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-xs font-medium " +
-      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] " +
+      "transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] " +
       "disabled:cursor-default disabled:opacity-50";
     if (!active) {
-      return `${base} border-transparent bg-chip text-ink hover:bg-surface-subtle`;
+      return `${base} border-transparent bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black`;
     }
     if (variant === "critical") {
-      return `${base} border-p1 bg-tint-p1 text-p1`;
+      return `${base} border-p1/40 bg-tint-p1 text-p1`;
     }
     if (variant === "urgent") {
-      return `${base} border-p2 bg-tint-p2 text-p2`;
+      return `${base} border-p2/40 bg-tint-p2 text-p2`;
     }
-    return `${base} border-transparent bg-sky text-on-sky`;
+    return `${base} border-transparent bg-action text-on-action`;
   };
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-medium text-ink-muted">Chaos:</span>
+      <span className="text-xs font-medium text-ink-muted">Chaos</span>
       <div role="group" aria-label="Chaos fault injection controls" className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -88,9 +89,9 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
           disabled={busy}
           onClick={toggleCut4g}
           data-testid="chaos-cut-4g"
-          className={pillClass(faults.cut4g, "sky")}
+          className={pillClass(faults.cut4g, "neutral")}
         >
-          {faults.cut4g ? <Check {...ICON} /> : <RadioTower {...ICON} />}
+          {faults.cut4g ? <Check {...ICON} /> : <RadioTower {...ICON} className="text-ink-icon" />}
           <span>Cut 4G</span>
         </button>
 
@@ -103,7 +104,7 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
           data-testid="chaos-scb-ct"
           className={pillClass(faults.ctDown, "critical")}
         >
-          {faults.ctDown ? <AlertTriangle {...ICON} /> : <ScanLine {...ICON} />}
+          {faults.ctDown ? <AlertTriangle {...ICON} /> : <ScanLine {...ICON} className="text-ink-icon" />}
           <span>SCB CT down</span>
         </button>
 
@@ -115,7 +116,7 @@ export function ChaosToggle({ faults, onChange, onAfterFlip, disabled }: ChaosTo
           data-testid="chaos-airway-pitstop"
           className={pillClass(faults.airwayPitstop, "urgent")}
         >
-          {faults.airwayPitstop ? <Check {...ICON} /> : <Stethoscope {...ICON} />}
+          {faults.airwayPitstop ? <Check {...ICON} /> : <Stethoscope {...ICON} className="text-ink-icon" />}
           <span>Airway -&gt; 8m pit-stop</span>
         </button>
       </div>

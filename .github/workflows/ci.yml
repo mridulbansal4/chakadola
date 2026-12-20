@@ -46,7 +46,7 @@ jobs:
       - run: uv run pytest -q
 
   web:
-    name: Web console (9 routes, 49 Vitest) + Rakshak PWA
+    name: Web console (9 routes, 51 Vitest) + Rakshak PWA
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

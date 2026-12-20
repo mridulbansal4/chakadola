@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -214,5 +214,25 @@ describe("Vision & ML lab normalizers and physics helpers", () => {
         expect(p.text[lang.code]).toBe(entry!.text[lang.code]);
       }
     }
+  });
+
+  it("enforces /unslop + /apple-design redline invariants across all vision TSX components", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const tsxFiles = readdirSync(here).filter((f) => f.endsWith(".tsx"));
+    expect(tsxFiles.length).toBeGreaterThanOrEqual(5);
+
+    const hoverMoveRe = new RegExp(`\\b(?:group-)?${"hover"}:-?translate-[xy]-|\\b(?:group-)?${"hover"}:scale-`);
+    for (const file of tsxFiles) {
+      const src = readFileSync(path.join(here, file), "utf8");
+      expect(hoverMoveRe.test(src), `${file} must have zero hover translation/scale`).toBe(false);
+      expect(src.includes("Sparkles"), `${file} must not use Sparkles badge icon`).toBe(false);
+      expect(src.includes("1.75"), `${file} must standardize icons to strokeWidth 1.5`).toBe(false);
+    }
+
+    const yoloSrc = readFileSync(path.join(here, "YoloStudioTab.tsx"), "utf8");
+    expect(yoloSrc).toContain('data-testid="vision-theater-toggle"');
+    expect(yoloSrc).toContain('data-testid="vision-keyframes-toggle"');
+    expect(yoloSrc).toContain('data-testid="vision-mp4-selftest"');
+    expect(yoloSrc).toContain('href="/console"');
   });
 });

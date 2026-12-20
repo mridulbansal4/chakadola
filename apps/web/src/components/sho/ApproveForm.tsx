@@ -13,11 +13,10 @@ const INPUT_CLASS =
 
 const SKY_SUBMIT_PILL =
   "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
-  "leading-none whitespace-nowrap text-on-sky transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 export function ApproveForm({
   c,

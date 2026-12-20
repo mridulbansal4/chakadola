@@ -1,4 +1,4 @@
-import { BadgeIndianRupee, Copy, KeyRound, QrCode, ShieldCheck, Trash2 } from 'lucide-react';
+import { BadgeIndianRupee, ChevronDown, Copy, KeyRound, QrCode, ShieldCheck, Trash2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { postVerifyClaim, type VerifyClaimResponse } from '../api/client';
@@ -57,6 +57,7 @@ export function RahVeerPanel({
   const [busy, setBusy] = useState(false);
   const [minting, setMinting] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
+  const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const claimLockRef = useRef(false);
   const mintLockRef = useRef(false);
 
@@ -97,7 +98,7 @@ export function RahVeerPanel({
     if (!kp || claimLockRef.current) return;
     const id = parsePoaToken(token);
     if (!id) {
-      setClaim({ ok: false, msg: 'Paste the EMT token (poa_token_id UUID or token JSON).' });
+      setClaim({ ok: false, msg: 'Paste the EMT token (poa_token_id UUID or token JSON)' });
       return;
     }
     claimLockRef.current = true;
@@ -109,7 +110,7 @@ export function RahVeerPanel({
     } catch (e) {
       setClaim({
         ok: false,
-        msg: online ? `Verifier unreachable: ${(e as Error).message}` : 'Offline — claim when back online. Your private key stays on this phone.',
+        msg: online ? `Verifier unreachable: ${(e as Error).message}` : 'Offline — claim when back online. Private key stays on this phone.',
       });
     } finally {
       setBusy(false);
@@ -121,8 +122,11 @@ export function RahVeerPanel({
     <div className="panel-stack">
       <Card tone="sealed">
         <Card.Header>
-          <Card.Title icon={<ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />}>Rah-Veer pass</Card.Title>
-          <Badge variant="sealed">0 PII sent to police eDAR</Badge>
+          <Card.Title icon={<ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />}>Rah-Veer pass</Card.Title>
+          <Badge variant="sealed">
+            <span className="status-dot" aria-hidden="true" />
+            0 PII sent to police eDAR
+          </Badge>
         </Card.Header>
         <Card.Body>
           <div className="telemetry-strip" aria-label="Statutory protections">
@@ -141,7 +145,7 @@ export function RahVeerPanel({
           </div>
 
           <Card.Description>
-            On-device Ed25519 keypair — logs only <strong>SHA-256(pk_B)</strong> with zero PII.
+            Per-incident Ed25519 keypair — logs only <strong>SHA-256(pk_B)</strong> with zero PII
           </Card.Description>
 
           {!kp ? (
@@ -153,7 +157,7 @@ export function RahVeerPanel({
               busyLabel="Minting local key…"
               onClick={() => void handleMintKey()}
               data-testid="gen-key"
-              icon={<KeyRound size={21} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<KeyRound size={18} strokeWidth={1.5} aria-hidden="true" />}
             >
               Create my anonymous key
             </Button>
@@ -169,7 +173,7 @@ export function RahVeerPanel({
                     onClick={() => {
                       void navigator.clipboard?.writeText(hash).then(() => setCopiedHash(true));
                     }}
-                    icon={<Copy size={14} strokeWidth={1.75} aria-hidden="true" />}
+                    icon={<Copy size={16} strokeWidth={1.5} aria-hidden="true" />}
                   >
                     {copiedHash ? 'Copied' : 'Copy digest'}
                   </Button>
@@ -183,7 +187,7 @@ export function RahVeerPanel({
                 <dt>Incident</dt>
                 <dd className="mono">{incidentId}</dd>
               </dl>
-              <p className="note">Private signing key stays in device IndexedDB.</p>
+              <p className="note">Private signing key stays inside device IndexedDB</p>
             </div>
           )}
         </Card.Body>
@@ -192,17 +196,30 @@ export function RahVeerPanel({
       {qr && (
         <Card tone="showcase">
           <Card.Header>
-            <Card.Title icon={<QrCode size={18} strokeWidth={1.75} aria-hidden="true" />}>108 EMT handover pass</Card.Title>
-            <Badge variant="sealed" className="mono">
-              API-12
-            </Badge>
+            <Card.Title icon={<QrCode size={18} strokeWidth={1.5} aria-hidden="true" />}>108 EMT handover pass</Card.Title>
+            <span className="meta-label mono">API-12</span>
           </Card.Header>
           <Card.Body>
-            <Card.Description>Show to the 108 EMT to countersign your assistance proof.</Card.Description>
+            <Card.Description>Show to the 108 EMT to countersign your assistance proof</Card.Description>
             <QrSvg text={JSON.stringify(qr)} />
-            <p className="note mono qr-json" data-testid="poa-json">
-              {JSON.stringify({ ...qr, pk_b: `${qr.pk_b.slice(0, 16)}…`, sig_b: `${qr.sig_b.slice(0, 16)}…` })}
-            </p>
+            <div>
+              <button
+                type="button"
+                className="disclosure-bar"
+                aria-expanded={envelopeOpen}
+                onClick={() => setEnvelopeOpen((v) => !v)}
+              >
+                <span>Signed envelope payload</span>
+                <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="disclosure-chevron" />
+              </button>
+              <div className="disclosure-collapse" data-open={envelopeOpen ? 'true' : 'false'}>
+                <div className="disclosure-inner">
+                  <p className="note mono qr-json" data-testid="poa-json">
+                    {JSON.stringify({ ...qr, pk_b: `${qr.pk_b.slice(0, 16)}…`, sig_b: `${qr.sig_b.slice(0, 16)}…` })}
+                  </p>
+                </div>
+              </div>
+            </div>
           </Card.Body>
         </Card>
       )}
@@ -210,13 +227,11 @@ export function RahVeerPanel({
       {kp && (
         <Card testId="claim-card">
           <Card.Header>
-            <Card.Title icon={<BadgeIndianRupee size={18} strokeWidth={1.75} aria-hidden="true" />}>Claim ₹25,000 Rah-Veer DBT</Card.Title>
-            <Badge variant="neutral" className="mono">
-              API-13
-            </Badge>
+            <Card.Title icon={<BadgeIndianRupee size={18} strokeWidth={1.5} aria-hidden="true" />}>Claim ₹25,000 Rah-Veer DBT</Card.Title>
+            <span className="meta-label mono">API-13</span>
           </Card.Header>
           <Card.Body>
-            <Card.Description>Sign the PFMS challenge locally with your anonymous key.</Card.Description>
+            <Card.Description>Sign the PFMS challenge locally with your anonymous key</Card.Description>
             <div className="stack-16">
               <label className="field-label">
                 <span className="field-label-text">EMT token (poa_token_id)</span>
@@ -248,7 +263,7 @@ export function RahVeerPanel({
                 busyLabel="Verifying signature…"
                 onClick={() => void submitClaim()}
                 data-testid="claim-submit"
-                icon={<ShieldCheck size={21} strokeWidth={1.75} aria-hidden="true" />}
+                icon={<ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />}
               >
                 Sign and claim ₹25,000
               </Button>
@@ -277,11 +292,11 @@ export function RahVeerPanel({
               variant="ghost"
               onClick={() => void wipeIdentity(incidentId).then(() => setKp(null))}
               data-testid="wipe-key"
-              icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />}
             >
               Forget my anonymous key
             </Button>
-            <p className="note">Erasing the local key invalidates unsettled claims.</p>
+            <p className="note">Erasing the local key invalidates unsettled claims</p>
           </Card.Footer>
         </Card>
       )}

@@ -18,9 +18,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useLive } from "@/components/live/LiveProvider";
-import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle, PageHeading } from "@/components/ui/Card";
 import { PillLink } from "@/components/ui/Pill";
 import { LoadingState, OfflineState } from "@/components/ui/States";
@@ -28,7 +27,7 @@ import { useApi } from "@/hooks/use-api";
 import { normalizeEval } from "@/lib/evals";
 import { formatPct } from "@/lib/format";
 
-const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 type Obj = Record<string, unknown>;
 
@@ -330,36 +329,39 @@ const CONDITION_META: Record<
 > = {
   DAY: {
     displayTitle: "Day clear",
-    icon: <Sun size={15} strokeWidth={1.75} aria-hidden="true" className="text-p3" />,
+    icon: <Sun {...ICON} className="shrink-0 text-ink-icon" />,
     fallbacks: ["RTSP MOI", "AIS-140", "1D-TCN"],
   },
   NIGHT_GLARE: {
     displayTitle: "Night high-beam glare",
-    icon: <Moon size={15} strokeWidth={1.75} aria-hidden="true" className="text-p2" />,
+    icon: <Moon {...ICON} className="shrink-0 text-ink-icon" />,
     fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
   },
   MONSOON_RAIN: {
     displayTitle: "Dense monsoon rain",
-    icon: <CloudRain size={15} strokeWidth={1.75} aria-hidden="true" className="text-p2" />,
+    icon: <CloudRain {...ICON} className="shrink-0 text-ink-icon" />,
     fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
   },
   FOG: {
     displayTitle: "Dense fog (22 m)",
-    icon: <CloudFog size={15} strokeWidth={1.75} aria-hidden="true" className="text-p1" />,
+    icon: <CloudFog {...ICON} className="shrink-0 text-ink-icon" />,
     fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
   },
   RURAL_DEAD_ZONE: {
     displayTitle: "Rural zero-CCTV dead-zone",
-    icon: <RadioTower size={15} strokeWidth={1.75} aria-hidden="true" className="text-indigo" />,
+    icon: <RadioTower {...ICON} className="shrink-0 text-ink-icon" />,
     fallbacks: ["1D-TCN IMU+Audio", "160B 2G SMS"],
   },
 };
 
 export function BenchmarksView() {
+  const rulePanelId = useId();
   const api = useApi<unknown>("/api/v1/eval/stratified");
   const imuApi = useApi<unknown>("/api/v1/vision/imu-lab");
   const { health: liveHealth } = useLive();
   const reloadLockRef = useRef(false);
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const [openMisses, setOpenMisses] = useState<Record<string, boolean>>({});
 
   const table = useMemo(() => (api.data ? normalizeEval(api.data) : null), [api.data]);
   const diag = useMemo(() => (api.data ? extractRawDiagnostics(api.data) : null), [api.data]);
@@ -385,6 +387,10 @@ export function BenchmarksView() {
     }, 300);
   };
 
+  const toggleMissRow = (condition: string) => {
+    setOpenMisses((prev) => ({ ...prev, [condition]: !prev[condition] }));
+  };
+
   const totalRealNonCrashWindows = useMemo(
     () => imuBench.slices.reduce((sum, s) => sum + s.windows, 0),
     [imuBench.slices],
@@ -402,7 +408,7 @@ export function BenchmarksView() {
       ceilingMs: 1.8,
       sub: "chakadola-ingestor · p99 TCP/SMS parse",
       liveStatus: health.ingestor,
-      icon: <Activity {...ICON} className="text-indigo" />,
+      icon: <Activity {...ICON} className="shrink-0 text-ink-icon" />,
     },
     {
       id: "router",
@@ -411,7 +417,7 @@ export function BenchmarksView() {
       ceilingMs: 4.0,
       sub: "chakadola-router · 18 HFR + 8m pit-stop",
       liveStatus: health.router,
-      icon: <Cpu {...ICON} className="text-p3" />,
+      icon: <Cpu {...ICON} className="shrink-0 text-ink-icon" />,
     },
     {
       id: "opus",
@@ -420,7 +426,7 @@ export function BenchmarksView() {
       ceilingMs: 18.0,
       sub: "Tier-1 local audio · 0% LLM hallucination",
       liveStatus: health.atlsPrompts !== null ? `${health.atlsPrompts} prompts` : null,
-      icon: <Volume2 {...ICON} className="text-indigo" />,
+      icon: <Volume2 {...ICON} className="shrink-0 text-ink-icon" />,
     },
     {
       id: "crypto",
@@ -429,9 +435,15 @@ export function BenchmarksView() {
       ceilingMs: 45.0,
       sub: "chakadola-crypto · RFC 6962 + Ed25519",
       liveStatus: health.router,
-      icon: <FileCheck2 {...ICON} className="text-sealed" />,
+      icon: <FileCheck2 {...ICON} className="shrink-0 text-ink-icon" />,
     },
   ];
+
+  const evalMetaParts = [
+    diag?.detectorDesc,
+    dashcamModelLabel,
+    table ? (table.synthetic === false ? "non-synthetic source" : "synthetic evaluation") : null,
+  ].filter(Boolean);
 
   return (
     <div className="flex flex-col">
@@ -444,7 +456,7 @@ export function BenchmarksView() {
           onClick={handleReload}
           disabled={api.status === "loading"}
           aria-busy={api.status === "loading"}
-          className="press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-4 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] hover:bg-surface-subtle disabled:cursor-default disabled:opacity-60"
+          className="press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60"
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
             <Loader2 {...ICON} />
@@ -455,7 +467,11 @@ export function BenchmarksView() {
             Refresh eval
           </span>
           <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
-            {api.status === "loading" ? <Loader2 {...ICON} className="spin" /> : <RefreshCw {...ICON} />}
+            {api.status === "loading" ? (
+              <Loader2 {...ICON} className="spin text-ink-icon" />
+            ) : (
+              <RefreshCw {...ICON} className="text-ink-icon" />
+            )}
             {api.status === "loading" ? "Refreshing…" : "Refresh eval"}
           </span>
         </button>
@@ -465,11 +481,17 @@ export function BenchmarksView() {
         </PillLink>
       </PageHeading>
 
-      {/* Sleek 1-line CoERS Rule 02 honesty banner with expandable methodology & caveats */}
-      <details className="group mb-6 overflow-clip rounded-card border border-hairline bg-surface">
-        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring-focus)]">
+      {/* Sleek 1-line CoERS Rule 02 honesty banner with smooth grid-template-rows compression/extension */}
+      <div className="mb-6 overflow-clip rounded-card border border-hairline bg-surface">
+        <button
+          type="button"
+          aria-expanded={ruleOpen}
+          aria-controls={rulePanelId}
+          onClick={() => setRuleOpen((v) => !v)}
+          className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black active:bg-chip focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring-focus)]"
+        >
           <span className="inline-flex items-center gap-2.5">
-            <FlaskConical size={17} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-p2" />
+            <FlaskConical {...ICON} className="shrink-0 text-ink-icon" />
             <span>
               CoERS Rule 02 uninflated dashcam &amp; IMU telemetry —{" "}
               {table?.source
@@ -482,31 +504,48 @@ export function BenchmarksView() {
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
             <span>Methodology &amp; caveats</span>
             <ChevronDown
-              size={14}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className="transition-transform duration-150 group-open:rotate-180"
+              {...ICON}
+              className={`text-ink-icon transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                ruleOpen ? "rotate-180" : ""
+              }`}
             />
           </span>
-        </summary>
-        <div className="border-t border-hairline bg-surface-subtle px-5 py-3.5 text-xs leading-relaxed text-ink-2">
-          <p>
-            {diag?.honestyNote ??
-              `All stratified figures below come verbatim from /api/v1/eval/stratified${
-                table?.source ? ` (${table.source.replace(/_/g, " ")})` : ""
-              } with zero client-side alteration; treat as an engineering benchmark envelope, not prospective clinical outcomes.`}
-          </p>
-          {diag?.detectorDesc || diag?.temporalModel || diag?.evalProtocol || table?.generated_at ? (
-            <p className="mt-1 font-mono text-ink-muted">
-              {diag?.detectorDesc ? `Detector: ${diag.detectorDesc}` : ""}
-              {diag?.temporalModel ? ` · ${diag.temporalModel}` : ""}
-              {diag?.evalProtocol ? ` · ${diag.evalProtocol}` : ""}
-              {diag?.nRealClips !== null && diag?.nRealClips !== undefined ? ` · n=${diag.nRealClips} clips` : ""}
-              {table?.generated_at ? ` · generated ${table.generated_at}` : ""}
-            </p>
-          ) : null}
+        </button>
+
+        <div
+          id={rulePanelId}
+          data-open={ruleOpen}
+          inert={!ruleOpen}
+          style={{
+            transition: ruleOpen
+              ? "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0ms linear 0ms"
+              : "grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0ms linear 280ms",
+          }}
+          className={`grid motion-reduce:!transition-none ${
+            ruleOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="min-h-0 overflow-clip">
+            <div className="border-t border-hairline bg-surface-subtle px-5 py-3.5 text-xs leading-relaxed text-ink-2">
+              <p>
+                {diag?.honestyNote ??
+                  `All stratified figures below come verbatim from /api/v1/eval/stratified${
+                    table?.source ? ` (${table.source.replace(/_/g, " ")})` : ""
+                  } with zero client-side alteration; treat as an engineering benchmark envelope, not prospective clinical outcomes.`}
+              </p>
+              {diag?.detectorDesc || diag?.temporalModel || diag?.evalProtocol || table?.generated_at ? (
+                <p className="mt-1 font-mono text-ink-muted">
+                  {diag?.detectorDesc ? `Detector: ${diag.detectorDesc}` : ""}
+                  {diag?.temporalModel ? ` · ${diag.temporalModel}` : ""}
+                  {diag?.evalProtocol ? ` · ${diag.evalProtocol}` : ""}
+                  {diag?.nRealClips !== null && diag?.nRealClips !== undefined ? ` · n=${diag.nRealClips} clips` : ""}
+                  {table?.generated_at ? ` · generated ${table.generated_at}` : ""}
+                </p>
+              ) : null}
+            </div>
+          </div>
         </div>
-      </details>
+      </div>
 
       {api.status === "loading" && !api.data ? <LoadingState label="Loading stratified evaluation" /> : null}
       {api.status === "error" && !api.data ? <OfflineState what="Stratified evaluation" detail={api.error} /> : null}
@@ -516,27 +555,19 @@ export function BenchmarksView() {
         <Card aria-labelledby="eval-title" className="mb-6 overflow-clip">
           <CardTitle
             id="eval-title"
+            subtitle={
+              evalMetaParts.length > 0 ? (
+                <span className="font-mono">{evalMetaParts.join(" · ")}</span>
+              ) : undefined
+            }
             aside={
-              <div className="flex flex-wrap items-center gap-1.5">
-                {diag?.detectorDesc ? (
-                  <Badge tone="info">
-                    <span className="font-mono">{diag.detectorDesc}</span>
-                  </Badge>
-                ) : null}
-                {dashcamModelLabel ? (
-                  <Badge tone="neutral">{dashcamModelLabel}</Badge>
-                ) : null}
-                <Badge tone="urgent">
-                  {table.synthetic === false ? "Non-synthetic source" : "Synthetic evaluation"}
-                </Badge>
-                <Link
-                  href="/vision?tab=yolo"
-                  className="press inline-flex h-7 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-link hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
-                >
-                  <ScanEye size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Inspect clips</span>
-                </Link>
-              </div>
+              <Link
+                href="/vision?tab=yolo"
+                className="press inline-flex h-8 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+              >
+                <ScanEye {...ICON} className="text-ink-icon" />
+                <span>Inspect clips</span>
+              </Link>
             }
           >
             Stratified vision &amp; dead-zone recall matrix
@@ -562,7 +593,7 @@ export function BenchmarksView() {
                   <th scope="col" className="py-3 pr-2 font-medium">Orthogonal fallbacks &amp; misses</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-hairline">
                 {table.rows.map((r) => {
                   const meta = CONDITION_META[r.condition];
                   const extra = diag?.byCondition[r.condition];
@@ -586,8 +617,10 @@ export function BenchmarksView() {
                     extra.fp !== null &&
                     extra.tn !== null;
 
+                  const missOpen = Boolean(openMisses[r.condition]);
+
                   return (
-                    <tr key={r.condition} className="border-b border-hairline align-middle last:border-0">
+                    <tr key={r.condition} className="align-top transition-colors duration-150 hover:bg-surface-subtle">
                       <th scope="row" className="py-4 pr-4 font-medium text-ink">
                         <div className="flex items-center gap-2.5 whitespace-nowrap">
                           {meta?.icon ?? null}
@@ -643,28 +676,57 @@ export function BenchmarksView() {
                       </td>
 
                       <td className="py-4 pr-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {(meta?.fallbacks ?? ["AIS-140", "1D-TCN"]).map((fb) => (
-                            <Badge key={fb} tone="neutral">
-                              {fb}
-                            </Badge>
-                          ))}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-mono text-xs text-ink-2">
+                            {(meta?.fallbacks ?? ["AIS-140", "1D-TCN"]).join(" · ")}
+                          </span>
 
                           {r.measured && extra && extra.failures.length > 0 ? (
-                            <details className="inline-block text-xs">
-                              <summary className="cursor-pointer rounded-pill bg-tint-p2 px-2.5 py-0.5 font-medium text-p2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]">
+                            <button
+                              type="button"
+                              aria-expanded={missOpen}
+                              onClick={() => toggleMissRow(r.condition)}
+                              className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-pill px-2 -mx-1 text-xs font-medium text-p2 transition-colors duration-150 hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                            >
+                              <span>
                                 {extra.failures.length} missed {extra.failures.length === 1 ? "slice" : "slices"}
-                              </summary>
-                              <ul className="mt-1.5 space-y-0.5 font-mono text-[11px] text-ink-2">
+                              </span>
+                              <ChevronDown
+                                size={14}
+                                strokeWidth={1.5}
+                                aria-hidden="true"
+                                className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                                  missOpen ? "rotate-180" : ""
+                                }`}
+                              />
+                            </button>
+                          ) : !r.measured ? (
+                            <span className="text-xs text-ink-muted">· not measured</span>
+                          ) : null}
+                        </div>
+
+                        {r.measured && extra && extra.failures.length > 0 ? (
+                          <div
+                            data-open={missOpen}
+                            inert={!missOpen}
+                            style={{
+                              transition: missOpen
+                                ? "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, visibility 0ms linear 0ms"
+                                : "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, visibility 0ms linear 240ms",
+                            }}
+                            className={`grid motion-reduce:!transition-none ${
+                              missOpen ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+                            }`}
+                          >
+                            <div className="min-h-0 overflow-clip">
+                              <ul className="mt-1.5 space-y-0.5 border-l border-hairline pl-2.5 font-mono text-[11px] text-ink-muted">
                                 {extra.failures.map((f) => (
                                   <li key={f}>{f}</li>
                                 ))}
                               </ul>
-                            </details>
-                          ) : !r.measured ? (
-                            <span className="text-xs text-ink-muted">Not measured</span>
-                          ) : null}
-                        </div>
+                            </div>
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -679,22 +741,25 @@ export function BenchmarksView() {
       <Card aria-labelledby="real-imu-title" className="mb-6 overflow-clip">
         <CardTitle
           id="real-imu-title"
+          subtitle={
+            <span className="font-mono tabular">
+              {(imuBench.int8Bytes / 1024).toFixed(1)} KB INT8 · {imuBench.params.toLocaleString("en-IN")} params
+            </span>
+          }
           aside={
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="ready" icon={<Smartphone size={12} strokeWidth={1.75} aria-hidden="true" />}>
-                {(imuBench.int8Bytes / 1024).toFixed(1)} KB INT8 · {imuBench.params.toLocaleString("en-IN")} params
-              </Badge>
-              <Badge tone="sealed">
-                <span className="font-mono tabular">
-                  {totalFusedFalseCrashes}/{totalRealNonCrashWindows}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tabular text-p3">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-p3" />
+                <span>
+                  {totalFusedFalseCrashes}/{totalRealNonCrashWindows} real false crashes
                 </span>
-                &nbsp;real false crashes
-              </Badge>
+              </span>
+
               <Link
                 href="/vision?tab=imu"
-                className="press inline-flex h-7 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-link hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                className="press inline-flex h-8 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
               >
-                <Smartphone size={13} strokeWidth={1.75} aria-hidden="true" />
+                <Smartphone {...ICON} className="text-ink-icon" />
                 <span>50 Hz IMU scope</span>
               </Link>
             </div>
@@ -724,9 +789,9 @@ export function BenchmarksView() {
                 <th scope="col" className="w-[24%] py-3 pr-2 font-medium">Fused (1D-TCN + physics gate)</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-hairline">
               {imuBench.slices.map((s) => (
-                <tr key={s.id} className="border-b border-hairline align-middle last:border-0">
+                <tr key={s.id} className="align-middle transition-colors duration-150 hover:bg-surface-subtle">
                   <th scope="row" className="py-3.5 pr-4 font-medium text-ink">
                     <div>{s.cohort}</div>
                     <div className="mt-0.5 text-xs font-normal text-ink-muted">{s.provenance}</div>
@@ -744,16 +809,18 @@ export function BenchmarksView() {
                     </span>
                   </td>
                   <td className="py-3.5 pr-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={s.fusedFalseCrash === 0 ? "ready" : "urgent"}>
-                        <span className="font-mono font-semibold tabular">
+                    <div className="flex flex-wrap items-center gap-2 font-mono tabular">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                        <span
+                          aria-hidden="true"
+                          className={`size-1.5 shrink-0 rounded-full ${s.fusedFalseCrash === 0 ? "bg-p3" : "bg-p2"}`}
+                        />
+                        <span>
                           {s.fusedFalseCrash} / {s.windows} ({formatPct(s.fusedFpr)})
                         </span>
-                      </Badge>
+                      </span>
                       {s.wilsonUpper !== null ? (
-                        <span className="font-mono text-xs tabular text-ink-muted">
-                          95% &lt;= {formatPct(s.wilsonUpper)}
-                        </span>
+                        <span className="text-xs text-ink-muted">95% &lt;= {formatPct(s.wilsonUpper)}</span>
                       ) : null}
                     </div>
                   </td>
@@ -770,46 +837,60 @@ export function BenchmarksView() {
             fused crash recall:{" "}
             <strong className="font-mono font-semibold tabular text-ink">{formatPct(imuBench.fusedCrashRecall)}</strong>
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular">
             FP32 {(imuBench.fp32Bytes / 1024).toFixed(1)} KB -&gt; INT8 {(imuBench.int8Bytes / 1024).toFixed(1)} KB
           </span>
         </div>
       </Card>
 
-      {/* Section 3: 4-Column Rust & Clinical Hot-Path SLA Strip */}
-      <section aria-label="Rust hot-path and clinical SLA ceilings" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {slaBudgets.map((b) => {
-          const barRatio = clamp01(b.ceilingMs / 50);
-          return (
-            <Card key={b.id} className="flex flex-col justify-between gap-4 overflow-clip !p-5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  {b.icon}
-                  <h2 className="text-sm font-medium text-ink">{b.title}</h2>
-                </div>
-                {b.liveStatus ? (
-                  <Badge tone={b.liveStatus === "ok" || b.liveStatus.includes("prompts") ? "ready" : "urgent"}>
-                    {b.liveStatus}
-                  </Badge>
-                ) : null}
-              </div>
+      {/* Section 3: Unified 4-Column Architectural Hairline SLA Ledger (zero repeated template cards) */}
+      <Card aria-labelledby="sla-ledger-title" className="overflow-clip !p-0">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline px-6 py-4">
+          <h2 id="sla-ledger-title" className="text-[17px] leading-[24px] font-[540] tracking-[-0.01em] text-ink">
+            Rust hot-path &amp; clinical SLA ceilings
+          </h2>
+          <span className="font-mono text-xs text-ink-muted">50 ms reference budget</span>
+        </div>
 
-              <div>
-                <p className="font-mono text-[28px] font-semibold leading-none tabular whitespace-nowrap text-ink">
-                  {b.figure}
-                </p>
-                <div className="mt-3 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
-                  <div
-                    style={{ transform: `scaleX(${barRatio})` }}
-                    className="h-full w-full origin-left rounded-pill bg-indigo transition-transform duration-300 ease-out motion-reduce:transition-none"
-                  />
+        <div className="grid divide-y divide-hairline sm:grid-cols-2 sm:divide-y-0 sm:divide-x xl:grid-cols-4">
+          {slaBudgets.map((b) => {
+            const barRatio = clamp01(b.ceilingMs / 50);
+            const healthy = b.liveStatus === "ok" || Boolean(b.liveStatus?.includes("prompts"));
+            return (
+              <div key={b.id} className="flex flex-col justify-between gap-4 p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {b.icon}
+                    <h3 className="truncate text-sm font-medium text-ink">{b.title}</h3>
+                  </div>
+                  {b.liveStatus ? (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs text-ink-muted">
+                      <span
+                        aria-hidden="true"
+                        className={`size-1.5 rounded-full ${healthy ? "bg-p3" : "bg-p2"}`}
+                      />
+                      <span>{b.liveStatus}</span>
+                    </span>
+                  ) : null}
                 </div>
-                <p className="mt-2 text-xs text-ink-muted">{b.sub}</p>
+
+                <div>
+                  <p className="font-mono text-[28px] font-semibold leading-none tabular whitespace-nowrap text-ink">
+                    {b.figure}
+                  </p>
+                  <div className="mt-3 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                    <div
+                      style={{ transform: `scaleX(${barRatio})` }}
+                      className="h-full w-full origin-left rounded-pill bg-ink transition-transform duration-300 ease-out motion-reduce:transition-none"
+                    />
+                  </div>
+                  <p className="mt-2 font-mono text-xs text-ink-muted">{b.sub}</p>
+                </div>
               </div>
-            </Card>
-          );
-        })}
-      </section>
+            );
+          })}
+        </div>
+      </Card>
     </div>
   );
 }

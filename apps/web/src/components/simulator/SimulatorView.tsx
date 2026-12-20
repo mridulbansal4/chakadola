@@ -13,7 +13,7 @@ import { RunHistory } from "./RunHistory";
 import { GoldenHourScrubber, useGoldenHourClock } from "./Timeline";
 import { type ChaosFaultState, DEFAULT_CHAOS_FAULTS, type ReplayLang, useReplay } from "./use-replay";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const LANGUAGES: Array<{ code: ReplayLang; label: string }> = [
   { code: "or", label: "Odia" },
@@ -137,7 +137,7 @@ export function SimulatorView() {
         <div
           role="radiogroup"
           aria-label="ATLS voice triage language"
-          className="inline-flex items-center gap-1 rounded-pill bg-chip p-1"
+          className="inline-flex items-center gap-0.5 rounded-pill bg-chip p-1"
         >
           {LANGUAGES.map((l) => {
             const activeLang = language === l.code;
@@ -148,8 +148,8 @@ export function SimulatorView() {
                 role="radio"
                 aria-checked={activeLang}
                 onClick={() => setLanguage(l.code)}
-                className={`press h-8 cursor-pointer rounded-pill px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
-                  activeLang ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink"
+                className={`press h-8 cursor-pointer rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                  activeLang ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink-black"
                 }`}
               >
                 {l.label}
@@ -164,7 +164,7 @@ export function SimulatorView() {
           disabled={busy}
           aria-busy={busy}
           data-testid="run-live-replay"
-          className="press inline-grid h-10 shrink-0 cursor-pointer items-center justify-items-center rounded-pill bg-sky px-5 text-sm font-semibold text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60"
+          className="press inline-grid h-10 shrink-0 cursor-pointer items-center justify-items-center rounded-pill bg-sky px-5 text-sm font-medium text-on-sky transition-colors duration-150 hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60"
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
             <Loader2 {...ICON} />
@@ -195,11 +195,13 @@ export function SimulatorView() {
                   role="radio"
                   aria-checked={selected}
                   onClick={() => handleSelectClip(c.clip_id)}
-                  className={`press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
-                    selected ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
+                  className={`press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                    selected
+                      ? "bg-action text-on-action"
+                      : "bg-chip text-ink-2 hover:bg-surface-subtle hover:text-ink-black"
                   }`}
                 >
-                  {selected ? <Check size={13} strokeWidth={1.75} aria-hidden="true" /> : null}
+                  {selected ? <Check {...ICON} /> : null}
                   <span className="font-mono font-semibold">{c.clip_id}</span>
                   <span>· {shortLabel}</span>
                 </button>
@@ -207,7 +209,7 @@ export function SimulatorView() {
             })}
           </div>
 
-          <span className="hidden text-xs text-ink-muted xl:inline">
+          <span className="hidden font-mono text-xs text-ink-muted xl:inline">
             {clip.chainage_nh} · {clip.condition.replace(/_/g, " ").toLowerCase()}
             {!clip.is_crash ? " · hard-negative" : ""}
           </span>

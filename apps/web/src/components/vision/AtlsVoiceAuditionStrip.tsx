@@ -2,7 +2,6 @@
 
 import { Play, ShieldCheck, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import {
@@ -12,7 +11,7 @@ import {
   atlsAudioUrl,
 } from "./vision-types";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const BCP47_BY_LANG: Record<AtlsVoiceLang, string> = {
   or: "or-IN",
@@ -95,15 +94,17 @@ export function AtlsVoiceAuditionStrip() {
       <CardTitle
         subtitle="Pre-verified 8 kHz WAV prompt bank streamed from /api/v1/audio/{lang}/{protocol_id} (<18 ms cached edge parity)"
         aside={
-          <Badge tone="sealed" icon={<ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />}>
-            R-01 locked catalog · 0% LLM text
-          </Badge>
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+            <span className="inline-block size-1.5 rounded-pill bg-sealed" aria-hidden="true" />
+            <ShieldCheck {...ICON} className="text-ink-icon" />
+            <span>R-01 locked catalog · 0% LLM text</span>
+          </span>
         }
       >
         Tier-1 offline 4-language ATLS voice bank audition
       </CardTitle>
 
-      {/* Controls Row: 4 Languages + 4 Locked Prompts + Play/Stop */}
+      {/* Controls Row: 4 Languages + 4 Locked Prompts */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ATLS voice languages">
           {ATLS_VOICE_LANGS.map((l) => {
@@ -114,7 +115,7 @@ export function AtlsVoiceAuditionStrip() {
                 size="sm"
                 tone={selected ? "primary" : "chip"}
                 aria-pressed={selected}
-                icon={<Volume2 {...ICON} />}
+                icon={<Volume2 {...ICON} className={selected ? "text-on-action" : "text-ink-icon"} />}
                 onClick={() => {
                   setActiveLang(l.code);
                   void playAudition(l.code, activePrompt.id);
@@ -147,14 +148,13 @@ export function AtlsVoiceAuditionStrip() {
         </div>
       </div>
 
-      {/* Transcript Preview + Width-Locked Play/Stop Action */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface-subtle p-4">
+      {/* Hairline Transcript Preview + Width-Locked Play/Stop Action (zero nested bordered boxes) */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-pill bg-chip px-2.5 py-0.5 font-mono text-[11px] text-ink">
-              {activePrompt.id}
-            </code>
-            <span className="font-mono text-[11px] tabular text-ink-muted">
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs tabular text-ink-muted">
+            <span className="text-ink-2">{activePrompt.id}</span>
+            <span aria-hidden="true">·</span>
+            <span>
               {playState === "playing"
                 ? "Playing Tier-1 8 kHz WAV…"
                 : playState === "fallback"
@@ -175,7 +175,7 @@ export function AtlsVoiceAuditionStrip() {
             if (isPlaying) stopPlayback();
             else void playAudition(activeLang, activePrompt.id);
           }}
-          className="press inline-grid h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-4 text-sm font-medium text-on-sky"
+          className="press inline-grid h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-4 text-sm font-medium text-on-sky hover:brightness-[0.97]"
         >
           <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
             <Play {...ICON} />

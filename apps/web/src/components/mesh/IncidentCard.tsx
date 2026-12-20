@@ -1,6 +1,8 @@
 "use client";
 import {
+  Activity,
   Brain,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Droplets,
@@ -10,7 +12,6 @@ import {
   RefreshCw,
   ScanEye,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   Users,
   Wind,
@@ -20,11 +21,10 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AmbulanceUnit, PMRahatPreAuthCase, SseEnvelope } from "@chakadola/shared-schemas";
-import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { useApi } from "@/hooks/use-api";
 import { apiPost, describeError } from "@/lib/api";
-import { formatLatency, formatPct, pad2 } from "@/lib/format";
+import { formatLatency, formatPct, pad2, shortHash } from "@/lib/format";
 import type { LiveIncident, LiveRoute } from "@/lib/live-state";
 import { DEMO_CLIPS, type HospitalState } from "@/lib/seed";
 import { ActionPill, ActionPillLink } from "./ActionPill";
@@ -81,18 +81,18 @@ function formatShortTime(tsMs: number): string {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
-function formatIssBadge(tier?: string): { label: string; tone: "critical" | "urgent" | "info" | "neutral" } {
+function formatIssState(tier?: string): { label: string; dotCls: string; textCls: string } {
   switch (tier) {
     case "CRITICAL_25_PLUS":
-      return { label: "P1 critical", tone: "critical" };
+      return { label: "P1 critical", dotCls: "bg-p1", textCls: "text-p1" };
     case "SEVERE_16_24":
-      return { label: "P1 severe", tone: "critical" };
+      return { label: "P1 severe", dotCls: "bg-p1", textCls: "text-p1" };
     case "MODERATE_9_15":
-      return { label: "P2 moderate", tone: "urgent" };
+      return { label: "P2 moderate", dotCls: "bg-p2", textCls: "text-p2" };
     case "MINOR_1_8":
-      return { label: "P3 minor", tone: "info" };
+      return { label: "P3 minor", dotCls: "bg-p3", textCls: "text-p3" };
     default:
-      return { label: "Evaluating", tone: "neutral" };
+      return { label: "Evaluating", dotCls: "bg-ink-muted", textCls: "text-ink-2" };
   }
 }
 
@@ -147,6 +147,7 @@ export function IncidentCard({
   const [rakshakState, setRakshakState] = useState<"idle" | "busy" | "done">("idle");
   const [atcsState, setAtcsState] = useState<"idle" | "busy" | "done">("idle");
   const [emptySimBusy, setEmptySimBusy] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(true);
 
   const [localDecision, setLocalDecision] = useState<Obj | null>(null);
   const [actionNote, setActionNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -196,31 +197,35 @@ export function IncidentCard({
 
   if (!incident) {
     return (
-      <Card aria-labelledby="inc-title" className="flex flex-col justify-between p-6 xl:h-[520px]">
+      <Card aria-labelledby="inc-title" className="flex flex-col justify-between p-6 xl:min-h-[520px]">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h2 id="inc-title" className="text-[17px] font-[540] tracking-[-0.01em] text-ink">
+            <h2 id="inc-title" className="text-[17px] font-medium tracking-[-0.01em] text-ink">
               Active incident dossier
             </h2>
-            <Badge tone="neutral">Standby watch</Badge>
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+              <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-p3" />
+              <span>Standby watch</span>
+            </span>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-ink-2">
             Zero active crashes along NH-16. Monitoring roadside RTSP kinematics, Odisha STA AIS-140 VLTD frames, and
             offline 1D-TCN mobile triggers across Balugaon to Cuttack.
           </p>
 
-          <dl className="mt-5 grid grid-cols-3 gap-3 rounded-[16px] bg-surface-subtle p-4 text-center">
-            <div>
+          {/* Clean open 3-column hairline telemetry row (zero nested rounded boxes) */}
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-border-subtle border-y border-border-subtle py-4">
+            <div className="pr-3">
               <dt className="text-xs text-ink-muted">RTSP + MOI</dt>
-              <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">Online</dd>
+              <dd className="mt-1 font-mono tabular text-sm font-medium text-ink">Online</dd>
             </div>
-            <div>
+            <div className="px-3">
               <dt className="text-xs text-ink-muted">AIS-140 bus</dt>
-              <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">&lt;1.8 ms</dd>
+              <dd className="mt-1 font-mono tabular text-sm font-medium text-ink">&lt;1.8 ms</dd>
             </div>
-            <div>
+            <div className="pl-3">
               <dt className="text-xs text-ink-muted">TPL solver</dt>
-              <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">&lt;4.0 ms</dd>
+              <dd className="mt-1 font-mono tabular text-sm font-medium text-ink">&lt;4.0 ms</dd>
             </div>
           </dl>
         </div>
@@ -233,7 +238,7 @@ export function IncidentCard({
             busy={emptySimBusy}
             activeLabel={emptySimBusy ? EMPTY_SIM_LABELS[1] : EMPTY_SIM_LABELS[0]}
             reserveLabels={EMPTY_SIM_LABELS}
-            icon={<Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<Activity size={16} strokeWidth={1.5} aria-hidden="true" />}
           />
           <div className="grid grid-cols-2 gap-2">
             <ActionPillLink href="/er" size="sm" tone="chip" className="w-full">
@@ -244,7 +249,7 @@ export function IncidentCard({
               size="sm"
               tone="ghost"
               className="w-full"
-              icon={<ScanEye size={13} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<ScanEye size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />}
             >
               Inspect YOLO clip
             </ActionPillLink>
@@ -263,7 +268,7 @@ export function IncidentCard({
   const dv = num(moi, "delta_v_kmh");
   const g = num(moi, "peak_g");
   const shockIdx = num(triage, "shock_index_est");
-  const iss = formatIssBadge(incident.predicted_iss_tier ?? detail?.predicted_iss_tier);
+  const iss = formatIssState(incident.predicted_iss_tier ?? detail?.predicted_iss_tier);
 
   const activeIdx = Math.max(
     0,
@@ -276,14 +281,14 @@ export function IncidentCard({
     if (target) onSelectIncident(target.incident_id);
   };
 
-  // Deterministic 2x2 ATLS clinical status cells
+  // Deterministic 2x2 ATLS clinical status cells (monochrome icons, semantic text strictly on clinical state)
   const airwayRaw = typeof triage?.airway_status === "string" ? triage.airway_status : null;
   const airwayCell =
     airwayRaw === "OBSTRUCTED" || airwayRaw === "COMPROMISED"
       ? { label: `Airway ${airwayRaw.toLowerCase()}`, textCls: "text-p1" }
       : airwayRaw === "CLEAR"
         ? { label: "Airway clear", textCls: "text-p3" }
-        : { label: "Airway pending", textCls: "text-ink-2" };
+        : { label: "Airway pending", textCls: "text-ink-muted" };
 
   const hemRaw = typeof triage?.hemorrhage_severe === "boolean" ? triage.hemorrhage_severe : null;
   const hemCell =
@@ -291,7 +296,7 @@ export function IncidentCard({
       ? { label: "Severe bleeding", textCls: "text-p1" }
       : hemRaw === false
         ? { label: "Bleeding controlled", textCls: "text-p3" }
-        : { label: "Bleeding pending", textCls: "text-ink-2" };
+        : { label: "Bleeding pending", textCls: "text-ink-muted" };
 
   const gcsRaw = typeof triage?.gcs_proxy_unconscious === "boolean" ? triage.gcs_proxy_unconscious : null;
   const gcsCell =
@@ -299,7 +304,7 @@ export function IncidentCard({
       ? { label: "GCS unconscious", textCls: "text-p2" }
       : gcsRaw === false
         ? { label: "GCS responsive", textCls: "text-p3" }
-        : { label: "GCS pending", textCls: "text-ink-2" };
+        : { label: "GCS pending", textCls: "text-ink-muted" };
 
   const entrappedRaw =
     triage?.entrapped === true || moi?.entrapment_flag === true
@@ -312,7 +317,7 @@ export function IncidentCard({
       ? { label: "Entrapped · VEERA", textCls: "text-p1" }
       : entrappedRaw === false
         ? { label: "No entrapment", textCls: "text-ink-2" }
-        : { label: "Entrapment check", textCls: "text-ink-2" };
+        : { label: "Entrapment check", textCls: "text-ink-muted" };
 
   // Survival comparison metrics
   const eucHfr = typeof decision?.euclidean_nearest_hfr === "string" ? decision.euclidean_nearest_hfr : null;
@@ -344,6 +349,11 @@ export function IncidentCard({
     incident.status === "PM_RAHAT_VERIFIED" ||
     matchingCase?.case_status === "POLICE_VERIFIED_ACTIVE" ||
     Boolean(matchingCase?.police_verified_at);
+
+  const merkleRoot =
+    typeof detail?.merkle_root_hash === "string" && !detail.merkle_root_hash.startsWith("000000")
+      ? shortHash(detail.merkle_root_hash, 6, 4)
+      : null;
 
   const preferredAlsUnit = (() => {
     const als = ambulanceUnits.filter((a) => a.unit_class === "ALS");
@@ -448,182 +458,254 @@ export function IncidentCard({
       className="h-full"
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+      transition={{ type: "spring", bounce: 0, duration: 0.34 }}
     >
-      <Card aria-labelledby="inc-title" className="flex flex-col justify-between gap-2.5 p-5 sm:p-6 xl:h-[520px]">
+      <Card aria-labelledby="inc-title" className="flex flex-col justify-between gap-3 p-5 sm:p-6 xl:min-h-[520px]">
         <h2 id="inc-title" className="sr-only">
           Active incident dossier
         </h2>
 
-        {/* Single clean header + graceful location line */}
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <Badge tone={iss.tone}>{iss.label}</Badge>
-              <span className="font-mono tabular text-xs font-medium text-ink">
-                {`#${incident.incident_id.slice(0, 6)}`}
-              </span>
-              <span className="font-mono tabular text-xs text-ink-muted">
-                {formatShortTime(incident.first_ts_ms)}
-              </span>
-              {incidents.length > 1 ? (
-                <span className="inline-flex items-center gap-0.5 pl-1">
-                  <button
-                    type="button"
-                    onClick={() => stepIncident(-1)}
-                    aria-label="Previous active incident"
-                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-2 hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
-                  >
-                    <ChevronLeft size={13} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                  <span className="px-1 font-mono tabular text-[11px] text-ink-muted">
-                    {activeIdx + 1}/{incidents.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => stepIncident(1)}
-                    aria-label="Next active incident"
-                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-2 hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
-                  >
-                    <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
+        <div className="space-y-3">
+          {/* Header: live clinical severity dot + quiet incident ID/time + statutory status */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${iss.textCls}`}>
+                  <span aria-hidden="true" className={`inline-block size-1.5 rounded-full ${iss.dotCls}`} />
+                  <span>{iss.label}</span>
                 </span>
-              ) : null}
+                <span aria-hidden="true" className="text-ink-muted">·</span>
+                <span className="font-mono tabular text-xs text-ink">
+                  {`#${incident.incident_id.slice(0, 6)}`}
+                </span>
+                <span className="font-mono tabular text-xs text-ink-muted">
+                  {formatShortTime(incident.first_ts_ms)}
+                </span>
+                {incidents.length > 1 ? (
+                  <span className="inline-flex items-center gap-0.5 pl-1">
+                    <button
+                      type="button"
+                      onClick={() => stepIncident(-1)}
+                      aria-label="Previous active incident"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                    >
+                      <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                    <span className="px-1 font-mono tabular text-xs text-ink-muted">
+                      {activeIdx + 1}/{incidents.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => stepIncident(1)}
+                      aria-label="Next active incident"
+                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-icon transition-colors duration-150 hover:bg-chip hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                    >
+                      <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                  </span>
+                ) : null}
+              </div>
+
+              <span
+                className={`inline-flex items-center gap-1.5 font-mono text-xs ${
+                  pmRahatVerified ? "font-medium text-sealed" : "text-ink-muted"
+                }`}
+              >
+                {pmRahatVerified ? (
+                  <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-sealed" />
+                ) : null}
+                <span>{pmRahatVerified ? "PM-RAHAT verified" : "S.O. 2489(E) provisional"}</span>
+              </span>
             </div>
 
-            <Badge tone={pmRahatVerified ? "sealed" : "neutral"}>
-              {pmRahatVerified ? "PM-RAHAT verified" : "PM-RAHAT S.O. 2489(E)"}
-            </Badge>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-[14px] font-medium text-ink">
+                {formatIncidentLocation(incident)}
+              </p>
+              <Link
+                href="/vision"
+                className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 rounded-pill px-2 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              >
+                <ScanEye size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />
+                <span>Inspect YOLO clip</span>
+              </Link>
+            </div>
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-[14px] font-medium text-ink">
-              {formatIncidentLocation(incident)}
-            </p>
-            <Link
-              href="/vision"
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-pill bg-chip px-2.5 text-xs font-medium text-link hover:bg-surface-subtle outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+          {/* Open 3-column hairline kinematic ledger (zero nested bordered boxes) */}
+          <dl className="grid grid-cols-3 divide-x divide-border-subtle border-y border-border-subtle py-3">
+            <div className="min-w-0 pr-3">
+              <dt className="truncate text-xs text-ink-muted">Impact Δv</dt>
+              <dd className="mt-0.5 font-mono tabular text-[15px] font-medium whitespace-nowrap text-ink">
+                {dv !== null ? `${dv.toFixed(1)} km/h` : "—"}
+              </dd>
+            </div>
+            <div className="min-w-0 px-3">
+              <dt className="truncate text-xs text-ink-muted">Peak g</dt>
+              <dd className="mt-0.5 font-mono tabular text-[15px] font-medium whitespace-nowrap text-ink">
+                {g !== null ? `${g.toFixed(1)} g` : "—"}
+              </dd>
+            </div>
+            <div className="min-w-0 pl-3">
+              <dt className="truncate text-xs text-ink-muted">Shock index</dt>
+              <dd
+                className={`mt-0.5 font-mono tabular text-[15px] font-medium whitespace-nowrap ${
+                  shockIdx !== null && shockIdx >= 1.0 ? "text-p1" : "text-ink"
+                }`}
+              >
+                {shockIdx !== null ? shockIdx.toFixed(2) : "—"}
+              </dd>
+            </div>
+          </dl>
+
+          {/* Smooth Apple Compression / Extension Disclosure on Secondary ATLS & Sensor Telemetry */}
+          <div className="border-b border-border-subtle pb-2.5">
+            <button
+              type="button"
+              data-testid="toggle-incident-telemetry"
+              aria-expanded={telemetryOpen}
+              aria-controls="incident-secondary-telemetry"
+              onClick={() => setTelemetryOpen((prev) => !prev)}
+              className="flex min-h-[28px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:text-ink-black outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
             >
-              <ScanEye size={12} strokeWidth={1.75} aria-hidden="true" />
-              <span>Inspect YOLO clip</span>
-            </Link>
-          </div>
-        </div>
+              <span>ATLS &amp; sensor telemetry</span>
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-muted">
+                <span>{telemetryOpen ? "Collapse" : "Expand"}</span>
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className={`text-ink-icon transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                    telemetryOpen ? "rotate-180" : "rotate-0"
+                  }`}
+                />
+              </span>
+            </button>
 
-        {/* Borderless 3-column kinematic telemetry strip */}
-        <dl className="grid grid-cols-3 gap-3 rounded-[14px] bg-surface-subtle px-3.5 py-2.5">
-          <div className="min-w-0">
-            <dt className="truncate text-xs text-ink-muted">Impact Δv</dt>
-            <dd className="mt-0.5 font-mono tabular text-[15px] font-semibold whitespace-nowrap text-ink">
-              {dv !== null ? `${dv.toFixed(1)} km/h` : "—"}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="truncate text-xs text-ink-muted">Peak g</dt>
-            <dd className="mt-0.5 font-mono tabular text-[15px] font-semibold whitespace-nowrap text-ink">
-              {g !== null ? `${g.toFixed(1)} g` : "—"}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="truncate text-xs text-ink-muted">Shock index</dt>
-            <dd className="mt-0.5 font-mono tabular text-[15px] font-semibold whitespace-nowrap text-ink">
-              {shockIdx !== null ? shockIdx.toFixed(2) : "—"}
-            </dd>
-          </div>
-        </dl>
+            <div
+              id="incident-secondary-telemetry"
+              className={`grid transition-[grid-template-rows,opacity] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                telemetryOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="min-h-0 overflow-clip">
+                <ul
+                  aria-label="ATLS clinical status"
+                  className="mt-2 grid grid-cols-2 border-t border-border-subtle text-xs"
+                >
+                  <li className="flex min-w-0 items-center gap-2 border-b border-r border-border-subtle py-2 pr-2.5">
+                    <Wind size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
+                    <span className={`truncate font-medium ${airwayCell.textCls}`}>{airwayCell.label}</span>
+                  </li>
+                  <li className="flex min-w-0 items-center gap-2 border-b border-border-subtle py-2 pl-2.5">
+                    <Droplets size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
+                    <span className={`truncate font-medium ${hemCell.textCls}`}>{hemCell.label}</span>
+                  </li>
+                  <li className="flex min-w-0 items-center gap-2 border-r border-border-subtle py-2 pr-2.5">
+                    <Brain size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
+                    <span className={`truncate font-medium ${gcsCell.textCls}`}>{gcsCell.label}</span>
+                  </li>
+                  <li className="flex min-w-0 items-center gap-2 py-2 pl-2.5">
+                    <Wrench size={16} strokeWidth={1.5} className="shrink-0 text-ink-icon" aria-hidden="true" />
+                    <span className={`truncate font-medium ${entrapCell.textCls}`}>{entrapCell.label}</span>
+                  </li>
+                </ul>
 
-        {/* Clean 2x2 deterministic ATLS clinical status grid */}
-        <ul className="grid grid-cols-2 gap-2" aria-label="ATLS clinical status">
-          <li className="flex min-w-0 items-center gap-2 rounded-[12px] bg-surface-subtle px-3 py-1.5 text-xs font-medium">
-            <Wind size={14} strokeWidth={1.75} className={`shrink-0 ${airwayCell.textCls}`} aria-hidden="true" />
-            <span className={`truncate ${airwayCell.textCls}`}>{airwayCell.label}</span>
-          </li>
-          <li className="flex min-w-0 items-center gap-2 rounded-[12px] bg-surface-subtle px-3 py-1.5 text-xs font-medium">
-            <Droplets size={14} strokeWidth={1.75} className={`shrink-0 ${hemCell.textCls}`} aria-hidden="true" />
-            <span className={`truncate ${hemCell.textCls}`}>{hemCell.label}</span>
-          </li>
-          <li className="flex min-w-0 items-center gap-2 rounded-[12px] bg-surface-subtle px-3 py-1.5 text-xs font-medium">
-            <Brain size={14} strokeWidth={1.75} className={`shrink-0 ${gcsCell.textCls}`} aria-hidden="true" />
-            <span className={`truncate ${gcsCell.textCls}`}>{gcsCell.label}</span>
-          </li>
-          <li className="flex min-w-0 items-center gap-2 rounded-[12px] bg-surface-subtle px-3 py-1.5 text-xs font-medium">
-            <Wrench size={14} strokeWidth={1.75} className={`shrink-0 ${entrapCell.textCls}`} aria-hidden="true" />
-            <span className={`truncate ${entrapCell.textCls}`}>{entrapCell.label}</span>
-          </li>
-        </ul>
-
-        {/* Concise 2-row scaleX survival comparison + persistent Re-solve TPL control */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="min-w-0 truncate font-medium text-ink-2">
-              {pitName ? `8m pit-stop · ${pitName}` : "Euclidean vs Chakadola"}
-              {gainPts !== null ? (
-                <span className="ml-1.5 font-mono tabular font-semibold text-p3">
-                  {gainPts >= 0 ? `+${gainPts.toFixed(1)}` : gainPts.toFixed(1)} pts
-                </span>
-              ) : solveUs !== null ? (
-                <span className="ml-1.5 font-mono tabular text-ink-muted">{formatLatency(solveUs)}</span>
-              ) : null}
-            </span>
-
-            {decision ? (
-              <ActionPill
-                tone="chip"
-                size="sm"
-                data-testid="resolve-tpl-btn"
-                className="h-7 px-2.5 text-[11.5px]"
-                onClick={() => void handleRunSolver()}
-                busy={solverState === "busy"}
-                activeLabel={resolveLabel}
-                reserveLabels={RESOLVE_LABELS}
-                icon={<RefreshCw size={11} strokeWidth={1.75} aria-hidden="true" />}
-              />
-            ) : null}
-          </div>
-
-          {decision && optName ? (
-            <div className="space-y-1.5 text-xs">
-              <div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-ink-muted">Euclidean: {eucName ?? "—"}</span>
-                  <span className="shrink-0 font-mono tabular text-ink-2">
-                    {pEuc !== null ? formatPct(pEuc) : "—"}
-                    {legMin !== null ? ` · ${legMin.toFixed(0)}m` : ""}
+                <p className="mt-1.5 flex items-center justify-between gap-2 font-mono tabular text-[11px] text-ink-muted">
+                  <span className="truncate">
+                    Trigger:{" "}
+                    {(incident.trigger_sources.length > 0
+                      ? incident.trigger_sources.join(" + ")
+                      : "multi-sensor"
+                    )
+                      .replace(/_/g, " ")
+                      .toLowerCase()}
                   </span>
-                </div>
-                <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
-                  <div
-                    className="h-full w-full origin-left rounded-pill bg-p1 transition-transform duration-300 ease-out"
-                    style={{ transform: `scaleX(${eucScale.toFixed(3)})` }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-medium text-ink">Chakadola: {optName}</span>
-                  <span className="shrink-0 font-mono tabular font-semibold text-p3">
-                    {pChk !== null ? formatPct(pChk) : "—"}
-                    {chkMin !== null ? ` · ${chkMin.toFixed(0)}m` : ""}
+                  <span className="shrink-0">
+                    {merkleRoot
+                      ? `Merkle ${merkleRoot}`
+                      : solveUs !== null
+                        ? `Solve ${formatLatency(solveUs)}`
+                        : "ALS standby"}
                   </span>
-                </div>
-                <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
-                  <div
-                    className="h-full w-full origin-left rounded-pill bg-indigo transition-transform duration-300 ease-out"
-                    style={{ transform: `scaleX(${chkScale.toFixed(3)})` }}
-                  />
-                </div>
+                </p>
               </div>
             </div>
-          ) : (
-            <p className="rounded-[12px] bg-surface-subtle px-3 py-2 text-xs text-ink-2">
-              Run the CoERS TPL + e-RaktKosh solver below to lock definitive bay routing and compute survival delta
-            </p>
-          )}
+          </div>
+
+          {/* Concise 2-row scaleX survival comparison + persistent Re-solve TPL control */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="min-w-0 truncate font-medium text-ink-2">
+                {pitName ? `8m pit-stop · ${pitName}` : "Euclidean vs Chakadola"}
+                {gainPts !== null ? (
+                  <span className="ml-1.5 font-mono tabular font-medium text-p3">
+                    {gainPts >= 0 ? `+${gainPts.toFixed(1)}` : gainPts.toFixed(1)} pts
+                  </span>
+                ) : solveUs !== null ? (
+                  <span className="ml-1.5 font-mono tabular text-ink-muted">{formatLatency(solveUs)}</span>
+                ) : null}
+              </span>
+
+              {decision ? (
+                <ActionPill
+                  tone="chip"
+                  size="sm"
+                  data-testid="resolve-tpl-btn"
+                  className="h-7 px-2.5 text-[11.5px]"
+                  onClick={() => void handleRunSolver()}
+                  busy={solverState === "busy"}
+                  activeLabel={resolveLabel}
+                  reserveLabels={RESOLVE_LABELS}
+                  icon={<RefreshCw size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />}
+                />
+              ) : null}
+            </div>
+
+            {decision && optName ? (
+              <div className="space-y-2 text-xs">
+                <div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-ink-muted">Euclidean: {eucName ?? "—"}</span>
+                    <span className="shrink-0 font-mono tabular text-ink-2">
+                      {pEuc !== null ? formatPct(pEuc) : "—"}
+                      {legMin !== null ? ` · ${legMin.toFixed(0)}m` : ""}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
+                    <div
+                      className="h-full w-full origin-left rounded-pill bg-p1 transition-transform duration-300 ease-out"
+                      style={{ transform: `scaleX(${eucScale.toFixed(3)})` }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-medium text-ink">Chakadola: {optName}</span>
+                    <span className="shrink-0 font-mono tabular font-medium text-p3">
+                      {pChk !== null ? formatPct(pChk) : "—"}
+                      {chkMin !== null ? ` · ${chkMin.toFixed(0)}m` : ""}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip">
+                    <div
+                      className="h-full w-full origin-left rounded-pill bg-p3 transition-transform duration-300 ease-out"
+                      style={{ transform: `scaleX(${chkScale.toFixed(3)})` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="border-l-2 border-border-subtle pl-3 text-xs leading-relaxed text-ink-muted">
+                Run the CoERS TPL + e-RaktKosh solver below to lock definitive bay routing and compute survival delta
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Clean 2-row footer: live dispatch triggers + 1-click ER / SHO / Merkle deep links */}
-        <div className="space-y-2">
+        <div className="space-y-2 pt-1">
           {!decision ? (
             <ActionPill
               tone="sky"
@@ -633,7 +715,7 @@ export function IncidentCard({
               busy={solverState === "busy"}
               activeLabel={solverLabel}
               reserveLabels={SOLVER_LABELS}
-              icon={<Navigation size={14} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Navigation size={16} strokeWidth={1.5} aria-hidden="true" />}
             />
           ) : (
             <div className="grid grid-cols-2 gap-2">
@@ -645,7 +727,7 @@ export function IncidentCard({
                 busy={rakshakState === "busy"}
                 activeLabel={rakshakLabel}
                 reserveLabels={RAKSHAK_LABELS}
-                icon={<Users size={13} strokeWidth={1.75} aria-hidden="true" />}
+                icon={<Users size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />}
               />
               <ActionPill
                 tone="chip"
@@ -655,18 +737,18 @@ export function IncidentCard({
                 busy={atcsState === "busy"}
                 activeLabel={atcsLabel}
                 reserveLabels={ATCS_LABELS}
-                icon={<Radio size={13} strokeWidth={1.75} aria-hidden="true" />}
+                icon={<Radio size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />}
               />
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <ActionPillLink
               href={shoCaseId ? `/sho?case=${encodeURIComponent(shoCaseId)}` : "/sho"}
               tone={decision ? "sky" : "chip"}
               size="sm"
               className="w-full px-2.5 text-xs"
-              icon={<ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />}
             >
               SHO eDAR
             </ActionPillLink>
@@ -675,7 +757,7 @@ export function IncidentCard({
               tone="chip"
               size="sm"
               className="w-full px-2.5 text-xs"
-              icon={<Stethoscope size={13} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Stethoscope size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />}
             >
               Open ER bay
             </ActionPillLink>
@@ -684,7 +766,7 @@ export function IncidentCard({
               tone="ghost"
               size="sm"
               className="col-span-2 w-full px-2.5 text-xs sm:col-span-1"
-              icon={<Lock size={12} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Lock size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />}
             >
               Verify Merkle
             </ActionPillLink>
@@ -694,7 +776,7 @@ export function IncidentCard({
             <p
               role="status"
               aria-live="polite"
-              className={`truncate text-[11.5px] ${actionNote.tone === "ok" ? "text-ink-muted" : "text-p1"}`}
+              className={`truncate text-xs ${actionNote.tone === "ok" ? "text-ink-muted" : "text-p1"}`}
             >
               {actionNote.text}
             </p>

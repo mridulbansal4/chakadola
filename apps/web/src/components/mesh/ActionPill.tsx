@@ -5,10 +5,10 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 export type ActionPillTone = "sky" | "primary" | "chip" | "ghost" | "critical";
 
 const TONE_CLASS: Record<ActionPillTone, string> = {
-  sky: "bg-sky text-on-sky border-transparent hover:opacity-95",
-  primary: "bg-action text-on-action border-transparent hover:opacity-95",
-  chip: "bg-chip text-ink border-transparent hover:bg-surface-subtle",
-  ghost: "bg-surface text-ink border-hairline hover:bg-surface-subtle",
+  sky: "bg-sky text-on-sky border-transparent hover:opacity-92",
+  primary: "bg-action text-on-action border-transparent hover:opacity-92",
+  chip: "bg-chip text-ink border-transparent hover:bg-surface-subtle hover:text-ink-black",
+  ghost: "bg-surface text-ink border-hairline hover:bg-surface-subtle hover:text-ink-black",
   critical: "bg-surface text-p1 border-p1 hover:bg-surface-subtle",
 };
 
@@ -20,8 +20,8 @@ const SIZE_CLASS = {
 const INTERACTIVE_BASE =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill border font-medium leading-none " +
   "whitespace-nowrap select-none outline-none " +
-  "transition-[transform,scale,background-color,border-color,color,opacity] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] " +
-  "active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "transition-[transform,background-color,border-color,color,opacity] duration-150 ease-out " +
+  "active:scale-[0.98] active:duration-100 motion-reduce:transition-none motion-reduce:active:scale-100 " +
   "focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas " +
   "disabled:opacity-50 disabled:cursor-default disabled:active:scale-100 " +
   "aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:active:scale-100";

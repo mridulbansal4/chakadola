@@ -4,13 +4,13 @@ import {
   CheckCircle2,
   ChevronDown,
   Fingerprint,
+  KeyRound,
   Lock,
-  Sparkles,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { GoodSamaritanPoAToken } from "@chakadola/shared-schemas";
 import { Badge } from "@/components/ui/Badge";
-import { Card, CardTitle, Divider } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import { useLive } from "@/components/live/LiveProvider";
 import { apiPost, describeError } from "@/lib/api";
@@ -26,7 +26,7 @@ import { CopyHashRow } from "./ProofViewer";
 import { Verdict } from "./Verdict";
 
 type Obj = Record<string, unknown>;
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 interface DemoSignResponse {
   emt_ed25519_sig: string;
@@ -59,18 +59,16 @@ interface LocalMintedRecord {
 
 const SKY_GRID_BTN =
   "press inline-grid h-10 w-full cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
-  "leading-none whitespace-nowrap text-on-sky transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "leading-none whitespace-nowrap text-on-sky hover:brightness-[0.97] " +
   "disabled:cursor-default disabled:opacity-50";
 
 const ACTION_GRID_BTN =
   "press inline-grid h-9 cursor-pointer place-items-center rounded-pill border border-transparent bg-action px-4 text-xs font-semibold " +
-  "leading-none whitespace-nowrap text-on-action transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "leading-none whitespace-nowrap text-on-action hover:opacity-92 " +
   "disabled:cursor-default disabled:opacity-50";
 
 const INPUT_CLASS =
-  "mt-1 block h-9 w-full rounded-pill border border-hairline bg-surface px-3.5 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs";
+  "mt-1 block h-9 w-full rounded-pill border border-hairline bg-surface-subtle px-3.5 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs";
 
 const ZERO_PII_PILLS = [
   "0 name stored",
@@ -97,6 +95,7 @@ export function RahVeerPanel({
   const sandboxGuardRef = useRef(false);
 
   // Manual API-13 claim verifier state
+  const [claimOpen, setClaimOpen] = useState(false);
   const [tokenId, setTokenId] = useState("");
   const [pubkeyHex, setPubkeyHex] = useState("");
   const [challengeNonce, setChallengeNonce] = useState("PFMS-DBT-CHALLENGE-2026-OD");
@@ -253,32 +252,32 @@ export function RahVeerPanel({
     <Card aria-labelledby="rv-title" className="p-6">
       <CardTitle
         id="rv-title"
-        subtitle="MV Act Sec 134A & R-06: only SHA256(pk_B) is recorded; personal fields trigger HTTP 422."
+        subtitle="MV Act Sec 134A & R-06: only SHA256(pk_B) is recorded; personal fields trigger HTTP 422"
         aside={
-          <Badge tone="sealed" icon={<Fingerprint {...ICON} />}>
+          <span className="font-mono tabular text-xs text-ink-muted">
             ₹25,000 DBT
-          </Badge>
+          </span>
         }
       >
         Zero-PII Rah-Veer inspector
       </CardTitle>
 
-      {/* Borderless R-06 Zero-PII Schema Summary */}
-      <div className="rounded-2xl bg-surface-subtle p-4 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-            <Lock {...ICON} className="text-indigo" />
+      {/* Hairline R-06 Zero-PII Schema Matrix (Zero Nested Boxes) */}
+      <div className="text-xs">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 font-medium text-ink">
+            <Lock {...ICON} className="text-ink-icon" />
             Recorded on eDAR: <code className="font-mono text-sealed">SHA256(pk_B)</code> only
           </span>
         </div>
 
-        <ul className="mt-3 grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 border-y border-border-subtle [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-border-subtle [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border-subtle">
           {ZERO_PII_PILLS.map((item) => (
             <li
               key={item}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-3 py-2 font-medium text-ink"
+              className="inline-flex items-center gap-2 px-3 py-2.5 font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
             >
-              <CheckCircle2 size={13} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-sealed" />
+              <CheckCircle2 {...ICON} className="shrink-0 text-sealed" />
               <span>{item}</span>
             </li>
           ))}
@@ -293,15 +292,15 @@ export function RahVeerPanel({
             className={SKY_GRID_BTN}
           >
             <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
-              <Sparkles {...ICON} />
+              <KeyRound {...ICON} />
               <span>Mint & verify zero-PII token</span>
             </span>
             <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
-              <Sparkles {...ICON} />
+              <KeyRound {...ICON} />
               <span>Signing Ed25519 proof…</span>
             </span>
             <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
-              <Sparkles {...ICON} />
+              <KeyRound {...ICON} />
               <span>
                 {sandboxStatus === "minting" ? "Signing Ed25519 proof…" : "Mint & verify zero-PII token"}
               </span>
@@ -315,172 +314,193 @@ export function RahVeerPanel({
         </div>
       </div>
 
-      <Divider className="my-5" />
-
       {/* Minted & Live SSE Zero-PII Tokens */}
-      {visibleMinted.length === 0 && dedupedSse.length === 0 ? (
-        <EmptyState title="No PoA tokens minted yet">
-          Mint a browser Ed25519 proof above or scan from the Rakshak mobile PWA.
-        </EmptyState>
-      ) : (
-        <ul className="space-y-3" aria-label="Verified zero-PII Rah-Veer tokens">
-          {visibleMinted.map((rec) => (
-            <li key={rec.token.poa_token_id} className="space-y-2.5 rounded-2xl bg-surface-subtle p-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Verdict
-                  ok={rec.emtSigStatus === "verified"}
-                  label={
-                    rec.claim?.rah_veer_eligible
-                      ? `Verified · ${formatInr(rec.claim.reward_amount_inr)} DBT`
-                      : "Zero-PII PoA minted"
-                  }
-                />
-                <span className="font-mono tabular text-ink-2">
-                  {rec.token.emt_unit_id} · {formatClock(rec.mintedAtMs).slice(0, 8)}
-                </span>
-              </div>
-
-              <CopyHashRow
-                label="Recorded SHA256(pk_B) (0 PII)"
-                value={rec.token.ephemeral_pubkey_hash}
-                tone="sealed"
-              />
-
-              {rec.claim?.pfms_settlement_attestation_jwt ? (
-                <CopyHashRow
-                  label="EdDSA PFMS settlement JWT (RFC 8037)"
-                  value={rec.claim.pfms_settlement_attestation_jwt}
-                />
-              ) : null}
-            </li>
-          ))}
-
-          {dedupedSse.map((ev) => {
-            const p = ev.payload as Obj;
-            const sigState = liveSigs[ev.event_id];
-            const hashVal = String(p.ephemeral_pubkey_hash ?? "not reported");
-            return (
-              <li key={ev.event_id} className="space-y-2 rounded-2xl bg-surface-subtle p-4 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge tone="sealed" icon={<Fingerprint {...ICON} />}>
-                    {sigState === "verified" ? "EMT sig verified" : "Live PoA"}
-                  </Badge>
-                  <span className="font-mono tabular text-ink-2">{formatClock(ev.ts_ms).slice(0, 8)}</span>
-                </div>
-                <CopyHashRow label="Recorded SHA256(pk_B)" value={hashVal} tone="sealed" />
-                <p className="text-ink-2">
-                  {String(p.emt_unit_id ?? "—")} · geohash7{" "}
-                  <span className="font-mono text-ink">{String(p.handover_geohash7 ?? "—")}</span> ·{" "}
-                  <span className="font-medium text-ink">
-                    {p.rah_veer_eligible === true ? "Eligible for ₹25,000" : "Awaiting CMO sign-off"}
+      <div className="mt-5 border-t border-border-subtle pt-4">
+        {visibleMinted.length === 0 && dedupedSse.length === 0 ? (
+          <EmptyState title="No PoA tokens minted yet">
+            Mint a browser Ed25519 proof above or scan from the Rakshak mobile PWA
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-border-subtle" aria-label="Verified zero-PII Rah-Veer tokens">
+            {visibleMinted.map((rec) => (
+              <li key={rec.token.poa_token_id} className="py-3 first:pt-0 last:pb-0 text-xs">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <Verdict
+                    ok={rec.emtSigStatus === "verified"}
+                    label={
+                      rec.claim?.rah_veer_eligible
+                        ? `Verified · ${formatInr(rec.claim.reward_amount_inr)} DBT`
+                        : "Zero-PII PoA minted"
+                    }
+                  />
+                  <span className="font-mono tabular text-ink-2">
+                    {rec.token.emt_unit_id} · {formatClock(rec.mintedAtMs).slice(0, 8)}
                   </span>
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </div>
 
-      {/* Collapsible External Token Claim Verifier */}
-      <details className="group mt-5 rounded-2xl bg-surface-subtle px-4 py-3 text-xs">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-ink">
+                <div className="divide-y divide-border-subtle">
+                  <CopyHashRow
+                    label="Recorded SHA256(pk_B) (0 PII)"
+                    value={rec.token.ephemeral_pubkey_hash}
+                    tone="sealed"
+                  />
+
+                  {rec.claim?.pfms_settlement_attestation_jwt ? (
+                    <CopyHashRow
+                      label="EdDSA PFMS settlement JWT (RFC 8037)"
+                      value={rec.claim.pfms_settlement_attestation_jwt}
+                    />
+                  ) : null}
+                </div>
+              </li>
+            ))}
+
+            {dedupedSse.map((ev) => {
+              const p = ev.payload as Obj;
+              const sigState = liveSigs[ev.event_id];
+              const hashVal = String(p.ephemeral_pubkey_hash ?? "not reported");
+              return (
+                <li key={ev.event_id} className="py-3 first:pt-0 last:pb-0 text-xs">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                    <Badge tone="sealed" icon={<Fingerprint {...ICON} />}>
+                      {sigState === "verified" ? "EMT sig verified" : "Live PoA"}
+                    </Badge>
+                    <span className="font-mono tabular text-ink-2">{formatClock(ev.ts_ms).slice(0, 8)}</span>
+                  </div>
+                  <CopyHashRow label="Recorded SHA256(pk_B)" value={hashVal} tone="sealed" />
+                  <p className="mt-1 text-ink-2">
+                    {String(p.emt_unit_id ?? "—")} · geohash7{" "}
+                    <span className="font-mono text-ink">{String(p.handover_geohash7 ?? "—")}</span> ·{" "}
+                    <span className="font-medium text-ink">
+                      {p.rah_veer_eligible === true ? "Eligible for ₹25,000" : "Awaiting CMO sign-off"}
+                    </span>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {/* Smooth Compression / Extension External Token Claim Verifier (API-13) */}
+      <div className="mt-5 border-t border-border-subtle pt-4 text-xs">
+        <button
+          type="button"
+          aria-expanded={claimOpen}
+          onClick={() => setClaimOpen((open) => !open)}
+          className="press flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink"
+        >
           <span className="inline-flex items-center gap-2">
-            <BadgeCheck {...ICON} className="text-indigo" />
+            <BadgeCheck {...ICON} className="text-ink-icon" />
             Verify external PWA claim (API-13)
           </span>
-          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" className="text-ink-2" />
-        </summary>
+          <ChevronDown
+            {...ICON}
+            className={`text-ink-icon transition-transform duration-200 ${claimOpen ? "rotate-180" : ""}`}
+          />
+        </button>
 
-        <form onSubmit={submitManualVerify} className="mt-3 space-y-2.5">
-          <div>
-            <label htmlFor="rv-token-id" className="block text-xs font-medium text-ink-2">
-              PoA token UUID
-            </label>
-            <input
-              id="rv-token-id"
-              required
-              value={tokenId}
-              onChange={(e) => setTokenId(e.target.value)}
-              placeholder="poa_token_id"
-              className={INPUT_CLASS}
-            />
-          </div>
+        <div
+          data-open={claimOpen ? "true" : "false"}
+          aria-hidden={!claimOpen}
+          className={`disclosure-collapse ${claimOpen ? "" : "invisible pointer-events-none"}`}
+        >
+          <form onSubmit={submitManualVerify} className="mt-3 space-y-2.5 pt-1">
+            <div>
+              <label htmlFor="rv-token-id" className="block text-xs font-medium text-ink-2">
+                PoA token UUID
+              </label>
+              <input
+                id="rv-token-id"
+                required
+                tabIndex={claimOpen ? 0 : -1}
+                value={tokenId}
+                onChange={(e) => setTokenId(e.target.value)}
+                placeholder="poa_token_id"
+                className={INPUT_CLASS}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="rv-pubkey-hex" className="block text-xs font-medium text-ink-2">
-              Ephemeral Ed25519 public key (64 hex chars)
-            </label>
-            <input
-              id="rv-pubkey-hex"
-              required
-              value={pubkeyHex}
-              onChange={(e) => setPubkeyHex(e.target.value)}
-              placeholder="64-char hex pk_B"
-              className={INPUT_CLASS}
-            />
-          </div>
+            <div>
+              <label htmlFor="rv-pubkey-hex" className="block text-xs font-medium text-ink-2">
+                Ephemeral Ed25519 public key (64 hex chars)
+              </label>
+              <input
+                id="rv-pubkey-hex"
+                required
+                tabIndex={claimOpen ? 0 : -1}
+                value={pubkeyHex}
+                onChange={(e) => setPubkeyHex(e.target.value)}
+                placeholder="64-char hex pk_B"
+                className={INPUT_CLASS}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="rv-nonce" className="block text-xs font-medium text-ink-2">
-              PFMS challenge nonce
-            </label>
-            <input
-              id="rv-nonce"
-              required
-              value={challengeNonce}
-              onChange={(e) => setChallengeNonce(e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </div>
+            <div>
+              <label htmlFor="rv-nonce" className="block text-xs font-medium text-ink-2">
+                PFMS challenge nonce
+              </label>
+              <input
+                id="rv-nonce"
+                required
+                tabIndex={claimOpen ? 0 : -1}
+                value={challengeNonce}
+                onChange={(e) => setChallengeNonce(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="rv-sig-hex" className="block text-xs font-medium text-ink-2">
-              Challenge Ed25519 signature (128 hex chars)
-            </label>
-            <input
-              id="rv-sig-hex"
-              required
-              value={challengeSig}
-              onChange={(e) => setChallengeSig(e.target.value)}
-              placeholder="128-char hex signature"
-              className={INPUT_CLASS}
-            />
-          </div>
+            <div>
+              <label htmlFor="rv-sig-hex" className="block text-xs font-medium text-ink-2">
+                Challenge Ed25519 signature (128 hex chars)
+              </label>
+              <input
+                id="rv-sig-hex"
+                required
+                tabIndex={claimOpen ? 0 : -1}
+                value={challengeSig}
+                onChange={(e) => setChallengeSig(e.target.value)}
+                placeholder="128-char hex signature"
+                className={INPUT_CLASS}
+              />
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              type="submit"
-              disabled={manualBusy || !tokenId.trim() || !pubkeyHex.trim() || !challengeSig.trim()}
-              aria-busy={manualBusy}
-              className={ACTION_GRID_BTN}
-            >
-              <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
-                Verify ₹25,000 claim
-              </span>
-              <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
-                Checking…
-              </span>
-              <span className="col-start-1 row-start-1">
-                {manualBusy ? "Checking…" : "Verify ₹25,000 claim"}
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="submit"
+                tabIndex={claimOpen ? 0 : -1}
+                disabled={manualBusy || !tokenId.trim() || !pubkeyHex.trim() || !challengeSig.trim()}
+                aria-busy={manualBusy}
+                className={ACTION_GRID_BTN}
+              >
+                <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+                  Verify ₹25,000 claim
+                </span>
+                <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+                  Checking…
+                </span>
+                <span className="col-start-1 row-start-1">
+                  {manualBusy ? "Checking…" : "Verify ₹25,000 claim"}
+                </span>
+              </button>
 
-            {manualResult ? (
-              <span role="status" className="font-semibold text-sealed">
-                {manualResult.verified && manualResult.rah_veer_eligible
-                  ? `Verified · ${formatInr(manualResult.reward_amount_inr)} DBT`
-                  : `Checked · ${manualResult.reason ?? "ineligible"}`}
-              </span>
-            ) : null}
+              {manualResult ? (
+                <span role="status" className="font-semibold text-sealed">
+                  {manualResult.verified && manualResult.rah_veer_eligible
+                    ? `Verified · ${formatInr(manualResult.reward_amount_inr)} DBT`
+                    : `Checked · ${manualResult.reason ?? "ineligible"}`}
+                </span>
+              ) : null}
 
-            {manualError ? (
-              <span role="alert" className="font-medium text-p1">
-                {manualError}
-              </span>
-            ) : null}
-          </div>
-        </form>
-      </details>
+              {manualError ? (
+                <span role="alert" className="font-medium text-p1">
+                  {manualError}
+                </span>
+              ) : null}
+            </div>
+          </form>
+        </div>
+      </div>
     </Card>
   );
 }

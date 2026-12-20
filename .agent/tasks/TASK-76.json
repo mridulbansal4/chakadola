@@ -1,0 +1,14 @@
+{
+  "id": "TASK-76",
+  "title": "Replace Nested Rounded Boxes Across /sho, /er & /audit with Architectural Hairlines & Leaf Disclosures",
+  "steps": [
+    "Convert /sho Physical entropy proofs, stat summary, and jurisdiction queue into single-surface hairline grids and quiet 6px status dots.",
+    "Consolidate /er 6-capability strip, IncomingPanel MOI/M-09/ATLS telemetry, and HeartbeatPanel tiles into divide-x/divide-y ledgers with .disclosure-collapse toggles.",
+    "Add smooth .disclosure-collapse cryptographic leaf payload inspection on /audit and unbox RahVeerPanel."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web test",
+  "verified_by": "51/51 web Vitest passed & live /sho hairline dossier verified in Chromium",
+  "status": "done",
+  "passes": true,
+  "notes": "Standardized 16px/18px strokeWidth={1.5} monochrome icons with 0 Sparkles."
+}

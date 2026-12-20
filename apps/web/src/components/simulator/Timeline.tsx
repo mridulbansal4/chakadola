@@ -2,12 +2,11 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/Badge";
 import { formatTPlus } from "@/lib/format";
 import type { TimelineStep } from "@/lib/replay";
 
-const SPRING = { type: "spring", bounce: 0, duration: 0.35 } as const;
-const ICON = { size: 13, strokeWidth: 1.75, "aria-hidden": true } as const;
+const SPRING = { type: "spring", bounce: 0, duration: 0.34 } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const STEP_LABEL_MAP: Record<string, string> = {
   "vision analyze": "Vision kinematics analysed",
@@ -193,17 +192,17 @@ export function GoldenHourScrubber({ controller }: { controller: GoldenHourClock
             onChange={(e) => scrubTo(Number(e.target.value))}
             aria-label="Golden-hour replay clock in minutes"
             aria-valuetext={`${displayMin.toFixed(1)} minutes post-crash`}
-            style={{ accentColor: "var(--accent-indigo)" }}
+            style={{ accentColor: "var(--ink-primary)" }}
             className="peer absolute -inset-y-2 inset-x-0 z-10 w-full cursor-pointer opacity-0"
           />
           <div
-            className="h-2 w-full overflow-clip rounded-pill bg-chip peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring-focus)]"
+            className="h-1.5 w-full overflow-clip rounded-pill bg-chip peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring-focus)]"
             aria-hidden="true"
           >
             <div
               ref={barRef}
               style={{ transform: `scaleX(${ratio})` }}
-              className={`h-full w-full origin-left rounded-pill bg-indigo ${playing ? "will-change-transform" : ""}`}
+              className={`h-full w-full origin-left rounded-pill bg-ink ${playing ? "will-change-transform" : ""}`}
             />
           </div>
         </div>
@@ -213,18 +212,18 @@ export function GoldenHourScrubber({ controller }: { controller: GoldenHourClock
         type="button"
         onClick={togglePlay}
         title={playing ? "Pause timeline replay" : "Play timeline replay"}
-        className="press inline-grid h-8 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+        className="press inline-grid h-8 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
       >
-        <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1" aria-hidden="true">
+        <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
           <Pause {...ICON} />
           Pause
         </span>
-        <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1" aria-hidden="true">
+        <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-1.5" aria-hidden="true">
           <Play {...ICON} />
           Play
         </span>
-        <span className="col-start-1 row-start-1 inline-flex items-center gap-1">
-          {playing ? <Pause {...ICON} /> : <Play {...ICON} />}
+        <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+          {playing ? <Pause {...ICON} className="text-ink-icon" /> : <Play {...ICON} className="text-ink-icon" />}
           {playing ? "Pause" : "Play"}
         </span>
       </button>
@@ -233,7 +232,7 @@ export function GoldenHourScrubber({ controller }: { controller: GoldenHourClock
         type="button"
         onClick={reset}
         aria-label="Restart timeline from T+00:00"
-        className="press inline-flex size-8 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+        className="press inline-flex size-8 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-icon transition-colors duration-150 hover:bg-surface-subtle hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
       >
         <RotateCcw {...ICON} />
       </button>
@@ -262,10 +261,10 @@ export function Timeline({
   const activeClock = externalClock !== undefined ? externalClock : internal.clock;
 
   if (!steps.length) {
-    return <p className="text-sm text-ink-muted">No timeline steps reported for this lane.</p>;
+    return <p className="text-sm text-ink-muted">No timeline steps reported for this lane</p>;
   }
 
-  const activeDot = tone === "legacy" ? "bg-p2 border-p2" : "bg-indigo border-indigo";
+  const activeDot = tone === "legacy" ? "border-p1 bg-p1" : "border-p3 bg-p3";
 
   return (
     <ol
@@ -286,18 +285,16 @@ export function Timeline({
           >
             <span
               aria-hidden="true"
-              className={`absolute -left-[25px] top-1.5 size-2.5 rounded-full border ${
+              className={`absolute -left-[25px] top-1.5 size-2 rounded-full border ${
                 shown ? activeDot : "border-hairline bg-chip"
               }`}
             />
-            <span className={`font-mono text-xs tabular ${shown ? "font-semibold text-ink" : "text-ink-muted"}`}>
+            <span className={`font-mono text-xs tabular ${shown ? "font-medium text-ink" : "text-ink-muted"}`}>
               {formatTPlus(s.t_min)}
             </span>
             <span className={shown ? "text-ink" : "text-ink-muted"}>{humanizeStepLabel(s.label)}</span>
             {hoursLabel ? (
-              <Badge tone="critical">
-                <span className="font-mono tabular">{hoursLabel}</span> · timeout risk
-              </Badge>
+              <span className="font-mono text-xs tabular text-p1">· {hoursLabel} timeout exposure</span>
             ) : null}
           </motion.li>
         );

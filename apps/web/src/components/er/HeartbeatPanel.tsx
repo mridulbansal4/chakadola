@@ -21,7 +21,7 @@ import type { HospitalState } from "@/lib/seed";
 import { detectDiversionLosses, resolveFacilityBlood, sha256HexDigest } from "./er-helpers";
 
 type Preset = "green" | "ct_down" | "icu_full" | "custom";
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 interface AuditEntry {
   id: string;
@@ -43,9 +43,7 @@ const PRESET_LABEL: Record<Preset, string> = {
 
 const BASE_GRID_BTN =
   "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border px-4 text-xs font-semibold leading-none " +
-  "whitespace-nowrap transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
-  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
-  "disabled:cursor-default disabled:opacity-50";
+  "whitespace-nowrap disabled:cursor-default disabled:opacity-50";
 
 function buildPresetPayload(
   h: HospitalState,
@@ -91,6 +89,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
   const [vents, setVents] = useState(hospital.icu_ventilators_free);
   const [busyPreset, setBusyPreset] = useState<Preset | null>(null);
   const [log, setLog] = useState<AuditEntry[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
   const busyRef = useRef(false);
 
   const blood = resolveFacilityBlood(hospital);
@@ -145,6 +144,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
         },
         ...prev,
       ]);
+      setLogOpen(true);
       setNote("");
       refreshHospitals();
     } catch (err) {
@@ -161,6 +161,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
         },
         ...prev,
       ]);
+      setLogOpen(true);
     } finally {
       busyRef.current = false;
       setBusyPreset(null);
@@ -314,20 +315,22 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
         </button>
       </div>
 
-      {/* Borderless 2x3 Capability Toggle Tiles */}
-      <div className="mt-5 grid grid-cols-2 gap-3">
+      {/* Hairline-Divided 2x3 Capability Toggle Matrix (Zero Nested Boxes) */}
+      <div className="mt-5 grid grid-cols-2 border-y border-border-subtle [&>*:nth-child(-n+4)]:border-b [&>*:nth-child(-n+4)]:border-border-subtle [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-border-subtle">
         {capabilityToggles.map((item) => (
           <button
             key={item.id}
             type="button"
             aria-pressed={item.active}
             onClick={item.onToggle}
-            className={`press flex cursor-pointer flex-col items-start justify-between rounded-2xl px-4 py-3 text-left transition-[background-color,color,scale,transform] duration-150 active:scale-[0.98] ${
-              item.active ? "bg-surface-subtle text-ink" : "bg-tint-p1 text-p1"
+            className={`press flex cursor-pointer flex-col items-start justify-between px-4 py-3.5 text-left ${
+              item.active
+                ? "bg-transparent text-ink hover:bg-surface-subtle"
+                : "bg-tint-p1 text-p1"
             }`}
           >
-            <span className="flex items-center gap-1.5 text-xs text-ink-2">
-              {item.icon}
+            <span className="flex items-center gap-2 text-xs text-ink-2">
+              <span className="text-ink-icon">{item.icon}</span>
               {item.label}
             </span>
             <span className="mt-1.5 text-sm font-semibold">
@@ -336,9 +339,9 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
           </button>
         ))}
 
-        <div className="flex flex-col justify-between rounded-2xl bg-surface-subtle px-4 py-3">
-          <label htmlFor="hb-vents-input" className="flex items-center gap-1.5 text-xs text-ink-2">
-            <BedDouble {...ICON} />
+        <div className="flex flex-col justify-between px-4 py-3.5">
+          <label htmlFor="hb-vents-input" className="flex items-center gap-2 text-xs text-ink-2">
+            <BedDouble {...ICON} className="text-ink-icon" />
             ICU ventilators
           </label>
           <div className="mt-1.5 flex items-center gap-2">
@@ -349,15 +352,15 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
               max={40}
               value={vents}
               onChange={(e) => setVents(Math.max(0, Math.min(40, Number(e.target.value) || 0)))}
-              className="h-8 w-16 rounded-pill border border-hairline bg-surface px-2.5 font-mono tabular text-base font-semibold text-ink sm:text-sm"
+              className="h-8 w-16 rounded-pill border border-hairline bg-surface-subtle px-2.5 font-mono tabular text-base font-semibold text-ink sm:text-sm"
             />
             <span className="text-xs text-ink-2">free</span>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl bg-surface-subtle px-4 py-3">
-          <span className="flex items-center gap-1.5 text-xs text-ink-2">
-            <Droplets {...ICON} />
+        <div className="flex flex-col justify-between px-4 py-3.5">
+          <span className="flex items-center gap-2 text-xs text-ink-2">
+            <Droplets {...ICON} className="text-ink-icon" />
             e-RaktKosh O-neg
           </span>
           <span className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
@@ -391,7 +394,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
             id="hb-audit-note"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. CT gantry maintenance"
+            placeholder="CT gantry maintenance"
             className="mt-1 block h-10 w-full rounded-pill border border-hairline bg-surface-subtle px-4 text-base text-ink placeholder:text-ink-muted sm:text-xs"
           />
         </div>
@@ -404,7 +407,7 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
           disabled={busyPreset !== null}
           aria-busy={busyPreset === "custom"}
           onClick={triggerCustom}
-          className={`${BASE_GRID_BTN} border-transparent bg-action text-on-action`}
+          className={`${BASE_GRID_BTN} border-transparent bg-action text-on-action hover:opacity-92`}
         >
           <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
             Commit shift matrix
@@ -418,53 +421,67 @@ export function HeartbeatPanel({ hospital }: { hospital: HospitalState }) {
         </button>
       </div>
 
-      {/* Collapsible SHA-256 Diversion Hash Log (<details>) */}
-      <details
-        open={log.length > 0}
-        className="group mt-5 rounded-2xl bg-surface-subtle px-4 py-3 text-xs"
-      >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-ink">
+      {/* Smooth Compression / Extension SHA-256 Diversion Hash Log */}
+      <div className="mt-5 border-t border-border-subtle pt-4 text-xs">
+        <button
+          type="button"
+          aria-expanded={logOpen}
+          onClick={() => setLogOpen((open) => !open)}
+          className="press flex w-full cursor-pointer items-center justify-between gap-2 py-1 text-left font-medium text-ink"
+        >
           <span className="inline-flex items-center gap-2">
-            <Lock {...ICON} className="text-sealed" />
+            <Lock {...ICON} className="text-ink-icon" />
             SHA-256 anti-dumping diversion log (R-03)
           </span>
           <span className="inline-flex items-center gap-1.5 font-mono tabular text-ink-2">
             {log.length}
-            <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+            <ChevronDown
+              {...ICON}
+              className={`text-ink-icon transition-transform duration-200 ${logOpen ? "rotate-180" : ""}`}
+            />
           </span>
-        </summary>
-        <p className="mt-2 leading-relaxed text-ink-2">
-          Capability downgrades are SHA-256 hashed with the shift officer code and broadcast to active 108 units.
-        </p>
-        {log.length > 0 ? (
-          <ol
-            className="mt-3 max-h-40 space-y-2 overflow-y-auto overscroll-contain pt-1"
-            aria-live="polite"
-            aria-label="Session heartbeat SHA-256 audit trail"
-          >
-            {log.map((entry) => (
-              <li key={entry.id} className="rounded-xl bg-surface px-3 py-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-ink">
-                    <span className="font-mono tabular text-ink-2">{formatClock(entry.at).slice(0, 8)}</span>{" "}
-                    {PRESET_LABEL[entry.preset]}
-                  </span>
-                  <Badge tone={entry.ok ? (entry.losses.length > 0 ? "urgent" : "sealed") : "critical"}>
-                    {entry.ok ? (entry.losses.length > 0 ? "Diversion" : "Synced") : "Error"}
-                  </Badge>
-                </div>
-                <p className={`mt-0.5 ${entry.ok ? "text-ink-2" : "text-p1"}`}>
-                  {entry.detail}
-                  {entry.losses.length > 0 ? ` · ${entry.losses.join(", ")}` : ""}
-                </p>
-                <p className="mt-0.5 truncate font-mono tabular text-ink-muted">
-                  SHA-256 {shortHash(entry.sha256, 12, 8)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-      </details>
+        </button>
+
+        <div
+          data-open={logOpen ? "true" : "false"}
+          aria-hidden={!logOpen}
+          className={`disclosure-collapse ${logOpen ? "" : "invisible pointer-events-none"}`}
+        >
+          <div className="pt-2">
+            <p className="leading-relaxed text-ink-2">
+              Capability downgrades are SHA-256 hashed with the shift officer code and broadcast to active 108 units.
+            </p>
+            {log.length > 0 ? (
+              <ol
+                className="mt-3 max-h-40 divide-y divide-border-subtle overflow-y-auto overscroll-contain border-t border-border-subtle"
+                aria-live="polite"
+                aria-label="Session heartbeat SHA-256 audit trail"
+              >
+                {log.map((entry) => (
+                  <li key={entry.id} className="py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-ink">
+                        <span className="font-mono tabular text-ink-2">{formatClock(entry.at).slice(0, 8)}</span>{" "}
+                        {PRESET_LABEL[entry.preset]}
+                      </span>
+                      <Badge tone={entry.ok ? (entry.losses.length > 0 ? "urgent" : "sealed") : "critical"}>
+                        {entry.ok ? (entry.losses.length > 0 ? "Diversion" : "Synced") : "Error"}
+                      </Badge>
+                    </div>
+                    <p className={`mt-0.5 ${entry.ok ? "text-ink-2" : "text-p1"}`}>
+                      {entry.detail}
+                      {entry.losses.length > 0 ? ` · ${entry.losses.join(", ")}` : ""}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono tabular text-ink-muted">
+                      SHA-256 {shortHash(entry.sha256, 12, 8)}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </Card>
   );
 }

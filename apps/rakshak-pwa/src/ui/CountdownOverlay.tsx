@@ -29,13 +29,14 @@ export function CountdownOverlay({ seconds, lang, onCancel }: { seconds: number;
       data-testid="countdown"
     >
       <div className="overlay-inner">
-        <Badge variant="critical" icon={<Siren size={14} strokeWidth={1.75} aria-hidden="true" />}>
+        <Badge variant="critical">
+          <span className="status-dot" aria-hidden="true" />
           Automatic SOS armed
         </Badge>
         <div className="pulse-stage" aria-hidden="true">
           <div className="pulse" />
           <div className="pulse-core">
-            <Siren size={32} strokeWidth={1.75} aria-hidden="true" />
+            <Siren size={18} strokeWidth={1.5} aria-hidden="true" />
           </div>
         </div>
         <h2 id="cd-title" className="countdown-title">
@@ -45,7 +46,7 @@ export function CountdownOverlay({ seconds, lang, onCancel }: { seconds: number;
           {Math.max(0, seconds)}
         </div>
         <p id="cd-desc" className="muted countdown-sub">
-          108 ambulance and 112 control receive GPS kinematics automatically when timer hits zero.
+          108 ambulance and 112 control receive GPS kinematics when the timer hits zero
         </p>
         <Button
           ref={btn}
@@ -56,7 +57,7 @@ export function CountdownOverlay({ seconds, lang, onCancel }: { seconds: number;
           haptic
           onClick={onCancel}
           data-testid="cancel-sos"
-          icon={<ShieldCheck size={26} strokeWidth={1.75} aria-hidden="true" />}
+          icon={<ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />}
         >
           {t('cancel', lang)}
         </Button>

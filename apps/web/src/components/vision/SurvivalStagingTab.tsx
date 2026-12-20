@@ -19,15 +19,15 @@ import {
   type SurvivalResponse,
 } from "./vision-types";
 
-const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
 const DELTA_V_OPTIONS: readonly (30 | 50 | 70)[] = [30, 50, 70];
 
 const STAGING_CONDITIONS: ReadonlyArray<{ id: StagingCondition; label: string; icon: ReactNode }> = [
-  { id: "DAY", label: "Day clear", icon: <Sun {...ICON} /> },
-  { id: "NIGHT_GLARE", label: "Night glare", icon: <Moon {...ICON} /> },
-  { id: "MONSOON_RAIN", label: "Monsoon rain", icon: <CloudRain {...ICON} /> },
-  { id: "DENSE_FOG", label: "Dense fog", icon: <CloudFog {...ICON} /> },
+  { id: "DAY", label: "Day clear", icon: <Sun {...ICON} className="text-ink-icon" /> },
+  { id: "NIGHT_GLARE", label: "Night glare", icon: <Moon {...ICON} className="text-ink-icon" /> },
+  { id: "MONSOON_RAIN", label: "Monsoon rain", icon: <CloudRain {...ICON} className="text-ink-icon" /> },
+  { id: "DENSE_FOG", label: "Dense fog", icon: <CloudFog {...ICON} className="text-ink-icon" /> },
 ];
 
 const STAGING_HOURS = [
@@ -213,9 +213,15 @@ export function SurvivalStagingTab() {
           <CardTitle
             subtitle="Weibull competing-risks airway, exsanguination & secondary-transfer TBI hazard integration"
             aside={
-              <Badge tone={survivalSource === "live" ? "sealed" : "info"}>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+                <span
+                  className={`inline-block size-1.5 rounded-pill ${
+                    survivalSource === "live" ? "bg-sealed" : "bg-ink-muted"
+                  }`}
+                  aria-hidden="true"
+                />
                 {survivalData.model_id}
-              </Badge>
+              </span>
             }
           >
             M-09 Golden-Hour survival trajectory S(t)
@@ -423,36 +429,36 @@ export function SurvivalStagingTab() {
             ))}
           </svg>
 
-          {/* 3-Pathway Legend Strip */}
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-            <div className="rounded-2xl bg-surface-subtle p-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-ink">
+          {/* 3-Pathway Architectural Hairline Strip (zero nested bordered boxes) */}
+          <div className="mt-5 grid divide-y divide-border-subtle border-t border-border-subtle pt-4 sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
+            <div className="py-2 sm:py-0 sm:pr-4">
+              <div className="flex items-center gap-2 text-xs text-ink-2">
                 <span className="inline-block h-0.5 w-4 bg-indigo" aria-hidden="true" />
                 Chakadola direct TPL
               </div>
-              <p className="mt-1 font-mono text-lg font-semibold tabular text-ink">
+              <p className="mt-1.5 font-mono text-xl font-semibold tabular text-ink">
                 {formatPct(survivalData.survival_at_60m.chakadola, 1)}
               </p>
               <span className="text-[11px] text-ink-muted">60-min survival</span>
             </div>
 
-            <div className="rounded-2xl bg-surface-subtle p-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-ink">
+            <div className="py-2 sm:px-4 sm:py-0">
+              <div className="flex items-center gap-2 text-xs text-ink-2">
                 <span className="inline-block h-0.5 w-4 bg-sealed" aria-hidden="true" />
                 8-min CHC airway pit-stop
               </div>
-              <p className="mt-1 font-mono text-lg font-semibold tabular text-ink">
+              <p className="mt-1.5 font-mono text-xl font-semibold tabular text-ink">
                 {formatPct(survivalData.survival_at_60m.pitstop, 1)}
               </p>
               <span className="text-[11px] text-ink-muted">Stabilize-and-roll (R-02)</span>
             </div>
 
-            <div className="rounded-2xl bg-surface-subtle p-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-ink">
+            <div className="py-2 sm:py-0 sm:pl-4">
+              <div className="flex items-center gap-2 text-xs text-ink-2">
                 <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-p1" aria-hidden="true" />
                 Legacy Euclidean 108
               </div>
-              <p className="mt-1 font-mono text-lg font-semibold tabular text-p1">
+              <p className="mt-1.5 font-mono text-xl font-semibold tabular text-p1">
                 {formatPct(survivalData.survival_at_60m.euclidean, 1)}
               </p>
               <span className="text-[11px] text-ink-muted">Double-transfer cliff</span>
@@ -475,39 +481,39 @@ export function SurvivalStagingTab() {
             Syndrome posteriors &amp; MTP lock
           </CardTitle>
 
-          {/* 60-Min Survival Gain Hero */}
-          <div className="rounded-2xl bg-surface-subtle p-4">
+          {/* 60-Min Survival Gain Hero (clean hairline block) */}
+          <div className="border-b border-border-subtle pb-4">
             <span className="text-xs text-ink-muted">60-minute absolute survival gain vs Euclidean</span>
             <p className="mt-1 font-mono text-3xl font-semibold leading-none tabular text-p3">
               +{formatPct(survivalData.survival_at_60m.absolute_gain, 1)}
             </p>
-            <p className="mt-1.5 text-xs text-ink-2">
-              Rakshak jaw-thrust at {survivalData.milestones.rakshak_min.toFixed(1)}m ·{" "}
+            <p className="mt-1.5 font-mono text-xs tabular text-ink-muted">
+              Rakshak jaw-thrust {survivalData.milestones.rakshak_min.toFixed(1)}m ·{" "}
               {survivalData.survival_at_60m.optimal_pathway === "pitstop_8m"
-                ? `CHC airway lock at ${survivalData.milestones.pitstop_min.toFixed(0)}m`
-                : `Definitive TPL OT at ${survivalData.milestones.chakadola_ot_min.toFixed(0)}m`}
+                ? `CHC airway lock ${survivalData.milestones.pitstop_min.toFixed(0)}m`
+                : `Definitive TPL OT ${survivalData.milestones.chakadola_ot_min.toFixed(0)}m`}
             </p>
           </div>
 
           {/* Syndrome Posterior Bars */}
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3 border-b border-border-subtle pb-4">
             {[
               {
                 label: "Occult internal hemorrhage",
                 val: survivalData.syndromes.occult_hemorrhage_prob,
-                bar: "bg-p1",
+                bar: survivalData.syndromes.occult_hemorrhage_prob >= 0.55 ? "bg-p1" : "bg-ink-muted",
                 text: formatPct(survivalData.syndromes.occult_hemorrhage_prob, 0),
               },
               {
                 label: "Evolving neurosurgical TBI",
                 val: survivalData.syndromes.evolving_tbi_prob,
-                bar: "bg-indigo",
+                bar: "bg-link",
                 text: formatPct(survivalData.syndromes.evolving_tbi_prob, 0),
               },
               {
                 label: "Airway asphyxia risk",
                 val: survivalData.syndromes.airway_asphyxia_risk,
-                bar: "bg-p2",
+                bar: survivalData.syndromes.airway_asphyxia_risk >= 0.5 ? "bg-p2" : "bg-ink-muted",
                 text: formatPct(survivalData.syndromes.airway_asphyxia_risk, 0),
               },
               {
@@ -522,7 +528,7 @@ export function SurvivalStagingTab() {
                   <span className="text-ink-2">{item.label}</span>
                   <span className="font-mono font-semibold tabular text-ink">{item.text}</span>
                 </div>
-                <div className="mt-1 h-2 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                <div className="mt-1 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
                   <div
                     style={{ transform: `scaleX(${Math.max(0, Math.min(1, item.val))})` }}
                     className={`h-full w-full origin-left rounded-pill transition-transform duration-200 ease-out motion-reduce:transition-none ${item.bar}`}
@@ -532,18 +538,11 @@ export function SurvivalStagingTab() {
             ))}
           </div>
 
-          {/* Massive Transfusion Protocol (MTP) Blood Lock Card */}
-          <div
-            className={`mt-4 rounded-2xl p-4 ${
-              survivalData.mtp_protocol.activate_mtp ? "bg-tint-p1" : "bg-surface-subtle"
-            }`}
-          >
+          {/* Massive Transfusion Protocol (MTP) Blood Lock Section */}
+          <div className="border-b border-border-subtle py-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-                <Droplets
-                  {...ICON}
-                  className={survivalData.mtp_protocol.activate_mtp ? "text-p1" : "text-ink-icon"}
-                />
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-ink">
+                <Droplets {...ICON} className="text-ink-icon" />
                 e-RaktKosh MTP pre-crossmatch
               </span>
               <Badge tone={survivalData.mtp_protocol.activate_mtp ? "critical" : "neutral"}>
@@ -556,8 +555,8 @@ export function SurvivalStagingTab() {
             <p className="mt-1 text-xs leading-relaxed text-ink-2">{survivalData.mtp_protocol.rationale}</p>
           </div>
 
-          <p className="mt-3 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-ink-muted">
-            <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-sealed" />
+          <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-relaxed text-ink-muted">
+            <ShieldCheck {...ICON} className="mt-0.5 shrink-0 text-ink-icon" />
             <span>
               R-01 clinical lock: mechanistic physiological hazard telemetry only — zero free-form LLM treatment advice
             </span>
@@ -572,14 +571,20 @@ export function SurvivalStagingTab() {
         <CardTitle
           subtitle="Self-exciting spatio-temporal crash intensity λ(s) & minimax 108 ALS fleet pre-positioning across 96 km NH-16"
           aside={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <Badge tone="ready">
                 -{stagingData.summary.mean_eta_saved_min.toFixed(1)} min mean ETA
               </Badge>
-              <Badge tone={stagingSource === "live" ? "sealed" : "info"}>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular text-ink-muted">
+                <span
+                  className={`inline-block size-1.5 rounded-pill ${
+                    stagingSource === "live" ? "bg-sealed" : "bg-ink-muted"
+                  }`}
+                  aria-hidden="true"
+                />
                 Platinum-10: {formatPct(stagingData.summary.platinum_10_coverage_baseline, 0)} →{" "}
                 {formatPct(stagingData.summary.platinum_10_coverage_staged, 0)}
-              </Badge>
+              </span>
             </div>
           }
         >
@@ -727,19 +732,28 @@ export function SurvivalStagingTab() {
               ))}
             </svg>
 
-            {/* Hotspot Hazard Chips */}
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {stagingData.hotspots.slice(0, 4).map((hs) => (
-                <div key={`${hs.name}-${hs.km}-chip`} className="flex items-center justify-between gap-2 rounded-2xl bg-surface-subtle px-3.5 py-2.5 text-xs">
+            {/* Hotspot Hazard Hairline Grid (zero nested rounded-rectangle boxes) */}
+            <div className="mt-4 grid divide-y divide-border-subtle border-t border-border-subtle sm:grid-cols-2 sm:divide-y-0 sm:divide-x">
+              {stagingData.hotspots.slice(0, 4).map((hs, i) => (
+                <div
+                  key={`${hs.name}-${hs.km}-row`}
+                  className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
+                    i % 2 === 0 ? "sm:pr-4" : "sm:pl-4"
+                  } ${i >= 2 ? "sm:border-t sm:border-border-subtle" : ""}`}
+                >
                   <div className="min-w-0">
                     <p className="truncate font-medium text-ink">
                       {hs.name} <span className="font-mono text-ink-muted">· km {hs.km.toFixed(0)}</span>
                     </p>
                     <p className="truncate text-[11px] text-ink-muted">{hs.primary_hazard}</p>
                   </div>
-                  <Badge tone={hs.risk_intensity >= 0.75 ? "critical" : "urgent"}>
+                  <span
+                    className={`shrink-0 font-mono text-xs font-medium tabular ${
+                      hs.risk_intensity >= 0.75 ? "text-p1" : "text-p2"
+                    }`}
+                  >
                     λ {hs.risk_intensity.toFixed(2)}
-                  </Badge>
+                  </span>
                 </div>
               ))}
             </div>
@@ -748,8 +762,8 @@ export function SurvivalStagingTab() {
           {/* Right 5 cols: Repositioned 108 ALS & VEERA Staging Table */}
           <div className="xl:col-span-5">
             <div className="mb-2.5 flex items-center justify-between gap-2">
-              <h3 className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-                <Navigation {...ICON} className="text-indigo" />
+              <h3 className="inline-flex items-center gap-2 text-xs font-medium text-ink">
+                <Navigation {...ICON} className="text-ink-icon" />
                 Repositioned 108 ALS &amp; VEERA staging plan
               </h3>
               <span className="font-mono text-xs tabular text-ink-muted">
@@ -758,32 +772,32 @@ export function SurvivalStagingTab() {
             </div>
 
             <div
-              className="overflow-x-auto overscroll-contain rounded-2xl bg-surface-subtle p-3.5"
+              className="overflow-x-auto overscroll-contain border-t border-border-subtle pt-2"
               tabIndex={0}
               role="region"
               aria-label="108 ALS pre-positioning staging table"
             >
               <table className="w-full min-w-[380px] text-left text-xs">
                 <thead className="text-[11px] text-ink-muted">
-                  <tr className="border-b border-hairline">
+                  <tr className="border-b border-border-subtle">
                     <th scope="col" className="pb-2 pr-2 font-medium">Unit &amp; sector</th>
-                    <th scope="col" className="pb-2 pr-2 text-right font-medium">Baseline → Staged</th>
-                    <th scope="col" className="pb-2 text-right font-medium">Saved</th>
+                    <th scope="col" className="pb-2 pl-3 pr-2 text-right font-medium whitespace-nowrap">Baseline → Staged</th>
+                    <th scope="col" className="pb-2 pl-3 text-right font-medium whitespace-nowrap">Saved</th>
                   </tr>
                 </thead>
                 <tbody>
                   {stagingData.staging_plan.slice(0, 6).map((u) => (
-                    <tr key={u.unit_id} className="border-b border-hairline last:border-0">
+                    <tr key={u.unit_id} className="border-b border-border-subtle last:border-0">
                       <th scope="row" className="py-2.5 pr-2 font-normal">
                         <div className="font-mono font-medium text-ink">{u.unit_id}</div>
                         <div className="text-[11px] text-ink-muted">{u.target_sector}</div>
                       </th>
-                      <td className="py-2.5 pr-2 text-right font-mono tabular text-ink-2">
+                      <td className="py-2.5 pl-3 pr-2 text-right font-mono tabular whitespace-nowrap text-ink-2">
                         {u.baseline_eta_min.toFixed(1)}m →{" "}
                         <span className="font-semibold text-ink">{u.staged_eta_min.toFixed(1)}m</span>
                       </td>
-                      <td className="py-2.5 text-right">
-                        <Badge tone="ready">-{u.eta_saved_min.toFixed(1)}m</Badge>
+                      <td className="py-2.5 pl-3 text-right font-mono font-semibold tabular whitespace-nowrap text-p3">
+                        -{u.eta_saved_min.toFixed(1)}m
                       </td>
                     </tr>
                   ))}
@@ -791,9 +805,9 @@ export function SurvivalStagingTab() {
               </table>
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-surface-subtle px-3.5 py-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 text-ink-2">
-                <HeartPulse {...ICON} className="text-p3" />
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+              <span className="inline-flex items-center gap-2 text-ink-2">
+                <HeartPulse {...ICON} className="text-ink-icon" />
                 Corridor Platinum-10 reach
               </span>
               <span className="font-mono font-semibold tabular text-p3">
