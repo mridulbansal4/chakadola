@@ -21,6 +21,8 @@ pub enum AppError {
     #[error("{detail}")]
     Unauthorized { code: &'static str, detail: String },
     #[error("{detail}")]
+    Forbidden { code: &'static str, detail: String },
+    #[error("{detail}")]
     Rejection { status: StatusCode, detail: String },
 }
 
@@ -39,6 +41,12 @@ impl AppError {
     }
     pub fn unauthorized(code: &'static str, detail: impl Into<String>) -> Self {
         Self::Unauthorized {
+            code,
+            detail: detail.into(),
+        }
+    }
+    pub fn forbidden(code: &'static str, detail: impl Into<String>) -> Self {
+        Self::Forbidden {
             code,
             detail: detail.into(),
         }
@@ -66,6 +74,7 @@ impl AppError {
             ),
             Self::Conflict { code, .. } => (StatusCode::CONFLICT, "Conflict", code),
             Self::Unauthorized { code, .. } => (StatusCode::UNAUTHORIZED, "Unauthorized", code),
+            Self::Forbidden { code, .. } => (StatusCode::FORBIDDEN, "Forbidden", code),
             Self::Rejection { status, .. } => {
                 (*status, "Invalid Request Body", "INVALID_REQUEST_BODY")
             }

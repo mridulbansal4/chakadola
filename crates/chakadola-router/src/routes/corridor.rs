@@ -108,7 +108,29 @@ pub struct LookaheadRequest {
     pub route_polyline: Option<Vec<[f64; 2]>>,
 }
 
-pub async fn lookahead_route(ApiJson(req): ApiJson<LookaheadRequest>) -> Json<Value> {
+pub async fn lookahead_route(
+    ApiJson(req): ApiJson<LookaheadRequest>,
+) -> Result<Json<Value>, AppError> {
+    let valid_coord = |lat: f64, lon: f64| {
+        lat.is_finite()
+            && lon.is_finite()
+            && (-90.0..=90.0).contains(&lat)
+            && (-180.0..=180.0).contains(&lon)
+    };
+    if !valid_coord(req.lat, req.lon) {
+        return Err(AppError::bad_request(
+            "INVALID_COORDINATES",
+            "lat must be finite within -90..=90 and lon within -180..=180",
+        ));
+    }
+    if let Some(ref poly) = req.route_polyline
+        && poly.iter().any(|p| !valid_coord(p[0], p[1]))
+    {
+        return Err(AppError::bad_request(
+            "INVALID_COORDINATES",
+            "route_polyline coordinates must be within -90..=90 and -180..=180",
+        ));
+    }
     let route: Option<Vec<LatLon>> = req.route_polyline.map(|r| {
         r.iter()
             .map(|p| LatLon {
@@ -121,5 +143,7 @@ pub async fn lookahead_route(ApiJson(req): ApiJson<LookaheadRequest>) -> Json<Va
         .into_iter()
         .map(|(j, d)| json!({"junction_id": j.junction_id, "name": j.name, "lat": j.lat, "lon": j.lon, "distance_meters": d.round()}))
         .collect();
-    Json(json!({"lookahead_meters": LOOKAHEAD_M, "junctions": hits}))
+    Ok(Json(
+        json!({"lookahead_meters": LOOKAHEAD_M, "junctions": hits}),
+    ))
 }

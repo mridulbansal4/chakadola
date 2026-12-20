@@ -1,23 +1,31 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
-export type BadgeTone = "neutral" | "ready" | "urgent" | "critical" | "sealed" | "info";
+export type BadgeTone = "neutral" | "ready" | "urgent" | "critical" | "sealed" | "info" | "sky";
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: "text-ink-2 border-hairline bg-chip",
-  ready: "text-p3 border-p3",
-  urgent: "text-p2 border-p2",
-  critical: "text-p1 border-p1",
-  sealed: "text-sealed border-sealed",
-  info: "text-indigo border-indigo",
+  neutral: "bg-chip text-ink-2",
+  ready: "bg-tint-p3 text-p3",
+  urgent: "bg-tint-p2 text-p2",
+  critical: "bg-tint-p1 text-p1",
+  sealed: "bg-tint-sealed text-sealed",
+  info: "bg-tint-indigo text-indigo",
+  sky: "bg-tint-sky text-link",
 };
 
-/** Small status label. Colour is never the only signal: always pair with text. */
-export function Badge({ tone = "neutral", children, icon }: { tone?: BadgeTone; children: ReactNode; icon?: ReactNode }) {
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  tone?: BadgeTone;
+  children: ReactNode;
+  icon?: ReactNode;
+}
+
+/** Borderless semantic tint pill so status tags never compete visually with action buttons. */
+export function Badge({ tone = "neutral", children, icon, className = "", ...rest }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-pill border bg-surface px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}
+      className={`tabular inline-flex items-center gap-1.5 rounded-pill border border-transparent px-2.5 py-1 text-xs leading-4 font-medium whitespace-nowrap ${TONES[tone]} ${className}`.trim()}
+      {...rest}
     >
-      {icon}
+      {icon ? <span className="inline-flex shrink-0 items-center">{icon}</span> : null}
       {children}
     </span>
   );

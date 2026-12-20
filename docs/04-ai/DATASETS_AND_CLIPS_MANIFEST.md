@@ -4,6 +4,20 @@
 
 ---
 
+## 0. Actually Downloaded & Bundled Assets in This Build (Verified 2026-12-19)
+
+> **Rule 01 / Rule 02 / Rule 03 Honesty Table.** Only the assets listed below are actually downloaded, wired, or bundled in this repository build. Raw multi-MB archives stay in gitignored `ai/datasets/`. The larger datasets in §2 (`CADP`, `CCD`, `UVH-26`, `IDD`, `MIVIA`, `MIMIC-IV-ED`) remain *intended* future sources.
+
+| Asset | Source URL / DOI | Licence | Local Footprint | Verification & Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Australian Roads Dashcam Driving** (58 real clips eval; 6 demo clips `clip_A..F.mp4`) | [`huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving`](https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving) | **`CC BY-NC 4.0`** | **`4.90 MB`** (`5,138,758 B` in `data/demo_clips/`, incl. `MANIFEST.json`) | `synthetic: false`; raw 58 clips in `ai/datasets/vision_raw/`. Unannotated `delta_v`/plate/`ejection`/`rollover` kept `null`. `M-02b DashcamCrashNet` 5-fold OOF achieves **`47.1%` overall recall (`8/17`)**, `DAY` `50.0%` recall / `25.0%` FPR (`5/20`), `NIGHT_GLARE` `33.3%` / `0.0%` FPR, `MONSOON_RAIN` `50.0%` / `0.0%` FPR, `1081.8 ms` p50 (`0.0%` on uncalibrated fixed-CCTV homography baseline). |
+| **`yolo11n.onnx`** (COCO pretrained export) | [`huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx`](https://huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx) | **`AGPL-3.0`** (Ultralytics — see [`NOTICE.md`](../../NOTICE.md)) | **`10.72 MB`** (`data/models/yolo11n.onnx`, loaded via `onnxruntime` for non-commercial CoERS FAQ #15 evaluation) | SHA-256 `7d8fd1717d9d5bbab6986cd134afb620649c7a394303d55b1e09fc00804cc5c1`. |
+| **`STRIDE`** South-Asian smartphone IMU anomalies & drives | [`doi.org/10.6084/m9.figshare.25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4) | Public research dataset (Figshare API v2 license field null) | `0 MB` raw in zip (`93.69 MB` in gitignored `ai/datasets/imu_raw/`); trained model `22,604 B` INT8 ONNX | SHA-256 `475853a7aaf9a15068dc9c17014f3e46197acc4b705cd3851b84692cdd82f851`. Used with strict session split for `POTHOLE_OR_SPEEDBUMP` & `NORMAL`. `CRASH` & `PHONE_DROP` remain synthetic. |
+| **`warstad11/pothole`** (6 Austin TX drives) | [`github.com/warstad11/pothole`](https://github.com/warstad11/pothole) | **`CC BY-NC 4.0`** | `0 MB` raw in zip (`24.24 MB` in gitignored `ai/datasets/imu_raw/`) | External cross-continent benchmark only (zero training use): `0/12` pothole, `0/141` not_pothole fused FPR. |
+| **Offline 4-language ATLS Voice Bank** (`en`, `hi`, `ta`, `or` × 16 = 64 WAVs) | `edge-tts` (`en-IN-NeerjaNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`); Meta MMS-TTS [`facebook/mms-tts-ory`](https://huggingface.co/facebook/mms-tts-ory) | Synthetic demo voices (`or`: **`CC-BY-NC-4.0`**) | **`4.70 MB`** (`4,928,667 B` in `data/audio_bank/`, incl. `manifest.json`) | 8 kHz 8-bit mono PCM WAV, 0 fallbacks, `catalog_sha256: 8cbd5315b30dfdb23be94163ff5b977f5c47fc2804e2d43f58f711de5f5c176d`. `PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW`. |
+
+---
+
 ## 1. CoERS Rule 01, Rule 03 & FAQ #15 Legal Attribution Compliance
 
 Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original work and credit every dataset, model, library, and source"*), **Rule 03** (*"Everything shown in your video must run from your repository"*), and **Official FAQ #15** (*"Participants may use publicly available datasets, open-source libraries, and pre-trained models, provided proper credits and licences are maintained"*):
@@ -165,10 +179,11 @@ Bundled in `data/demo_clips/` (pre-processed through `F-14` in-RAM face/plate Ga
 ## 5. One-Command Verification of Manifest & Checksums
 
 ```bash
-# Verify all bundled demo clips, OSRM NH-16 graph, 18-hospital PostGIS seed, and open-access MIMIC-IV-ED Demo hashes
-just verify-datasets
-# -> [OK] 6/6 redacted demo clips (Clip A..F) SHA-256 verified (0 raw faces/plates)
-# -> [OK] 18/18 NH-16 ABDM HFR hospital TPL + e-RaktKosh profiles loaded
-# -> [OK] odisha-nh16-corridor.osrm MLD graph (<4ms solve verified)
-# -> [OK] NOTICE.md legal attribution checks passed (CoERS Rule 01 & FAQ #15)
+# Run full polyglot + red-team verification across bundled clips, 18-hospital seed, models, and NOTICE.md
+just verify
+just evals
+# -> [OK] 6/6 redacted real demo clips (Clip A..F, CC BY-NC 4.0) & M-02b 5-fold OOF artifact verified
+# -> [OK] 18/18 NH-16 hospital TPL + e-RaktKosh profiles & <4ms Rust survival solver verified
+# -> [OK] 64/64 4-language ATLS WAV prompts & M-03 22.6 KB INT8 ONNX verified
+# -> [OK] NOTICE.md third-party attribution present at repository root (CoERS Rule 01 & FAQ #15)
 ```

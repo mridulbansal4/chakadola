@@ -42,6 +42,7 @@ class Obs:
     area: float
     angle_dev: float
     conf: float
+    cls: str = "object"
 
 
 @dataclass
@@ -51,6 +52,7 @@ class Track:
     box: tuple[int, int, int, int]
     obs: list[Obs] = field(default_factory=list)
     misses: int = 0
+    cls: str = "object"
 
     def predicted_box(self) -> tuple[float, float, float, float]:
         x, y, w, h = self.box
@@ -94,7 +96,9 @@ class ByteTrackLite:
         x, y, w, h = d.box
         t.kf.update(x + w / 2, y + h / 2)
         t.box, t.misses = d.box, 0
-        t.obs.append(Obs(f, d.box, d.area, d.angle_dev, d.conf))
+        if d.cls != "object":
+            t.cls = d.cls
+        t.obs.append(Obs(f, d.box, d.area, d.angle_dev, d.conf, d.cls))
 
     def step(self, f: int, dets: list[Det]) -> list[Track]:
         for t in self.active:
@@ -115,8 +119,8 @@ class ByteTrackLite:
             if d.conf < self.birth:
                 continue
             x, y, w, h = d.box
-            t = Track(self._next, KalmanCV(x + w / 2, y + h / 2, self.dt), d.box)
-            t.obs.append(Obs(f, d.box, d.area, d.angle_dev, d.conf))
+            t = Track(self._next, KalmanCV(x + w / 2, y + h / 2, self.dt), d.box, cls=d.cls)
+            t.obs.append(Obs(f, d.box, d.area, d.angle_dev, d.conf, d.cls))
             self._next += 1
             self.active.append(t)
             self.all.append(t)
@@ -124,8 +128,8 @@ class ByteTrackLite:
         for d in (lo[j] for j in ud2):
             if d.conf >= 0.4 and all(iou(t.predicted_box(), d.box) < 0.05 for t in self.active):
                 x, y, w, h = d.box
-                t = Track(self._next, KalmanCV(x + w / 2, y + h / 2, self.dt), d.box)
-                t.obs.append(Obs(f, d.box, d.area, d.angle_dev, d.conf))
+                t = Track(self._next, KalmanCV(x + w / 2, y + h / 2, self.dt), d.box, cls=d.cls)
+                t.obs.append(Obs(f, d.box, d.area, d.angle_dev, d.conf, d.cls))
                 self._next += 1
                 self.active.append(t)
                 self.all.append(t)

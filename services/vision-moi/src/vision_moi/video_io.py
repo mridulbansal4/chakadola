@@ -1,6 +1,7 @@
 """Video decoding. Uploaded bytes are decoded IN MEMORY via cv2.IStreamReader (OpenCV >= 4.10), so raw,
-unredacted footage never touches disk. Only if that API is unavailable do we fall back to a temp file
-on tmpfs (/dev/shm when present) that is deleted immediately after decoding (documented limitation).
+unredacted footage never touches disk. Only if that API is unavailable AND Linux `/dev/shm` tmpfs exists
+do we fall back to an in-RAM `/dev/shm` temp file deleted immediately in `finally:` — non-tmpfs `/tmp`
+disk spill is strictly forbidden (`DPDP Sec 7(f)` & `SEC-05`).
 """
 
 from __future__ import annotations
@@ -16,23 +17,56 @@ import numpy as np
 from .config import CLIPS_DIR
 
 MAX_FRAMES = 450  # 30 s @ 15 fps: bounded RAM ring buffer
+MAX_SOURCE_DIM = 4096
+MAX_RESIZED_HEIGHT = 1080
 
 
 def _read_all(cap: cv2.VideoCapture) -> tuple[list[np.ndarray], float]:
-    fps = cap.get(cv2.CAP_PROP_FPS) or 15.0
-    frames = []
-    while len(frames) < MAX_FRAMES:
-        ok, f = cap.read()
-        if not ok:
-            break
-        if f.shape[1] != 640:
-            f = cv2.resize(f, (640, int(round(f.shape[0] * 640 / f.shape[1]))))
-        frames.append(f)
     try:
-        cap.release()
-    except cv2.error:  # stream-backed captures may throw on release in some builds
-        pass
-    return frames, float(fps if 1 <= fps <= 120 else 15.0)
+        w_meta = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
+        h_meta = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+        if w_meta > MAX_SOURCE_DIM or h_meta > MAX_SOURCE_DIM:
+            raise ValueError(
+                f"video dimensions {w_meta}x{h_meta} exceed maximum {MAX_SOURCE_DIM}x{MAX_SOURCE_DIM}"
+            )
+        raw_fps = cap.get(cv2.CAP_PROP_FPS) or 15.0
+        fps = float(raw_fps if 1 <= raw_fps <= 120 else 15.0)
+        total_hint = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        stride = max(1, int(round(fps / 15.0))) if fps > 20.0 else 1
+        if 0 < total_hint <= 1_000_000 and total_hint > MAX_FRAMES * stride:
+            stride = max(stride, int(np.ceil(total_hint / MAX_FRAMES)))
+        eff_fps = fps / stride
+        frames: list[np.ndarray] = []
+        idx = 0
+        while len(frames) < MAX_FRAMES:
+            if idx % stride != 0:
+                if not cap.grab():
+                    break
+                idx += 1
+                continue
+            ok, f = cap.read()
+            if not ok:
+                break
+            idx += 1
+            if f is None or f.ndim < 2 or f.shape[0] <= 0 or f.shape[1] <= 0:
+                continue
+            fh, fw = int(f.shape[0]), int(f.shape[1])
+            if fw > MAX_SOURCE_DIM or fh > MAX_SOURCE_DIM:
+                raise ValueError(
+                    f"decoded frame {fw}x{fh} exceeds maximum {MAX_SOURCE_DIM}x{MAX_SOURCE_DIM}"
+                )
+            if fw != 640:
+                target_h = min(MAX_RESIZED_HEIGHT, max(1, int(round(fh * 640 / fw))))
+                f = cv2.resize(f, (640, target_h))
+            elif fh > MAX_RESIZED_HEIGHT:
+                f = cv2.resize(f, (640, MAX_RESIZED_HEIGHT))
+            frames.append(f)
+    finally:
+        try:
+            cap.release()
+        except cv2.error:  # stream-backed captures may throw on release in some builds
+            pass
+    return frames, float(eff_fps if 1 <= eff_fps <= 120 else 15.0)
 
 
 def decode_bytes(data: bytes) -> tuple[list[np.ndarray], float, str]:
@@ -47,14 +81,19 @@ def decode_bytes(data: bytes) -> tuple[list[np.ndarray], float, str]:
                     return frames, fps, "in_memory_istreamreader"
         except (cv2.error, TypeError):  # pragma: no cover - older OpenCV builds
             pass
-    tmpdir = "/dev/shm" if os.path.isdir("/dev/shm") else None
-    fd, path = tempfile.mkstemp(suffix=".mp4", dir=tmpdir)
+    # SEC-05 / DPDP Sec 7(f): ONLY permit RAM-backed Linux /dev/shm tmpfs; NEVER spill to persistent /tmp disk
+    if not os.path.isdir("/dev/shm"):
+        raise ValueError("could not decode video stream in RAM (and /dev/shm tmpfs is unavailable)")
+    fd, path = tempfile.mkstemp(suffix=".mp4", dir="/dev/shm")
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
         frames, fps = _read_all(cv2.VideoCapture(path))
     finally:
-        os.unlink(path)
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
     return frames, fps, "tmpfs_tempfile_deleted"
 
 

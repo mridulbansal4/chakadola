@@ -7,8 +7,9 @@
 //! * `lat`/`lon`: decimal degrees, 5 dp (~1.1 m), signed.
 //! * `peak_g`: peak acceleration in g, 1 dp.
 //! * `tcn_pct`: 1D-TCN crash confidence 0..=100 (integer percent).
-//! * `flags` (2 hex digits): bit0 = 15 s cancel window elapsed, bit1 = acoustic crash
-//!   probability >= 0.5, bit2 = rollover suspected; other bits reserved (must be 0).
+//! * `flags` (2 hex digits, `0x00..=0x3F`): bit0 = 15 s cancel window elapsed, bit1 = acoustic
+//!   crash probability >= 0.5, bit2 = rollover suspected, bit3 = bystander report, bit4 = offline
+//!   queued, bit5 = manual SOS; bits 6..7 reserved (must be 0).
 //! * `unix_ts`: seconds since epoch (UTC) at trigger time.
 //! * `crc16`: CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF), 4 upper-case hex digits,
 //!   computed over every byte preceding the final `|`.
@@ -18,6 +19,10 @@
 pub const FLAG_CANCEL_WINDOW_ELAPSED: u8 = 0b001;
 pub const FLAG_ACOUSTIC_CRASH: u8 = 0b010;
 pub const FLAG_ROLLOVER: u8 = 0b100;
+pub const FLAG_BYSTANDER: u8 = 0x08;
+pub const FLAG_OFFLINE_QUEUED: u8 = 0x10;
+pub const FLAG_MANUAL_SOS: u8 = 0x20;
+pub const MAX_FLAGS: u8 = 0x3F;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SmsSos {
@@ -66,7 +71,7 @@ pub fn encode(m: &SmsSos) -> String {
         m.lon,
         m.peak_g,
         m.tcn_pct.min(100),
-        m.flags & 0b111,
+        m.flags & MAX_FLAGS,
         m.unix_ts
     );
     let crc = crc16_ccitt_false(body.as_bytes());
@@ -91,13 +96,18 @@ pub fn decode(s: &str) -> Result<SmsSos, SmsError> {
     }
     let lat: f64 = f[1].parse().map_err(|_| SmsError::BadField("lat"))?;
     let lon: f64 = f[2].parse().map_err(|_| SmsError::BadField("lon"))?;
-    if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+    if !lat.is_finite()
+        || !lon.is_finite()
+        || !(-90.0..=90.0).contains(&lat)
+        || !(-180.0..=180.0).contains(&lon)
+    {
         return Err(SmsError::BadField("lat/lon"));
     }
     let peak_g: f64 = f[3].parse().map_err(|_| SmsError::BadField("peak_g"))?;
     let tcn_pct: u8 = f[4].parse().map_err(|_| SmsError::BadField("tcn_pct"))?;
     let flags = u8::from_str_radix(f[5], 16).map_err(|_| SmsError::BadField("flags"))?;
-    if tcn_pct > 100 || !(0.0..=200.0).contains(&peak_g) || flags > 0b111 {
+    if !peak_g.is_finite() || tcn_pct > 100 || !(0.0..=200.0).contains(&peak_g) || flags > MAX_FLAGS
+    {
         return Err(SmsError::BadField("range"));
     }
     let unix_ts: i64 = f[6].parse().map_err(|_| SmsError::BadField("unix_ts"))?;
@@ -137,5 +147,11 @@ mod tests {
         assert!(matches!(decode(&tampered), Err(SmsError::Crc { .. })));
         assert_eq!(decode("hello"), Err(SmsError::BadShape));
         assert_eq!(decode(&"x".repeat(161)), Err(SmsError::TooLong));
+
+        // Extended PWA flags up to 0x3F round-trip cleanly (SEC-06).
+        let pwa_sos = SmsSos { flags: 0x3F, ..m };
+        let encoded = encode(&pwa_sos);
+        assert_eq!(decode(&encoded).unwrap(), pwa_sos);
+        assert!(decode("CHK1|19.85123|85.33012|9.4|87|40|1797606000|DF1B").is_err());
     }
 }

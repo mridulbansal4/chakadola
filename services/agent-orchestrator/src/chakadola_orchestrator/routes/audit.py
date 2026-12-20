@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -11,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from ..downstream import DownstreamDown
 from ..ledger_store import insert_lease
 from ..problem import ProblemError
-from .common import get_ctx, passthrough, require_uuid
+from .common import get_ctx, passthrough, read_bounded_body, require_uuid
 
 router = APIRouter()
 
@@ -21,6 +22,8 @@ async def merkle_proof(incident_id: str, request: Request) -> Response:
     ctx = get_ctx(request)
     iid = require_uuid(incident_id)
     resp = await ctx.ds.strict("router", "GET", f"/api/v1/incidents/{iid}/merkle-proof")
+    if resp.status_code == 404 and await ctx.ledger.ensure_router_leaves(ctx, iid):
+        resp = await ctx.ds.strict("router", "GET", f"/api/v1/incidents/{iid}/merkle-proof")
     if resp.status_code >= 300:
         return passthrough(resp)
     try:
@@ -38,6 +41,8 @@ async def bsa63_pdf(incident_id: str, request: Request) -> Response:
     ctx = get_ctx(request)
     iid = require_uuid(incident_id)
     resp = await ctx.ds.strict("router", "GET", f"/internal/merkle/{iid}/bsa63.pdf")
+    if resp.status_code == 404 and await ctx.ledger.ensure_router_leaves(ctx, iid):
+        resp = await ctx.ds.strict("router", "GET", f"/internal/merkle/{iid}/bsa63.pdf")
     if resp.status_code >= 300:
         return passthrough(resp)
     return Response(resp.content, media_type="application/pdf",
@@ -60,13 +65,14 @@ async def merkle_leaves(request: Request, incident_id: str | None = None) -> Res
 @router.post("/api/v1/corridor/preempt", status_code=201)
 async def corridor_preempt(request: Request) -> Response:
     ctx = get_ctx(request)
-    resp = await ctx.ds.strict("router", "POST", "/api/v1/corridor/preempt", content=await request.body(),
+    raw = await read_bounded_body(request)
+    resp = await ctx.ds.strict("router", "POST", "/api/v1/corridor/preempt", content=raw,
                                headers={"content-type": "application/json"})
     if resp.status_code < 300:
         try:
             lease = resp.json()
-            body = await request.json()
-            await ctx.bus.emit("corridor.preempted", body.get("incident_id"), lease)
+            body = json.loads(raw or b"{}")
+            await ctx.bus.emit("corridor.preempted", body.get("incident_id") if isinstance(body, dict) else None, lease)
             if ctx.repo.pg is not None and ctx.repo.pg.ok and lease.get("lease_id"):
                 await insert_lease(ctx.repo.pg, lease)
         except ValueError:

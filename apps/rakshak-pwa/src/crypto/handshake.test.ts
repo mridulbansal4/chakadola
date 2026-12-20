@@ -9,19 +9,21 @@ import { buildMobileSosBody } from '../sos/cascade';
 import {
   assertNoPii,
   buildClaimBody,
+  buildClaimBodyAsync,
   buildPoaQr,
   findPiiKeys,
   fromHex,
   generateKeypair,
+  generateSubtleKeypair,
   parsePoaToken,
   poaMessage,
   sha256Hex,
   toHex,
   verifyHex,
 } from './handshake';
-import { getOrCreateKeypair, loadKeypair, wipeKeypair } from './keystore';
+import { getOrCreateIdentity, getOrCreateKeypair, keyIdFor, loadIdentity, loadKeypair, wipeIdentity, wipeKeypair } from './keystore';
 
-describe('Ed25519 Rah-Veer handshake', () => {
+describe('Ed25519 Rah-Veer handshake & SEC-08 per-incident key rotation', () => {
   it('QR payload carries pk_B, SHA-256(pk_B), nonce and a valid sig_b', async () => {
     const kp = generateKeypair();
     const qr = await buildPoaQr(kp, '0193d9c4-7a12-7b40-9e11-44a8b12c9001', 'abcd');
@@ -31,6 +33,18 @@ describe('Ed25519 Rah-Veer handshake', () => {
     expect(qr.pk_b_sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(verifyHex(poaMessage(qr.incident_id, qr.nonce), qr.sig_b, qr.pk_b)).toBe(true);
     expect(Object.keys(qr).sort()).toEqual(['incident_id', 'nonce', 'pk_b', 'pk_b_sha256', 'sig_b', 'v']);
+  });
+
+  it('generates non-exportable WebCrypto Ed25519 private keys when supported and signs interoperably', async () => {
+    const kp = await generateSubtleKeypair();
+    if (kp.privateCryptoKey) {
+      expect(kp.privateCryptoKey.extractable).toBe(false);
+      expect(kp.secretKey).toBeUndefined();
+    }
+    const qr = await buildPoaQr(kp, '0193d9c4-7a12-7b40-9e11-44a8b12c9002', 'ef01');
+    expect(verifyHex(poaMessage(qr.incident_id, qr.nonce), qr.sig_b, qr.pk_b)).toBe(true);
+    const claim = await buildClaimBodyAsync(kp, '0193d9c4-7a12-7b40-9e11-44a8b12c9002', 'pfms-subtle-nonce');
+    expect(verifyHex('pfms-subtle-nonce', claim.challenge_ed25519_sig, claim.bystander_ephemeral_pubkey_hex)).toBe(true);
   });
 
   it('SHA-256 is the standard digest (known vector)', async () => {
@@ -47,8 +61,9 @@ describe('Ed25519 Rah-Veer handshake', () => {
     expect(verifyHex('pfms-nonce-42', b.challenge_ed25519_sig, toHex(generateKeypair().publicKey))).toBe(false);
   });
 
-  it('keystore persists one device keypair in IndexedDB and can wipe it', async () => {
+  it('keystore persists default identity in IndexedDB and can wipe it', async () => {
     await wipeKeypair();
+    expect(keyIdFor()).toBe('rahveer-ed25519-v1:default');
     const a = await getOrCreateKeypair();
     const b = await getOrCreateKeypair();
     expect(a.created).toBe(true);
@@ -56,6 +71,27 @@ describe('Ed25519 Rah-Veer handshake', () => {
     expect(toHex(b.kp.publicKey)).toBe(toHex(a.kp.publicKey));
     await wipeKeypair();
     expect(await loadKeypair()).toBeNull();
+  });
+
+  it('rotates unlinkable Ed25519 keys per incidentId (SEC-08)', async () => {
+    const inc1 = '0193d9c4-7a12-7b40-9e11-000000000001';
+    const inc2 = '0193d9c4-7a12-7b40-9e11-000000000002';
+    await wipeIdentity(inc1);
+    await wipeIdentity(inc2);
+    expect(keyIdFor(inc1)).toBe(`rahveer-ed25519-v1:${inc1}`);
+    const k1 = await getOrCreateIdentity(inc1);
+    const k1Again = await getOrCreateIdentity(inc1);
+    const k2 = await getOrCreateIdentity(inc2);
+    expect(k1.created).toBe(true);
+    expect(k1Again.created).toBe(false);
+    expect(k2.created).toBe(true);
+    expect(toHex(k1.kp.publicKey)).toBe(toHex(k1Again.kp.publicKey));
+    expect(toHex(k1.kp.publicKey)).not.toBe(toHex(k2.kp.publicKey));
+    expect(await sha256Hex(k1.kp.publicKey)).not.toBe(await sha256Hex(k2.kp.publicKey));
+    await wipeIdentity(inc1);
+    expect(await loadIdentity(inc1)).toBeNull();
+    expect(await loadIdentity(inc2)).not.toBeNull();
+    await wipeIdentity(inc2);
   });
 
   it('parses EMT tokens from raw UUID or GoodSamaritanPoAToken JSON', () => {
@@ -67,8 +103,9 @@ describe('Ed25519 Rah-Veer handshake', () => {
 });
 
 describe('zero-PII request bodies', () => {
-  it('guard catches PII keys at any depth', () => {
+  it('guard catches snake_case and camelCase PII keys at any depth', () => {
     expect(findPiiKeys({ a: { phone_number: 1 } })).toEqual(['.a.phone_number']);
+    expect(findPiiKeys({ bystanderName: 'x', aadhaarNo: '1234' })).toEqual(['.bystanderName', '.aadhaarNo']);
     expect(findPiiKeys([{ full_name: 'x' }, { address: 'y' }])).toHaveLength(2);
     expect(() => assertNoPii({ aadhaar: '1' })).toThrow(/zero-PII/);
   });

@@ -482,5 +482,203 @@
     "passes": true,
     "status": "done",
     "notes": "Manual SOS now triggers DETECTED incident on API-03 (cancel_window_15s_elapsed: c.cancelElapsed || c.manual) + null-safe incident handling and sessionStorage recovery; 57/57 vitest + live Playwright verified (.agent/screenshots/TASK-44-report-crash-now.png)."
+  },
+  {
+    "id": "TASK-45",
+    "priority": 45,
+    "category": "ai-vision",
+    "feature": "F-01,M-01,M-02,F-14",
+    "owner": "vision-dl",
+    "title": "Bundle Real YOLO11n ONNX, Train M-02b 5-Fold OOF DashcamCrashNet & Expose /clips, /inspect, /imu/lab",
+    "passes": true,
+    "status": "done",
+    "notes": "Bundled data/models/yolo11n.onnx (10.72 MB) + trained M-02b DashcamCrashNet (350.8 KB ONNX, strict 5-fold OOF Recall 47.1% [8/17], Precision 61.5%, Night/Monsoon FPR 0.0%) + STRIDE IMU presets + DPDP Sec 7(f) /inspect; 36/36 pytest."
+  },
+  {
+    "id": "TASK-46",
+    "priority": 46,
+    "category": "ai-ml",
+    "feature": "F-06,F-10,F-11,M-09,M-10",
+    "owner": "ml-orchestrator",
+    "title": "Implement M-09 Competing-Risks Survival Hazard Engine, M-10 Hawkes NH-16 Staging Solver & Vision/ML Proxies",
+    "passes": true,
+    "status": "done",
+    "notes": "Added POST /api/v1/ml/survival-curve (M-09 Weibull competing-risks + R-01 MTP sizing), POST /api/v1/ml/corridor-staging (M-10 Hawkes 25-station NH-16 k-medoids solver), and /api/v1/vision/* proxies; 116/116 pytest."
+  },
+  {
+    "id": "TASK-47",
+    "priority": 47,
+    "category": "ui-ml-lab",
+    "feature": "F-01,F-03,F-06,F-14",
+    "owner": "vision-lab-ui",
+    "title": "Build Flagship /vision Workbench (YOLO11n Studio, 7-Ch 1D-TCN Oscilloscope & M-09/M-10 Lab)",
+    "passes": true,
+    "status": "done",
+    "notes": "Built /vision 3-tab workbench (16:9 YOLO11n + optical-flow canvas, 50 Hz STRIDE IMU oscilloscope + zero-FPR audit, M-09 survival curves + M-10 NH-16 staging); 0 lint-design violations, 42/42 vitest, axe Day/Night clean."
+  },
+  {
+    "id": "TASK-48",
+    "priority": 48,
+    "category": "ui-ux",
+    "feature": "DESIGN+F-01..F-15",
+    "owner": "Swarm-UI",
+    "title": "Gemini x Lattice Sovereign UI De-Crowding & Cross-Route ML Integration",
+    "passes": true,
+    "status": "done",
+    "notes": "64px 3-zone TopBar with integrated Omnibox (0 bottom overlap), tonal surfaces, M-10 staging overlay on /, collapsed 4-frame YOLO11 forensic bar + pixel-aligned above-the-fold lanes on /simulator, M-09 MTP strip on /er, real 5-fold OOF & STRIDE tables on /benchmarks."
+  },
+  {
+    "id": "TASK-49",
+    "priority": 49,
+    "category": "ops-integration",
+    "feature": "DOCKER+API-01..18",
+    "owner": "qa-verifier",
+    "title": "Rebuild Multi-Service Docker Stack & Verify Live ML/Vision + 18/18 OpenAPI Contracts",
+    "passes": true,
+    "status": "done",
+    "notes": "Rebuilt vision, orchestrator, web, and rakshak-pwa containers; 6/6 [up]; live /api/v1/{vision,ml}/* verified (Clip A 82 YOLO11 detections + 4 DPDP keyframes); just contract 18/18 passed."
+  },
+  {
+    "id": "TASK-50",
+    "priority": 50,
+    "category": "qa-verification",
+    "feature": "WCAG22AA+OFFLINE-E2E",
+    "owner": "qa-verifier",
+    "title": "Execute 22/22 WCAG 2.2 AA Axe Suite, Offline PWA E2E, Unslop/Hallmark Audit & Visual QA",
+    "passes": true,
+    "status": "done",
+    "notes": "22/22 WCAG 2.2 AA passed (incl. /vision Day & Night), 1/1 offline E2E passed, 5.66 MB precache (<12 MB), 60 FPS at 4x CPU throttle, 0px overflow."
+  },
+  {
+    "id": "TASK-51",
+    "priority": 51,
+    "category": "audit-ux",
+    "feature": "WAR-ROOM-RED-DEVIL",
+    "owner": "war-room",
+    "title": "Execute War-Room Council Red-Devil Judge Adversarial Audit (P0-01..P0-07 & P1-01..P1-07)",
+    "passes": true,
+    "status": "done",
+    "notes": "Exposed dirty git archive zip gap, README Rule 02 drift, missing NOTICE.md, PWA Docker audio manifest {}, web public/ 404, /sho 0-pending trap, and PostGIS restart 404s."
+  },
+  {
+    "id": "TASK-52",
+    "priority": 52,
+    "category": "audit-security",
+    "feature": "SEC-01..SEC-11",
+    "owner": "sec-auditor",
+    "title": "Execute Full-Stack Source-First Security, Privacy & Reliability Audit (SEC-01..SEC-11)",
+    "passes": true,
+    "status": "done",
+    "notes": "Identified path traversal, Rah-Veer sandbox boundary, TCP/multipart bounds, CHK1 8-field wire alignment, non-exportable Ed25519 keys, and CSP/nosniff headers."
+  },
+  {
+    "id": "TASK-53",
+    "priority": 53,
+    "category": "rust-infra-docs",
+    "feature": "SEC-02..04+SEC-06+SEC-10+P0-01..03",
+    "owner": "rust-infra-docs",
+    "title": "Harden Rust Crates, Sync CoERS Rule 01/02 Docs & NOTICE.md, Expand OpenAPI (41 Ops) & Guard Packager",
+    "passes": true,
+    "status": "done",
+    "notes": "Created NOTICE.md, synced M-02b 47.1% 5-fold OOF metrics across README.md & IDEA_CARD.md, added ais140_packet_logs_default partition."
+  },
+  {
+    "id": "TASK-54",
+    "priority": 54,
+    "category": "python-orchestrator",
+    "feature": "P0-07+SEC-01..SEC-11",
+    "owner": "ml-orchestrator",
+    "title": "Implement PostGIS Merkle Restart Replay, /clips/{id}/mp4 Streaming Proxy & Gateway Security Hardening",
+    "passes": true,
+    "status": "done",
+    "notes": "Zero 404s on /merkle-proof and /bsa63.pdf after docker compose restart router orchestrator."
+  },
+  {
+    "id": "TASK-55",
+    "priority": 55,
+    "category": "python-vision",
+    "feature": "DPDP-SEC7F+SEC-04+SEC-05",
+    "owner": "vision-dl",
+    "title": "Enforce Pure In-RAM Multipart .mp4 Parsing, Streaming 413 Bounds, /clips/{id}/mp4 & Security Headers",
+    "passes": true,
+    "status": "done",
+    "notes": "Guaranteed DPDP Sec 7(f) zero-disk-spill redaction even for >1 MiB uploads."
+  },
+  {
+    "id": "TASK-56",
+    "priority": 56,
+    "category": "pwa-security",
+    "feature": "P0-04+SEC-06+SEC-08+SEC-09+SEC-11",
+    "owner": "rakshak-pwa",
+    "title": "Fix Docker 64-WAV Audio Bank Build, Align 8-Field CHK1 SMS Codec, Rotate Ed25519 Keys & Unprivilege Nginx",
+    "passes": true,
+    "status": "done",
+    "notes": ":3001/audio/manifest.json serves 64/64 WAV entries in clean Docker builds."
+  },
+  {
+    "id": "TASK-57",
+    "priority": 57,
+    "category": "web-shell",
+    "feature": "P0-05+P1-05+SEC-09",
+    "owner": "tokens-shell",
+    "title": "Copy Next.js Standalone public/ Assets, Add Security Headers & Build ⌘J JudgeVerifyModal",
+    "passes": true,
+    "status": "done",
+    "notes": "JudgeVerifyModal accessible from TopBar pill and Ctrl+J / Cmd+J across all 8 routes."
+  },
+  {
+    "id": "TASK-58",
+    "priority": 58,
+    "category": "web-clinical-legal",
+    "feature": "P0-06+P1-02..04+SEC-08",
+    "owner": "clinical-legal",
+    "title": "Add Cold-Start 1-Click Triggers on /sho, /er & /audit, Tangi CHC Pit-Stop Support & Non-Exportable Ed25519",
+    "passes": true,
+    "status": "done",
+    "notes": "Eliminates zero-pending-case and cold-start empty-state traps across clinical and statutory consoles."
+  },
+  {
+    "id": "TASK-59",
+    "priority": 59,
+    "category": "web-mesh",
+    "feature": "P1-01+F-02+F-06",
+    "owner": "mesh-console",
+    "title": "Add 1-Click AIS-140 $EPB Injector (µs Readout), Persistent Re-Solve TPL & Deep Links on Live Mesh",
+    "passes": true,
+    "status": "done",
+    "notes": "Exposes Rust hot-path AIS-140 parsing directly from main NH-16 mesh console."
+  },
+  {
+    "id": "TASK-60",
+    "priority": 60,
+    "category": "web-vision-lab",
+    "feature": "P1-04+F-01+F-05",
+    "owner": "vision-lab-ui",
+    "title": "Add 1-Click Self-Test .mp4 Upload & 4-Language ATLS Voice Bank Audition Strip on /vision",
+    "passes": true,
+    "status": "done",
+    "notes": "Zero-setup browser proof of multipart .mp4 DPDP redaction and R-01 locked voice prompts."
+  },
+  {
+    "id": "TASK-61",
+    "priority": 61,
+    "category": "web-sim-bench",
+    "feature": "SEC-09+F-05+RULE-02",
+    "owner": "sim-bench",
+    "title": "Lock BystanderView postMessage Target Origin, Add 4-Lang Voice Strip & Cross-Link /benchmarks <-> /vision",
+    "passes": true,
+    "status": "done",
+    "notes": "Sealed cross-origin postMessage boundary between :3000 console and :3001 Rakshak PWA."
+  },
+  {
+    "id": "TASK-62",
+    "priority": 62,
+    "category": "qa-release",
+    "feature": "COLD-START-E2E+RESTART+CLEANROOM-ZIP",
+    "owner": "qa-verifier",
+    "title": "Execute Cold-Start Docker Torture Gate, Restart Resilience, 22/22 WCAG 2.2 AA & Clean-Room chakadola_repo.zip Seal",
+    "passes": true,
+    "status": "done",
+    "notes": "Sealed submission-ready repository with zero dirty files and verified clean-room archive parity."
   }
 ]

@@ -36,11 +36,17 @@ pub async fn poa_handshake(
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     let req: HandshakeRequest = zero_pii(body)?;
     let now = Utc::now();
-    let token = rah_veer::mint(
-        &req,
-        &state.node,
-        &now.to_rfc3339_opts(SecondsFormat::Secs, true),
-    )
+    let now_rfc3339 = now.to_rfc3339_opts(SecondsFormat::Secs, true);
+    let token = if let Some(registered_pk) = state.cfg.emt_pubkeys.get(&req.emt_unit_id) {
+        rah_veer::mint_with_emt_pubkey(&req, registered_pk, &state.node, &now_rfc3339)
+    } else if state.cfg.is_sandbox_local() {
+        rah_veer::mint(&req, &state.node, &now_rfc3339)
+    } else {
+        return Err(AppError::forbidden(
+            "SANDBOX_ONLY",
+            "Demo EMT key registry is disabled outside sandbox_local mode",
+        ));
+    }
     .map_err(|e| match e {
         PoaError::Invalid(d) => AppError::unprocessable("INVALID_HANDSHAKE", d),
         PoaError::BadBystanderSig => {
@@ -112,7 +118,16 @@ pub struct DemoEmtSign {
 }
 
 /// Sandbox stand-in for the 108 EMT tablet: signs with the deterministic demo EMT key.
-pub async fn demo_emt_sign(ApiJson(body): ApiJson<Value>) -> Result<Json<Value>, AppError> {
+pub async fn demo_emt_sign(
+    State(state): State<AppState>,
+    ApiJson(body): ApiJson<Value>,
+) -> Result<Json<Value>, AppError> {
+    if !state.cfg.is_sandbox_local() {
+        return Err(AppError::forbidden(
+            "SANDBOX_ONLY",
+            "Demo EMT signer is disabled outside sandbox_local mode",
+        ));
+    }
     let req: DemoEmtSign = zero_pii(body)?;
     let pk_hash = rah_veer::pubkey_hash_hex(&req.bystander_ephemeral_pubkey_hex)
         .map_err(|e| AppError::unprocessable("INVALID_PUBKEY", e))?;

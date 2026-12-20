@@ -38,17 +38,49 @@ impl NodeKey {
         Ok(Self::from_seed(seed))
     }
 
-    /// Load from env; falls back to the all-zero dev seed with a loud warning.
+    /// Load from env; in `sandbox_local` mode falls back to the all-zero dev seed with a loud
+    /// warning, while in any non-sandbox `DPI_ADAPTER_MODE` panics on startup if unset, invalid,
+    /// or all-zero (`SEC-03`).
     #[must_use]
     pub fn from_env() -> Self {
-        let key = match std::env::var(SEED_ENV) {
-            Ok(v) if !v.trim().is_empty() => Self::from_seed_hex(&v).unwrap_or_else(|e| {
-                tracing::warn!("{SEED_ENV} invalid ({e}); falling back to all-zero DEV seed");
+        let mode = std::env::var("DPI_ADAPTER_MODE").ok();
+        let seed = std::env::var(SEED_ENV).ok();
+        Self::from_env_values(mode.as_deref(), seed.as_deref())
+    }
+
+    /// Deterministic inner constructor used by [`Self::from_env`] and unit tests.
+    #[must_use]
+    pub fn from_env_values(dpi_mode: Option<&str>, seed_hex: Option<&str>) -> Self {
+        let mode = dpi_mode
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or("sandbox_local");
+        let sandbox = mode == "sandbox_local";
+        let key = match seed_hex.map(str::trim).filter(|v| !v.is_empty()) {
+            Some(v) => match Self::from_seed_hex(v) {
+                Ok(k) => k,
+                Err(e) => {
+                    assert!(
+                        sandbox,
+                        "{SEED_ENV} invalid in DPI_ADAPTER_MODE={mode} ({e}); refusing to start"
+                    );
+                    tracing::warn!("{SEED_ENV} invalid ({e}); falling back to all-zero DEV seed");
+                    Self::from_seed([0u8; 32])
+                }
+            },
+            None => {
+                assert!(
+                    sandbox,
+                    "{SEED_ENV} must be set when DPI_ADAPTER_MODE={mode}; refusing to start"
+                );
                 Self::from_seed([0u8; 32])
-            }),
-            _ => Self::from_seed([0u8; 32]),
+            }
         };
         if key.dev_default {
+            assert!(
+                sandbox,
+                "{SEED_ENV} must not be the all-zero DEV seed when DPI_ADAPTER_MODE={mode}"
+            );
             tracing::warn!(
                 "node Ed25519 key uses the all-zero DEV seed — NOT for production (set {SEED_ENV} / use KMS)"
             );
@@ -126,5 +158,31 @@ mod tests {
     fn bad_seed_rejected() {
         assert!(NodeKey::from_seed_hex("abcd").is_err());
         assert!(NodeKey::from_seed_hex("zz").is_err());
+    }
+
+    #[test]
+    fn sandbox_env_allows_missing_seed() {
+        let k = NodeKey::from_env_values(Some("sandbox_local"), None);
+        assert!(k.is_dev_default());
+    }
+
+    #[test]
+    #[should_panic(expected = "CHAKADOLA_NODE_ED25519_SEED_HEX must be set")]
+    fn production_env_panics_on_missing_seed() {
+        let _ = NodeKey::from_env_values(Some("production_nic"), None);
+    }
+
+    #[test]
+    #[should_panic(expected = "all-zero DEV seed")]
+    fn production_env_panics_on_zero_seed() {
+        let zero = "00".repeat(32);
+        let _ = NodeKey::from_env_values(Some("hybrid_live_ai"), Some(&zero));
+    }
+
+    #[test]
+    fn production_env_accepts_non_zero_seed() {
+        let non_zero = "11".repeat(32);
+        let k = NodeKey::from_env_values(Some("production_nic"), Some(&non_zero));
+        assert!(!k.is_dev_default());
     }
 }

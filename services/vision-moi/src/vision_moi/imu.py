@@ -17,23 +17,42 @@ from .imu_synth import CLASSES, HZ, TRIG, N
 
 P_CRASH_MIN = 0.82
 WAKE_G = 2.4
+MAX_IMU_SAMPLES = 12_000
+MIN_SAMPLE_HZ = 10.0
+MAX_SAMPLE_HZ = 2000.0
 
 
 def preprocess(accel, gyro, audio_rms, sample_hz: float) -> np.ndarray:
     """Resample to 50 Hz and cut a 4 s window with the peak resultant at sample 50. Returns [7, 200]."""
-    a = np.asarray(accel, np.float64).reshape(-1, 3)
-    g = np.asarray(gyro, np.float64).reshape(-1, 3)
+    hz_val = float(sample_hz)
+    if not np.isfinite(hz_val) or not (MIN_SAMPLE_HZ <= hz_val <= MAX_SAMPLE_HZ):
+        raise ValueError(f"sample_hz must be finite and within [{MIN_SAMPLE_HZ}, {MAX_SAMPLE_HZ}]")
+    a = np.asarray(accel, np.float64)
+    g = np.asarray(gyro, np.float64)
+    if a.ndim != 2 or a.shape[1] != 3 or g.ndim != 2 or g.shape[1] != 3:
+        raise ValueError("accel and gyro must have shape [N, 3]")
+    if len(a) > MAX_IMU_SAMPLES or len(g) > MAX_IMU_SAMPLES:
+        raise ValueError(f"IMU sequence exceeds {MAX_IMU_SAMPLES} sample limit")
+    if not (np.all(np.isfinite(a)) and np.all(np.isfinite(g))):
+        raise ValueError("IMU samples must be finite numbers (no NaN/Inf)")
     n = min(len(a), len(g))
     if n < 4:
         raise ValueError("need at least 4 IMU samples")
     a, g = a[:n], g[:n]
-    t_src = np.arange(n) / float(sample_hz)
+    t_src = np.arange(n) / hz_val
     t_dst = np.arange(0, t_src[-1] + 1e-9, 1.0 / HZ)
     rs = lambda arr: np.stack([np.interp(t_dst, t_src, arr[:, i]) for i in range(arr.shape[1])], 1)  # noqa: E731
     a50, g50 = rs(a), rs(g)
     if audio_rms is not None and len(audio_rms) >= 2:
-        au = np.asarray(audio_rms, np.float64)
+        au = np.asarray(audio_rms, np.float64).reshape(-1)
+        if len(au) > MAX_IMU_SAMPLES or not np.all(np.isfinite(au)):
+            raise ValueError("audio_rms must be finite and <= 12,000 samples")
         aud = np.interp(t_dst, np.linspace(0, t_src[-1], len(au)), au)
+    elif audio_rms is not None and len(audio_rms) == 1:
+        au0 = float(audio_rms[0])
+        if not np.isfinite(au0):
+            raise ValueError("audio_rms must be finite")
+        aud = np.full(len(t_dst), au0, dtype=np.float64)
     else:
         aud = np.zeros(len(t_dst))
     x = np.concatenate([a50, g50, aud[:, None]], 1)
@@ -101,4 +120,6 @@ def classify(accel, gyro, audio_rms, sample_hz: float) -> dict:
                 model="crash_imu_tcn.onnx" if model_label else "MISSING - physics-only fallback",
                 latency_ms=dict(preprocess=round((t1 - t0) * 1000, 3), model=round((t2 - t1) * 1000, 3),
                                 total=round((time.perf_counter() - t0) * 1000, 3)),
-                synthetic_validation_note="Model trained and evaluated on synthetic IMU traces only.")
+                synthetic_validation_note=(
+                    "Hybrid training: real STRIDE road-anomaly/driving IMU + synthetic CRASH/PHONE_DROP traces."
+                ))

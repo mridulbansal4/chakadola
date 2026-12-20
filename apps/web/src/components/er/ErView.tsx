@@ -1,48 +1,265 @@
 "use client";
-import { useSearchParams, useRouter } from "next/navigation";
+import {
+  Activity,
+  BedDouble,
+  Brain,
+  ChevronDown,
+  Droplets,
+  HeartPulse,
+  ScanLine,
+} from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+import type { SseEnvelope } from "@chakadola/shared-schemas";
 import { Badge } from "@/components/ui/Badge";
-import { Card, PageHeading } from "@/components/ui/Card";
+import { PageHeading } from "@/components/ui/Card";
 import { useLive } from "@/components/live/LiveProvider";
+import { useApi } from "@/hooks/use-api";
+import { asArray } from "@/lib/api";
 import { capabilityOf, CAPABILITY_LABEL } from "@/lib/hospitals";
+import { formatTplTier, pickInitialErHospital, resolveFacilityBlood } from "./er-helpers";
 import { HeartbeatPanel } from "./HeartbeatPanel";
 import { IncomingPanel } from "./IncomingPanel";
 
+type Obj = Record<string, unknown>;
+const s = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
+
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+
+const PRIMARY_HFR_PILLS = [
+  { hfr_id: "IN0410000001", short: "SCB Cuttack" },
+  { hfr_id: "IN0410000009", short: "AIIMS Bhubaneswar" },
+  { hfr_id: "IN0410000022", short: "IMS & SUM" },
+  { hfr_id: "IN0410000015", short: "Capital Hospital" },
+  { hfr_id: "IN0410000182", short: "DHH Khordha" },
+  { hfr_id: "IN0410000214", short: "Tangi CHC" },
+] as const;
+
+const PRIMARY_SET = new Set<string>(PRIMARY_HFR_PILLS.map((p) => p.hfr_id));
+
 export function ErView() {
-  const { hospitals, hospitalsSource } = useLive();
+  const { hospitals, state } = useLive();
+  const incidentsApi = useApi<unknown>("/api/v1/incidents", 15000);
   const params = useSearchParams();
   const router = useRouter();
-  const hfr = params.get("hfr") ?? hospitals[0]?.hfr_id ?? "";
+  const reduceMotion = useReducedMotion();
+
+  const inboundCounts = useMemo(() => {
+    const perHfr = new Map<string, Set<string>>();
+    const add = (targetHfr: string | undefined, iid: string | undefined) => {
+      if (!targetHfr || !iid) return;
+      let bucket = perHfr.get(targetHfr);
+      if (!bucket) {
+        bucket = new Set<string>();
+        perHfr.set(targetHfr, bucket);
+      }
+      bucket.add(iid);
+    };
+
+    for (const ev of state.prealerts) {
+      const p = ev.payload as Obj;
+      add(s(p.hfr_id), ev.incident_id ?? s(p.incident_id));
+    }
+    for (const ev of state.events as SseEnvelope[]) {
+      if (ev.type !== "route.decided") continue;
+      const p = ev.payload as Obj;
+      const iid = ev.incident_id ?? s(p.incident_id);
+      add(s(p.selected_optimal_hfr) ?? s(p.selected_hfr), iid);
+      add(s(p.stabilize_pitstop_hfr), iid);
+    }
+    for (const [iid, rt] of Object.entries(state.routes)) {
+      const p = rt.decision as Obj;
+      add(s(p.selected_optimal_hfr) ?? s(p.selected_hfr), iid);
+      add(s(p.stabilize_pitstop_hfr), iid);
+    }
+    for (const row of asArray<Obj>(incidentsApi.data, "incidents")) {
+      const iid = s(row.incident_id);
+      add(s(row.selected_optimal_hfr) ?? s(row.selected_hfr), iid);
+      add(s(row.stabilize_pitstop_hfr), iid);
+    }
+
+    const counts = new Map<string, number>();
+    for (const [k, set] of perHfr.entries()) {
+      counts.set(k, set.size);
+    }
+    return counts;
+  }, [incidentsApi.data, state.events, state.prealerts, state.routes]);
+
+  const pinnedHfr = params.get("hfr");
+  const hfr = pickInitialErHospital(pinnedHfr, hospitals, inboundCounts);
   const h = hospitals.find((x) => x.hfr_id === hfr) ?? hospitals[0];
   if (!h) return null;
+
   const cap = capabilityOf(h);
+  const blood = resolveFacilityBlood(h);
+  const isChc = h.tpl_tier === "LEVEL_4_CHC";
+  const overflowHospitals = hospitals.filter((x) => !PRIMARY_SET.has(x.hfr_id));
+  const isOverflowSelected = !PRIMARY_SET.has(h.hfr_id);
+
+  const selectFacility = (nextHfr: string) => {
+    if (!nextHfr) return;
+    router.replace(`/er?hfr=${encodeURIComponent(nextHfr)}`);
+  };
+
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeading title="ER trauma desk" lede="Inbound pre-alerts, blood crossmatch holds and the 1-tap shift capability heartbeat for one hospital.">
-        <label className="text-sm text-ink-2">
-          <span className="sr-only">Hospital</span>
-          <select
-            value={h.hfr_id}
-            onChange={(e) => router.replace(`/er?hfr=${e.target.value}`)}
-            className="h-11 max-w-[360px] rounded-pill border border-hairline bg-surface px-4 text-sm text-ink"
-          >
-            {hospitals.map((x) => <option key={x.hfr_id} value={x.hfr_id}>{x.name}</option>)}
-          </select>
-        </label>
+    <div className="flex flex-col gap-6">
+      <PageHeading
+        title="ER trauma desk"
+        lede="15-minute pre-arrival kinematic MOI, deterministic ATLS triage, O-negative soft-locks, and shift TPL heartbeat"
+      >
+        <Badge tone={cap === "ready" ? "ready" : cap === "degraded" ? "urgent" : "critical"}>
+          {CAPABILITY_LABEL[cap]}
+        </Badge>
+        <Badge tone="info">{formatTplTier(h.tpl_tier)}</Badge>
       </PageHeading>
-      <Card aria-label="Current capability" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <Badge tone={cap === "ready" ? "ready" : cap === "degraded" ? "urgent" : "critical"}>{CAPABILITY_LABEL[cap]}</Badge>
-        <span>CT <strong>{h.ct_functional ? "up" : "down"}</strong></span>
-        <span>Neuro <strong>{h.neurosurgeon_on_call ? "on call" : "none"}</strong></span>
-        <span>Ortho <strong>{h.ortho_on_call ? "on call" : "none"}</strong></span>
-        <span>ICU vents <strong className="font-mono tabular">{h.icu_ventilators_free}</strong></span>
-        <span>OT <strong>{h.ot_available ? "available" : "busy"}</strong></span>
-        <span className="text-xs text-ink-muted">
-          {h.source === "live" ? `Live · last heartbeat ${h.last_heartbeat_at ?? "not reported"}` : hospitalsSource === "seed" ? "Seed bootstrap (gateway offline)" : "Seed row"}
+
+      {/* Single-Row Facility Selector Bar (6 primary pills + compact overflow select for remaining 12) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Corridor trauma facilities" className="flex flex-wrap items-center gap-2">
+          {PRIMARY_HFR_PILLS.map((q) => {
+            const active = h.hfr_id === q.hfr_id;
+            const count = inboundCounts.get(q.hfr_id) ?? 0;
+            return (
+              <button
+                key={q.hfr_id}
+                type="button"
+                aria-current={active ? "true" : undefined}
+                onClick={() => selectFacility(q.hfr_id)}
+                className={`press h-9 cursor-pointer rounded-pill px-4 text-xs font-medium transition-[background-color,color,scale,transform] duration-150 active:scale-[0.97] ${
+                  active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
+                }`}
+              >
+                {q.short}
+                {count > 0 ? <span className="font-mono tabular"> · {count}</span> : null}
+              </button>
+            );
+          })}
+
+          {overflowHospitals.length > 0 ? (
+            <div className="relative inline-flex items-center">
+              <label htmlFor="er-overflow-select" className="sr-only">
+                More corridor trauma facilities
+              </label>
+              <select
+                id="er-overflow-select"
+                value={isOverflowSelected ? h.hfr_id : ""}
+                onChange={(e) => selectFacility(e.target.value)}
+                className={`h-9 max-w-[230px] cursor-pointer appearance-none truncate rounded-pill pr-8 pl-3.5 text-base font-medium sm:text-xs ${
+                  isOverflowSelected
+                    ? "bg-sky text-on-sky"
+                    : "bg-chip text-ink"
+                }`}
+              >
+                <option value="" disabled>
+                  More bays ({overflowHospitals.length})…
+                </option>
+                {overflowHospitals.map((x) => {
+                  const c = inboundCounts.get(x.hfr_id) ?? 0;
+                  return (
+                    <option key={x.hfr_id} value={x.hfr_id}>
+                      {c > 0 ? `${x.name} (${c} inbound)` : x.name}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className={`pointer-events-none absolute right-2.5 ${
+                  isOverflowSelected ? "text-on-sky" : "text-ink-2"
+                }`}
+              />
+            </div>
+          ) : null}
+        </nav>
+
+        <span className="font-mono tabular text-xs text-ink-muted">
+          HFR {h.hfr_id} · {h.district}
         </span>
-      </Card>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <IncomingPanel hfr={h.hfr_id} />
-        <HeartbeatPanel hospital={h} />
+      </div>
+
+      {/* Borderless 6-Capability TPL Summary Strip */}
+      <motion.section
+        key={h.hfr_id}
+        aria-label="Current trauma bay capability"
+        initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+        className="rounded-[20px] bg-surface-subtle p-4 sm:p-5"
+      >
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+          <div>
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <ScanLine {...ICON} />
+              CT scanner
+            </dt>
+            <dd className={`mt-1.5 text-sm font-semibold ${isChc ? "text-ink-2" : h.ct_functional ? "text-p3" : "text-p1"}`}>
+              {isChc ? "Airway bay" : h.ct_functional ? "Functional" : "Down"}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <Brain {...ICON} />
+              Neurosurgery
+            </dt>
+            <dd className={`mt-1.5 text-sm font-semibold ${h.neurosurgeon_on_call ? "text-ink" : "text-ink-muted"}`}>
+              {h.neurosurgeon_on_call ? "On call" : "Off shift"}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <Activity {...ICON} />
+              Orthopaedics
+            </dt>
+            <dd className={`mt-1.5 text-sm font-semibold ${h.ortho_on_call ? "text-ink" : "text-ink-muted"}`}>
+              {h.ortho_on_call ? "On call" : "Off shift"}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <HeartPulse {...ICON} />
+              Trauma OT
+            </dt>
+            <dd className={`mt-1.5 text-sm font-semibold ${h.ot_available ? "text-ink" : "text-p2"}`}>
+              {h.ot_available ? "Available" : "Occupied"}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <BedDouble {...ICON} />
+              ICU ventilators
+            </dt>
+            <dd className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
+              {blood.ventsAfterLocks ?? h.icu_ventilators_free} free
+            </dd>
+          </div>
+
+          <div>
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <Droplets {...ICON} />
+              O-negative stock
+            </dt>
+            <dd className="mt-1.5 font-mono tabular text-sm font-semibold text-ink">
+              {blood.oNegAfterLocks ?? blood.oNeg} u · FFP {blood.ffp}u
+            </dd>
+          </div>
+        </dl>
+      </motion.section>
+
+      {/* Balanced 12-Col Workstation: 7 Cols Incoming Pre-Alerts + 5 Cols Shift TPL Matrix */}
+      <div className="grid items-start gap-6 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-7">
+          <IncomingPanel hfr={h.hfr_id} hospital={h} />
+        </div>
+        <div className="min-w-0 xl:col-span-5">
+          <HeartbeatPanel hospital={h} />
+        </div>
       </div>
     </div>
   );

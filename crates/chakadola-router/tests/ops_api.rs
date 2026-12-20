@@ -34,6 +34,18 @@ async fn tpl_heartbeat_updates_and_logs_diversion() {
     assert_eq!(v["ct_functional"], false);
     assert_eq!(v["diversion_logged"], true);
     assert_eq!(v["lost_capabilities"], json!(["CT_DOWN"]));
+    assert!(v["diversion_merkle_root_hash"].is_string());
+    let leaves = call(&app, "GET", "/internal/merkle/leaves", None)
+        .await
+        .json();
+    assert!(
+        leaves["leaves"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|l| l["event_type"] == "HOSPITAL_DIVERSION_LOGGED"),
+        "HOSPITAL_DIVERSION_LOGGED must be committed to Merkle ledger"
+    );
     for k in [
         "hfr_id",
         "name",
@@ -180,6 +192,17 @@ async fn blood_search_sorted_filtered_and_signed() {
         StatusCode::UNPROCESSABLE_ENTITY,
         "INVALID_BLOOD_GROUP",
     );
+    assert_problem(
+        &call(
+            &app,
+            "POST",
+            "/api/v1/uhi/blood-stock/search",
+            Some(json!({"lat": 95.0, "lon": 85.0, "radius_km": 45, "blood_groups": ["O_NEG"]})),
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "INVALID_COORDINATES",
+    );
 }
 
 #[tokio::test]
@@ -266,6 +289,17 @@ async fn corridor_preempt_bounded_lease() {
         la["junctions"][0]["junction_id"],
         "BBSR-ATCS-KHANDAGIRI-J04"
     );
+    assert_problem(
+        &call(
+            &app,
+            "POST",
+            "/internal/corridor/lookahead",
+            Some(json!({"lat": -91.0, "lon": 85.7770})),
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "INVALID_COORDINATES",
+    );
 }
 
 #[tokio::test]
@@ -302,5 +336,16 @@ async fn rakshak_nearest_active_with_pwa_link() {
         .await,
         StatusCode::UNPROCESSABLE_ENTITY,
         "INVALID_RADIUS",
+    );
+    assert_problem(
+        &call(
+            &app,
+            "POST",
+            "/internal/rakshaks/nearest",
+            Some(json!({"lat": 20.0, "lon": 181.0, "radius_meters": 1500})),
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "INVALID_COORDINATES",
     );
 }

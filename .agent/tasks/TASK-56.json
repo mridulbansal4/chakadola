@@ -1,0 +1,13 @@
+{
+  "id": "TASK-56",
+  "title": "Fix Docker 64-WAV Audio Bank Build, Align 8-Field CHK1 SMS Codec, Rotate Ed25519 Keys & Unprivilege Nginx",
+  "steps": [
+    "Copy data/audio_bank into apps/rakshak-pwa/Dockerfile so :3001/audio/manifest.json ships all 64 en/hi/or/ta WAVs (5.67 MB precache < 12 MB) with live API fallback.",
+    "Align smsCodec.ts to canonical 8-field CHK1|<lat>|<lon>|<peak_g>|<tcn_pct>|<flags>|<unix_ts>|<crc16hex> wire format, rotate non-exportable Ed25519 keys per incident, lock postMessage origins, and switch to nginx-unprivileged with CSP frame-ancestors + nosniff."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/rakshak-pwa test && pnpm --filter @chakadola/rakshak-pwa build",
+  "verified_by": "62/62 Vitest passed, 5.67 MB precache (64 WAVs), 1/1 offline E2E & live :8080 CHK1 SMS verified",
+  "status": "done",
+  "passes": true,
+  "notes": ":3001/audio/manifest.json serves 64/64 WAV entries in clean Docker builds."
+}

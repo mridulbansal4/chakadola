@@ -11,3 +11,10 @@ target
 **/test-results
 **/playwright-report
 .env
+.env.*
+!.env.example
+.terraform
+*.tfstate*
+dist-submission
+.playwright-cli
+output

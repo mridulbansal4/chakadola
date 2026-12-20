@@ -1,0 +1,13 @@
+{
+  "id": "TASK-57",
+  "title": "Copy Next.js Standalone public/ Assets, Add Security Headers & Build ⌘J JudgeVerifyModal",
+  "steps": [
+    "Copy apps/web/public into Next.js standalone image in apps/web/Dockerfile + add container HEALTHCHECK and remove unused *-2400w.png files.",
+    "Configure X-Content-Type-Options, Referrer-Policy, X-Frame-Options, and Permissions-Policy in next.config.ts, and wire ⌘J / Ctrl+J JudgeVerifyModal with live stack probes and 8-point CoERS rubric links."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web build",
+  "verified_by": "200 OK on :3000/favicon.svg & /og-image.png, nosniff headers active, JudgeVerifyModal verified on cold start",
+  "status": "done",
+  "passes": true,
+  "notes": "JudgeVerifyModal accessible from TopBar pill and Ctrl+J / Cmd+J across all 8 routes."
+}

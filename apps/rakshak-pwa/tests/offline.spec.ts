@@ -79,10 +79,11 @@ test('works fully offline after one online load: Odia ATLS coach, Ed25519 key, c
   expect(href.startsWith('sms:112?body=CHK1%7C')).toBe(true);
   const body = decodeURIComponent(href.split('body=')[1] ?? '');
   expect(body.length).toBeLessThanOrEqual(SMS_MAX_CHARS);
-  expect(body).toMatch(/^CHK1\|-?\d+\.\d{5}\|-?\d+\.\d{5}\|\d+\.\d\|[0-9A-F]{2}\|\d+\|[0-9A-F]{4}$/);
+  expect(body).toMatch(/^CHK1\|-?\d+\.\d{5}\|-?\d+\.\d{5}\|\d+\.\d\|\d{1,3}\|[0-9A-F]{2}\|\d+\|[0-9A-F]{4}$/);
   const decoded = decodeSosSms(body);
   expect(decoded.crcOk).toBe(true);
   expect(decoded.peakG).toBeGreaterThanOrEqual(6.5);
+  expect(decoded.tcnPct).toBeGreaterThanOrEqual(50);
   expect(decoded.flags & 0x01).toBe(0x01); // cancel window elapsed
   expect(decoded.lat).toBeCloseTo(19.92143, 4); // geolocation works offline (GPS needs no network)
   await expect(page.getByTestId('sms-body')).toHaveText(body);

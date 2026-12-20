@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: CHAKADOLA (ଚକାଡୋଳା) — Golden-Hour Trauma Orchestration & PM-RAHAT DPI Bridge API
   version: 1.0.0
-  summary: Canonical OpenAPI 3.1 specification for API-01 through API-18 and entities E-01 through E-14.
+  summary: Canonical OpenAPI 3.1 specification for API-01 through API-18, companion Vision/ML/Audio/Read routes, and entities E-01 through E-14.
   description: |
     Autonomous Golden-Hour Trauma Orchestration, Capacitated CoERS TPL + e-RaktKosh Hospital-Routing,
     Zero-PII Ed25519 Rah-Veer Proof-of-Assistance, and <5-Minute Cryptographic eDAR <-> NHA TMS 2.0
@@ -35,6 +35,10 @@ tags:
     description: Gazette S.O. 2489(E) eDAR <-> TMS 2.0 bridge & Zero-PII Ed25519 Rah-Veer PoA (F-07, F-08)
   - name: AuditCorridorAndSim
     description: RFC 6962 Merkle / BSA Sec 63 proofs, ATCS green wave, Sanjaya GeoJSON & Replay Simulator (F-09, F-12, F-13, F-15)
+  - name: VisionAndML
+    description: Interactive Vision MOI Studio, M-02b 5-fold OOF clips, M-03 1D-TCN IMU oscilloscope, M-09/M-10 ML & DPDP redaction log
+  - name: SystemAndReads
+    description: Gateway health, read lists (incidents, hospitals, ambulances, Rakshaks, PM-RAHAT cases), Tier-1 ATLS audio & Rule 02 evals
 
 security:
   - BearerJWT: []
@@ -661,6 +665,776 @@ paths:
               schema:
                 type: string
 
+  /health:
+    get:
+      operationId: getGatewayHealth
+      tags: [SystemAndReads]
+      security: []
+      summary: Unified gateway, PostGIS, downstream services, ATLS catalog SHA-256 & voice tier readiness
+      responses:
+        '200':
+          description: Gateway and downstream service health status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, dpi_adapter_mode, downstream, atls_catalog]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: chakadola-agent-orchestrator
+                  dpi_adapter_mode:
+                    type: string
+                    enum: [sandbox_local, hybrid_live_ai, production_nic]
+                  adapter_mode_serving:
+                    type: string
+                  live_ai:
+                    type: object
+                  persistence:
+                    type: string
+                  persistence_degraded:
+                    type: boolean
+                  downstream:
+                    type: object
+                  atls_catalog:
+                    type: object
+                  voice:
+                    type: object
+                  clock_offset_hours:
+                    type: number
+                  events:
+                    type: object
+
+  /api/v1/incidents:
+    get:
+      operationId: listCrashIncidents
+      tags: [SystemAndReads]
+      summary: List Golden-Hour crash incidents with latest triage, optimal/pit-stop HFR, and PM-RAHAT status
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        '200':
+          description: Ordered list of crash incidents (newest first)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/CrashIncident'
+                    - type: object
+                      properties:
+                        latest_triage_node:
+                          type: [string, 'null']
+                        selected_optimal_hfr:
+                          type: [string, 'null']
+                        stabilize_pitstop_hfr:
+                          type: [string, 'null']
+                        pm_rahat_case_status:
+                          type: [string, 'null']
+
+  /api/v1/incidents/{incident_id}:
+    get:
+      operationId: getCrashIncidentDetail
+      tags: [SystemAndReads]
+      summary: Fetch full crash incident lifecycle detail (evidence, triage, routing decision, MIST brief, DPDP log)
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      responses:
+        '200':
+          description: Full incident record with linked clinical, routing, and statutory artefacts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [incident_id, status]
+                properties:
+                  incident_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                  evidence:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KinematicMOIEvidence'
+                  latest_triage:
+                    type: [object, 'null']
+                  latest_route:
+                    type: [object, 'null']
+                  er_brief:
+                    type: [string, 'null']
+                  dpdp_log:
+                    type: [object, 'null']
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+
+  /api/v1/incidents/{incident_id}/bsa63.pdf:
+    get:
+      operationId: getIncidentBsa63CertificatePdf
+      tags: [AuditCorridorAndSim]
+      summary: Download signed statutory Bharatiya Sakshya Adhiniyam (BSA) 2023 Section 63(4)(c) Part A & B PDF (F-09)
+      parameters:
+        - $ref: '#/components/parameters/IncidentIdPath'
+      responses:
+        '200':
+          description: In-process generated PDF 1.4 court certificate signed by the CHAKADOLA Ed25519 node key
+          content:
+            application/pdf:
+              schema:
+                type: string
+                contentEncoding: binary
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+
+  /api/v1/hospitals:
+    get:
+      operationId: listHospitalFacilities
+      tags: [HospitalAndBlood]
+      summary: List all 18 Odisha NH-16 ABDM HFR trauma & stabilization facilities with live CoERS TPL & blood stock
+      responses:
+        '200':
+          description: Live hospital facility capabilities net of active 30-min soft-locks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HospitalFacilityTPL'
+
+  /api/v1/ambulances:
+    get:
+      operationId: listAmbulanceUnits
+      tags: [TriageAndDispatch]
+      summary: List 108 EMAS BLS/ALS and CoERS VEERA extrication fleet positions & availability
+      responses:
+        '200':
+          description: Active corridor ambulance fleet state
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AmbulanceUnit'
+
+  /api/v1/rakshaks:
+    get:
+      operationId: listRakshakResponders
+      tags: [TriageAndDispatch]
+      summary: List certified Odisha Rakshak community responders (contact cipher omitted for privacy)
+      responses:
+        '200':
+          description: Public Zero-PII responder readiness list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RakshakResponder'
+
+  /api/v1/pm-rahat/cases:
+    get:
+      operationId: listPmRahatPreAuthCases
+      tags: [PMRahatAndRahVeer]
+      summary: List Gazette S.O. 2489(E) PM-RAHAT pre-authorization cases across pending, verified & escalated queues
+      responses:
+        '200':
+          description: PM-RAHAT pre-authorization queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PMRahatPreAuthCase'
+
+  /api/v1/merkle/leaves:
+    get:
+      operationId: listMerkleAuditLeaves
+      tags: [AuditCorridorAndSim]
+      summary: List RFC 6962 SHA-256 Merkle audit leaves (optionally filtered by incident_id)
+      parameters:
+        - name: incident_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ordered Merkle audit leaves from router or PostGIS fallback
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [count, leaves]
+                    properties:
+                      count:
+                        type: integer
+                      leaves:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MerkleAuditLeaf'
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/MerkleAuditLeaf'
+
+  /api/v1/rah-veer/demo-emt-sign:
+    post:
+      operationId: sandboxDemoEmtSign
+      tags: [PMRahatAndRahVeer]
+      summary: Sandbox-only helper signing EMT handover countersignature (disabled with 403 in live/production modes)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [incident_id, bystander_ephemeral_pubkey_hex, emt_unit_id, handover_geohash7]
+              properties:
+                incident_id:
+                  type: string
+                  format: uuid
+                bystander_ephemeral_pubkey_hex:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                emt_unit_id:
+                  type: string
+                  example: OD-108-ALS-042
+                handover_geohash7:
+                  type: string
+                  example: tcfs9xk
+                handover_timestamp_utc:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Deterministic sandbox EMT Ed25519 signature payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [emt_ed25519_sig, emt_ed25519_pubkey_hex, sandbox_only]
+                properties:
+                  emt_ed25519_sig:
+                    type: string
+                  emt_ed25519_pubkey_hex:
+                    type: string
+                  signed_message:
+                    type: string
+                  bystander_qr_message_to_sign:
+                    type: string
+                  sandbox_only:
+                    type: boolean
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/simulator/chaos:
+    post:
+      operationId: toggleSimulatorHospitalChaos
+      tags: [AuditCorridorAndSim]
+      summary: Sandbox-only chaos fault injector toggling hospital CT scanner status for live re-routing proof
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hfr_id, ct_functional]
+              properties:
+                hfr_id:
+                  type: string
+                  example: IN0410000009
+                ct_functional:
+                  type: boolean
+                  example: false
+      responses:
+        '200':
+          description: Applied hospital CT outage state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hfr_id, ct_functional, chaos_ct_down]
+                properties:
+                  hfr_id:
+                    type: string
+                  ct_functional:
+                    type: boolean
+                  applied_via:
+                    type: string
+                  chaos_ct_down:
+                    type: array
+                    items:
+                      type: string
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+
+  /api/v1/simulator/clock/advance:
+    post:
+      operationId: advanceSimulatorStatutoryClock
+      tags: [AuditCorridorAndSim]
+      summary: Sandbox-only statutory clock fast-forward demonstrating S.O. 2489(E) Clause 7.9 T+18h DC escalation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hours:
+                  type: number
+                  default: 18.5
+                minutes:
+                  type: number
+                  default: 0
+      responses:
+        '200':
+          description: Updated simulated UTC clock and recomputed PM-RAHAT case statuses
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [now_utc, offset_hours, cases]
+                properties:
+                  now_utc:
+                    type: string
+                    format: date-time
+                  offset_hours:
+                    type: number
+                  cases:
+                    type: array
+                    items:
+                      type: object
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+
+  /api/v1/eval/stratified:
+    get:
+      operationId: getStratifiedRule02Evaluation
+      tags: [SystemAndReads]
+      security: []
+      summary: Fetch CoERS Rule 02 5-Fold Stratified OOF vision & M-03 IMU failure-honesty evaluation artifact
+      responses:
+        '200':
+          description: Complete stratified evaluation report (data/models/stratified_eval.json)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coers_rule, dataset, license, overall_vision_oof, strata]
+                properties:
+                  synthetic:
+                    type: boolean
+                  coers_rule:
+                    type: string
+                  dataset:
+                    type: string
+                  license:
+                    type: string
+                  honesty_note:
+                    type: string
+                  method:
+                    type: object
+                  overall_vision_oof:
+                    type: object
+                  strata:
+                    type: object
+                  per_clip:
+                    type: object
+
+  /api/v1/audio/manifest:
+    get:
+      operationId: getAtlsAudioBankManifest
+      tags: [SystemAndReads]
+      security: []
+      summary: Fetch 64-file 4-language (or, ta, hi, en) Tier-1 deterministic ATLS voice bank manifest
+      responses:
+        '200':
+          description: Audio bank manifest and active voice tier availability
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  languages:
+                    type: array
+                    items:
+                      type: string
+                  prompts:
+                    type: object
+                  voice_tiers:
+                    type: object
+
+  /api/v1/audio/{lang}/{protocol_id}:
+    get:
+      operationId: getAtlsProtocolAudioWav
+      tags: [SystemAndReads]
+      security: []
+      summary: Stream locked Tier-1 8 kHz WAV ATLS first-aid instruction in Odia, Tamil, Hindi, or English (R-01)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [or, ta, hi, en]
+        - name: protocol_id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: P_ACT_NO_HELMET_REMOVAL
+      responses:
+        '200':
+          description: Pre-verified WAV audio stream
+          content:
+            audio/wav:
+              schema:
+                type: string
+                contentEncoding: binary
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+
+  /api/v1/ml/survival-curve:
+    post:
+      operationId: evaluateSurvivalCurveM09
+      tags: [VisionAndML]
+      summary: M-09 CompetingRisksTraumaHazardEngine — 0..90 min survival curves, occult shock index & MTP telemetry
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                delta_v_kmh:
+                  type: number
+                  default: 54.0
+                iss_estimate:
+                  type: number
+                  default: 26.0
+                airway_compromised:
+                  type: boolean
+                  default: true
+                severe_hemorrhage:
+                  type: boolean
+                  default: true
+                tbi_suspected:
+                  type: boolean
+                  default: true
+                heart_rate_bpm:
+                  type: number
+                  default: 124.0
+                systolic_bp_mmhg:
+                  type: number
+                  default: 86.0
+                euclidean_eta_min:
+                  type: number
+                  default: 58.0
+                chakadola_eta_min:
+                  type: number
+                  default: 24.0
+                pitstop_eta_min:
+                  type: [number, 'null']
+                  default: 9.0
+      responses:
+        '200':
+          description: Competing-risks trauma survival trajectories and telemetry-only MTP readiness score
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  model_id:
+                    type: string
+                  r01_telemetry_only:
+                    type: boolean
+                  curve:
+                    type: array
+                    items:
+                      type: object
+                  occult_hemorrhage:
+                    type: object
+
+  /api/v1/ml/corridor-staging:
+    post:
+      operationId: solveCorridorStagingM10
+      tags: [VisionAndML]
+      summary: M-10 HawkesCorridorStagingEngine — Self-exciting NH-16 risk intensity & greedy p-median 108 staging
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fleet_size:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                  default: 4
+                monsoon_intensity:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  default: 0.35
+                hour_ist:
+                  type: integer
+                  minimum: 0
+                  maximum: 23
+                  default: 21
+      responses:
+        '200':
+          description: Optimal NH-16 ambulance standby staging locations and expected response ETA gain
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  model_id:
+                    type: string
+                  recommended_posts:
+                    type: array
+                    items:
+                      type: object
+                  segments:
+                    type: array
+                    items:
+                      type: object
+
+  /api/v1/vision/clips:
+    get:
+      operationId: listVisionDemoClips
+      tags: [VisionAndML]
+      security: []
+      summary: List 6 bundled CC BY-NC 4.0 dashcam clips (A..F) and YOLO11n / M-02b detector readiness
+      responses:
+        '200':
+          description: Bundled demo clip catalog and active vision backends
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [clips, detector_backends]
+                properties:
+                  clips:
+                    type: array
+                    items:
+                      type: object
+                  detector_backends:
+                    type: object
+                  dashcam_model_ready:
+                    type: boolean
+
+  /api/v1/vision/clips/{clip_id}/mp4:
+    get:
+      operationId: getVisionDemoClipMp4
+      tags: [VisionAndML]
+      security: []
+      summary: Stream raw bundled sample clip MP4 (A..F) for 1-click browser multipart upload self-testing
+      parameters:
+        - name: clip_id
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [A, B, C, D, E, F]
+      responses:
+        '200':
+          description: Bundled sample dashcam MP4 video bytes
+          content:
+            video/mp4:
+              schema:
+                type: string
+                contentEncoding: binary
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+
+  /api/v1/vision/inspect:
+    post:
+      operationId: inspectVisionClipOrUpload
+      tags: [VisionAndML]
+      summary: Frame-by-frame YOLO11n + M-02b optical-flow kinematics + in-RAM DPDP face/plate blur inspector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clip_id:
+                  type: string
+                  enum: [A, B, C, D, E, F]
+                  default: A
+                max_frames:
+                  type: integer
+                  minimum: 4
+                  maximum: 120
+                  default: 28
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentEncoding: binary
+                  description: Uploaded .mp4 road video (<=64 MiB, processed strictly in RAM with DPDP face/plate blur)
+      responses:
+        '200':
+          description: Redacted frame thumbnails, bounding boxes, optical-flow telemetry, and crash score
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  is_crash:
+                    type: boolean
+                  confidence:
+                    type: number
+                  detector_backend:
+                    type: string
+                  dpdp_redacted_in_ram:
+                    type: boolean
+                  frames:
+                    type: array
+                    items:
+                      type: object
+        '413':
+          $ref: '#/components/responses/ProblemPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/vision/imu-lab:
+    get:
+      operationId: getVisionImuLab
+      tags: [VisionAndML]
+      security: []
+      summary: Fetch M-03 22.6 KB INT8 1D-TCN STRIDE/warstad metrics and 50 Hz 7-channel waveform presets
+      responses:
+        '200':
+          description: M-03 benchmark summary and interactive oscilloscope presets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [metrics, presets]
+                properties:
+                  metrics:
+                    type: object
+                  dashcam_metrics:
+                    type: object
+                  presets:
+                    type: array
+                    items:
+                      type: object
+
+  /api/v1/vision/imu-classify:
+    post:
+      operationId: classifyImuWaveform
+      tags: [VisionAndML]
+      summary: Run M-03 1D-TCN INT8 ONNX + 4-stage physics gate over 50 Hz 6-axis IMU + acoustic RMS trace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accel, gyro]
+              properties:
+                accel:
+                  type: array
+                  minItems: 4
+                  maxItems: 12000
+                  items:
+                    type: array
+                    minItems: 3
+                    maxItems: 3
+                    items:
+                      type: number
+                gyro:
+                  type: array
+                  minItems: 4
+                  maxItems: 12000
+                  items:
+                    type: array
+                    minItems: 3
+                    maxItems: 3
+                    items:
+                      type: number
+                audio_rms:
+                  type: [array, 'null']
+                  maxItems: 12000
+                  items:
+                    type: number
+                sample_hz:
+                  type: number
+                  minimum: 10
+                  maximum: 2000
+                  default: 50
+      responses:
+        '200':
+          description: 4-class crash vs pothole/drop/normal probabilities and physics-gate breakdown
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  predicted_class:
+                    type: string
+                    enum: [CRASH, POTHOLE_OR_SPEEDBUMP, PHONE_DROP, NORMAL]
+                  probabilities:
+                    type: object
+                  physics_gate:
+                    type: object
+        '422':
+          $ref: '#/components/responses/ProblemUnprocessable'
+
+  /api/v1/vision/dpdp-log:
+    get:
+      operationId: listVisionDpdpRedactionLogs
+      tags: [VisionAndML]
+      summary: Fetch DPDP Act 2023 Section 7(f) in-RAM face/plate redaction audit log entries
+      responses:
+        '200':
+          description: Immutable DPDP Section 7(f) redaction records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  legal_basis:
+                    type: string
+                  zero_unredacted_disk_writes:
+                    type: boolean
+                  entries:
+                    type: array
+                    items:
+                      type: object
+
 components:
   securitySchemes:
     BearerJWT:
@@ -721,6 +1495,24 @@ components:
             $ref: '#/components/schemas/ProblemDetails'
     ProblemConflict:
       description: Resource soft-lock contention conflict (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemForbidden:
+      description: Operation restricted to sandbox_local adapter mode (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemNotFound:
+      description: Requested resource not found (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemPayloadTooLarge:
+      description: Request payload exceeds bounded streaming byte limit (RFC 9457)
       content:
         application/problem+json:
           schema:

@@ -1,0 +1,15 @@
+{
+  "id": "TASK-46",
+  "title": "Implement M-09 Competing-Risks Survival Hazard Engine, M-10 Hawkes NH-16 Staging Solver & :8080 Vision/ML Gateway Proxies",
+  "steps": [
+    "Implement M-09 CompetingRisksTraumaHazardEngine (POST /api/v1/ml/survival-curve) integrating Platinum-10 airway asphyxia, occult/exsanguinating hemorrhage, and secondary-transfer TBI Weibull hazards over t=0..60m with R-01-compliant MTP blood sizing.",
+    "Implement M-10 HawkesCorridorStagingEngine (POST /api/v1/ml/corridor-staging) computing spatio-temporal Gaussian + live incident Hawkes risk across 25 NH-16 stations (km 0..96) with exact 1D k-medoids + minimax 108 ALS staging.",
+    "Wire /api/v1/vision/{clips,inspect,imu-lab,imu-classify,dpdp-log} gateway proxies in services/agent-orchestrator with JSON + multipart .mp4 streaming and deterministic offline fallbacks.",
+    "Verify R-01 red-team zero-hallucination suite (test_redteam.py) and unit tests (test_ml_algorithms.py)."
+  ],
+  "spec_pass_command": "cd services/agent-orchestrator && uv run ruff check . && uv run pytest -q",
+  "verified_by": "ruff check 0 errors; pytest 116/116 passed (incl. 100% test_redteam.py R-01 gate); live :8080 ML & Vision endpoints verified",
+  "status": "done",
+  "passes": true,
+  "notes": "Preserves all 18/18 OpenAPI contract routes (just contract passed in 9.39s)."
+}

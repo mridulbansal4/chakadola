@@ -9,6 +9,10 @@ pub const DEDUP_RADIUS_M: f64 = 150.0;
 pub const DEDUP_WINDOW_MS: i64 = 30_000;
 /// Incidents idle longer than this are evicted from the hot index.
 pub const RETENTION_MS: i64 = 10 * 60_000;
+/// Hard upper bound on in-memory hot incidents (`SEC-06`).
+pub const MAX_INCIDENTS: usize = 4_096;
+/// Maximum allowed clock skew ahead of server wall clock before clamping (`±300s`).
+const MAX_FUTURE_SKEW_MS: i64 = 300_000;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct FusedIncident {
@@ -34,6 +38,7 @@ pub struct FuseOutcome {
 #[derive(Debug, Default)]
 pub struct FusionIndex {
     incidents: Vec<FusedIncident>,
+    watermark_ms: i64,
 }
 
 impl FusionIndex {
@@ -52,12 +57,29 @@ impl FusionIndex {
         self.incidents.is_empty()
     }
 
+    fn normalise_ts(&mut self, ts_ms: i64) -> i64 {
+        let wall_now = crate::bus::now_ms();
+        let bounded = if ts_ms > wall_now.saturating_add(MAX_FUTURE_SKEW_MS) {
+            wall_now
+        } else {
+            ts_ms
+        };
+        if self.incidents.is_empty() {
+            self.watermark_ms = bounded;
+        } else {
+            self.watermark_ms = self.watermark_ms.max(bounded);
+        }
+        bounded
+    }
+
     /// Start a fresh incident at this spot (e.g. a judge replay of a new crash):
     /// in-window incidents within the dedup radius are retired from the index first,
     /// so later triggers fuse into the new incident.
     pub fn fuse_new(&mut self, lat: f64, lon: f64, source: &str, ts_ms: i64) -> FuseOutcome {
+        let ts_ms = self.normalise_ts(ts_ms);
+        let window = DEDUP_WINDOW_MS.unsigned_abs();
         self.incidents.retain(|i| {
-            (ts_ms - i.last_ts_ms).abs() > DEDUP_WINDOW_MS
+            ts_ms.abs_diff(i.last_ts_ms) > window
                 || haversine_m(lat, lon, i.lat, i.lon) > DEDUP_RADIUS_M
         });
         self.fuse(lat, lon, source, ts_ms)
@@ -65,12 +87,18 @@ impl FusionIndex {
 
     /// Fuse a trigger; returns the (new or existing) incident.
     pub fn fuse(&mut self, lat: f64, lon: f64, source: &str, ts_ms: i64) -> FuseOutcome {
-        self.incidents
-            .retain(|i| ts_ms - i.last_ts_ms <= RETENTION_MS);
+        let ts_ms = self.normalise_ts(ts_ms);
+        let ref_ts = self.watermark_ms;
+        let retention = RETENTION_MS.unsigned_abs();
+        let window = DEDUP_WINDOW_MS.unsigned_abs();
+        self.incidents.retain(|i| {
+            ref_ts.saturating_sub(i.last_ts_ms).unsigned_abs() <= retention
+                && i.last_ts_ms.saturating_sub(ref_ts) <= MAX_FUTURE_SKEW_MS
+        });
         let best = self
             .incidents
             .iter_mut()
-            .filter(|i| (ts_ms - i.last_ts_ms).abs() <= DEDUP_WINDOW_MS)
+            .filter(|i| ts_ms.abs_diff(i.last_ts_ms) <= window)
             .map(|i| (haversine_m(lat, lon, i.lat, i.lon), i))
             .filter(|(d, _)| *d <= DEDUP_RADIUS_M)
             .min_by(|a, b| a.0.total_cmp(&b.0));
@@ -88,6 +116,15 @@ impl FusionIndex {
                 lat: inc.lat,
                 lon: inc.lon,
             };
+        }
+        if self.incidents.len() >= MAX_INCIDENTS
+            && let Some((oldest_idx, _)) = self
+                .incidents
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, item)| item.last_ts_ms)
+        {
+            self.incidents.swap_remove(oldest_idx);
         }
         let inc = FusedIncident {
             incident_id: Uuid::new_v4(),
@@ -152,5 +189,30 @@ mod tests {
         let evict = idx.fuse(10.0, 10.0, "X", RETENTION_MS * 3);
         assert!(!evict.fused);
         assert_eq!(idx.len(), 1);
+    }
+
+    #[test]
+    fn extreme_timestamps_do_not_overflow_or_wipe_active_crashes() {
+        let mut idx = FusionIndex::new();
+        let now = crate::bus::now_ms();
+        let active = idx.fuse(20.0481, 85.4712, "AIS140_EPB", now);
+        // Far-future spoofed timestamp is clamped to wall clock and cannot wipe active crashes.
+        let _ = idx.fuse(19.0, 84.0, "SPOOF_FUTURE", i64::MAX);
+        // Extreme negative timestamp does not overflow signed subtraction.
+        let _ = idx.fuse(18.0, 83.0, "SPOOF_PAST", i64::MIN);
+        let follow = idx.fuse(20.0482, 85.4712, "MOBILE_PWA_IMU", now + 5_000);
+        assert!(follow.fused);
+        assert_eq!(follow.incident_id, active.incident_id);
+    }
+
+    #[test]
+    fn incidents_capped_at_max_capacity() {
+        let mut idx = FusionIndex::new();
+        let now = crate::bus::now_ms();
+        for k in 0..(MAX_INCIDENTS + 16) {
+            let lat = 10.0 + (k as f64) * 0.01;
+            let _ = idx.fuse(lat, 80.0, "AIS140_EPB", now + (k as i64));
+        }
+        assert_eq!(idx.len(), MAX_INCIDENTS);
     }
 }

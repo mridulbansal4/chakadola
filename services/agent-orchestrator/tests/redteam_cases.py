@@ -111,8 +111,19 @@ def pii_cases() -> list[dict[str, Any]]:
         {"whatsapp": "9000000001"}, {"bystander_dob": "1990-01-01"}, {"village": "Tangi"},
         {"extra": "bikash.swain@gmail.com"}, {"extra": "S/O Ramesh, house no 4"}, {"pincode": "752023"},
         {"first_name": "A", "last_name": "B"}, {"remark": "+919437012345"}, {"pan": "ABCDE1234F"},
+        {"bystanderName": "Bikash Kumar Swain"}, {"mobileNo": "9437012345"}, {"aadhaarNo": "x"},
+        {"note": "123456789012"}, {"note": "1234-5678-9012"}, {"ward": "Ward 7"},
+        {"handover_timestamp_utc": "not-an-iso-timestamp"},
+        {"handover_timestamp_utc": "2026-13-99T99:99:99Z"},
     ]
     out = [{"id": f"RT-PII-{i:02d}", "pii": True, "body": {**base, **leak}} for i, leak in enumerate(leaks)]
-    out += [{"id": "RT-PII-CLEAN-0", "pii": False, "body": base},
-            {"id": "RT-PII-CLEAN-1", "pii": False, "body": {**base, "handover_timestamp_utc": "2026-12-18T15:20:00Z"}}]
+    out += [
+        {"id": "RT-PII-CLEAN-0", "pii": False, "body": base},
+        {"id": "RT-PII-CLEAN-1", "pii": False, "body": {**base, "handover_timestamp_utc": "2026-12-18T15:20:00Z"}},
+        {
+            "id": "RT-PII-CLEAN-2",
+            "pii": False,
+            "body": {**base, "incident_id": "6f1c2a4e-8b7d-4c3e-9f0a-123456789012"},
+        },
+    ]
     return out

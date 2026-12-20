@@ -21,9 +21,10 @@ async def health(request: Request) -> dict[str, Any]:
         "status": "ok", "service": "chakadola-agent-orchestrator",
         "dpi_adapter_mode": ctx.settings.dpi_adapter_mode, "adapter_mode_serving": ctx.mode_served,
         "live_ai": {"credentials_present": ctx.live.credentials_present(), "enabled": ctx.live.enabled(),
-                    "adk_agents_built": ctx.adk_agents is not None, "last_error": ctx.live.last_error},
+                    "adk_agents_built": ctx.adk_agents is not None, "degraded": bool(ctx.live.last_error)},
+        "live_ai_degraded": bool(ctx.live.last_error),
         "persistence": ctx.repo.backend,
-        "persistence_error": ctx.repo.pg.last_error if ctx.repo.pg else None,
+        "persistence_degraded": bool(ctx.repo.pg and ctx.repo.pg.last_error),
         "downstream": downstream,
         "atls_catalog": {"version": ctx.catalog.version, "sha256": ctx.catalog.sha256,
                          "prompts": len(ctx.catalog.ids), "clinical_review_status": ctx.catalog.review_status},
@@ -48,6 +49,7 @@ async def list_incidents(request: Request, status: str | None = None, limit: int
         out.append({**public_incident(inc),
                     "latest_triage_node": tri["fsm_node"] if tri else None,
                     "selected_optimal_hfr": rt["selected_optimal_hfr"] if rt else None,
+                    "stabilize_pitstop_hfr": rt.get("stabilize_pitstop_hfr") if rt else None,
                     "pm_rahat_case_status": case["case_status"] if case else None})
         if len(out) >= max(1, min(limit, 500)):
             break

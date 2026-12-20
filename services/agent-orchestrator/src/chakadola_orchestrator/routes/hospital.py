@@ -12,7 +12,7 @@ from ..clock import iso
 from ..downstream import DownstreamDown
 from ..models import ChaosRequest
 from ..problem import ProblemError
-from .common import get_ctx, passthrough
+from .common import get_ctx, passthrough, read_bounded_body, require_hfr_id
 
 router = APIRouter()
 
@@ -20,24 +20,28 @@ router = APIRouter()
 @router.post("/api/v1/hospitals/{hfr_id}/tpl-heartbeat")
 async def tpl_heartbeat(hfr_id: str, request: Request) -> Response:
     ctx = get_ctx(request)
-    resp = await ctx.ds.strict("router", "POST", f"/api/v1/hospitals/{hfr_id}/tpl-heartbeat",
-                               content=await request.body(), headers={"content-type": "application/json"})
+    safe_hfr = require_hfr_id(hfr_id)
+    raw = await read_bounded_body(request)
+    resp = await ctx.ds.strict("router", "POST", f"/api/v1/hospitals/{safe_hfr}/tpl-heartbeat",
+                               content=raw, headers={"content-type": "application/json"})
     if resp.status_code < 300:
-        await ctx.bus.emit("hospital.tpl_updated", None, {"hfr_id": hfr_id, **_safe_json(resp)})
+        await ctx.bus.emit("hospital.tpl_updated", None, {"hfr_id": safe_hfr, **_safe_json(resp)})
     return passthrough(resp)
 
 
 @router.post("/api/v1/hospitals/{hfr_id}/pre-alert")
 async def pre_alert(hfr_id: str, request: Request, idempotency_key: str | None = Header(default=None)) -> Response:
     ctx = get_ctx(request)
+    safe_hfr = require_hfr_id(hfr_id)
+    raw = await read_bounded_body(request)
     headers = {"content-type": "application/json"}
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
-    resp = await ctx.ds.strict("router", "POST", f"/api/v1/hospitals/{hfr_id}/pre-alert",
-                               content=await request.body(), headers=headers)
+    resp = await ctx.ds.strict("router", "POST", f"/api/v1/hospitals/{safe_hfr}/pre-alert",
+                               content=raw, headers=headers)
     if resp.status_code < 300:
         data = _safe_json(resp)
-        await ctx.bus.emit("hospital.prealert", data.get("incident_id"), {**data, "hfr_id": hfr_id})
+        await ctx.bus.emit("hospital.prealert", data.get("incident_id"), {**data, "hfr_id": safe_hfr})
         await ctx.ledger.sync_incident(ctx, data.get("incident_id"))  # router appended T3_ER_SOFTLOCK_ADMITTED
     return passthrough(resp)
 
@@ -45,7 +49,8 @@ async def pre_alert(hfr_id: str, request: Request, idempotency_key: str | None =
 @router.post("/api/v1/uhi/blood-stock/search")
 async def blood_search(request: Request) -> Response:
     ctx = get_ctx(request)
-    resp = await ctx.ds.strict("router", "POST", "/api/v1/uhi/blood-stock/search", content=await request.body(),
+    raw = await read_bounded_body(request)
+    resp = await ctx.ds.strict("router", "POST", "/api/v1/uhi/blood-stock/search", content=raw,
                                headers={"content-type": "application/json"})
     return passthrough(resp)
 
@@ -100,8 +105,11 @@ async def rakshaks(request: Request) -> list[dict[str, Any]]:
 @router.post("/api/v1/simulator/chaos")
 async def chaos(body: ChaosRequest, request: Request) -> dict[str, Any]:
     ctx = get_ctx(request)
-    if ctx.seed.hospital(body.hfr_id) is None:
-        raise ProblemError(404, "NOT_FOUND", "hospital not found", f"No hospital {body.hfr_id}")
-    applied = await apply_ct(ctx, body.hfr_id, body.ct_functional)
-    return {"hfr_id": body.hfr_id, "ct_functional": body.ct_functional, "applied_via": applied,
+    if ctx.settings.live_mode:
+        raise ProblemError(403, "SANDBOX_ONLY", "Chaos simulator disabled", "Only available in sandbox_local mode")
+    safe_hfr = require_hfr_id(body.hfr_id)
+    if ctx.seed.hospital(safe_hfr) is None:
+        raise ProblemError(404, "NOT_FOUND", "hospital not found", f"No hospital {safe_hfr}")
+    applied = await apply_ct(ctx, safe_hfr, body.ct_functional)
+    return {"hfr_id": safe_hfr, "ct_functional": body.ct_functional, "applied_via": applied,
             "chaos_ct_down": sorted(ctx.chaos_ct_down)}

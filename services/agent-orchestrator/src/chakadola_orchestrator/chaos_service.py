@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from .context import AppContext
 from .downstream import DownstreamDown
 
@@ -26,7 +28,8 @@ async def apply_ct(ctx: AppContext, hfr_id: str, ct_functional: bool) -> str:
         pass
     applied = "local_overlay_only"
     try:
-        r = await ctx.ds.request("router", "POST", f"/api/v1/hospitals/{hfr_id}/tpl-heartbeat", json=hb)
+        safe = quote(hfr_id, safe="")
+        r = await ctx.ds.request("router", "POST", f"/api/v1/hospitals/{safe}/tpl-heartbeat", json=hb)
         if r.status_code < 300:
             applied = "router_tpl_heartbeat"
     except DownstreamDown:

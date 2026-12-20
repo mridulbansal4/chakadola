@@ -1,66 +1,175 @@
 "use client";
-import { BadgeCheck } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { BadgeCheck, FileDown } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PMRahatPreAuthCase } from "@chakadola/shared-schemas";
-import { Pill } from "@/components/ui/Pill";
+import { PillLink } from "@/components/ui/Pill";
 import { OFFICER_KEY } from "@/components/shell/use-omnibox";
 import { apiPost, describeError } from "@/lib/api";
+import { apiUrl } from "@/lib/config";
+import { deriveJurisdictionDefaults } from "./sho-helpers";
 
-const input = "mt-1 block h-11 w-full rounded-pill border border-hairline bg-surface px-4 font-mono text-sm text-ink";
+const INPUT_CLASS =
+  "mt-1 block h-10 w-full rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs";
 
-export function ApproveForm({ c, onApproved }: { c: PMRahatPreAuthCase; onApproved: (next: PMRahatPreAuthCase) => void }) {
+const SKY_SUBMIT_PILL =
+  "press inline-grid h-10 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
+  "leading-none whitespace-nowrap text-on-sky transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
+  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "disabled:cursor-default disabled:opacity-50";
+
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+
+export function ApproveForm({
+  c,
+  quorumMet = true,
+  onApproved,
+}: {
+  c: PMRahatPreAuthCase;
+  quorumMet?: boolean;
+  onApproved: (next: PMRahatPreAuthCase) => void;
+}) {
   const [officer, setOfficer] = useState("");
-  const [edar, setEdar] = useState(c.edar_victim_id ?? "");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [edar, setEdar] = useState("");
+  const [status, setStatus] = useState<"idle" | "approving" | "approved">("idle");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const busyRef = useRef(false);
+  const submitBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => setOfficer(window.localStorage.getItem(OFFICER_KEY) ?? ""), []);
+  const defaults = deriveJurisdictionDefaults(c);
+
   useEffect(() => {
-    setEdar(c.edar_victim_id ?? "");
+    const saved = typeof window !== "undefined" ? window.localStorage.getItem(OFFICER_KEY) : null;
+    const resolved = deriveJurisdictionDefaults(c, saved);
+    setOfficer(resolved.defaultOfficerId);
+    setEdar(resolved.defaultEdarId);
+    setStatus("idle");
     setMsg(null);
-  }, [c.case_id, c.edar_victim_id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.case_id, c.jurisdiction_ps_code, c.edar_victim_id]);
+
+  // Alt+A focuses the primary Approve eDAR victim ID pill (ACCESSIBILITY.md §5.1)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        submitBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
+    if (busyRef.current) return;
+    const cleanOfficer = officer.trim();
+    const cleanEdar = edar.trim();
+    if (!cleanOfficer || !cleanEdar) return;
+
+    busyRef.current = true;
+    setStatus("approving");
     setMsg(null);
     try {
-      window.localStorage.setItem(OFFICER_KEY, officer);
+      window.localStorage.setItem(OFFICER_KEY, cleanOfficer);
       const res = await apiPost<PMRahatPreAuthCase>(
         `/api/v1/pm-rahat/${encodeURIComponent(c.case_id)}/police-approve`,
-        { sho_officer_id: officer, edar_victim_id: edar, verification_note: note || undefined },
+        {
+          sho_officer_id: cleanOfficer,
+          edar_victim_id: cleanEdar,
+        },
         true,
       );
-      setMsg({ ok: true, text: `Approved · status ${res?.case_status ?? "updated"}` });
+      setStatus("approved");
+      setMsg({
+        ok: true,
+        text: `Approved · ₹1,50,000 NHA TMS 2.0 unlocked (${res?.case_status?.replace(/_/g, " ").toLowerCase() ?? "verified"})`,
+      });
       if (res?.case_id) onApproved(res);
     } catch (err) {
+      setStatus("idle");
       setMsg({ ok: false, text: describeError(err) });
     } finally {
-      setBusy(false);
+      busyRef.current = false;
     }
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" aria-label="Approve eDAR victim ID">
-      <label className="text-sm text-ink-2">
-        SHO officer ID
-        <input required value={officer} onChange={(e) => setOfficer(e.target.value)} placeholder="OD-POL-SHO-…" className={input} />
-      </label>
-      <label className="text-sm text-ink-2">
-        eDAR victim ID
-        <input required value={edar} onChange={(e) => setEdar(e.target.value)} placeholder="EDAR-OD-…" className={input} />
-      </label>
-      <label className="text-sm text-ink-2 sm:col-span-2">
-        Verification note (optional)
-        <input value={note} onChange={(e) => setNote(e.target.value)} className={input.replace("font-mono ", "")} />
-      </label>
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <Pill type="submit" tone="primary" disabled={busy || !officer || !edar} icon={<BadgeCheck size={16} strokeWidth={1.75} aria-hidden />}>
-          {busy ? "Approving…" : "Approve eDAR victim ID"}
-        </Pill>
-        {msg ? <span role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-sealed" : "text-p1"}`}>{msg.text}</span> : null}
+    <form onSubmit={submit} aria-label="Approve eDAR victim ID" className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[180px] flex-1">
+          <label htmlFor="sho-officer-id" className="block text-xs font-medium text-ink-2">
+            SHO ID ({defaults.districtCode})
+          </label>
+          <input
+            id="sho-officer-id"
+            required
+            value={officer}
+            onChange={(e) => setOfficer(e.target.value)}
+            placeholder={`OD-POL-SHO-${defaults.districtCode}-014`}
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div className="min-w-[180px] flex-1">
+          <label htmlFor="sho-edar-victim-id" className="block text-xs font-medium text-ink-2">
+            eDAR victim ID
+          </label>
+          <input
+            id="sho-edar-victim-id"
+            required
+            value={edar}
+            onChange={(e) => setEdar(e.target.value)}
+            placeholder={defaults.defaultEdarId}
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <button
+          ref={submitBtnRef}
+          type="submit"
+          disabled={status === "approving" || !officer.trim() || !edar.trim() || !quorumMet}
+          aria-busy={status === "approving"}
+          className={SKY_SUBMIT_PILL}
+        >
+          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+            <BadgeCheck {...ICON} />
+            <span>Approve eDAR victim ID</span>
+          </span>
+          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+            <BadgeCheck {...ICON} />
+            <span>Signing eDAR leaf…</span>
+          </span>
+          <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
+            <BadgeCheck {...ICON} />
+            <span>{status === "approving" ? "Signing eDAR leaf…" : "Approve eDAR victim ID"}</span>
+          </span>
+        </button>
+
+        <PillLink
+          href={apiUrl(`/api/v1/incidents/${encodeURIComponent(c.incident_id)}/bsa63.pdf`)}
+          external
+          tone="chip"
+          size="md"
+          icon={<FileDown {...ICON} />}
+        >
+          BSA Sec 63 PDF
+        </PillLink>
       </div>
+
+      {!quorumMet ? (
+        <p className="text-xs font-medium text-p2">
+          Held under R-05: requires at least 2 orthogonal physical crash sources before 1-tap approval.
+        </p>
+      ) : null}
+
+      {msg ? (
+        <p
+          role={msg.ok ? "status" : "alert"}
+          className={`text-xs font-medium ${msg.ok ? "text-sealed" : "text-p1"}`}
+        >
+          {msg.text}
+        </p>
+      ) : null}
     </form>
   );
 }

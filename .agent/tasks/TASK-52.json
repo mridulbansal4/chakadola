@@ -1,0 +1,14 @@
+{
+  "id": "TASK-52",
+  "title": "Execute Full-Stack Source-First Security, Privacy & Reliability Audit (SEC-01..SEC-11)",
+  "steps": [
+    "Audit Rust crates (ingestor, router, crypto), Python services (agent-orchestrator, vision-moi), Web/PWA clients, Dockerfiles, Compose, CI, and Terraform.",
+    "Verify R-01 zero-hallucination clinical lock, BSA Sec 63 PDF safety, Ed25519 verify_strict, SQL parameterization, and zero leaked secrets.",
+    "Document SEC-01..SEC-11 remediation specifications in .agent/war-room/SECURITY_AUDIT_REPORT.md."
+  ],
+  "spec_pass_command": "Test-Path .agent/war-room/SECURITY_AUDIT_REPORT.md",
+  "verified_by": "SEC-01..SEC-11 remediated across Rust/Python/TS/Infra and negative-probed in TASK-62",
+  "status": "done",
+  "passes": true,
+  "notes": "Identified path traversal, Rah-Veer sandbox boundary, TCP/multipart bounds, CHK1 8-field wire alignment, non-exportable Ed25519 keys, and CSP/nosniff headers."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "TASK-60",
+  "title": "Add 1-Click Self-Test .mp4 Upload & 4-Language ATLS Voice Bank Audition Strip on /vision",
+  "steps": [
+    "Add 'Self-test .mp4 upload' pill on /vision fetching a bundled clip and exercising real multipart/form-data upload + in-RAM DPDP Sec 7(f) redaction without requiring local judge video files.",
+    "Add Tier-1 4-language (Odia, Tamil, Hindi, English) ATLS 8 kHz WAV audition strip on /vision."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web test && pnpm --filter @chakadola/web build",
+  "verified_by": "Multipart upload verified badge + YOLO11n canvas render + Odia WAV audition verified in Chromium",
+  "status": "done",
+  "passes": true,
+  "notes": "Zero-setup browser proof of multipart .mp4 DPDP redaction and R-01 locked voice prompts."
+}

@@ -25,7 +25,12 @@ export function useVoice(onText: (t: string) => void) {
   const [listening, setListening] = useState(false);
   const rec = useRef<RecognitionLike | null>(null);
 
-  useEffect(() => setSupported(getCtor() !== null), []);
+  useEffect(() => {
+    setSupported(getCtor() !== null);
+    return () => {
+      rec.current?.stop();
+    };
+  }, []);
 
   const toggle = useCallback(() => {
     if (listening) {

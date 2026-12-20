@@ -1,44 +1,254 @@
+"use client";
+import { Check, CheckCircle2, Droplets, Search, X, XCircle } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { capabilityOf, CAPABILITY_LABEL, type Capability } from "@/lib/hospitals";
+import { capabilityOf, type Capability } from "@/lib/hospitals";
 import type { HospitalState } from "@/lib/seed";
+import type { BloodUnits } from "./use-mesh-data";
 
 const TONE: Record<Capability, BadgeTone> = { ready: "ready", degraded: "urgent", down: "critical" };
+const SHORT_STATUS: Record<Capability, string> = {
+  ready: "TPL ready",
+  degraded: "Partial",
+  down: "Bypass",
+};
 
-/** Accessible tabular twin of the hospital map layer. */
-export function HospitalList({ hospitals }: { hospitals: HospitalState[] }) {
+type HospitalFilter = "all" | "level1" | "ct_neuro" | "pm_rahat";
+
+function formatTierLabel(tier: string): string {
+  switch (tier) {
+    case "LEVEL_1":
+      return "Level 1";
+    case "LEVEL_2":
+      return "Level 2";
+    case "LEVEL_3":
+      return "Level 3";
+    case "LEVEL_4_CHC":
+      return "CHC bay";
+    default:
+      return tier.replace(/_/g, " ").toLowerCase();
+  }
+}
+
+/** Accessible searchable & filterable CoERS TPL + e-RaktKosh hospital capability matrix. */
+export function HospitalList({
+  hospitals,
+  bloodByFacility = {},
+  optimalHfrId = null,
+  pitstopHfrId = null,
+}: {
+  hospitals: HospitalState[];
+  bloodByFacility?: Record<string, BloodUnits>;
+  optimalHfrId?: string | null;
+  pitstopHfrId?: string | null;
+}) {
+  const [filter, setFilter] = useState<HospitalFilter>("all");
+  const [query, setQuery] = useState("");
+
+  const counts = useMemo(
+    () => ({
+      all: hospitals.length,
+      level1: hospitals.filter((h) => h.tpl_tier === "LEVEL_1").length,
+      ct_neuro: hospitals.filter((h) => h.ct_functional && h.neurosurgeon_on_call).length,
+      pm_rahat: hospitals.filter((h) => h.pm_rahat_empanelled !== false).length,
+    }),
+    [hospitals],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return hospitals.filter((h) => {
+      if (filter === "level1" && h.tpl_tier !== "LEVEL_1") return false;
+      if (filter === "ct_neuro" && !(h.ct_functional && h.neurosurgeon_on_call)) return false;
+      if (filter === "pm_rahat" && h.pm_rahat_empanelled === false) return false;
+      if (!q) return true;
+      return (
+        h.name.toLowerCase().includes(q) ||
+        h.district.toLowerCase().includes(q) ||
+        h.hfr_id.toLowerCase().includes(q) ||
+        h.tpl_tier.toLowerCase().includes(q)
+      );
+    });
+  }, [hospitals, filter, query]);
+
+  const filterChips: ReadonlyArray<{ id: HospitalFilter; label: string; count: number }> = [
+    { id: "all", label: "All", count: counts.all },
+    { id: "level1", label: "Level 1 TPL", count: counts.level1 },
+    { id: "ct_neuro", label: "CT + Neuro", count: counts.ct_neuro },
+    { id: "pm_rahat", label: "PM-RAHAT", count: counts.pm_rahat },
+  ];
+
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Hospital capability table (scrolls horizontally)">
-      <h2 id="hosp-title" className="mb-2 text-[18px] font-semibold tracking-[-0.01em]">CoERS TPL capability</h2>
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="text-xs text-ink-muted">
-          <tr className="border-b border-hairline">
-            <th scope="col" className="py-2 pr-3 font-medium">Hospital</th>
-            <th scope="col" className="py-2 pr-3 font-medium">Tier</th>
-            <th scope="col" className="py-2 pr-3 font-medium">CT</th>
-            <th scope="col" className="py-2 pr-3 font-medium">Neuro</th>
-            <th scope="col" className="py-2 pr-3 font-medium">ICU vents</th>
-            <th scope="col" className="py-2 pr-3 font-medium">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {hospitals.map((h) => {
-            const cap = capabilityOf(h);
-            return (
-              <tr key={h.hfr_id} className="border-b border-hairline last:border-0">
-                <th scope="row" className="py-2 pr-3 font-medium text-ink">
-                  {h.name}
-                  <span className="block font-mono text-xs font-normal text-ink-muted">{h.hfr_id}{h.source === "seed" ? " · seed" : ""}</span>
-                </th>
-                <td className="py-2 pr-3 text-ink-2">{h.tpl_tier.replace("LEVEL_", "L").replace("_CHC", " CHC")}</td>
-                <td className="py-2 pr-3">{h.ct_functional ? "Up" : "Down"}</td>
-                <td className="py-2 pr-3">{h.neurosurgeon_on_call ? "On call" : "No"}</td>
-                <td className="py-2 pr-3 font-mono tabular">{h.icu_ventilators_free}</td>
-                <td className="py-2 pr-3"><Badge tone={TONE[cap]}>{CAPABILITY_LABEL[cap]}</Badge></td>
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="hosp-title" className="text-[17px] font-[540] tracking-[-0.01em] text-ink">
+            CoERS TPL &amp; e-RaktKosh capability
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            <span className="font-mono tabular text-ink-2">{filtered.length}</span> of{" "}
+            <span className="font-mono tabular">{hospitals.length}</span> ABDM HFR trauma bays on NH-16
+          </p>
+        </div>
+
+        <div className="relative w-full sm:w-60">
+          <Search
+            size={15}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search hospital or HFR…"
+            aria-label="Search NH-16 hospitals by name, district, or HFR ID"
+            className="h-9 w-full rounded-pill border border-hairline bg-surface-subtle pl-9 pr-8 text-base text-ink placeholder:text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:text-sm"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear hospital search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-pill p-1 text-ink-muted hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            >
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter hospitals by trauma capability">
+        {filterChips.map((chip) => {
+          const active = filter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilter(chip.id)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs font-medium outline-none transition-[transform,scale,background-color,color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                active ? "bg-action text-on-action" : "bg-chip text-ink hover:bg-surface-subtle"
+              }`}
+            >
+              <span>{chip.label}</span>
+              <span className="font-mono tabular opacity-75">{chip.count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        className="max-h-[460px] w-full min-w-0 overflow-x-auto overflow-y-auto overscroll-contain"
+        tabIndex={0}
+        role="region"
+        aria-labelledby="hosp-title"
+      >
+        <table className="w-full min-w-[620px] table-fixed border-collapse text-left text-sm">
+          <thead className="sticky top-0 z-10 bg-surface text-xs text-ink-muted">
+            <tr className="border-b border-hairline">
+              <th scope="col" className="w-[38%] py-3 pr-3 font-medium">Hospital</th>
+              <th scope="col" className="w-[13%] py-3 pr-2 font-medium">Tier</th>
+              <th scope="col" className="w-[10%] py-3 pr-2 font-medium">CT</th>
+              <th scope="col" className="w-[11%] py-3 pr-2 font-medium">Neuro</th>
+              <th scope="col" className="w-[9%] py-3 pr-2 text-right font-medium">Vents</th>
+              <th scope="col" className="w-[9%] py-3 pr-3 text-right font-medium">O-neg</th>
+              <th scope="col" className="w-[10%] py-3 text-right font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-8 text-center text-sm text-ink-muted">
+                  No NH-16 facilities match the current filter.
+                </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ) : (
+              filtered.map((h) => {
+                const cap = capabilityOf(h);
+                const oNeg = bloodByFacility[h.hfr_id]?.o_neg_prbc_units ?? 0;
+                const isChc = h.tpl_tier === "LEVEL_4_CHC";
+                const isOptimal = optimalHfrId === h.hfr_id;
+                const isPitstop = pitstopHfrId === h.hfr_id;
+
+                return (
+                  <tr
+                    key={h.hfr_id}
+                    className={`border-b border-hairline last:border-0 transition-colors duration-150 ${
+                      isOptimal || isPitstop ? "bg-surface-subtle" : "hover:bg-surface-subtle"
+                    }`}
+                  >
+                    <th scope="row" className="py-3.5 pr-3 font-medium text-ink">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate">{h.name}</span>
+                        {isOptimal ? <Badge tone="info">Optimal</Badge> : null}
+                        {isPitstop ? <Badge tone="urgent">Pit-stop</Badge> : null}
+                      </div>
+                      <span className="mt-0.5 block truncate font-mono tabular text-xs font-normal text-ink-muted">
+                        {h.district} · {h.hfr_id}
+                      </span>
+                    </th>
+
+                    <td className="py-3.5 pr-2 whitespace-nowrap text-xs font-medium text-ink-2">
+                      {formatTierLabel(h.tpl_tier)}
+                    </td>
+
+                    <td className="py-3.5 pr-2 whitespace-nowrap">
+                      {isChc ? (
+                        <span className="text-xs text-ink-muted">Airway</span>
+                      ) : h.ct_functional ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-p3">
+                          <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                          Up
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-p1">
+                          <XCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                          Down
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="py-3.5 pr-2 whitespace-nowrap">
+                      {isChc ? (
+                        <span className="text-xs text-ink-muted">8m bay</span>
+                      ) : h.neurosurgeon_on_call ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-p3">
+                          <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                          Yes
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ink-muted">No</span>
+                      )}
+                    </td>
+
+                    <td className="py-3.5 pr-2 text-right font-mono tabular text-xs whitespace-nowrap text-ink">
+                      {isChc ? "—" : h.icu_ventilators_free}
+                    </td>
+
+                    <td className="py-3.5 pr-3 text-right whitespace-nowrap">
+                      <span className="inline-flex items-center justify-end gap-1 font-mono tabular text-xs font-medium text-ink">
+                        <Droplets
+                          size={12}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className={oNeg >= 2 ? "text-p1" : "text-ink-muted"}
+                        />
+                        {oNeg}
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 text-right whitespace-nowrap">
+                      <Badge tone={TONE[cap]}>{SHORT_STATUS[cap]}</Badge>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

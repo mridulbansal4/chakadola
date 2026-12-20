@@ -79,6 +79,13 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
     if let Some(body) = req.sms_body.as_deref() {
         let m = sms_codec::decode(body)
             .map_err(|e| AppError::bad_request("CHK1_SMS_DECODE_ERROR", e.to_string()))?;
+        let server_now_ms = now_ms();
+        let server_now_s = server_now_ms / 1000;
+        let ts_ms = if m.unix_ts.abs_diff(server_now_s) <= 300 {
+            m.unix_ts.saturating_mul(1000)
+        } else {
+            server_now_ms
+        };
         return Ok(Normalised {
             channel: req
                 .transport_channel
@@ -94,7 +101,7 @@ fn normalise(req: &MobileSosRequest) -> Result<Normalised, AppError> {
                 0.0
             }),
             cancel_elapsed: m.flags & FLAG_CANCEL_WINDOW_ELAPSED != 0,
-            ts_ms: m.unix_ts.saturating_mul(1000),
+            ts_ms,
             from_sms: true,
         });
     }

@@ -11,8 +11,6 @@ x-common-env: &common-env
   ORCHESTRATOR_URL: http://orchestrator:8080
   NEXT_PUBLIC_ORCHESTRATOR_API_URL: http://orchestrator:8080
   NEXT_PUBLIC_RAKSHAK_PWA_URL: http://localhost:3001
-  DATABASE_URL: postgresql://chakadola_app:change_me_local_dev_only@postgis:5432/chakadola_postgis
-  CHAKADOLA_NODE_ED25519_SEED_HEX: ${CHAKADOLA_NODE_ED25519_SEED_HEX:-0000000000000000000000000000000000000000000000000000000000000000}
 
 services:
   postgis:
@@ -21,7 +19,7 @@ services:
       POSTGRES_DB: chakadola_postgis
       POSTGRES_USER: chakadola_app
       POSTGRES_PASSWORD: change_me_local_dev_only
-    ports: ["${POSTGIS_HOST_PORT:-5432}:5432"]
+    ports: ["127.0.0.1:${POSTGIS_HOST_PORT:-5432}:5432"]
     volumes:
       - ./db/migrations/0001_chakadola_core.sql:/docker-entrypoint-initdb.d/0001_chakadola_core.sql:ro
       - ./db/seed/0002_seed_odisha_nh16.sql:/docker-entrypoint-initdb.d/0002_seed_odisha_nh16.sql:ro
@@ -37,27 +35,31 @@ services:
     environment:
       <<: *common-env
       CHAKADOLA_INGESTOR_BIND: 0.0.0.0:8081
-    ports: ["8081:8081", "9140:9140"]
+    ports: ["127.0.0.1:8081:8081", "127.0.0.1:9140:9140"]
 
   router:
     build: { context: ., dockerfile: crates/chakadola-router/Dockerfile }
     environment:
       <<: *common-env
       CHAKADOLA_ROUTER_CRYPTO_BIND: 0.0.0.0:8082
-    ports: ["8082:8082"]
+      CHAKADOLA_NODE_ED25519_SEED_HEX: ${CHAKADOLA_NODE_ED25519_SEED_HEX:-0000000000000000000000000000000000000000000000000000000000000000}
+    ports: ["127.0.0.1:8082:8082"]
 
   vision:
     build: { context: ., dockerfile: services/vision-moi/Dockerfile }
     environment:
       <<: *common-env
       VISION_MOI_BIND: 0.0.0.0:8083
-    ports: ["8083:8083"]
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    ports: ["127.0.0.1:8083:8083"]
 
   orchestrator:
     build: { context: ., dockerfile: services/agent-orchestrator/Dockerfile }
     environment:
       <<: *common-env
       AGENT_ORCHESTRATOR_BIND: 0.0.0.0:8080
+      DATABASE_URL: postgresql://chakadola_app:change_me_local_dev_only@postgis:5432/chakadola_postgis
+    tmpfs: ["/tmp:size=128m,mode=1777"]
     ports: ["8080:8080"]
     depends_on:
       postgis: { condition: service_healthy }

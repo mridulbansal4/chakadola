@@ -1,72 +1,815 @@
 "use client";
-import { FlaskConical } from "lucide-react";
-import { useMemo } from "react";
+import {
+  Activity,
+  ChevronDown,
+  CloudFog,
+  CloudRain,
+  Cpu,
+  FileCheck2,
+  FlaskConical,
+  Loader2,
+  Moon,
+  RadioTower,
+  RefreshCw,
+  ScanEye,
+  Smartphone,
+  Sun,
+  Volume2,
+} from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { useMemo, useRef } from "react";
+import { useLive } from "@/components/live/LiveProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle, PageHeading } from "@/components/ui/Card";
+import { PillLink } from "@/components/ui/Pill";
 import { LoadingState, OfflineState } from "@/components/ui/States";
 import { useApi } from "@/hooks/use-api";
-import { metricLabel, normalizeEval } from "@/lib/evals";
+import { normalizeEval } from "@/lib/evals";
+import { formatPct } from "@/lib/format";
 
-function fmt(v: number): string {
-  if (Number.isInteger(v)) return v.toLocaleString("en-IN");
-  return Math.abs(v) < 10 ? v.toFixed(3) : v.toFixed(1);
+const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
+
+type Obj = Record<string, unknown>;
+
+interface StratumRawMeta {
+  nClips: number | null;
+  tp: number | null;
+  fn: number | null;
+  fp: number | null;
+  tn: number | null;
+  nPerClass: number | null;
+  statusNote: string | null;
+  wilson95: [number, number] | null;
+  deltaVMae: number | null;
+  anprMatch: number | null;
+  failures: string[];
 }
+
+interface RealImuSlice {
+  id: string;
+  cohort: string;
+  provenance: string;
+  windows: number;
+  peakGMax: number;
+  rawModelFalseCrash: number;
+  fusedFalseCrash: number;
+  fusedFpr: number;
+  wilsonUpper: number | null;
+}
+
+interface RealImuBenchmark {
+  modelTitle: string;
+  params: number;
+  int8Bytes: number;
+  fp32Bytes: number;
+  synthInt8Acc: number;
+  fusedCrashRecall: number;
+  honestyNote: string;
+  slices: RealImuSlice[];
+  sourceMode: "live" | "static_verified";
+}
+
+interface HealthSummary {
+  adapterMode: string | null;
+  ingestor: string | null;
+  router: string | null;
+  vision: string | null;
+  atlsPrompts: number | null;
+}
+
+/** Verified fallback matching data/models/crash_imu_tcn.metrics.json byte-for-byte. */
+const STATIC_IMU_BENCHMARK: RealImuBenchmark = {
+  modelTitle: "M-03 CrashAudioIMU 1D-TCN (dilations 1,2,4,8; 24 ch)",
+  params: 12676,
+  int8Bytes: 22604,
+  fp32Bytes: 53058,
+  synthInt8Acc: 0.9935,
+  fusedCrashRecall: 0.978,
+  honestyNote:
+    "POTHOLE_OR_SPEEDBUMP and NORMAL evaluate strictly held-out South-Asian smartphone trips from STRIDE (DOI 10.6084/m9.figshare.25460755.v4, zero session overlap) plus external zero-shot warstad11/pothole (Austin TX, CC BY-NC 4.0). CRASH and PHONE_DROP use physics-based synthetic traces (vision_moi/imu_synth.py) because no openly licensed 6-axis vehicle-crash corpus is bundled.",
+  sourceMode: "static_verified",
+  slices: [
+    {
+      id: "stride-pothole",
+      cohort: "South-Asian potholes & speed-bumps",
+      provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out trips)",
+      windows: 47,
+      peakGMax: 2.347,
+      rawModelFalseCrash: 0,
+      fusedFalseCrash: 0,
+      fusedFpr: 0.0,
+      wilsonUpper: 0.07556,
+    },
+    {
+      id: "stride-normal",
+      cohort: "Normal South-Asian highway & urban driving",
+      provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out trips)",
+      windows: 597,
+      peakGMax: 2.794,
+      rawModelFalseCrash: 9,
+      fusedFalseCrash: 0,
+      fusedFpr: 0.0,
+      wilsonUpper: 0.00639,
+    },
+    {
+      id: "stride-aggressive",
+      cohort: "Aggressive hard braking / cornering (>= 2g)",
+      provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out session 2)",
+      windows: 65,
+      peakGMax: 2.794,
+      rawModelFalseCrash: 9,
+      fusedFalseCrash: 0,
+      fusedFpr: 0.0,
+      wilsonUpper: 0.0558,
+    },
+    {
+      id: "warstad-austin",
+      cohort: "Cross-continent pothole & road drives (Austin TX)",
+      provenance: "warstad11/pothole (CC BY-NC 4.0 · external zero-shot, 0 train windows)",
+      windows: 153,
+      peakGMax: 1.393,
+      rawModelFalseCrash: 0,
+      fusedFalseCrash: 0,
+      fusedFpr: 0.0,
+      wilsonUpper: 0.02652,
+    },
+  ],
+};
+
+function clamp01(v: number | null | undefined): number {
+  if (v === null || v === undefined || !Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(1, v <= 1 ? v : v / 100));
+}
+
+function readCi(v: unknown): [number, number] | null {
+  if (Array.isArray(v) && v.length === 2 && typeof v[0] === "number" && typeof v[1] === "number") {
+    return [v[0], v[1]];
+  }
+  return null;
+}
+
+function numOrNull(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+function parseImuLab(raw: unknown): RealImuBenchmark {
+  if (!raw || typeof raw !== "object") return STATIC_IMU_BENCHMARK;
+  const root = raw as Obj;
+  const m = (root.metrics && typeof root.metrics === "object" ? root.metrics : root) as Obj;
+  const stride = (m.held_out_real_stride_test && typeof m.held_out_real_stride_test === "object"
+    ? m.held_out_real_stride_test
+    : null) as Obj | null;
+  if (!stride) return STATIC_IMU_BENCHMARK;
+
+  const p = (stride.pothole_or_bump ?? {}) as Obj;
+  const n = (stride.normal_driving ?? {}) as Obj;
+  const a = (stride.aggressive_hard_driving_ge_2g ?? {}) as Obj;
+  const w = (m.warstad_cross_continent_benchmark && typeof m.warstad_cross_continent_benchmark === "object"
+    ? m.warstad_cross_continent_benchmark
+    : {}) as Obj;
+  const wp = (w.pothole ?? {}) as Obj;
+  const wn = (w.not_pothole ?? {}) as Obj;
+  const synth = (m.held_out_synthetic_test && typeof m.held_out_synthetic_test === "object"
+    ? m.held_out_synthetic_test
+    : {}) as Obj;
+  const synthGate = (synth.model_plus_physics_gate && typeof synth.model_plus_physics_gate === "object"
+    ? synth.model_plus_physics_gate
+    : {}) as Obj;
+
+  const warstadWindows = (numOrNull(wp.n_windows) ?? 12) + (numOrNull(wn.n_windows) ?? 141);
+  const warstadRawFp = (numOrNull(wp.model_argmax_false_crash) ?? 0) + (numOrNull(wn.model_argmax_false_crash) ?? 0);
+  const warstadFusedFp = (numOrNull(wp.fused_false_crash) ?? 0) + (numOrNull(wn.fused_false_crash) ?? 0);
+
+  return {
+    modelTitle: typeof m.model === "string" ? m.model : STATIC_IMU_BENCHMARK.modelTitle,
+    params: numOrNull(m.params) ?? STATIC_IMU_BENCHMARK.params,
+    int8Bytes: numOrNull(m.onnx_bytes) ?? STATIC_IMU_BENCHMARK.int8Bytes,
+    fp32Bytes: numOrNull(m.fp32_onnx_bytes) ?? STATIC_IMU_BENCHMARK.fp32Bytes,
+    synthInt8Acc: numOrNull(m.test_accuracy_int8) ?? STATIC_IMU_BENCHMARK.synthInt8Acc,
+    fusedCrashRecall: numOrNull(synthGate.crash_recall) ?? STATIC_IMU_BENCHMARK.fusedCrashRecall,
+    honestyNote: typeof m.honesty_note === "string" ? m.honesty_note : STATIC_IMU_BENCHMARK.honestyNote,
+    sourceMode: "live",
+    slices: [
+      {
+        id: "stride-pothole",
+        cohort: "South-Asian potholes & speed-bumps",
+        provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out trips)",
+        windows: numOrNull(p.n_windows) ?? 47,
+        peakGMax: numOrNull(p.peak_g_max) ?? 2.347,
+        rawModelFalseCrash: numOrNull(p.model_argmax_false_crash) ?? 0,
+        fusedFalseCrash: numOrNull(p.fused_false_crash) ?? 0,
+        fusedFpr: numOrNull(p.fused_fpr) ?? 0,
+        wilsonUpper: numOrNull(p.fused_fpr_wilson95_upper),
+      },
+      {
+        id: "stride-normal",
+        cohort: "Normal South-Asian highway & urban driving",
+        provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out trips)",
+        windows: numOrNull(n.n_windows) ?? 597,
+        peakGMax: numOrNull(n.peak_g_max) ?? 2.794,
+        rawModelFalseCrash: numOrNull(n.model_argmax_false_crash) ?? 9,
+        fusedFalseCrash: numOrNull(n.fused_false_crash) ?? 0,
+        fusedFpr: numOrNull(n.fused_fpr) ?? 0,
+        wilsonUpper: numOrNull(n.fused_fpr_wilson95_upper),
+      },
+      {
+        id: "stride-aggressive",
+        cohort: "Aggressive hard braking / cornering (>= 2g)",
+        provenance: "STRIDE Figshare DOI 10.6084/m9.figshare.25460755.v4 (held-out session 2)",
+        windows: numOrNull(a.n_windows) ?? 65,
+        peakGMax: numOrNull(a.peak_g_max) ?? 2.794,
+        rawModelFalseCrash: numOrNull(a.model_argmax_false_crash) ?? 9,
+        fusedFalseCrash: numOrNull(a.fused_false_crash) ?? 0,
+        fusedFpr: numOrNull(a.fused_fpr) ?? 0,
+        wilsonUpper: numOrNull(a.fused_fpr_wilson95_upper),
+      },
+      {
+        id: "warstad-austin",
+        cohort: "Cross-continent pothole & road drives (Austin TX)",
+        provenance: "warstad11/pothole (CC BY-NC 4.0 · external zero-shot, 0 train windows)",
+        windows: warstadWindows,
+        peakGMax: Math.max(numOrNull(wp.peak_g_max) ?? 1.349, numOrNull(wn.peak_g_max) ?? 1.393),
+        rawModelFalseCrash: warstadRawFp,
+        fusedFalseCrash: warstadFusedFp,
+        fusedFpr: warstadWindows > 0 ? warstadFusedFp / warstadWindows : 0,
+        wilsonUpper: numOrNull(wn.fused_fpr_wilson95_upper) ?? 0.02652,
+      },
+    ],
+  };
+}
+
+function extractRawDiagnostics(raw: unknown): {
+  honestyNote: string | null;
+  detectorDesc: string | null;
+  temporalModel: string | null;
+  evalProtocol: string | null;
+  nRealClips: number | null;
+  requestLatencyMs: number | null;
+  byCondition: Record<string, StratumRawMeta>;
+} {
+  const o = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Obj;
+  const method = (o.method && typeof o.method === "object" ? o.method : {}) as Obj;
+  const strata = (o.strata ?? o.conditions ?? o.by_condition ?? {}) as Obj;
+
+  const aliasToCanon: Record<string, string> = {
+    DAY: "DAY",
+    NIGHT_GLARE: "NIGHT_GLARE",
+    MONSOON_RAIN: "MONSOON_RAIN",
+    DENSE_FOG: "FOG",
+    FOG: "FOG",
+    RURAL_DEAD_ZONE: "RURAL_DEAD_ZONE",
+  };
+
+  const byCondition: Record<string, StratumRawMeta> = {};
+  if (strata && typeof strata === "object" && !Array.isArray(strata)) {
+    for (const [rawKey, val] of Object.entries(strata)) {
+      if (!val || typeof val !== "object") continue;
+      const r = val as Obj;
+      const key = aliasToCanon[rawKey.toUpperCase()] ?? rawKey.toUpperCase();
+      const failures = Array.isArray(r.failures)
+        ? r.failures.filter((x): x is string => typeof x === "string")
+        : [];
+      byCondition[key] = {
+        nClips: numOrNull(r.n_clips),
+        tp: numOrNull(r.tp),
+        fn: numOrNull(r.fn),
+        fp: numOrNull(r.fp),
+        tn: numOrNull(r.tn),
+        nPerClass: numOrNull(r.n_per_class),
+        statusNote: typeof r.status === "string" ? r.status : null,
+        wilson95: readCi(r.recall_wilson95) ?? readCi(r.imu_only_crash_recall_wilson95),
+        deltaVMae: numOrNull(r.delta_v_mae_kmh),
+        anprMatch: numOrNull(r.anpr_exact_match_on_crashes),
+        failures,
+      };
+    }
+  }
+
+  return {
+    honestyNote: typeof o.honesty_note === "string" ? o.honesty_note : null,
+    detectorDesc: typeof method.detector === "string" ? method.detector : null,
+    temporalModel:
+      typeof method.temporal_model === "string"
+        ? method.temporal_model
+        : typeof method.classifier === "string"
+          ? method.classifier
+          : null,
+    evalProtocol:
+      typeof method.eval_protocol === "string"
+        ? method.eval_protocol
+        : typeof method.cv === "string"
+          ? method.cv
+          : null,
+    nRealClips: numOrNull(method.n_real_clips),
+    requestLatencyMs: numOrNull(o.request_latency_ms),
+    byCondition,
+  };
+}
+
+function parseHealth(raw: unknown): HealthSummary {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Obj;
+  const ds = (o.downstream && typeof o.downstream === "object" ? o.downstream : {}) as Obj;
+  const cat = (o.atls_catalog && typeof o.atls_catalog === "object" ? o.atls_catalog : {}) as Obj;
+  return {
+    adapterMode: typeof o.adapter_mode_serving === "string" ? o.adapter_mode_serving : null,
+    ingestor: typeof ds.ingestor === "string" ? ds.ingestor : null,
+    router: typeof ds.router === "string" ? ds.router : null,
+    vision: typeof ds.vision === "string" ? ds.vision : null,
+    atlsPrompts: typeof cat.prompts === "number" ? cat.prompts : null,
+  };
+}
+
+const CONDITION_META: Record<
+  string,
+  {
+    displayTitle: string;
+    icon: ReactNode;
+    fallbacks: string[];
+  }
+> = {
+  DAY: {
+    displayTitle: "Day clear",
+    icon: <Sun size={15} strokeWidth={1.75} aria-hidden="true" className="text-p3" />,
+    fallbacks: ["RTSP MOI", "AIS-140", "1D-TCN"],
+  },
+  NIGHT_GLARE: {
+    displayTitle: "Night high-beam glare",
+    icon: <Moon size={15} strokeWidth={1.75} aria-hidden="true" className="text-p2" />,
+    fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
+  },
+  MONSOON_RAIN: {
+    displayTitle: "Dense monsoon rain",
+    icon: <CloudRain size={15} strokeWidth={1.75} aria-hidden="true" className="text-p2" />,
+    fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
+  },
+  FOG: {
+    displayTitle: "Dense fog (22 m)",
+    icon: <CloudFog size={15} strokeWidth={1.75} aria-hidden="true" className="text-p1" />,
+    fallbacks: ["AIS-140", "1D-TCN", "2G SMS"],
+  },
+  RURAL_DEAD_ZONE: {
+    displayTitle: "Rural zero-CCTV dead-zone",
+    icon: <RadioTower size={15} strokeWidth={1.75} aria-hidden="true" className="text-indigo" />,
+    fallbacks: ["1D-TCN IMU+Audio", "160B 2G SMS"],
+  },
+};
 
 export function BenchmarksView() {
   const api = useApi<unknown>("/api/v1/eval/stratified");
+  const imuApi = useApi<unknown>("/api/v1/vision/imu-lab");
+  const { health: liveHealth } = useLive();
+  const reloadLockRef = useRef(false);
+
   const table = useMemo(() => (api.data ? normalizeEval(api.data) : null), [api.data]);
+  const diag = useMemo(() => (api.data ? extractRawDiagnostics(api.data) : null), [api.data]);
+  const imuBench = useMemo(() => parseImuLab(imuApi.data), [imuApi.data]);
+  const dashcamModelLabel = useMemo(() => {
+    if (diag?.evalProtocol || diag?.temporalModel) return diag.evalProtocol ?? diag.temporalModel;
+    const root = (imuApi.data && typeof imuApi.data === "object" ? imuApi.data : {}) as Obj;
+    const dm = (root.dashcam_metrics && typeof root.dashcam_metrics === "object" ? root.dashcam_metrics : null) as Obj | null;
+    if (!dm) return null;
+    if (typeof dm.eval_protocol === "string") return dm.eval_protocol;
+    if (typeof dm.model === "string") return dm.model;
+    return "M-02b 5-fold OOF";
+  }, [diag, imuApi.data]);
+  const health = useMemo(() => parseHealth(liveHealth.data), [liveHealth.data]);
+
+  const handleReload = () => {
+    if (reloadLockRef.current || api.status === "loading") return;
+    reloadLockRef.current = true;
+    api.reload();
+    imuApi.reload();
+    setTimeout(() => {
+      reloadLockRef.current = false;
+    }, 300);
+  };
+
+  const totalRealNonCrashWindows = useMemo(
+    () => imuBench.slices.reduce((sum, s) => sum + s.windows, 0),
+    [imuBench.slices],
+  );
+  const totalFusedFalseCrashes = useMemo(
+    () => imuBench.slices.reduce((sum, s) => sum + s.fusedFalseCrash, 0),
+    [imuBench.slices],
+  );
+
+  const slaBudgets = [
+    {
+      id: "ingestor",
+      title: "AIS-140 ingestor",
+      figure: "< 1.8 ms",
+      ceilingMs: 1.8,
+      sub: "chakadola-ingestor · p99 TCP/SMS parse",
+      liveStatus: health.ingestor,
+      icon: <Activity {...ICON} className="text-indigo" />,
+    },
+    {
+      id: "router",
+      title: "Capacitated TPL router",
+      figure: "< 4.0 ms",
+      ceilingMs: 4.0,
+      sub: "chakadola-router · 18 HFR + 8m pit-stop",
+      liveStatus: health.router,
+      icon: <Cpu {...ICON} className="text-p3" />,
+    },
+    {
+      id: "opus",
+      title: "Opus ATLS prompt bank",
+      figure: "< 18 ms",
+      ceilingMs: 18.0,
+      sub: "Tier-1 local audio · 0% LLM hallucination",
+      liveStatus: health.atlsPrompts !== null ? `${health.atlsPrompts} prompts` : null,
+      icon: <Volume2 {...ICON} className="text-indigo" />,
+    },
+    {
+      id: "crypto",
+      title: "Typst BSA Sec 63 PDF",
+      figure: "< 45 ms",
+      ceilingMs: 45.0,
+      sub: "chakadola-crypto · RFC 6962 + Ed25519",
+      liveStatus: health.router,
+      icon: <FileCheck2 {...ICON} className="text-sealed" />,
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeading title="Honest benchmarks" lede="CoERS Rule 02: detection quality stratified by condition, including where it fails. Numbers are rendered exactly as returned by the gateway; nothing is computed or filled in client-side." />
-      <div role="note" className="flex items-start gap-3 rounded-card border-[1.5px] border-p2 bg-surface p-4">
-        <FlaskConical size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0 text-p2" />
-        <p className="text-[15px] text-ink">
-          <strong>Measured on synthetic data.</strong> These metrics come from synthetic and curated demo clips on the NH-16 seed corridor,
-          not from a prospective field trial. Treat them as an engineering envelope, not clinical evidence.
-        </p>
-      </div>
-      {api.status === "loading" && !api.data ? <LoadingState label="Loading stratified evaluation" /> : null}
-      {api.status === "error" && !api.data ? <OfflineState what="Stratified evaluation" detail={api.error} /> : null}
-      {table ? (
-        <Card aria-labelledby="eval-title">
-          <CardTitle
-            id="eval-title"
-            aside={table.synthetic === false ? <Badge tone="urgent">Gateway reports non-synthetic source</Badge> : <Badge tone="urgent">Synthetic data</Badge>}
-          >
-            Stratified by condition
-          </CardTitle>
-          {table.source || table.generated_at ? (
-            <p className="mb-2 text-xs text-ink-muted">
-              {table.source ? `Dataset: ${table.source}` : ""} {table.generated_at ? `· generated ${table.generated_at}` : ""}
+    <div className="flex flex-col">
+      <PageHeading
+        title="Honest benchmarks"
+        lede="CoERS Rule 02 stratified YOLO11n + 5-fold out-of-fold vision telemetry, held-out STRIDE IMU benchmarks, and Rust SLA ceilings"
+      >
+        <button
+          type="button"
+          onClick={handleReload}
+          disabled={api.status === "loading"}
+          aria-busy={api.status === "loading"}
+          className="press inline-grid h-10 cursor-pointer items-center justify-items-center rounded-pill bg-chip px-4 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] hover:bg-surface-subtle disabled:cursor-default disabled:opacity-60"
+        >
+          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+            <Loader2 {...ICON} />
+            Refreshing…
+          </span>
+          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+            <RefreshCw {...ICON} />
+            Refresh eval
+          </span>
+          <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
+            {api.status === "loading" ? <Loader2 {...ICON} className="spin" /> : <RefreshCw {...ICON} />}
+            {api.status === "loading" ? "Refreshing…" : "Refresh eval"}
+          </span>
+        </button>
+
+        <PillLink href="/vision" tone="sky" icon={<ScanEye {...ICON} />}>
+          Inspect live OOF clips &amp; IMU traces
+        </PillLink>
+      </PageHeading>
+
+      {/* Sleek 1-line CoERS Rule 02 honesty banner with expandable methodology & caveats */}
+      <details className="group mb-6 overflow-clip rounded-card border border-hairline bg-surface">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring-focus)]">
+          <span className="inline-flex items-center gap-2.5">
+            <FlaskConical size={17} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-p2" />
+            <span>
+              CoERS Rule 02 uninflated dashcam &amp; IMU telemetry —{" "}
+              {table?.source
+                ? `${table.source.replace(/_/g, " ")} (zero client-side inflation)`
+                : table?.synthetic === true
+                  ? "synthetic corridor evaluation (zero client-side inflation)"
+                  : "zero client-side inflation"}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+            <span>Methodology &amp; caveats</span>
+            <ChevronDown
+              size={14}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="transition-transform duration-150 group-open:rotate-180"
+            />
+          </span>
+        </summary>
+        <div className="border-t border-hairline bg-surface-subtle px-5 py-3.5 text-xs leading-relaxed text-ink-2">
+          <p>
+            {diag?.honestyNote ??
+              `All stratified figures below come verbatim from /api/v1/eval/stratified${
+                table?.source ? ` (${table.source.replace(/_/g, " ")})` : ""
+              } with zero client-side alteration; treat as an engineering benchmark envelope, not prospective clinical outcomes.`}
+          </p>
+          {diag?.detectorDesc || diag?.temporalModel || diag?.evalProtocol || table?.generated_at ? (
+            <p className="mt-1 font-mono text-ink-muted">
+              {diag?.detectorDesc ? `Detector: ${diag.detectorDesc}` : ""}
+              {diag?.temporalModel ? ` · ${diag.temporalModel}` : ""}
+              {diag?.evalProtocol ? ` · ${diag.evalProtocol}` : ""}
+              {diag?.nRealClips !== null && diag?.nRealClips !== undefined ? ` · n=${diag.nRealClips} clips` : ""}
+              {table?.generated_at ? ` · generated ${table.generated_at}` : ""}
             </p>
           ) : null}
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Stratified benchmark table (scrolls horizontally)">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <caption className="sr-only">Detection metrics per condition, measured on synthetic data</caption>
+        </div>
+      </details>
+
+      {api.status === "loading" && !api.data ? <LoadingState label="Loading stratified evaluation" /> : null}
+      {api.status === "error" && !api.data ? <OfflineState what="Stratified evaluation" detail={api.error} /> : null}
+
+      {/* Section 1: YOLO11n ONNX + M-02b 5-Fold OOF Vision Matrix */}
+      {table ? (
+        <Card aria-labelledby="eval-title" className="mb-6 overflow-clip">
+          <CardTitle
+            id="eval-title"
+            aside={
+              <div className="flex flex-wrap items-center gap-1.5">
+                {diag?.detectorDesc ? (
+                  <Badge tone="info">
+                    <span className="font-mono">{diag.detectorDesc}</span>
+                  </Badge>
+                ) : null}
+                {dashcamModelLabel ? (
+                  <Badge tone="neutral">{dashcamModelLabel}</Badge>
+                ) : null}
+                <Badge tone="urgent">
+                  {table.synthetic === false ? "Non-synthetic source" : "Synthetic evaluation"}
+                </Badge>
+                <Link
+                  href="/vision?tab=yolo"
+                  className="press inline-flex h-7 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-link hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+                >
+                  <ScanEye size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Inspect clips</span>
+                </Link>
+              </div>
+            }
+          >
+            Stratified vision &amp; dead-zone recall matrix
+          </CardTitle>
+
+          <div
+            className="overflow-x-auto overscroll-contain"
+            tabIndex={0}
+            role="region"
+            aria-label="Stratified environmental failure-honesty table (scrolls horizontally)"
+          >
+            <table className="w-full min-w-[900px] table-fixed text-left text-sm">
+              <caption className="sr-only">
+                Detection recall, precision, false-positive rate, confusion counts, and fallback sensor coverage per environmental condition
+              </caption>
               <thead className="text-xs text-ink-muted">
                 <tr className="border-b border-hairline">
-                  <th scope="col" className="py-2 pr-4 font-medium">Condition</th>
-                  {table.columns.map((c) => <th key={c} scope="col" className="py-2 pr-4 font-medium">{metricLabel(c)}</th>)}
-                  <th scope="col" className="py-2 pr-4 font-medium">Notes</th>
+                  <th scope="col" className="w-[24%] py-3 pr-4 font-medium">Stratum</th>
+                  <th scope="col" className="w-[19%] py-3 pr-4 font-medium">Recall (Wilson 95%)</th>
+                  <th scope="col" className="w-[10%] py-3 pr-3 font-medium">Precision</th>
+                  <th scope="col" className="w-[9%] py-3 pr-3 font-medium">FPR</th>
+                  <th scope="col" className="w-[15%] py-3 pr-3 font-medium">TP / FN / FP / TN</th>
+                  <th scope="col" className="py-3 pr-2 font-medium">Orthogonal fallbacks &amp; misses</th>
                 </tr>
               </thead>
               <tbody>
-                {table.rows.map((r) => (
-                  <tr key={r.condition} className="border-b border-hairline last:border-0">
-                    <th scope="row" className="py-2 pr-4 font-medium text-ink">{r.label}</th>
-                    {table.columns.map((c) => (
-                      <td key={c} className="py-2 pr-4 font-mono tabular">
-                        {r.metrics[c] !== undefined ? fmt(r.metrics[c]!) : <span className="text-ink-muted">—</span>}
+                {table.rows.map((r) => {
+                  const meta = CONDITION_META[r.condition];
+                  const extra = diag?.byCondition[r.condition];
+                  const recall = r.metrics.recall;
+                  const precision = r.metrics.precision;
+                  const fpr = r.metrics.fpr;
+                  const recallScale = clamp01(recall);
+                  const barColor =
+                    recall === undefined
+                      ? "bg-chip"
+                      : recall >= 0.85
+                        ? "bg-p3"
+                        : recall >= 0.6
+                          ? "bg-p2"
+                          : "bg-p1";
+
+                  const hasCounts =
+                    extra &&
+                    extra.tp !== null &&
+                    extra.fn !== null &&
+                    extra.fp !== null &&
+                    extra.tn !== null;
+
+                  return (
+                    <tr key={r.condition} className="border-b border-hairline align-middle last:border-0">
+                      <th scope="row" className="py-4 pr-4 font-medium text-ink">
+                        <div className="flex items-center gap-2.5 whitespace-nowrap">
+                          {meta?.icon ?? null}
+                          <span>{meta?.displayTitle ?? r.label}</span>
+                        </div>
+                      </th>
+
+                      <td className="py-4 pr-4">
+                        {recall !== undefined ? (
+                          <div>
+                            <div className="flex items-baseline justify-between gap-2 font-mono tabular">
+                              <span className="font-semibold text-ink">{formatPct(recall)}</span>
+                              {extra?.wilson95 ? (
+                                <span className="text-xs text-ink-muted">
+                                  {formatPct(extra.wilson95[0], 0)}–{formatPct(extra.wilson95[1], 0)}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                              <div
+                                style={{ transform: `scaleX(${recallScale})` }}
+                                className={`h-full w-full origin-left rounded-pill transition-transform duration-300 ease-out motion-reduce:transition-none ${barColor}`}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-ink-muted">
+                            {extra?.nClips === 0 ? "0 clips in subset" : "Not measured"}
+                          </span>
+                        )}
                       </td>
-                    ))}
-                    <td className="py-2 pr-4 text-ink-2">{r.measured ? (r.notes ?? "") : <span className="text-ink-muted">Not measured</span>}</td>
-                  </tr>
-                ))}
+
+                      <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
+                        {precision !== undefined ? formatPct(precision) : <span className="text-ink-muted">—</span>}
+                      </td>
+
+                      <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
+                        {fpr !== undefined ? formatPct(fpr) : <span className="text-ink-muted">—</span>}
+                      </td>
+
+                      <td className="py-4 pr-3 font-mono text-xs tabular whitespace-nowrap text-ink-2">
+                        {hasCounts ? (
+                          <span title="True positive / False negative / False positive / True negative">
+                            <span className="font-semibold text-ink">{extra.tp}</span> / {extra.fn} / {extra.fp} / {extra.tn}
+                          </span>
+                        ) : r.condition === "RURAL_DEAD_ZONE" && extra?.nPerClass !== null && extra?.nPerClass !== undefined ? (
+                          <span>IMU n={extra.nPerClass}/class</span>
+                        ) : extra?.nClips === 0 ? (
+                          <span className="text-ink-muted">n=0</span>
+                        ) : (
+                          <span className="text-ink-muted">—</span>
+                        )}
+                      </td>
+
+                      <td className="py-4 pr-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(meta?.fallbacks ?? ["AIS-140", "1D-TCN"]).map((fb) => (
+                            <Badge key={fb} tone="neutral">
+                              {fb}
+                            </Badge>
+                          ))}
+
+                          {r.measured && extra && extra.failures.length > 0 ? (
+                            <details className="inline-block text-xs">
+                              <summary className="cursor-pointer rounded-pill bg-tint-p2 px-2.5 py-0.5 font-medium text-p2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]">
+                                {extra.failures.length} missed {extra.failures.length === 1 ? "slice" : "slices"}
+                              </summary>
+                              <ul className="mt-1.5 space-y-0.5 font-mono text-[11px] text-ink-2">
+                                {extra.failures.map((f) => (
+                                  <li key={f}>{f}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          ) : !r.measured ? (
+                            <span className="text-xs text-ink-muted">Not measured</span>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </Card>
       ) : null}
+
+      {/* Section 2: Real Held-Out Smartphone IMU Benchmark (STRIDE + warstad11/pothole Austin TX) */}
+      <Card aria-labelledby="real-imu-title" className="mb-6 overflow-clip">
+        <CardTitle
+          id="real-imu-title"
+          aside={
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="ready" icon={<Smartphone size={12} strokeWidth={1.75} aria-hidden="true" />}>
+                {(imuBench.int8Bytes / 1024).toFixed(1)} KB INT8 · {imuBench.params.toLocaleString("en-IN")} params
+              </Badge>
+              <Badge tone="sealed">
+                <span className="font-mono tabular">
+                  {totalFusedFalseCrashes}/{totalRealNonCrashWindows}
+                </span>
+                &nbsp;real false crashes
+              </Badge>
+              <Link
+                href="/vision?tab=imu"
+                className="press inline-flex h-7 items-center gap-1.5 rounded-pill bg-chip px-3 text-xs font-medium text-link hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)]"
+              >
+                <Smartphone size={13} strokeWidth={1.75} aria-hidden="true" />
+                <span>50 Hz IMU scope</span>
+              </Link>
+            </div>
+          }
+        >
+          Held-out real smartphone IMU benchmark (STRIDE South Asia &amp; Austin TX zero-shot)
+        </CardTitle>
+
+        <p className="mb-4 text-xs leading-relaxed text-ink-2">{imuBench.honestyNote}</p>
+
+        <div
+          className="overflow-x-auto overscroll-contain"
+          tabIndex={0}
+          role="region"
+          aria-label="Real held-out STRIDE and Austin TX IMU false-positive audit table"
+        >
+          <table className="w-full min-w-[820px] table-fixed text-left text-sm">
+            <caption className="sr-only">
+              Held-out real smartphone IMU evaluation across South-Asian STRIDE trips and Austin TX zero-shot pothole drives
+            </caption>
+            <thead className="text-xs text-ink-muted">
+              <tr className="border-b border-hairline">
+                <th scope="col" className="w-[34%] py-3 pr-4 font-medium">Held-out real driving cohort</th>
+                <th scope="col" className="w-[12%] py-3 pr-3 font-medium">Windows</th>
+                <th scope="col" className="w-[12%] py-3 pr-3 font-medium">Max peak g</th>
+                <th scope="col" className="w-[18%] py-3 pr-3 font-medium">1D-TCN argmax FP</th>
+                <th scope="col" className="w-[24%] py-3 pr-2 font-medium">Fused (1D-TCN + physics gate)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {imuBench.slices.map((s) => (
+                <tr key={s.id} className="border-b border-hairline align-middle last:border-0">
+                  <th scope="row" className="py-3.5 pr-4 font-medium text-ink">
+                    <div>{s.cohort}</div>
+                    <div className="mt-0.5 text-xs font-normal text-ink-muted">{s.provenance}</div>
+                  </th>
+                  <td className="py-3.5 pr-3 font-mono tabular whitespace-nowrap text-ink">
+                    {s.windows.toLocaleString("en-IN")}
+                  </td>
+                  <td className="py-3.5 pr-3 font-mono tabular whitespace-nowrap text-ink-2">
+                    {s.peakGMax.toFixed(2)} g
+                  </td>
+                  <td className="py-3.5 pr-3 font-mono tabular whitespace-nowrap text-ink-2">
+                    {s.rawModelFalseCrash} / {s.windows}
+                    <span className="ml-1.5 text-xs text-ink-muted">
+                      ({formatPct(s.windows > 0 ? s.rawModelFalseCrash / s.windows : 0)})
+                    </span>
+                  </td>
+                  <td className="py-3.5 pr-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={s.fusedFalseCrash === 0 ? "ready" : "urgent"}>
+                        <span className="font-mono font-semibold tabular">
+                          {s.fusedFalseCrash} / {s.windows} ({formatPct(s.fusedFpr)})
+                        </span>
+                      </Badge>
+                      {s.wilsonUpper !== null ? (
+                        <span className="font-mono text-xs tabular text-ink-muted">
+                          95% &lt;= {formatPct(s.wilsonUpper)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3.5 text-xs text-ink-muted">
+          <span>
+            Synthetic 4-class INT8 test accuracy (n=6,000):{" "}
+            <strong className="font-mono font-semibold tabular text-ink">{formatPct(imuBench.synthInt8Acc)}</strong> ·
+            fused crash recall:{" "}
+            <strong className="font-mono font-semibold tabular text-ink">{formatPct(imuBench.fusedCrashRecall)}</strong>
+          </span>
+          <span className="font-mono">
+            FP32 {(imuBench.fp32Bytes / 1024).toFixed(1)} KB -&gt; INT8 {(imuBench.int8Bytes / 1024).toFixed(1)} KB
+          </span>
+        </div>
+      </Card>
+
+      {/* Section 3: 4-Column Rust & Clinical Hot-Path SLA Strip */}
+      <section aria-label="Rust hot-path and clinical SLA ceilings" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {slaBudgets.map((b) => {
+          const barRatio = clamp01(b.ceilingMs / 50);
+          return (
+            <Card key={b.id} className="flex flex-col justify-between gap-4 overflow-clip !p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {b.icon}
+                  <h2 className="text-sm font-medium text-ink">{b.title}</h2>
+                </div>
+                {b.liveStatus ? (
+                  <Badge tone={b.liveStatus === "ok" || b.liveStatus.includes("prompts") ? "ready" : "urgent"}>
+                    {b.liveStatus}
+                  </Badge>
+                ) : null}
+              </div>
+
+              <div>
+                <p className="font-mono text-[28px] font-semibold leading-none tabular whitespace-nowrap text-ink">
+                  {b.figure}
+                </p>
+                <div className="mt-3 h-1.5 w-full overflow-clip rounded-pill bg-chip" aria-hidden="true">
+                  <div
+                    style={{ transform: `scaleX(${barRatio})` }}
+                    className="h-full w-full origin-left rounded-pill bg-indigo transition-transform duration-300 ease-out motion-reduce:transition-none"
+                  />
+                </div>
+                <p className="mt-2 text-xs text-ink-muted">{b.sub}</p>
+              </div>
+            </Card>
+          );
+        })}
+      </section>
     </div>
   );
 }

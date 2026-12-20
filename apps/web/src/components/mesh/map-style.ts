@@ -1,8 +1,12 @@
 import type { StyleSpecification } from "maplibre-gl";
 
-export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-/** Key-less style: plain token background + optional OSM raster. Corridor layers are added on top. */
+/**
+ * Key-less MapLibre v8 style: token-resolved canvas background + optional desaturated OSM raster.
+ * All CHAKADOLA corridor, Rakshak ring, ATCS wave, and TPL vector layers are mounted dynamically on top.
+ */
 export function baseStyle(background: string, night: boolean, tiles: boolean): StyleSpecification {
   return {
     version: 8,
@@ -23,8 +27,8 @@ export function baseStyle(background: string, night: boolean, tiles: boolean): S
         source: "osm",
         layout: { visibility: tiles ? "visible" : "none" },
         paint: night
-          ? { "raster-saturation": -0.8, "raster-brightness-max": 0.42, "raster-contrast": 0.1 }
-          : { "raster-saturation": -0.55, "raster-opacity": 0.9 },
+          ? { "raster-saturation": -0.85, "raster-brightness-max": 0.38, "raster-contrast": 0.14 }
+          : { "raster-saturation": -0.62, "raster-opacity": 0.86 },
       },
     ],
   };

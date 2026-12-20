@@ -6,8 +6,21 @@ import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Chakadola command console", template: "%s · Chakadola" },
-  description: "Golden-hour trauma orchestration console for the NH-16 Odisha corridor.",
+  title: { default: "CHAKADOLA (ଚକାଡୋଳା) · Golden-Hour Trauma OS", template: "%s · CHAKADOLA" },
+  description:
+    "Unblinking highway crash AI, CoERS TPL + e-RaktKosh survival routing, and <5-min PM-RAHAT cashless pre-authorization OS for Odisha & Bharat.",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  openGraph: {
+    title: "CHAKADOLA (ଚକାଡୋଳା) · Unblinking Golden-Hour Trauma OS",
+    description: "Autonomous Crash AI · CoERS TPL Trauma Routing · Golden-Hour PM-RAHAT Cashless Care",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+  },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

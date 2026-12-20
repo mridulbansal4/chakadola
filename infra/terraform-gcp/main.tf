@@ -17,7 +17,7 @@ locals {
   registry = "${var.region}-docker.pkg.dev/${var.project_id}/chakadola"
   services = {
     orchestrator = { image = "orchestrator", port = 8080, public = true }
-    ingestor     = { image = "ingestor", port = 8081, public = true }
+    ingestor     = { image = "ingestor", port = 8081, public = false }
     router       = { image = "router", port = 8082, public = false }
     vision       = { image = "vision", port = 8083, public = false }
     web          = { image = "web", port = 3000, public = true }
@@ -139,23 +139,44 @@ resource "google_cloud_run_v2_service" "svc" {
         name  = "GOOGLE_GENAI_USE_VERTEXAI"
         value = "true"
       }
-      env {
-        name = "CHAKADOLA_NODE_ED25519_SEED_HEX"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.secrets["node-ed25519-seed"].secret_id
-            version = "latest"
+      dynamic "env" {
+        for_each = each.key == "router" ? [1] : []
+        content {
+          name = "CHAKADOLA_NODE_ED25519_SEED_HEX"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.secrets["node-ed25519-seed"].secret_id
+              version = "latest"
+            }
           }
         }
       }
-      volume_mounts {
-        name       = "cloudsql"
-        mount_path = "/cloudsql"
+      dynamic "env" {
+        for_each = each.key == "orchestrator" ? [1] : []
+        content {
+          name = "DATABASE_URL"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.secrets["database-url"].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+      dynamic "volume_mounts" {
+        for_each = each.key == "orchestrator" ? [1] : []
+        content {
+          name       = "cloudsql"
+          mount_path = "/cloudsql"
+        }
       }
     }
-    volumes {
-      name = "cloudsql"
-      cloud_sql_instance { instances = [google_sql_database_instance.pg.connection_name] }
+    dynamic "volumes" {
+      for_each = each.key == "orchestrator" ? [1] : []
+      content {
+        name = "cloudsql"
+        cloud_sql_instance { instances = [google_sql_database_instance.pg.connection_name] }
+      }
     }
   }
   depends_on = [google_project_iam_member.runtime_roles]

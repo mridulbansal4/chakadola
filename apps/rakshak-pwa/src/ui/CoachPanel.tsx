@@ -1,4 +1,17 @@
-import { AlertTriangle, Check, Ear, HeartPulse, Mic, MicOff, RotateCcw, Server, Volume2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Ear,
+  HeartPulse,
+  Mic,
+  MicOff,
+  PhoneCall,
+  RotateCcw,
+  Server,
+  ShieldCheck,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { postVoiceTurn, type TriageAssessmentResponse } from '../api/client';
 import {
@@ -12,14 +25,16 @@ import {
   questionNumber,
   step,
   textFor,
+  type FsmNode,
   type FsmState,
   type Input,
   type Lang,
+  type QuestionNode,
 } from '../clinical/atls_offline';
 import { UUID_RE } from '../lib/env';
 import { playPrompt, prefetchVoicePack, type AudioTier } from '../voice/audio';
 import { listen, speechRecognitionAvailable } from '../voice/speech';
-import { Card, Pill } from './primitives';
+import { Badge, Button, Card, PillLink } from './primitives';
 import { t } from './strings';
 
 interface ServerMirror {
@@ -28,6 +43,29 @@ interface ServerMirror {
   res?: TriageAssessmentResponse;
   localNode: string;
   localPrompt: string;
+}
+
+const STEP_LABELS: Record<QuestionNode, string> = {
+  Q1_AIRWAY: 'Q1 Airway',
+  Q2_HEMORRHAGE: 'Q2 Bleeding',
+  Q3_UNCONSCIOUS: 'Q3 Consciousness',
+  Q4_ENTRAPPED: 'Q4 Entrapment',
+};
+
+function StepRail({ activeNode }: { activeNode: FsmNode | null }) {
+  const activeIdx = activeNode === null ? -1 : activeNode === 'DONE' ? QUESTION_ORDER.length : QUESTION_ORDER.indexOf(activeNode);
+  return (
+    <ol className="step-rail" aria-label="ATLS protocol checkpoints">
+      {QUESTION_ORDER.map((q, idx) => {
+        const state = activeIdx > idx ? 'done' : activeIdx === idx ? 'current' : 'upcoming';
+        return (
+          <li key={q} className={`step-pill ${state}`}>
+            <span className="mono">{idx + 1}.</span> {STEP_LABELS[q].slice(3)}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: boolean; incidentId: string | null }) {
@@ -48,7 +86,10 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
       abort.current = ac;
       for (const id of ids) {
         if (ac.signal.aborted) return;
-        setTier(await playPrompt(lang, id, ac.signal));
+        const resolved = await playPrompt(lang, id, ac.signal, (activeTier) => {
+          if (!ac.signal.aborted) setTier(activeTier);
+        });
+        if (!ac.signal.aborted) setTier(resolved);
       }
     },
     [lang],
@@ -99,95 +140,210 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
 
   if (!fsm) {
     return (
-      <Card title="Platinum-10 voice coach" icon={<HeartPulse size={18} strokeWidth={1.75} />}>
+      <div className="panel-stack">
         <PinnedHelmet lang={lang} />
-        <p className="muted">4 questions in fixed order: airway → bleeding → unconscious/head → trapped. Every word comes from the locked ATLS catalog — nothing is generated.</p>
-        <Pill variant="critical" className="field" lang={lang} onClick={() => {
-          const s = initialState();
-          setFsm(s);
-          setMirror(null);
-          void play(s.prompts);
-        }} data-testid="start-coach">
-          {t('start', lang)}
-        </Pill>
-        <CatalogNote pack={pack} />
-      </Card>
+        <Card tone="showcase">
+          <Card.Header>
+            <Card.Title icon={<HeartPulse size={18} strokeWidth={1.75} aria-hidden="true" />}>Platinum-10 voice coach</Card.Title>
+            <Badge variant="sealed" icon={<ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />}>
+              R-01 locked
+            </Badge>
+          </Card.Header>
+          <Card.Body>
+            <StepRail activeNode={null} />
+            <Card.Description>4 locked ATLS voice checkpoints — zero free-form AI.</Card.Description>
+            <div className="answers">
+              <Button
+                variant="danger"
+                size="field"
+                lang={lang}
+                haptic
+                onClick={() => {
+                  const s = initialState();
+                  setFsm(s);
+                  setMirror(null);
+                  void play(s.prompts);
+                }}
+                data-testid="start-coach"
+                icon={<HeartPulse size={22} strokeWidth={1.75} aria-hidden="true" />}
+              >
+                {t('start', lang)}
+              </Button>
+              <PillLink
+                variant="secondary"
+                size="field"
+                lang={lang}
+                haptic
+                href="tel:108"
+                data-testid="call-108-idle"
+                icon={<PhoneCall size={20} strokeWidth={1.75} aria-hidden="true" />}
+              >
+                {t('call108', lang)}
+              </PillLink>
+            </div>
+            <CatalogNote pack={pack} />
+          </Card.Body>
+        </Card>
+      </div>
     );
   }
 
   const done = fsm.node === 'DONE';
   return (
-    <div>
+    <div className="panel-stack">
       <PinnedHelmet lang={lang} />
-      <Card testId="coach-card">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="step" data-testid="coach-step">
-            {done ? 'Handover' : `${t('question', lang)} ${questionNumber(fsm.node)} / ${QUESTION_ORDER.length}`}
-          </span>
-          <span className="badge" data-testid="audio-tier">
-            <Volume2 size={14} strokeWidth={1.75} /> {tier ?? '…'}
-          </span>
-        </div>
-        {fsm.prompts.filter((id) => id !== P.HELMET || fsm.turn > 0).map((id) => {
-          const kind = entry(id).kind;
-          const isHandover = id === P.HANDOVER;
-          return (
-            <p key={`${fsm.turn}-${id}`} lang={lang} className={`enter ${kind === 'question' || isHandover ? 'prompt' : 'action'}`} data-testid={isHandover ? 'handover' : `prompt-${id}`} data-prompt-id={id}>
-              {textFor(id, lang)}
-            </p>
-          );
-        })}
-        <div className="answers">
-          {!done && (
-            <>
-              <Pill variant="critical" className="field" lang={lang} haptic onClick={() => answer('YES')} data-testid="ans-yes">
-                <Check size={26} strokeWidth={2} /> {t('yes', lang)}
-              </Pill>
-              <Pill variant="primary" className="field" lang={lang} haptic onClick={() => answer('NO')} data-testid="ans-no">
-                <X size={26} strokeWidth={2} /> {t('no', lang)}
-              </Pill>
-            </>
-          )}
-          <Pill variant="sky" className="field" lang={lang} haptic onClick={() => (done ? void play(fsm.prompts) : answer('REPEAT'))} data-testid="ans-repeat">
-            <RotateCcw size={24} strokeWidth={1.75} /> {t('repeat', lang)}
-          </Pill>
-        </div>
-      </Card>
 
-      <Card title="Hands-free" icon={<Ear size={18} strokeWidth={1.75} />}>
-        {speechRecognitionAvailable() ? (
-          <Pill variant={handsFree ? 'sky' : 'default'} className="field" onClick={() => setHandsFree((v) => !v)} data-testid="hands-free">
-            {handsFree ? <MicOff size={18} strokeWidth={1.75} /> : <Mic size={18} strokeWidth={1.75} />} {handsFree ? 'Stop listening' : 'Answer by voice'}
-          </Pill>
-        ) : (
-          <p className="muted">Speech recognition not available in this browser — use the buttons.</p>
-        )}
-        {heard && <p className="note">Heard: {heard} (transcript discarded on device)</p>}
-      </Card>
+      <Card tone="showcase" testId="coach-card">
+        <Card.Body>
+          <StepRail activeNode={fsm.node} />
 
-      <Card title="Server mirror (API-04)" icon={<Server size={18} strokeWidth={1.75} />} testId="server-mirror">
-        {!mirror && <p className="muted">Local FSM is authoritative offline; each turn is mirrored to the orchestrator when online.</p>}
-        {mirror && (
-          <dl className="kv">
-            <dt>Local</dt>
-            <dd className="mono">{mirror.localNode} · {mirror.localPrompt}</dd>
-            <dt>Server</dt>
-            <dd className="mono">{mirror.res ? `${mirror.res.next_fsm_node} · ${mirror.res.deterministic_opus_prompt_id}` : mirror.detail}</dd>
-            {mirror.res && (
+          <div className="coach-meta-row">
+            <span className="step" data-testid="coach-step">
+              {done ? t('handover', lang) : `${t('question', lang)} ${questionNumber(fsm.node)} / ${QUESTION_ORDER.length}`}
+            </span>
+            <span className="badge mono" data-testid="audio-tier">
+              <Volume2 size={14} strokeWidth={1.75} aria-hidden="true" /> {tier ?? '…'}
+            </span>
+          </div>
+
+          <div className="prompt-stack">
+            {fsm.prompts
+              .filter((id) => id !== P.HELMET || fsm.turn > 0)
+              .map((id) => {
+                const kind = entry(id).kind;
+                const isHandover = id === P.HANDOVER;
+                return (
+                  <p
+                    key={`${fsm.turn}-${id}`}
+                    lang={lang}
+                    className={`enter ${kind === 'question' || isHandover ? 'prompt' : 'action'}`}
+                    data-testid={isHandover ? 'handover' : `prompt-${id}`}
+                    data-prompt-id={id}
+                  >
+                    {textFor(id, lang)}
+                  </p>
+                );
+              })}
+          </div>
+
+          <div className="answers">
+            {!done && (
               <>
-                <dt>Match</dt>
-                <dd>
-                  {mirror.res.next_fsm_node === mirror.localNode && mirror.res.deterministic_opus_prompt_id === mirror.localPrompt ? (
-                    <span className="badge online">match</span>
-                  ) : (
-                    <span className="badge critical">differs — follow on-screen local catalog</span>
-                  )}
-                </dd>
+                <Button
+                  variant="danger"
+                  size="field"
+                  lang={lang}
+                  haptic
+                  onClick={() => answer('YES')}
+                  data-testid="ans-yes"
+                  icon={<Check size={25} strokeWidth={2.25} aria-hidden="true" />}
+                >
+                  {t('yes', lang)}
+                </Button>
+                <Button
+                  variant="action"
+                  size="field"
+                  lang={lang}
+                  haptic
+                  onClick={() => answer('NO')}
+                  data-testid="ans-no"
+                  icon={<X size={25} strokeWidth={2.25} aria-hidden="true" />}
+                >
+                  {t('no', lang)}
+                </Button>
               </>
             )}
-          </dl>
-        )}
+            <Button
+              variant="primary"
+              size="field"
+              lang={lang}
+              haptic
+              onClick={() => (done ? void play(fsm.prompts) : answer('REPEAT'))}
+              data-testid="ans-repeat"
+              icon={<RotateCcw size={21} strokeWidth={1.75} aria-hidden="true" />}
+            >
+              {t('repeat', lang)}
+            </Button>
+            <PillLink
+              variant="secondary"
+              size="field"
+              lang={lang}
+              haptic
+              href="tel:108"
+              data-testid="call-108"
+              icon={<PhoneCall size={21} strokeWidth={1.75} aria-hidden="true" />}
+            >
+              {t('call108', lang)}
+            </PillLink>
+          </div>
+        </Card.Body>
       </Card>
+
+      <Card>
+        <Card.Header>
+          <Card.Title icon={<Ear size={18} strokeWidth={1.75} aria-hidden="true" />}>Hands-free voice</Card.Title>
+          <Badge variant={handsFree ? 'online' : 'neutral'}>{handsFree ? 'Listening' : 'Tap or speak'}</Badge>
+        </Card.Header>
+        <Card.Body>
+          {speechRecognitionAvailable() ? (
+            <Button
+              variant={handsFree ? 'primary' : 'secondary'}
+              size="field"
+              haptic
+              reserveLabels={['Answer by voice', 'Stop listening']}
+              onClick={() => setHandsFree((v) => !v)}
+              data-testid="hands-free"
+              icon={
+                handsFree ? (
+                  <MicOff size={20} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Mic size={20} strokeWidth={1.75} aria-hidden="true" />
+                )
+              }
+            >
+              {handsFree ? 'Stop listening' : 'Answer by voice'}
+            </Button>
+          ) : (
+            <p className="muted">Voice unavailable here — tap the 64 px answers above.</p>
+          )}
+          {heard && <p className="note">Heard: {heard}</p>}
+        </Card.Body>
+      </Card>
+
+      <Card testId="server-mirror">
+        <Card.Header>
+          <Card.Title icon={<Server size={18} strokeWidth={1.75} aria-hidden="true" />}>Server mirror (API-04)</Card.Title>
+          <Badge variant={mirror?.status === 'ok' ? 'online' : 'neutral'}>{online ? 'Online sync' : 'Offline authority'}</Badge>
+        </Card.Header>
+        <Card.Body>
+          {!mirror && <p className="muted">Offline-first local FSM; syncs turns when online.</p>}
+          {mirror && (
+            <dl className="kv">
+              <dt>Local</dt>
+              <dd className="mono">
+                {mirror.localNode} · {mirror.localPrompt}
+              </dd>
+              <dt>Server</dt>
+              <dd className="mono">
+                {mirror.res ? `${mirror.res.next_fsm_node} · ${mirror.res.deterministic_opus_prompt_id}` : mirror.detail}
+              </dd>
+              {mirror.res && (
+                <>
+                  <dt>Parity</dt>
+                  <dd>
+                    {mirror.res.next_fsm_node === mirror.localNode && mirror.res.deterministic_opus_prompt_id === mirror.localPrompt ? (
+                      <span className="badge online">match</span>
+                    ) : (
+                      <span className="badge critical">differs — follow local catalog</span>
+                    )}
+                  </dd>
+                </>
+              )}
+            </dl>
+          )}
+        </Card.Body>
+      </Card>
+
       <CatalogNote pack={pack} />
     </div>
   );
@@ -195,8 +351,8 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
 
 function PinnedHelmet({ lang }: { lang: Lang }) {
   return (
-    <div className="pinned enter" lang={lang} data-testid="pinned-helmet" style={{ marginBottom: 'var(--space-md)' }}>
-      <AlertTriangle size={20} strokeWidth={2} />
+    <div className="pinned enter" lang={lang} data-testid="pinned-helmet" role="note">
+      <AlertTriangle size={20} strokeWidth={2} aria-hidden="true" />
       <span>{textFor(P.HELMET, lang)}</span>
     </div>
   );
@@ -205,9 +361,8 @@ function PinnedHelmet({ lang }: { lang: Lang }) {
 function CatalogNote({ pack }: { pack: number | null }) {
   return (
     <p className="note" data-testid="catalog-note">
-      Catalog {CATALOG_INFO.version} ({CATALOG_INFO.lockedPresent ? `locked, ${CATALOG_INFO.lockedNodes}/${CATALOG_INFO.totalNodes} nodes` : 'built-in snapshot'}
-      {CATALOG_INFO.sha256 ? `, sha256 ${CATALOG_INFO.sha256.slice(0, 12)}…` : ''}). Odia, Tamil and Hindi strings are pending native-speaker and clinician review.
-      {pack !== null && ` Voice pack: ${pack}/${CATALOG_INFO.totalNodes} clips cached for offline.`}
+      Catalog {CATALOG_INFO.version} ({CATALOG_INFO.lockedPresent ? `${CATALOG_INFO.lockedNodes}/${CATALOG_INFO.totalNodes} locked` : 'snapshot'}
+      ). Pending native-speaker &amp; clinician review.{pack !== null ? ` Cached: ${pack}/${CATALOG_INFO.totalNodes} clips.` : ''}
     </p>
   );
 }

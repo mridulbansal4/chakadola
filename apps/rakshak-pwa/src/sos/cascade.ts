@@ -47,10 +47,13 @@ export function flagsFor(c: SosContext): number {
 }
 
 export function buildSms(c: SosContext, nowMs = Date.now()): { smsBody: string; uri: string } {
+  const rawConf = c.detection ? c.detection.confidence : c.manual ? 1 : 0.85;
+  const tcnPct = Math.round(Math.min(100, Math.max(0, rawConf * 100)));
   const smsBody = encodeSosSms({
     lat: c.geo.lat,
     lon: c.geo.lon,
     peakG: c.detection?.features.peakG ?? 0,
+    tcnPct,
     flags: flagsFor(c),
     unixTs: Math.floor(nowMs / 1000),
   });

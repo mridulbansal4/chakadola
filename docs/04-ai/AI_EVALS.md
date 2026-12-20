@@ -6,6 +6,14 @@
 
 ## 1. Evaluation Philosophy & CoERS Rule 02 Radical Honesty Mandate
 
+> [!IMPORTANT]
+> **Measured Build Artifacts on Disk vs. Phase-2 Fixed-CCTV Targets (CoERS Rule 02 Scope Lock):**
+> - **Actual Measured Results in This Repository Build (`data/models/stratified_eval.json` & `data/models/crash_imu_tcn.metrics.json`, live on `/benchmarks` & `/vision`):**
+>   1. **`M-02b DashcamCrashNet` + `YOLO11n` ONNX (Strict 5-Fold Stratified Out-of-Fold CV on `58` real `Australian_Roads_Dashcam_Driving` `CC BY-NC 4.0` clips):** Overall recall **`47.1%` (`8/17`, `9` subtle crashes missed)**, overall FPR **`12.2%` (`5/41`)**; `DAY` **`50.0%` recall / `25.0%` FPR (`5/20`)**; `NIGHT_GLARE` **`33.3%` recall / `0.0%` FPR (`0/18`)**; `MONSOON_RAIN` **`50.0%` recall / `0.0%` FPR (`0/3`)**; `DENSE_FOG` `0` clips (`N/A`); `p50 = 1081.8 ms` (`p95 = 1082.9 ms`). *(Uncalibrated fixed-CCTV homography without `M-02b` ego-flow scored `0.0%` [`0/17`] on moving dashcams.)*
+>   2. **`M-03` `CrashAudioIMU-1DTCN-INT8` (`22,604 B` ONNX):** Held-out real `STRIDE` South-Asian potholes (`0/47 = 0.0%` fused FPR) & normal/aggressive drives (`0/597 = 0.0%` fused FPR), external `warstad11/pothole` (`0/12` & `0/141 = 0.0%` FPR), and synthetic crash recall **`97.8%`** (`98.33%` on `RURAL_DEAD_ZONE` `seed=44`; real-world collision IMU recall **unmeasured**).
+>   3. **Clinical/Statutory/Fuzz Red-Team (`just evals` / `just eval`):** `175+` adversarial ATLS, Zero-PII & `S.O. 2489(E)` cases passing at **`0.00%` free-form medical generation**; plus parametric `M-09` (`CompetingRisksTraumaHazardEngine`) and `M-10` (`HawkesCorridorStagingEngine`) verified in `services/agent-orchestrator/tests/`.
+> - **Tables in §2–§3 Below:** Represent the **Phase-2 Fixed-Pole Highway CCTV (`CADP` / `CCD` / `UVH-26`) & Calibrated `MIMIC-IV-ED` Target Engineering Specification** once gated external CCTV corpora and pole homography calibration are deployed. See root [`README.md` §6](../../README.md) for the authoritative bundled build numbers.
+
 Official **IIT Madras CoERS Road Safety Hackathon 2027 Rule 02** states verbatim:
 > *"State your accuracy and where it fails, including at night, in rain and on rural roads. Do not inflate or invent results."*
 

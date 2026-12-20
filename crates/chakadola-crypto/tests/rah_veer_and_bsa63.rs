@@ -69,7 +69,18 @@ fn poa_mint_and_claim_round_trip() {
     );
 
     let jwt = rah_veer::settlement_jwt(&node, &token, 1_800_000_000);
-    assert_eq!(jwt.split('.').count(), 3);
+    let parts: Vec<&str> = jwt.split('.').collect();
+    assert_eq!(parts.len(), 3);
+    use base64::Engine;
+    let claims: serde_json::Value = serde_json::from_slice(
+        &base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(parts[1])
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(claims["iat"], 1_800_000_000);
+    assert_eq!(claims["exp"], 1_800_000_900);
+    assert!(claims["jti"].as_str().unwrap().len() >= 32);
 }
 
 #[test]
@@ -118,6 +129,29 @@ fn poa_rejects_bad_signatures() {
         rah_veer::mint(&req2, &node, "t"),
         Err(PoaError::BadBystanderSig)
     );
+
+    // Caller-supplied arbitrary EMT pubkey cannot override demo_emt_key registry (SEC-02).
+    let rogue_emt = SigningKey::from_bytes(&[99; 32]);
+    let mut req3 = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-001");
+    let pk_hash = rah_veer::pubkey_hash_hex(&req3.bystander_ephemeral_pubkey_hex).unwrap();
+    let emt_msg = rah_veer::emt_message(
+        &req3.incident_id,
+        &pk_hash,
+        &req3.emt_unit_id,
+        &req3.handover_geohash7,
+        req3.handover_timestamp_utc.as_deref().unwrap(),
+    );
+    req3.emt_ed25519_pubkey_hex = Some(hex::encode(rogue_emt.verifying_key().to_bytes()));
+    req3.emt_ed25519_sig = hex::encode(rogue_emt.sign(emt_msg.as_bytes()).to_bytes());
+    assert_eq!(rah_veer::mint(&req3, &node, "t"), Err(PoaError::BadEmtSig));
+
+    // Malformed non-RFC3339 handover_timestamp_utc is rejected (SEC-02/SEC-08).
+    let mut req4 = handshake(Uuid::new_v4(), &sk_b, "OD-108-ALS-001");
+    req4.handover_timestamp_utc = Some("not-a-valid-rfc3339-timestamp".into());
+    assert!(matches!(
+        rah_veer::mint(&req4, &node, "t"),
+        Err(PoaError::Invalid(_))
+    ));
 }
 
 #[test]

@@ -46,5 +46,6 @@
   },
   "quantization": "int8 dynamic (onnxruntime.quantization)",
   "fp32_fallback": "crash_imu_tcn.fp32.onnx (data/models)",
-  "synthetic_training_only": true
+  "synthetic_training_only": false,
+  "training_data_mode": "hybrid_real_stride_plus_synthetic_crash_drop"
 }

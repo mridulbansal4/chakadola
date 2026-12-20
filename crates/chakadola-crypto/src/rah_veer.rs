@@ -119,6 +119,28 @@ pub fn mint(
     node: &NodeKey,
     now_rfc3339: &str,
 ) -> Result<PoaToken, PoaError> {
+    let ts = req.handover_timestamp_utc.clone().unwrap_or_default();
+    if !ts.is_empty() && chrono::DateTime::parse_from_rfc3339(&ts).is_err() {
+        return Err(PoaError::Invalid(
+            "handover_timestamp_utc must be valid RFC 3339".into(),
+        ));
+    }
+    let expected_emt_pk = hex::encode(demo_emt_key(&req.emt_unit_id).verifying_key().to_bytes());
+    if let Some(ref supplied) = req.emt_ed25519_pubkey_hex
+        && supplied.trim().to_lowercase() != expected_emt_pk
+    {
+        return Err(PoaError::BadEmtSig);
+    }
+    mint_with_emt_pubkey(req, &expected_emt_pk, node, now_rfc3339)
+}
+
+/// Verify both signatures against a server-verified EMT public key hex and mint a token.
+pub fn mint_with_emt_pubkey(
+    req: &HandshakeRequest,
+    expected_emt_pk_hex: &str,
+    node: &NodeKey,
+    now_rfc3339: &str,
+) -> Result<PoaToken, PoaError> {
     let pk_hash =
         pubkey_hash_hex(&req.bystander_ephemeral_pubkey_hex).map_err(PoaError::Invalid)?;
     if !crate::geohash::is_valid(&req.handover_geohash7, 7) {
@@ -130,6 +152,11 @@ pub fn mint(
         return Err(PoaError::Invalid("emt_unit_id must be 1..64 chars".into()));
     }
     let ts = req.handover_timestamp_utc.clone().unwrap_or_default();
+    if !ts.is_empty() && chrono::DateTime::parse_from_rfc3339(&ts).is_err() {
+        return Err(PoaError::Invalid(
+            "handover_timestamp_utc must be valid RFC 3339".into(),
+        ));
+    }
     let pk_b = req.bystander_ephemeral_pubkey_hex.to_lowercase();
     let qr = match req.bystander_nonce.as_deref() {
         Some(n) => pwa_bystander_message(&req.incident_id, n),
@@ -138,10 +165,12 @@ pub fn mint(
     if !verify_hex(&pk_b, qr.as_bytes(), &req.bystander_ed25519_sig) {
         return Err(PoaError::BadBystanderSig);
     }
-    let emt_pk = req
-        .emt_ed25519_pubkey_hex
-        .clone()
-        .unwrap_or_else(|| hex::encode(demo_emt_key(&req.emt_unit_id).verifying_key().to_bytes()));
+    let emt_pk = expected_emt_pk_hex.trim().to_lowercase();
+    if let Some(ref supplied) = req.emt_ed25519_pubkey_hex
+        && supplied.trim().to_lowercase() != emt_pk
+    {
+        return Err(PoaError::BadEmtSig);
+    }
     let emt_msg = emt_message(
         &req.incident_id,
         &pk_hash,
@@ -260,6 +289,8 @@ pub fn settlement_jwt(node: &NodeKey, token: &PoaToken, iat: i64) -> String {
         "reward_amount_inr": REWARD_INR,
         "scheme": "MoRTH Rah-Veer (Good Samaritan)",
         "iat": iat,
+        "exp": iat.saturating_add(900),
+        "jti": Uuid::new_v4(),
     });
     let body = b64.encode(claims.to_string().as_bytes());
     let signing_input = format!("{header}.{body}");

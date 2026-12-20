@@ -30,10 +30,14 @@ MODELS_DIR = REPO_ROOT / "data" / "models"
 SEED_FILE = REPO_ROOT / "data" / "seed" / "odisha_nh16.json"
 RUNTIME_DIR = Path(os.environ.get("VISION_RUNTIME_DIR", SERVICE_DIR / ".runtime"))
 IMU_MODEL_PATH = MODELS_DIR / "crash_imu_tcn.onnx"
+IMU_METRICS_PATH = MODELS_DIR / "crash_imu_tcn.metrics.json"
+IMU_PRESETS_PATH = MODELS_DIR / "imu_preset_traces.json"
+DASHCAM_MODEL_PATH = MODELS_DIR / "dashcam_crash_net.onnx"
+DASHCAM_METRICS_PATH = MODELS_DIR / "dashcam_crash_net.metrics.json"
 YOLO_WEIGHTS = MODELS_DIR / "yolo11s.pt"
 STRAT_JSON = MODELS_DIR / "stratified_eval.json"
 SAVE_KEYFRAMES = os.environ.get("VISION_SAVE_KEYFRAMES", "0") == "1"
-DETECTOR_BACKEND = os.environ.get("VISION_DETECTOR", "classical")  # classical | yolo
+DETECTOR_BACKEND = os.environ.get("VISION_DETECTOR", "auto")  # auto | yolo | classical
 
 
 @lru_cache(maxsize=1)
@@ -58,3 +62,11 @@ def seed_clips() -> dict[str, dict]:
         return {c["clip_id"]: c for c in data.get("demo_clips", [])}
     except (OSError, ValueError):
         return {}
+
+
+@lru_cache(maxsize=1)
+def clips_manifest() -> dict:
+    try:
+        return json.loads((CLIPS_DIR / "MANIFEST.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"clips": []}

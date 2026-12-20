@@ -1,0 +1,13 @@
+{
+  "id": "TASK-61",
+  "title": "Lock BystanderView postMessage Target Origin, Add 4-Lang Voice Strip & Cross-Link /benchmarks <-> /vision",
+  "steps": [
+    "Replace wildcard postMessage('*') with explicit PWA origin in BystanderView (SEC-09) and add 4-language ATLS voice quick-audition strip on /bystander.",
+    "Add direct deep links from /benchmarks stratified Vision & STRIDE IMU cards into /vision workbenches."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web test",
+  "verified_by": "46/46 Vitest, 0 lint:design violations, 22/22 WCAG 2.2 AA passed",
+  "status": "done",
+  "passes": true,
+  "notes": "Sealed cross-origin postMessage boundary between :3000 console and :3001 Rakshak PWA."
+}

@@ -1,67 +1,207 @@
 "use client";
-import { FileDown } from "lucide-react";
-import type { CrashIncident, PMRahatPreAuthCase } from "@chakadola/shared-schemas";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  EyeOff,
+  FileDown,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import Link from "next/link";
+import type { PMRahatPreAuthCase } from "@chakadola/shared-schemas";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardTitle, Divider } from "@/components/ui/Card";
 import { PillLink } from "@/components/ui/Pill";
 import { useApi } from "@/hooks/use-api";
-import { rahatCountdown } from "@/lib/countdown";
 import { apiUrl } from "@/lib/config";
+import { rahatCountdown } from "@/lib/countdown";
 import { formatInr, shortHash } from "@/lib/format";
 import { ApproveForm } from "./ApproveForm";
 import { CountdownRing } from "./CountdownRing";
+import {
+  buildEntropyChecklist,
+  deriveJurisdictionDefaults,
+  describeMvafBucket,
+} from "./sho-helpers";
 
-type CaseX = PMRahatPreAuthCase & { trigger_sources?: string[]; merkle_root_hash?: string; created_at_utc?: string };
+type Obj = Record<string, unknown>;
+type CaseX = PMRahatPreAuthCase & {
+  trigger_sources?: string[];
+  merkle_root_hash?: string;
+  created_at_utc?: string;
+  crash_detected_at_utc?: string;
+  chainage_nh?: string;
+  receiving_hfr_id?: string;
+  orthogonal_sources?: string[];
+  quorum_met?: boolean;
+  dc_escalation_due_utc?: string;
+  clauses_applied?: string[];
+  approved_by_sho?: string;
+};
 
-const MVAF: Record<string, string> = { INSURED: "Insured (VAHAN insurer)", HIT_AND_RUN: "Hit and run (MVAF)", UNINSURED: "Uninsured (MVAF)" };
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
 
-export function CaseDetail({ c, now, onApproved }: { c: CaseX; now: number; onApproved: (n: PMRahatPreAuthCase) => void }) {
-  const inc = useApi<CrashIncident>(`/api/v1/incidents/${encodeURIComponent(c.incident_id)}`);
-  const triggers = c.trigger_sources ?? inc.data?.trigger_sources ?? null;
-  const root = c.merkle_root_hash ?? inc.data?.merkle_root_hash ?? null;
-  const verified = !!c.police_verified_at || c.case_status === "POLICE_VERIFIED_ACTIVE";
-  const cd = rahatCountdown(c.deadline_24h_48h_utc, now || Date.now(), c.created_at_utc);
+export function CaseDetail({
+  c,
+  now,
+  onApproved,
+}: {
+  c: CaseX;
+  now: number;
+  onApproved: (n: PMRahatPreAuthCase) => void;
+}) {
+  const inc = useApi<Obj>(`/api/v1/incidents/${encodeURIComponent(c.incident_id)}`);
+  const incData = inc.data;
+  const triggers =
+    c.trigger_sources ??
+    (Array.isArray(incData?.trigger_sources) ? (incData.trigger_sources as string[]) : null);
+  const root =
+    c.merkle_root_hash ??
+    (typeof incData?.merkle_root_hash === "string" ? incData.merkle_root_hash : null);
+
+  const verified = Boolean(c.police_verified_at) || c.case_status === "POLICE_VERIFIED_ACTIVE";
+  const dcEscalated = c.case_status === "DC_ESCALATED_T18H";
+  const cd = rahatCountdown(
+    c.deadline_24h_48h_utc,
+    now || Date.now(),
+    c.crash_detected_at_utc ?? c.created_at_utc,
+  );
+
+  const mvaf = describeMvafBucket(c.mvaf_account_bucket, c.vahan_insurer_code);
+  const psMeta = deriveJurisdictionDefaults(c);
+  const entropy = buildEntropyChecklist(triggers, incData, c as unknown as Obj);
+
   return (
-    <Card aria-labelledby="case-title">
-      <CardTitle id="case-title" aside={<Badge tone={verified ? "sealed" : cd.tone === "ok" ? "neutral" : "urgent"}>{(c.case_status ?? "PROVISIONAL").replace(/_/g, " ").toLowerCase()}</Badge>}>
-        Case <span className="font-mono text-sm">{shortHash(c.case_id, 8, 4)}</span>
+    <Card aria-labelledby="case-title" className="p-6">
+      <CardTitle
+        id="case-title"
+        subtitle="Gazette S.O. 2489(E) · Clauses 6.3, 6.8 & 7.9"
+        aside={
+          <Badge tone={verified ? "sealed" : dcEscalated ? "critical" : cd.tone === "ok" ? "info" : "urgent"}>
+            {(c.case_status ?? "PROVISIONAL_STABILIZATION").replace(/_/g, " ").toLowerCase()}
+          </Badge>
+        }
+      >
+        Case <span className="font-mono tabular">{shortHash(c.case_id, 8, 4)}</span>
       </CardTitle>
-      <div className="flex flex-wrap items-center gap-6">
-        <CountdownRing c={cd} verified={verified} />
-        <dl className="grid flex-1 grid-cols-2 gap-3 text-sm">
-          <div><dt className="text-xs text-ink-muted">Cashless cap</dt><dd className="font-mono tabular">{formatInr(c.cap_inr)}</dd></div>
-          <div><dt className="text-xs text-ink-muted">MVAF bucket</dt><dd>{MVAF[c.mvaf_account_bucket] ?? c.mvaf_account_bucket}</dd></div>
-          <div><dt className="text-xs text-ink-muted">TMS registration</dt><dd className="font-mono text-xs">{c.tms_patient_reg_id}</dd></div>
-          <div><dt className="text-xs text-ink-muted">Police station</dt><dd className="font-mono text-xs">{c.jurisdiction_ps_code}</dd></div>
+
+      {/* Top Band: Precision CountdownRing + Clean 3-Stat Summary */}
+      <div className="flex flex-col gap-6 rounded-[20px] bg-surface-subtle p-5 sm:flex-row sm:items-center">
+        <div className="shrink-0 self-center">
+          <CountdownRing c={cd} verified={verified} dcEscalated={dcEscalated} />
+        </div>
+
+        <dl className="grid min-w-0 flex-1 grid-cols-1 gap-5 sm:grid-cols-3">
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-2">Cashless cover</dt>
+            <dd className="mt-1 font-mono tabular text-xl font-semibold text-ink">
+              {formatInr(c.cap_inr)}
+            </dd>
+            <dd className="mt-0.5 text-xs text-ink-muted">7-day NHA TMS 2.0 cap</dd>
+          </div>
+
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-2">VAHAN / MVAF bucket</dt>
+            <dd className="mt-1.5">
+              <Badge tone={mvaf.tone} className="max-w-full truncate">
+                {mvaf.label}
+              </Badge>
+            </dd>
+            <dd className="mt-1 text-xs text-ink-muted">{mvaf.detail}</dd>
+          </div>
+
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-2">Jurisdiction & TMS</dt>
+            <dd className="mt-1 truncate text-sm font-semibold text-ink">{psMeta.stationLabel}</dd>
+            <dd className="mt-0.5 truncate font-mono tabular text-xs text-ink-muted">
+              {c.tms_patient_reg_id}
+            </dd>
+          </div>
         </dl>
       </div>
-      <Divider />
-      <h3 className="text-sm font-semibold">Proof</h3>
-      <dl className="mt-2 space-y-2 text-sm">
-        <div>
-          <dt className="text-xs text-ink-muted">Trigger sources</dt>
-          <dd>
-            {triggers?.length ? (
-              <ul className="flex flex-wrap gap-1.5">{triggers.map((t) => <li key={t}><Badge tone="info">{t}</Badge></li>)}</ul>
-            ) : inc.status === "loading" ? "Loading…" : "Not reported"}
-          </dd>
+
+      <Divider className="my-5" />
+
+      {/* Flat Borderless 2x2 Physical Entropy Proof Grid */}
+      <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-medium text-ink">
+            Physical entropy proofs (R-05 anti-fraud)
+          </h3>
+          <span className={`text-xs font-medium ${entropy.quorumMet ? "text-p3" : "text-p2"}`}>
+            {entropy.quorumMet
+              ? `Quorum met · ${entropy.orthogonalCount} orthogonal sources`
+              : `Held · ${entropy.orthogonalCount} of 2 sources`}
+          </span>
         </div>
-        <div>
-          <dt className="text-xs text-ink-muted">Merkle root (RFC 6962)</dt>
-          <dd className="break-all font-mono text-xs tabular text-sealed">{root ?? "Not reported"}</dd>
+
+        <ul className="grid gap-3 sm:grid-cols-2" aria-label="Physical crash sensor proofs">
+          {entropy.channels.map((ch) => (
+            <li
+              key={ch.id}
+              className="flex items-start gap-3 rounded-2xl bg-surface-subtle px-4 py-3.5 text-xs"
+            >
+              {ch.present ? (
+                <CheckCircle2 {...ICON} className="mt-0.5 shrink-0 text-p3" />
+              ) : (
+                <XCircle {...ICON} className="mt-0.5 shrink-0 text-ink-muted" />
+              )}
+              <div className="min-w-0">
+                <p className="font-semibold text-ink">{ch.title}</p>
+                <p className="mt-0.5 text-ink-2">{ch.summary}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        {/* Calm 1-Line Redacted DPDP Sec 7(f) + Merkle Root Strip */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-ink-2">
+          <span className="inline-flex items-center gap-1.5">
+            <EyeOff size={13} strokeWidth={1.75} aria-hidden="true" className="text-indigo" />
+            DPDP Sec 7(f) in-RAM face/plate blur · 0 bystander PII in eDAR
+          </span>
+          <Link
+            href={`/audit?incident=${encodeURIComponent(c.incident_id)}`}
+            className="inline-flex items-center gap-1 font-mono tabular text-link hover:underline"
+          >
+            Root {shortHash(root, 10, 6)}
+            <ArrowUpRight size={13} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
         </div>
-      </dl>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <PillLink href={apiUrl(`/api/v1/incidents/${encodeURIComponent(c.incident_id)}/bsa63.pdf`)} external icon={<FileDown size={16} strokeWidth={1.75} aria-hidden />}>
-          Download BSA Sec 63 PDF
-        </PillLink>
-        <PillLink href={`/audit?incident=${encodeURIComponent(c.incident_id)}`}>Verify audit chain</PillLink>
       </div>
-      <Divider />
+
+      <Divider className="my-5" />
+
+      {/* Verified Confirmation Bar OR Single-Row ApproveForm */}
       {verified ? (
-        <p className="text-sm text-sealed">Police verified{c.police_verified_at ? ` at ${c.police_verified_at}` : ""} · eDAR {c.edar_victim_id ?? ""}</p>
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface-subtle px-4 py-3.5 text-sm"
+        >
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-sealed" />
+            <div>
+              <p className="font-semibold text-sealed">
+                eDAR verified · ₹1,50,000 NHA TMS 2.0 cashless cover active
+              </p>
+              <p className="text-xs text-ink-2">
+                Victim ID <span className="font-mono font-medium text-ink">{c.edar_victim_id ?? "recorded"}</span>
+                {c.approved_by_sho ? ` · ${c.approved_by_sho}` : ""}
+              </p>
+            </div>
+          </div>
+          <PillLink
+            href={apiUrl(`/api/v1/incidents/${encodeURIComponent(c.incident_id)}/bsa63.pdf`)}
+            external
+            tone="chip"
+            size="sm"
+            icon={<FileDown {...ICON} />}
+          >
+            BSA Sec 63 PDF
+          </PillLink>
+        </div>
       ) : (
-        <ApproveForm c={c} onApproved={onApproved} />
+        <ApproveForm c={c} quorumMet={entropy.quorumMet} onApproved={onApproved} />
       )}
     </Card>
   );

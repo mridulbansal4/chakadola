@@ -1,23 +1,76 @@
 "use client";
-import { Play, Zap } from "lucide-react";
+import { Check, Loader2, Play } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Card, CardTitle, PageHeading } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
-import { EmptyState, OfflineState } from "@/components/ui/States";
-import { formatLatency, formatPct } from "@/lib/format";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Card, PageHeading } from "@/components/ui/Card";
+import { OfflineState } from "@/components/ui/States";
+import type { LaneSummary } from "@/lib/replay";
 import { DEMO_CLIPS, findClip } from "@/lib/seed";
 import { ChaosToggle } from "./ChaosToggle";
+import { ForensicKeyframesBar } from "./ForensicKeyframesBar";
 import { LanePanel } from "./LanePanel";
 import { RunHistory } from "./RunHistory";
-import { useReplay } from "./use-replay";
+import { GoldenHourScrubber, useGoldenHourClock } from "./Timeline";
+import { type ChaosFaultState, DEFAULT_CHAOS_FAULTS, type ReplayLang, useReplay } from "./use-replay";
 
-const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+
+const LANGUAGES: Array<{ code: ReplayLang; label: string }> = [
+  { code: "or", label: "Odia" },
+  { code: "ta", label: "Tamil" },
+  { code: "hi", label: "Hindi" },
+  { code: "en", label: "EN" },
+];
+
+const SHORT_CLIP_NAMES: Record<string, string> = {
+  A: "Rear-end",
+  B: "2W ejection",
+  C: "Night glare",
+  D: "Monsoon rollover",
+  E: "Pothole",
+  F: "Dense traffic",
+};
+
+/** Architectural reference baseline shown at T+00:00 before the first live gateway replay call. */
+const PREVIEW_LEGACY: LaneSummary = {
+  hospital: "Nearest corridor PHC / DHH (no CT or O-neg)",
+  pitstop: null,
+  time_to_definitive_min: 58.0,
+  survival_prob: 0.42,
+  pm_rahat_unlock_min: 1164.0,
+  pm_rahat_status: "24h police timeout exposure",
+  transfers: 1,
+  timeline: [
+    { t_min: 0, label: "Crash impact on NH-16 (T0)" },
+    { t_min: 14, label: "108 ambulance arrives on scene" },
+    { t_min: 27, label: "Dropped at nearest facility lacking CT / blood" },
+    { t_min: 58, label: "Definitive trauma bay after secondary transfer" },
+    { t_min: 1164, label: "Median police eDAR verification (19.4 h)" },
+  ],
+};
+
+const PREVIEW_CHAKADOLA: LaneSummary = {
+  hospital: "AIIMS Bhubaneswar / SCB Cuttack (Level-1 TPL)",
+  pitstop: "Tangi CHC (when airway obstructed)",
+  time_to_definitive_min: 24.0,
+  survival_prob: 0.78,
+  pm_rahat_unlock_min: 2.8,
+  pm_rahat_status: "POLICE_VERIFIED_ACTIVE",
+  transfers: 0,
+  timeline: [
+    { t_min: 0, label: "Crash impact + multi-sensor fusion (T0)" },
+    { t_min: 1.5, label: "Vision MOI + deterministic Odia ATLS complete" },
+    { t_min: 10, label: "8-min airway pit-stop or direct ALS corridor" },
+    { t_min: 2.8, label: "PM-RAHAT ₹1,50,000 unlocked via 1-tap SHO eDAR" },
+    { t_min: 24, label: "Pre-alerted CT + O-negative trauma bay arrival" },
+  ],
+};
 
 export function SimulatorView() {
   const params = useSearchParams();
   const [clipId, setClipId] = useState(() => findClip(params.get("clip") ?? "")?.clip_id ?? "B");
-  const [chaos, setChaos] = useState(false);
+  const [language, setLanguage] = useState<ReplayLang>("or");
+  const [faults, setFaults] = useState<ChaosFaultState>(DEFAULT_CHAOS_FAULTS);
   const { run, runs, latest, steps, busy, error } = useReplay();
   const clip = findClip(clipId) ?? DEMO_CLIPS[0]!;
   const autoRan = useRef(false);
@@ -27,80 +80,192 @@ export function SimulatorView() {
     if (fromUrl && params.get("run") === "1" && !autoRan.current) {
       autoRan.current = true;
       setClipId(fromUrl.clip_id);
-      void run(fromUrl, chaos);
+      void run(fromUrl, faults, language);
     }
-  }, [params, run, chaos]);
+  }, [params, run, faults, language]);
+
+  const maxStepMin = useMemo(() => {
+    const legMax = steps.legacy.filter((s) => s.t_min <= 90).reduce((m, s) => Math.max(m, s.t_min), 0);
+    const chkMax = steps.chakadola.filter((s) => s.t_min <= 90).reduce((m, s) => Math.max(m, s.t_min), 0);
+    return Math.max(60, legMax, chkMax);
+  }, [steps.legacy, steps.chakadola]);
+
+  const clockCtrl = useGoldenHourClock(latest ? `${latest.at}` : "idle", maxStepMin);
 
   const delta =
-    latest && latest.summary.chakadola.survival_prob !== null && latest.summary.legacy.survival_prob !== null
+    latest &&
+    latest.meta.isCrash &&
+    latest.summary.chakadola.survival_prob !== null &&
+    latest.summary.legacy.survival_prob !== null
       ? latest.summary.chakadola.survival_prob - latest.summary.legacy.survival_prob
       : null;
 
+  const timeSavedMin =
+    latest &&
+    latest.meta.isCrash &&
+    latest.summary.legacy.time_to_definitive_min !== null &&
+    latest.summary.chakadola.time_to_definitive_min !== null
+      ? latest.summary.legacy.time_to_definitive_min - latest.summary.chakadola.time_to_definitive_min
+      : null;
+
+  const handleSelectClip = (nextClipId: string) => {
+    setClipId(nextClipId);
+    if (faults.airwayPitstop && nextClipId !== "B") {
+      setFaults((f) => ({ ...f, airwayPitstop: false }));
+    }
+  };
+
+  const handleFaultFlip = (nextFaults: ChaosFaultState) => {
+    const targetClip = nextFaults.airwayPitstop ? (findClip("B") ?? clip) : clip;
+    if (nextFaults.airwayPitstop && clipId !== "B") {
+      setClipId("B");
+    }
+    void run(targetClip, nextFaults, language);
+  };
+
+  const legacyLane = latest ? latest.summary.legacy : PREVIEW_LEGACY;
+  const chakadolaLane = latest ? latest.summary.chakadola : PREVIEW_CHAKADOLA;
+  const legacySteps = latest ? steps.legacy : PREVIEW_LEGACY.timeline;
+  const chakadolaSteps = latest ? steps.chakadola : PREVIEW_CHAKADOLA.timeline;
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col">
       <PageHeading
         title="Judge simulator"
-        lede="Replays a curated clip through the real gateway: legacy Euclidean dispatch against the Chakadola solver. Every number below comes from the response or the simulator.step stream."
-      />
-      <Card aria-labelledby="clip-title">
-        <CardTitle id="clip-title">Scenario</CardTitle>
-        <div role="radiogroup" aria-label="Demo clip" className="flex flex-wrap gap-2">
-          {DEMO_CLIPS.map((c) => (
-            <button
-              key={c.clip_id}
-              type="button"
-              role="radio"
-              aria-checked={c.clip_id === clipId}
-              onClick={() => setClipId(c.clip_id)}
-              className={`press h-11 rounded-pill border px-4 text-sm font-medium ${
-                c.clip_id === clipId ? "border-indigo bg-surface text-indigo" : "border-hairline bg-surface text-ink-2"
-              }`}
-            >
-              <span className="font-mono">{c.clip_id}</span> · {c.title}
-            </button>
-          ))}
+        lede="Live NH-16 replay comparing Legacy Euclidean 108 against the Chakadola trauma solver"
+      >
+        <div
+          role="radiogroup"
+          aria-label="ATLS voice triage language"
+          className="inline-flex items-center gap-1 rounded-pill bg-chip p-1"
+        >
+          {LANGUAGES.map((l) => {
+            const activeLang = language === l.code;
+            return (
+              <button
+                key={l.code}
+                type="button"
+                role="radio"
+                aria-checked={activeLang}
+                onClick={() => setLanguage(l.code)}
+                className={`press h-8 cursor-pointer rounded-pill px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                  activeLang ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink"
+                }`}
+              >
+                {l.label}
+              </button>
+            );
+          })}
         </div>
-        <p className="mt-3 text-sm text-ink-2">
-          {clip.chainage_nh} · condition {clip.condition.replace(/_/g, " ").toLowerCase()} · {clip.is_crash ? "crash" : "non-crash control"} clip
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Pill tone="sky" onClick={() => void run(clip, chaos)} disabled={busy} icon={<Play {...ICON} />}>
-            {busy ? "Running replay…" : "Run live comparison"}
-          </Pill>
-          <ChaosToggle chaos={chaos} onChange={setChaos} onAfterFlip={(down) => void run(clip, down)} disabled={busy} />
+
+        <button
+          type="button"
+          onClick={() => void run(clip, faults, language)}
+          disabled={busy}
+          aria-busy={busy}
+          data-testid="run-live-replay"
+          className="press inline-grid h-10 shrink-0 cursor-pointer items-center justify-items-center rounded-pill bg-sky px-5 text-sm font-semibold text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] disabled:cursor-default disabled:opacity-60"
+        >
+          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+            <Loader2 {...ICON} />
+            Running replay…
+          </span>
+          <span className="col-start-1 row-start-1 invisible inline-flex items-center gap-2" aria-hidden="true">
+            <Play {...ICON} />
+            Run live replay
+          </span>
+          <span className="col-start-1 row-start-1 inline-flex items-center gap-2">
+            {busy ? <Loader2 {...ICON} className="spin" /> : <Play {...ICON} />}
+            {busy ? "Running replay…" : "Run live replay"}
+          </span>
+        </button>
+      </PageHeading>
+
+      {/* Single compact Control Bar (Scenario Row 1 + Chaos & Scrubber Row 2) keeping lanes above y < 370px */}
+      <Card aria-label="Scenario, chaos fault injection, and timeline controls" className="mb-3 overflow-clip !px-4 !py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="radiogroup" aria-label="Curated NH-16 demo scenario clips" className="flex flex-wrap items-center gap-1.5">
+            {DEMO_CLIPS.map((c) => {
+              const selected = c.clip_id === (faults.airwayPitstop ? "B" : clipId);
+              const shortLabel = SHORT_CLIP_NAMES[c.clip_id] ?? c.title;
+              return (
+                <button
+                  key={c.clip_id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => handleSelectClip(c.clip_id)}
+                  className={`press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring-focus)] ${
+                    selected ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
+                  }`}
+                >
+                  {selected ? <Check size={13} strokeWidth={1.75} aria-hidden="true" /> : null}
+                  <span className="font-mono font-semibold">{c.clip_id}</span>
+                  <span>· {shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="hidden text-xs text-ink-muted xl:inline">
+            {clip.chainage_nh} · {clip.condition.replace(/_/g, " ").toLowerCase()}
+            {!clip.is_crash ? " · hard-negative" : ""}
+          </span>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-2.5">
+          <ChaosToggle faults={faults} onChange={setFaults} onAfterFlip={handleFaultFlip} disabled={busy} />
+          <GoldenHourScrubber controller={clockCtrl} />
         </div>
       </Card>
 
-      {error ? <OfflineState what="Simulator replay" detail={error} /> : null}
+      {/* Collapsed-by-default (~40px) YOLO11n + DPDP Sec 7(f) keyframe strip */}
+      <ForensicKeyframesBar clipId={faults.airwayPitstop ? "B" : clipId} />
 
-      {latest ? (
-        <>
-          <Card aria-labelledby="delta-title" className="flex flex-wrap items-center gap-x-8 gap-y-2">
-            <h2 id="delta-title" className="font-display text-[32px] leading-tight tracking-[-0.02em]">
-              {delta !== null ? `${delta >= 0 ? "+" : ""}${formatPct(delta)} modelled survival` : "Survival delta not reported"}
-            </h2>
-            <p className="text-sm text-ink-2">
-              Solver latency <span className="font-mono tabular text-ink">{formatLatency(latest.summary.solve_micros)}</span> ·
-              round trip <span className="font-mono tabular text-ink">{latest.roundTripMs.toFixed(0)} ms</span> · run{" "}
-              <span className="font-mono">{latest.summary.replay_run_id}</span>
-              {latest.chaos ? " · SCB CT down" : ""}
-            </p>
-          </Card>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <LanePanel tone="legacy" lane={latest.summary.legacy} steps={steps.legacy} runKey={`${latest.at}`} />
-            <LanePanel tone="chakadola" lane={latest.summary.chakadola} steps={steps.chakadola} runKey={`${latest.at}`} />
-          </div>
-          <RunHistory runs={runs} />
-        </>
-      ) : !error ? (
-        <EmptyState title="Ready at T+00:00">
-          Pick a clip and press <span className="font-medium">Run live comparison</span>. Use the chaos toggle to flip the SCB CT
-          scanner down and measure the re-route.
-          <Zap {...ICON} className="ml-1 inline text-p2" />
-        </EmptyState>
+      {error ? (
+        <div className="mb-6">
+          <OfflineState what="Simulator replay" detail={error} />
+        </div>
       ) : null}
-      <p className="text-xs text-ink-muted">
-        Survival probabilities are model outputs on synthetic corridor data, not clinical outcomes.
+
+      {/* Above-the-fold 2-Column Split-Screen Comparison Stage */}
+      <div data-testid="simulator-comparison-stage" className="grid gap-6 lg:grid-cols-2">
+        <LanePanel
+          tone="legacy"
+          lane={legacyLane}
+          steps={legacySteps}
+          runKey={latest ? `${latest.at}` : "preview"}
+          clock={clockCtrl.clock}
+          isCrash={latest ? latest.meta.isCrash : true}
+          isPreview={!latest}
+          legacyTimeoutRate={latest ? latest.meta.legacyTimeoutRate : 0.193}
+        />
+        <LanePanel
+          tone="chakadola"
+          lane={chakadolaLane}
+          steps={chakadolaSteps}
+          runKey={latest ? `${latest.at}` : "preview"}
+          clock={clockCtrl.clock}
+          isCrash={latest ? latest.meta.isCrash : true}
+          isPreview={!latest}
+          survivalDelta={latest ? delta : 0.36}
+          timeSavedMin={latest ? timeSavedMin : 34.0}
+          solveMicros={latest ? latest.summary.solve_micros : null}
+          bypassReasons={latest ? latest.meta.bypassReasons : []}
+          pmRahatCapInr={latest ? latest.meta.pmRahatCapInr : 150000}
+          mvafBucket={latest ? latest.meta.mvafBucket : null}
+        />
+      </div>
+
+      {runs.length > 0 ? (
+        <div className="mt-6">
+          <RunHistory runs={runs} />
+        </div>
+      ) : null}
+
+      <p className="mt-5 text-xs text-ink-muted">
+        CoERS Rule 02 note: survival probabilities and timestamps are model outputs over seeded NH-16 corridor geometry,
+        not prospective clinical outcomes.
       </p>
     </div>
   );

@@ -58,14 +58,16 @@ class Settings:
         "http://127.0.0.1:3001",
     )
 
+    VALID_DPI_MODES = ("sandbox_local", "hybrid_live_ai", "production_nic")
+
     @property
     def live_mode(self) -> bool:
-        return self.dpi_adapter_mode == "hybrid_live_ai"
+        return self.dpi_adapter_mode != "sandbox_local"
 
     @classmethod
     def from_env(cls) -> Settings:
         mode = os.getenv("DPI_ADAPTER_MODE", "sandbox_local").strip() or "sandbox_local"
-        if mode not in ("sandbox_local", "hybrid_live_ai"):
+        if mode not in cls.VALID_DPI_MODES:
             mode = "sandbox_local"
         return cls(
             dpi_adapter_mode=mode,

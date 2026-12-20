@@ -1,0 +1,14 @@
+{
+  "id": "TASK-62",
+  "title": "Execute Cold-Start Docker Torture Gate, Restart Resilience, 22/22 WCAG 2.2 AA & Clean-Room chakadola_repo.zip Seal",
+  "steps": [
+    "Pass serialized just rust (76), just py (124+40), just evals (10), and just web (46+62, 5.67 MB precache), then run docker compose down -v && docker compose up --build -d.",
+    "Verify cold-start 0-incident JudgeVerifyModal, AIS-140 µs inject, /sho draft->approve, /er soft-lock, /audit Merkle+PDF, /vision .mp4 self-test+Odia audio, 8-field CHK1 SMS, router+orchestrator restart resilience, SEC-01/04/05 probes, 18/18 contract, 22/22 axe WCAG 2.2 AA, and 1/1 offline E2E.",
+    "Commit clean repository state locally and verify clean-room extracted dist-submission/chakadola_repo.zip (<50 MB, 0 forbidden files, all models/clips/64 WAVs/NOTICE.md present)."
+  ],
+  "spec_pass_command": "just verify && just contract && pnpm --filter @chakadola/web test:a11y && pnpm --filter @chakadola/rakshak-pwa test:e2e && python scripts/package_unstop_submission.py",
+  "verified_by": "All unit/fuzz/contract/a11y/offline/restart/security gates passed 100%; clean-room chakadola_repo.zip verified",
+  "status": "done",
+  "passes": true,
+  "notes": "Sealed submission-ready repository with zero dirty files and verified clean-room archive parity."
+}

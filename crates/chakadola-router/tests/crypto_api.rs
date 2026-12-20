@@ -244,3 +244,47 @@ async fn merkle_append_proof_pdf_and_leaves() {
     assert_eq!(k["node_ed25519_pubkey_hex"], p["node_ed25519_pubkey"]);
     assert_eq!(k["dev_default_seed"], false);
 }
+
+#[tokio::test]
+async fn demo_emt_sign_and_unregistered_handshake_blocked_outside_sandbox() {
+    let mut cfg = chakadola_router::Config::for_tests();
+    cfg.dpi_adapter_mode = "production_nic".into();
+    let seed = chakadola_router::seed::load(&cfg.seed_path).unwrap();
+    let state =
+        chakadola_router::AppState::new(cfg, &seed, chakadola_crypto::NodeKey::from_seed([12; 32]));
+    let prod_app = chakadola_router::build_router(state);
+
+    let sign_req = json!({
+        "incident_id": Uuid::new_v4(),
+        "bystander_ephemeral_pubkey_hex": "11".repeat(32),
+        "emt_unit_id": "OD-108-ALS-042",
+        "handover_geohash7": geohash::encode(20.048112, 85.471204, 7),
+        "handover_timestamp_utc": "2026-12-18T14:58:12Z"
+    });
+    assert_problem(
+        &call(
+            &prod_app,
+            "POST",
+            "/internal/rah-veer/demo-emt-sign",
+            Some(sign_req),
+        )
+        .await,
+        StatusCode::FORBIDDEN,
+        "SANDBOX_ONLY",
+    );
+
+    let (sandbox_app, _) = app();
+    let sk_b = SigningKey::from_bytes(&[22; 32]);
+    let hs_body = handshake_body(&sandbox_app, Uuid::new_v4(), &sk_b).await;
+    assert_problem(
+        &call(
+            &prod_app,
+            "POST",
+            "/api/v1/rah-veer/poa-handshake",
+            Some(hs_body),
+        )
+        .await,
+        StatusCode::FORBIDDEN,
+        "SANDBOX_ONLY",
+    );
+}

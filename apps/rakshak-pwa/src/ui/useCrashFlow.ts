@@ -32,6 +32,7 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
   const [outcome, setOutcome] = useState<SosOutcome | null>(null);
   const [geo, setGeo] = useState<GeoFix | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sendingRef = useRef(false);
   const kpRef = useRef(kp);
   kpRef.current = kp;
 
@@ -48,34 +49,40 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
     };
   }, [det]);
 
-  const clear = () => {
+  const clear = useCallback(() => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
     stopSiren();
-  };
+  }, []);
 
   const fire = useCallback(
     async (detection: DetectionResult | null, manual: boolean, cancelElapsed: boolean) => {
+      if (sendingRef.current) return;
+      sendingRef.current = true;
       clear();
       setPhase('sending');
-      const fix = await getFix(FAST_MODE ? 800 : 4000);
-      setGeo(fix);
-      const out = await runSosCascade({ detection, manual, geo: fix, kp: kpRef.current, cancelElapsed });
-      setOutcome(out);
-      setPhase('sent');
-      if (out.channel === 'HTTPS_PWA') {
-        if (out.response.incident_id) onIncident(out.response.incident_id);
-      } else if (!UNDER_AUTOMATION && !EMBED_MODE) {
-        window.location.href = out.uri;
+      try {
+        const fix = await getFix(FAST_MODE ? 800 : 4000);
+        setGeo(fix);
+        const out = await runSosCascade({ detection, manual, geo: fix, kp: kpRef.current, cancelElapsed });
+        setOutcome(out);
+        setPhase('sent');
+        if (out.channel === 'HTTPS_PWA') {
+          if (out.response.incident_id) onIncident(out.response.incident_id);
+        } else if (!UNDER_AUTOMATION && !EMBED_MODE) {
+          window.location.href = out.uri;
+        }
+      } finally {
+        sendingRef.current = false;
       }
     },
-    [onIncident],
+    [clear, onIncident],
   );
 
   const onDetection = useCallback(
     (d: DetectionResult) => {
       setLast(d);
-      if (!d.isCrash || timer.current) return;
+      if (!d.isCrash || timer.current || sendingRef.current) return;
       setOutcome(null);
       setPhase('countdown');
       let left = CANCEL_WINDOW_S;
@@ -93,11 +100,11 @@ export function useCrashFlow(kp: Keypair | null, onIncident: (id: string) => voi
   const cancel = useCallback(() => {
     clear();
     setPhase('cancelled');
-  }, []);
+  }, [clear]);
 
   const manualSos = useCallback(() => void fire(null, true, false), [fire]);
 
-  useEffect(() => clear, []);
+  useEffect(() => clear, [clear]);
 
   return { detector: det, backend, phase, secondsLeft, lastDetection, outcome, geo, onDetection, cancel, manualSos };
 }

@@ -36,7 +36,17 @@ pub async fn nearest(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<NearestRequest>,
 ) -> Result<Json<Value>, AppError> {
-    if !(250.0..=5000.0).contains(&req.radius_meters) {
+    if !req.lat.is_finite()
+        || !req.lon.is_finite()
+        || !(-90.0..=90.0).contains(&req.lat)
+        || !(-180.0..=180.0).contains(&req.lon)
+    {
+        return Err(AppError::bad_request(
+            "INVALID_COORDINATES",
+            "lat must be finite within -90..=90 and lon within -180..=180",
+        ));
+    }
+    if !req.radius_meters.is_finite() || !(250.0..=5000.0).contains(&req.radius_meters) {
         return Err(AppError::unprocessable(
             "INVALID_RADIUS",
             "radius_meters must be within 250..5000",

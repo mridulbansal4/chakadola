@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Any
 
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse
 from ..incidents import fuse, upsert_incident
 from ..merkle_local import merkle_append
 from ..models import KinematicMOIEvidenceInput, UpsertIncident
-from .common import get_ctx, idem_lookup, idem_store, passthrough
+from .common import get_ctx, idem_lookup, idem_store, passthrough, read_bounded_body, require_uuid
 
 router = APIRouter()
 MOI_KEYS = ("delta_v_kmh", "peak_g", "rollover_flag", "ejection_flag", "fire_smoke_flag", "entrapment_flag")
@@ -22,7 +23,8 @@ MOI_KEYS = ("delta_v_kmh", "peak_g", "rollover_flag", "ejection_flag", "fire_smo
 async def ingest_rtsp_moi(body: KinematicMOIEvidenceInput, request: Request,
                           idempotency_key: str | None = Header(default=None)) -> Response:
     ctx = get_ctx(request)
-    if (hit := idem_lookup(ctx, "api01", idempotency_key)) is not None:
+    req_payload = body.model_dump()
+    if (hit := idem_lookup(ctx, "api01", idempotency_key, "rtsp-moi", req_payload)) is not None:
         return hit
     incident_id, fused, fuse_src = await fuse(ctx, body.lat, body.lon, "RTSP_MOI")
     moi = {k: getattr(body, k) for k in MOI_KEYS}
@@ -49,14 +51,15 @@ async def ingest_rtsp_moi(body: KinematicMOIEvidenceInput, request: Request,
         "merkle_root_hash": leaf["new_root_hash"], "merkle_source": leaf.get("source"), "fusion_source": fuse_src,
         "trigger_sources": inc["trigger_sources"],
     }
-    idem_store(ctx, "api01", idempotency_key, 201, out)
+    idem_store(ctx, "api01", idempotency_key, 201, out, "rtsp-moi", req_payload)
     return JSONResponse(jsonable_encoder(out), status_code=201)
 
 
 @router.post("/api/v1/ingest/ais140")
 async def ingest_ais140(request: Request) -> Response:
     ctx = get_ctx(request)
-    resp = await ctx.ds.strict("ingestor", "POST", "/api/v1/ingest/ais140", content=await request.body(),
+    raw = await read_bounded_body(request)
+    resp = await ctx.ds.strict("ingestor", "POST", "/api/v1/ingest/ais140", content=raw,
                                headers={"content-type": "application/json"})
     if resp.status_code < 300:  # record crash alerts here too; the ingestor callback is best-effort
         try:
@@ -74,7 +77,7 @@ async def ingest_ais140(request: Request) -> Response:
 @router.post("/api/v1/ingest/mobile-sos")
 async def ingest_mobile_sos(request: Request, idempotency_key: str | None = Header(default=None)) -> Response:
     ctx = get_ctx(request)
-    raw = await request.body()
+    raw = await read_bounded_body(request)
     headers = {"content-type": "application/json"}
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
@@ -83,7 +86,7 @@ async def ingest_mobile_sos(request: Request, idempotency_key: str | None = Head
         return passthrough(resp)
     try:
         data = resp.json()
-        req = await request.json()
+        req = json.loads(raw or b"{}")
     except ValueError:
         return passthrough(resp)
     if isinstance(data, dict) and data.get("incident_id"):
@@ -100,8 +103,9 @@ async def ingest_mobile_sos(request: Request, idempotency_key: str | None = Head
 @router.post("/internal/incidents/upsert")
 async def internal_upsert(body: UpsertIncident, request: Request) -> dict[str, Any]:
     ctx = get_ctx(request)
+    iid = require_uuid(body.incident_id)
     moi = body.moi or None
     vrn = (moi or {}).get("offending_vrn_anpr") if moi else None
-    inc, created = await upsert_incident(ctx, body.incident_id, body.lat, body.lon, body.trigger_source,
+    inc, created = await upsert_incident(ctx, iid, body.lat, body.lon, body.trigger_source,
                                          body.chainage_nh, moi, vrn, forward_events=False)
     return {"incident_id": inc["incident_id"], "created": created, "trigger_sources": inc["trigger_sources"]}

@@ -72,21 +72,37 @@ def _blur(out: np.ndarray, box: tuple, grow: float) -> None:
         out[y0:y1, x0:x1] = cv2.GaussianBlur(roi, (0, 0), SIGMA, borderType=cv2.BORDER_REPLICATE)
 
 
-def redact(img: np.ndarray, offending_plate: tuple | None = None) -> tuple[np.ndarray, dict]:
-    """Return a redacted COPY of `img` (input untouched) and counts."""
+def redact_with_boxes(
+    img: np.ndarray, offending_plate: tuple | None = None
+) -> tuple[np.ndarray, dict, list[dict]]:
+    """Return redacted COPY of `img`, summary counts, and redaction bounding boxes."""
     out = img.copy()
     faces = detect_faces(img)
-    plates = [p for p in locate_plates(img)
-              if offending_plate is None or iou(p, offending_plate) < 0.3]
+    plates = [p for p in locate_plates(img) if offending_plate is None or iou(p, offending_plate) < 0.3]
+    zones: list[dict] = []
     for f in faces:
         _blur(out, f, 0.25)
+        zones.append({"kind": "face", "box": [int(v) for v in f]})
     for p in plates:
         _blur(out, p, 0.15)
+        zones.append({"kind": "plate", "box": [int(v) for v in p]})
     residual = [f for f in detect_faces(out, permissive=True) if all(iou(f, g) < 0.3 for g in faces)]
     for f in residual:  # fail-closed: anything still face-like gets a larger mask
         _blur(out, f, 0.6)
-    return out, dict(faces_blurred=len(faces) + len(residual), plates_blurred=len(plates),
-                     failclosed_reblurs=len(residual), offending_plate_kept=offending_plate is not None)
+        zones.append({"kind": "face", "box": [int(v) for v in f]})
+    info = dict(
+        faces_blurred=len(faces) + len(residual),
+        plates_blurred=len(plates),
+        failclosed_reblurs=len(residual),
+        offending_plate_kept=offending_plate is not None,
+    )
+    return out, info, zones
+
+
+def redact(img: np.ndarray, offending_plate: tuple | None = None) -> tuple[np.ndarray, dict]:
+    """Return a redacted COPY of `img` (input untouched) and counts."""
+    out, info, _ = redact_with_boxes(img, offending_plate)
+    return out, info
 
 
 def encode_and_hash(img: np.ndarray) -> tuple[bytes, str]:

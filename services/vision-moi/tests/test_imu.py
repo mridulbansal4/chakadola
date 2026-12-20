@@ -1,4 +1,4 @@
-"""M-03 IMU crash gate - all numbers are on SYNTHETIC traces."""
+"""M-03 IMU crash gate - hybrid real STRIDE road-anomaly/driving IMU + synthetic CRASH/PHONE_DROP."""
 
 from __future__ import annotations
 
@@ -25,7 +25,15 @@ def test_reported_pothole_fpr_below_1pct():
     m = json.loads((MODELS_DIR / "crash_imu_tcn.metrics.json").read_text())
     fused = m["held_out_synthetic_test"]["model_plus_physics_gate"]
     pot = fused["false_crash_by_class"]["POTHOLE_OR_SPEEDBUMP"]
-    assert m["data"]["synthetic"] is True and "SYNTHETIC" in m["honesty_note"]
+    assert m["data"]["synthetic"] is False and m["data"]["hybrid_real_and_synthetic"] is True
+    assert "STRIDE" in m["honesty_note"] and "SYNTHETIC" in m["honesty_note"]
+    prov = m["data"]["class_provenance"]
+    assert "REAL" in prov["POTHOLE_OR_SPEEDBUMP"] and "REAL" in prov["NORMAL"]
+    assert "SYNTHETIC" in prov["CRASH"] and "SYNTHETIC" in prov["PHONE_DROP"]
+    real_stride = m["held_out_real_stride_test"]
+    assert real_stride["pothole_or_bump"]["fused_fpr"] < 0.01
+    assert real_stride["normal_driving"]["fused_fpr"] < 0.01
+    assert real_stride["aggressive_hard_driving_ge_2g"]["fused_fpr"] < 0.01
     assert pot["n"] >= 1000 and pot["fpr"] < 0.01, pot
     assert fused["crash_recall"] > 0.9
 

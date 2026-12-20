@@ -1,0 +1,15 @@
+{
+  "id": "TASK-47",
+  "title": "Build Flagship /vision Workbench (YOLO11n Tactical Canvas, 7-Ch 1D-TCN Oscilloscope & M-09/M-10 Survival/Staging Lab)",
+  "steps": [
+    "Build /vision (VisionLabView.tsx) with accessible 3-tab roving-tabIndex segmented pill switcher and /unslop + /hallmark quiet-chrome discipline.",
+    "Build Tab 1 (YoloStudioTab.tsx): 16:9 canvas video player for bundled CC BY-NC 4.0 clips A..F + multipart .mp4 upload, token-colored YOLO11 corner-bracket reticles, synchronized crash-prob/optical-flow SVG scrubber, DPDP Sec 7(f) 2x2 keyframes, and live NH-16 mesh dispatch trigger.",
+    "Build Tab 2 (ImuOscilloscopeTab.tsx): 7-channel 50 Hz SVG oscilloscope over real held-out STRIDE South-Asian pothole & >=2g braking waveforms, 4-stage physics gate strip, live 22.6 KB INT8 softmax bars, and STRIDE + Austin TX zero-FPR audit table.",
+    "Build Tab 3 (SurvivalStagingTab.tsx): M-09 0..60m competing-risks survival S(t) trajectory + MTP pre-crossmatch card and M-10 96 km NH-16 Hawkes ambulance staging profile."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test && pnpm --filter @chakadola/web build",
+  "verified_by": "lint:design 0 violations; tsc --noEmit 0 errors; vitest 9/9 suites (42/42 tests); axe WCAG 2.2 AA passed on /vision Day & Night; screenshots ml-vision-*.png",
+  "status": "done",
+  "passes": true,
+  "notes": "Zero raw #hex, zero transition-all, zero uppercase, zero emojis, rAF gated on document.hidden + IntersectionObserver + prefers-reduced-motion."
+}

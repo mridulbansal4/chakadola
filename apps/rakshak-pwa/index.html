@@ -6,16 +6,29 @@
     <title>CHAKADOLA (ଚକାଡୋଳା) Rakshak</title>
     <meta name="description" content="Offline crash SOS, Platinum-10 ATLS voice coach and zero-PII Rah-Veer proof of assistance." />
     <!-- literal value mirrors tokens.css --bg-canvas (meta tags cannot read CSS variables) -->
-    <meta name="theme-color" content="#FCFCFC" />
+    <meta name="theme-color" content="#FAF9F9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090B10" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:title" content="CHAKADOLA (ଚକାଡୋଳା) Rakshak" />
-    <meta property="og:description" content="Offline crash SOS · Platinum-10 voice coach · Zero-PII Rah-Veer" />
+    <meta property="og:description" content="Offline crash SOS, Platinum-10 voice coach, and zero-PII Rah-Veer" />
     <meta property="og:image" content="/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (() => {
+        try {
+          const p = new URLSearchParams(location.search);
+          const qpTheme = p.get('theme');
+          const savedTheme = qpTheme === 'night-command' || qpTheme === 'day-civic' ? qpTheme : localStorage.getItem('chakadola:theme');
+          if (savedTheme === 'night-command') document.documentElement.dataset.theme = 'night-command';
+          const qpLang = p.get('lang') || localStorage.getItem('chakadola:lang');
+          if (qpLang === 'or' || qpLang === 'ta' || qpLang === 'hi' || qpLang === 'en') document.documentElement.lang = qpLang;
+        } catch {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

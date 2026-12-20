@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Lang = Literal["or", "ta", "hi", "en"]
 
@@ -29,10 +29,12 @@ class KinematicMOIEvidenceInput(BaseModel):
 
 
 class VoiceTriageTurnRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     current_fsm_node: str
     language_code: Lang
     button_override: Literal["YES", "NO", "REPEAT"] | None = None
-    audio_opus_base64: str | None = None
+    audio_opus_base64: str | None = Field(default=None, max_length=524_288)
     transcript: str | None = Field(default=None, max_length=4000)  # additive: text ASR result from client
 
     @field_validator("button_override", mode="before")
@@ -85,12 +87,17 @@ class ChaosRequest(BaseModel):
 
 
 class UpsertIncident(BaseModel):
-    incident_id: str
-    lat: float
-    lon: float
-    trigger_source: str
-    chainage_nh: str | None = None
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    incident_id: str = Field(min_length=1, max_length=64)
+    lat: float = Field(ge=-90.0, le=90.0)
+    lon: float = Field(ge=-180.0, le=180.0)
+    trigger_source: str = Field(min_length=1, max_length=64)
+    chainage_nh: str | None = Field(default=None, max_length=128)
     moi: dict | None = None
+
+
+TriageVoiceRequest = VoiceTriageTurnRequest
 
 
 class ClockAdvance(BaseModel):

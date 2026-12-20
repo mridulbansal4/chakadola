@@ -43,6 +43,8 @@ class AppContext:
 
     @property
     def mode_served(self) -> str:
+        if self.settings.dpi_adapter_mode == "production_nic":
+            return "production_nic"
         return "hybrid_live_ai" if self.live.enabled() else "sandbox_local"
 
 

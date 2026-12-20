@@ -1,0 +1,14 @@
+{
+  "id": "TASK-50",
+  "title": "Execute Full 22/22 WCAG 2.2 AA Axe Suite, Offline PWA E2E, Unslop/Hallmark Audit & Visual QA Captures",
+  "steps": [
+    "Run static lint-design + /fix-scroll + /fix-buttons + /fix-ui-lag + /hallmark + /unslop checks across apps/web/src and apps/rakshak-pwa/src.",
+    "Execute 22/22 @axe-core/playwright WCAG 2.2 AA tests (8 web routes x Day Civic & Night Command + 6 Rakshak PWA Odia/Tamil/Hindi/English x Day & Night) and 1/1 offline Service Worker E2E suite.",
+    "Capture full-window 1440x900 & 390x844 visual verification screenshots across /vision (Tabs 1-3), /, /simulator, /er, /sho, /audit, /benchmarks, /bystander, and :3001 PWA."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web test:a11y && pnpm --filter @chakadola/rakshak-pwa test:e2e",
+  "verified_by": "22/22 WCAG 2.2 AA passed (0 serious/critical violations); 1/1 offline E2E passed; 0 page errors & 0px overflow across all visual captures",
+  "status": "done",
+  "passes": true,
+  "notes": "Fixed ForensicKeyframesBar 28px WCAG 2.5.8 target-size and ImuOscilloscopeTab zero-FPR table column spacing."
+}

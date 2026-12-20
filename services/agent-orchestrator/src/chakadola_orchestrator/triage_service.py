@@ -16,9 +16,18 @@ from .seed import haversine_km
 from .slots import extract_sandbox, merge_live
 
 _PHONE = re.compile(r"(?<!\w)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\w)")
+_AADHAAR = re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b")
 _DIGITS = re.compile(r"\d{6,}")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-_NAME = re.compile(r"(my name is|i am|mera naam|mero naam|en peyar|ମୋ ନାଁ|मेरा नाम|என் பெயர்)\s+\S+", re.IGNORECASE)
+_NAME = re.compile(
+    r"(my name is|i am|mera naam|mero naam|en peyar|ମୋ ନାଁ|मेरा नाम|என் பெயர்)(?:\s+[^\s,.;:!?\d]+){1,3}",
+    re.IGNORECASE,
+)
+_ADDR = re.compile(
+    r"\b(house\s+no\.?|h\.?\s*no\.?|flat\s+no\.?|village|ward(?:\s+no\.?)?|po:|ps:|dist:|pin(?:\s*code)?\s*:?)"
+    r"\s*[^,.;:!?\n]{1,48}",
+    re.IGNORECASE,
+)
 
 
 def redact(text: str | None) -> str | None:
@@ -26,7 +35,9 @@ def redact(text: str | None) -> str | None:
         return None
     out = _EMAIL.sub("[REDACTED_EMAIL]", text)
     out = _PHONE.sub("[REDACTED_PHONE]", out)
+    out = _AADHAAR.sub("[REDACTED_AADHAAR]", out)
     out = _DIGITS.sub("[REDACTED_NUM]", out)
+    out = _ADDR.sub("[REDACTED_ADDR]", out)
     return _NAME.sub(lambda m: m.group(1) + " [REDACTED_NAME]", out)[:1000]
 
 

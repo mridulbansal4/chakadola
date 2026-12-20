@@ -61,13 +61,24 @@ pub struct HeartbeatInput {
     pub shift_nurse_or_cmo_code: Option<String>,
 }
 
+fn diversion_stream_id(hfr_id: &str) -> Uuid {
+    let digest = chakadola_crypto::merkle::sha256(
+        format!("CHAKADOLA-DIVERSION-STREAM-v1|{hfr_id}").as_bytes(),
+    );
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    bytes[6] = (bytes[6] & 0x0f) | 0x50;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    Uuid::from_bytes(bytes)
+}
+
 pub async fn tpl_heartbeat(
     State(state): State<AppState>,
     ApiPath(hfr_id): ApiPath<String>,
     ApiJson(inp): ApiJson<HeartbeatInput>,
 ) -> Result<Json<Value>, AppError> {
     let now = Utc::now();
-    let (body, lost) = {
+    let (mut body, lost, affected_incidents) = {
         let mut w = wlock!(state.world)?;
         let hs = w
             .hospital_mut(&hfr_id)
@@ -100,12 +111,65 @@ pub async fn tpl_heartbeat(
         h.ot_available = inp.ot_available;
         hs.last_heartbeat_at = now;
         let snapshot = hs.clone();
+        let mut affected: Vec<Uuid> = w
+            .soft_locks
+            .iter()
+            .filter(|l| l.hfr_id == hfr_id && l.expires_at > now)
+            .map(|l| l.incident_id)
+            .collect();
+        affected.sort_unstable();
+        affected.dedup();
         let mut body = hospital_json(&w, &snapshot, now);
         body["diversion_logged"] = json!(!lost.is_empty());
         body["lost_capabilities"] = json!(lost);
         body["shift_code_present"] = json!(inp.shift_nurse_or_cmo_code.is_some());
-        (body, lost)
+        (body, lost, affected)
     };
+    if !lost.is_empty() {
+        let diversion_payload = json!({
+            "hfr_id": hfr_id,
+            "lost_capabilities": lost,
+            "shift_code_present": inp.shift_nurse_or_cmo_code.is_some(),
+            "recorded_at_utc": ts(now),
+        });
+        let (audit_leaf, incident_leaves) = {
+            let mut ledger = mlock!(state.ledger)?;
+            let audit_id = diversion_stream_id(&hfr_id);
+            let audit_leaf = ledger.append(
+                &state.node,
+                audit_id,
+                LedgerEventType::HospitalDiversionLogged,
+                &diversion_payload,
+                now,
+            );
+            let mut inc_leaves = Vec::with_capacity(affected_incidents.len());
+            for inc_id in &affected_incidents {
+                let leaf = ledger.append(
+                    &state.node,
+                    *inc_id,
+                    LedgerEventType::HospitalDiversionLogged,
+                    &diversion_payload,
+                    now,
+                );
+                inc_leaves.push((*inc_id, leaf));
+            }
+            (audit_leaf, inc_leaves)
+        };
+        body["diversion_merkle_leaf_index"] = json!(audit_leaf.leaf_index);
+        body["diversion_merkle_root_hash"] = json!(audit_leaf.new_root_hash);
+        state.emitter.emit(
+            "merkle.appended",
+            Some(audit_leaf.incident_id),
+            serde_json::to_value(&audit_leaf).unwrap_or_default(),
+        );
+        for (inc_id, leaf) in incident_leaves {
+            state.emitter.emit(
+                "merkle.appended",
+                Some(inc_id),
+                serde_json::to_value(&leaf).unwrap_or_default(),
+            );
+        }
+    }
     state.emitter.emit(
         "hospital.tpl_updated",
         None,

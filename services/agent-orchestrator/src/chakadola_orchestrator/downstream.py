@@ -18,6 +18,8 @@ class DownstreamDown(Exception):
 
 
 class Downstream:
+    VISION_INSPECT_TIMEOUT_S: float = 30.0
+
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.base = {"ingestor": settings.ingestor_url, "router": settings.router_url, "vision": settings.vision_url}
         self.client = httpx.AsyncClient(transport=transport, timeout=settings.downstream_timeout_s)
@@ -45,6 +47,37 @@ class Downstream:
             return await self.request(service, method, path, **kw)
         except DownstreamDown as exc:
             raise downstream_unavailable(service) from exc
+
+    async def vision_clips(self, timeout: float = 5.0) -> httpx.Response:
+        """Proxy :8083 GET /clips."""
+        return await self.request("vision", "GET", "/clips", timeout=timeout)
+
+    async def vision_clip_mp4(self, clip_id: str, timeout: float = 15.0) -> httpx.Response:
+        """Proxy :8083 GET /clips/{clip_id}/mp4 (clip_id pre-validated A..F)."""
+        return await self.request("vision", "GET", f"/clips/{clip_id}/mp4", timeout=timeout)
+
+    async def vision_inspect(
+        self,
+        *,
+        content: bytes,
+        content_type: str | None = None,
+        timeout: float = VISION_INSPECT_TIMEOUT_S,
+    ) -> httpx.Response:
+        """Proxy :8083 POST /inspect (JSON or multipart .mp4 stream) with >=25-30s timeout."""
+        headers = {"content-type": content_type} if content_type else None
+        return await self.request("vision", "POST", "/inspect", content=content, headers=headers, timeout=timeout)
+
+    async def vision_imu_lab(self, timeout: float = 8.0) -> httpx.Response:
+        """Proxy :8083 GET /imu/lab."""
+        return await self.request("vision", "GET", "/imu/lab", timeout=timeout)
+
+    async def vision_imu_classify(self, payload: dict[str, Any], timeout: float = 5.0) -> httpx.Response:
+        """Proxy :8083 POST /imu/classify."""
+        return await self.request("vision", "POST", "/imu/classify", json=payload, timeout=timeout)
+
+    async def vision_dpdp_log(self, timeout: float = 5.0) -> httpx.Response:
+        """Proxy :8083 GET /privacy/dpdp-log."""
+        return await self.request("vision", "GET", "/privacy/dpdp-log", timeout=timeout)
 
     async def health(self) -> dict[str, str]:
         async def one(name: str) -> tuple[str, str]:

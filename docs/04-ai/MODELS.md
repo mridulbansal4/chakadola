@@ -237,3 +237,17 @@ For a full Golden-Hour highway crash lifecycle (Edge RTSP/IMU detection $\righta
 | **TOTAL PER REAL HIGHWAY CRASH** | **`M-01` .. `M-08` Complete Loop** | **`< 1.8 s` alert · `< 18 ms` voice · `< 4 ms` route** | **`₹1.64` / crash** (`₹0.14` with `Bhashini` DPI!) | **Zero single point of cloud failure** |
 
 At **₹1.64 (`<$0.02`) in total AI compute per verified highway crash**, orchestrating **all `~12,800` annual reported road crashes across the entire state of Odisha** costs **`₹20,992 / year`** in AI API inference—saving thousands of lives and preventing hundreds of crores in uncompensated `PM-RAHAT` timeout losses and double-transfer mortality.
+
+---
+
+## 5. Implemented Companion ML Engines (`M-02b`, `M-09`, `M-10`) in `/vision` & `:8080`
+
+In addition to `M-01` through `M-08`, the repository ships three companion deterministic/ONNX models accessible interactively in `/vision` and via `:8080/api/v1/ml/*`:
+
+1. **`M-02b` — `DashcamCrashNet` (`services/vision-moi/src/vision_moi/dashcam_flow.py`, `data/models/dashcam_crash_net.onnx` & `dashcam_crash_net_oof.onnx`):**
+   - **Role:** Ego-motion-compensated dense Farnebäck optical-flow + `YOLO11n` box-kinematics temporal crash classifier for uncalibrated moving dashcams lacking fixed gantry homography.
+   - **Validation (`CoERS Rule 02`):** Evaluated via strict **5-Fold Stratified Out-of-Fold (`OOF`) cross-validation** on `58` real `Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`) clips (`data/models/stratified_eval.json`): `47.1%` overall recall (`8/17`), `12.2%` overall FPR (`5/41`), `DAY` `50.0%` recall / `25.0%` FPR, `NIGHT_GLARE` `33.3%` / `0.0%` FPR, `MONSOON_RAIN` `50.0%` / `0.0%` FPR, `1081.8 ms` p50 CPU latency.
+2. **`M-09` — `CompetingRisksTraumaHazardEngine` (`POST /api/v1/ml/survival-curve`, `services/agent-orchestrator/src/chakadola_orchestrator/ml_algorithms.py`):**
+   - **Role:** Closed-form parametric competing-risks Golden-Hour survival curve (`0..90 min`) modeling airway hypoxia, exsanguinating hemorrhage, and expanding intracranial hematoma (`TBI`) hazards alongside occult hemorrhage shock-index & massive transfusion protocol (`MTP`) readiness telemetry (`R-01` compliant: zero free-form medical instructions).
+3. **`M-10` — `HawkesCorridorStagingEngine` (`POST /api/v1/ml/corridor-staging`, `services/agent-orchestrator/src/chakadola_orchestrator/ml_algorithms.py`):**
+   - **Role:** Self-exciting spatiotemporal Hawkes-process intensity estimator + `p`-median greedy `108` ambulance staging optimizer across the `96 km` Odisha NH-16 corridor (`Tangi → Khordha → Bhubaneswar → Cuttack`), sensitive to monsoon intensity and dusk/night rush-hour multipliers.

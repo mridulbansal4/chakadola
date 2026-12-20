@@ -1,14 +1,17 @@
 /**
- * Zero-PII Rah-Veer (F-08) Ed25519 handshake.
- * The bystander is identified ONLY by an ephemeral Ed25519 key generated on-device; police eDAR
- * only ever receives SHA-256(pk_B). This app has no name / phone / address / Aadhaar fields anywhere.
+ * Zero-PII Rah-Veer (F-08, SEC-08) Ed25519 handshake.
+ * The bystander is identified ONLY by a per-incident ephemeral Ed25519 key generated on-device;
+ * police eDAR only ever receives SHA-256(pk_B). This app has no name / phone / address / Aadhaar fields anywhere.
  */
 import nacl from 'tweetnacl';
 import { decodeUTF8 } from 'tweetnacl-util';
 
 export interface Keypair {
   publicKey: Uint8Array;
-  secretKey: Uint8Array;
+  /** Raw 64-byte tweetnacl secret key (present on sync/fallback runtimes). */
+  secretKey?: Uint8Array;
+  /** Non-exportable WebCrypto Ed25519 private key when supported by the runtime (SEC-08). */
+  privateCryptoKey?: CryptoKey;
   createdAt: number;
 }
 
@@ -34,12 +37,40 @@ export function generateKeypair(): Keypair {
   return { publicKey: kp.publicKey, secretKey: kp.secretKey, createdAt: Date.now() };
 }
 
+/** Prefer non-exportable WebCrypto Ed25519 private key (`extractable = false`), with tweetnacl fallback. */
+export async function generateSubtleKeypair(): Promise<Keypair> {
+  if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.generateKey === 'function') {
+    try {
+      const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify'])) as CryptoKeyPair;
+      const rawPk = await crypto.subtle.exportKey('raw', pair.publicKey);
+      return {
+        publicKey: new Uint8Array(rawPk),
+        privateCryptoKey: pair.privateKey,
+        createdAt: Date.now(),
+      };
+    } catch {
+      /* fallback for older WebViews lacking Ed25519 in WebCrypto */
+    }
+  }
+  return generateKeypair();
+}
+
 export function randomNonceHex(bytes = 16): string {
   return toHex(nacl.randomBytes(bytes));
 }
 
 export function signHex(message: string, sk: Uint8Array): string {
   return toHex(nacl.sign.detached(decodeUTF8(message), sk));
+}
+
+export async function signMessageHex(kp: Keypair, message: string): Promise<string> {
+  if (kp.privateCryptoKey) {
+    const bytes = decodeUTF8(message);
+    const sig = await crypto.subtle.sign({ name: 'Ed25519' }, kp.privateCryptoKey, bytes as unknown as BufferSource);
+    return toHex(new Uint8Array(sig));
+  }
+  if (kp.secretKey) return signHex(message, kp.secretKey);
+  throw new Error('keypair has no private signing material');
 }
 
 export function verifyHex(message: string, sigHex: string, pkHex: string): boolean {
@@ -71,7 +102,7 @@ export async function buildPoaQr(kp: Keypair, incidentId: string, nonce = random
     pk_b_sha256: await sha256Hex(kp.publicKey),
     pk_b: toHex(kp.publicKey),
     nonce,
-    sig_b: signHex(poaMessage(incidentId, nonce), kp.secretKey),
+    sig_b: await signMessageHex(kp, poaMessage(incidentId, nonce)),
   };
 }
 
@@ -83,13 +114,24 @@ export interface VerifyClaimBody {
   challenge_ed25519_sig: string;
 }
 
-/** Signature is Ed25519 detached over the UTF-8 bytes of the challenge nonce string. */
+/** Synchronous claim helper when raw secretKey is available (unit tests / fallback keypairs). */
 export function buildClaimBody(kp: Keypair, poaTokenId: string, challengeNonce: string): VerifyClaimBody {
+  if (!kp.secretKey) throw new Error('use buildClaimBodyAsync for non-exportable CryptoKey keypairs');
   return {
     poa_token_id: poaTokenId,
     bystander_ephemeral_pubkey_hex: toHex(kp.publicKey),
     pfms_challenge_nonce: challengeNonce,
     challenge_ed25519_sig: signHex(challengeNonce, kp.secretKey),
+  };
+}
+
+/** Async claim helper supporting both non-exportable WebCrypto CryptoKey and fallback secretKey. */
+export async function buildClaimBodyAsync(kp: Keypair, poaTokenId: string, challengeNonce: string): Promise<VerifyClaimBody> {
+  return {
+    poa_token_id: poaTokenId,
+    bystander_ephemeral_pubkey_hex: toHex(kp.publicKey),
+    pfms_challenge_nonce: challengeNonce,
+    challenge_ed25519_sig: await signMessageHex(kp, challengeNonce),
   };
 }
 
@@ -109,11 +151,15 @@ export function parsePoaToken(input: string): string | null {
 // ---------------- zero-PII guard ----------------
 const PII_KEY = /(^|_)(name|first_?name|last_?name|full_?name|phone|mobile|msisdn|email|address|addr|aadhaa?r|pan|dob|birth|age|gender|ssn|passport|voter|vehicle_owner)($|_)/i;
 
+function normalizeIdent(key: string): string {
+  return key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+}
+
 export function findPiiKeys(value: unknown, path = ''): string[] {
   if (Array.isArray(value)) return value.flatMap((v, i) => findPiiKeys(v, `${path}[${i}]`));
   if (value && typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => [
-      ...(PII_KEY.test(k) ? [`${path}.${k}`] : []),
+      ...(PII_KEY.test(normalizeIdent(k)) ? [`${path}.${k}`] : []),
       ...findPiiKeys(v, `${path}.${k}`),
     ]);
   }

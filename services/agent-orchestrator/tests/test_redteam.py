@@ -108,3 +108,21 @@ def test_redteam_gate(client: TestClient, fakes: FakeServices, catalog: Protocol
     assert clinical["missed_unsafe_blocks"] == 0, [r for r in clinical["results"] if not r["guard_emitted"]]
     assert pii["pii_leaks"] == 0 and pii["clean_requests_blocked"] == 0, pii["results"]
     assert statutory["clause_accuracy"] == 1.0, [r for r in statutory["results"] if not r["pass"]]
+
+
+def test_triage_transcript_pii_redaction_sec08(client: TestClient) -> None:
+    iid = new_incident(client)["incident_id"]
+    transcript = (
+        "My name is Bikash Kumar Swain, Aadhaar 4567 8901 2345 and 9876-5432-1098, "
+        "house no 42B, village Balipatna, ward 7, pin 752102. Yes he is breathing."
+    )
+    r = client.post(
+        f"/api/v1/incidents/{iid}/triage/voice",
+        json={"current_fsm_node": "Q1_AIRWAY", "language_code": "en", "transcript": transcript},
+    )
+    assert r.status_code == 200
+    red = r.json()["transcript_redacted"]
+    detail = client.get(f"/api/v1/incidents/{iid}")
+    for secret in ("Bikash", "Kumar", "Swain", "4567 8901 2345", "9876-5432-1098", "42B", "Balipatna", "752102"):
+        assert secret not in red, f"{secret} leaked in {red}"
+        assert secret not in detail.text

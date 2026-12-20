@@ -4,26 +4,54 @@
 
 @custom-variant dark (&:where([data-theme="night-command"], [data-theme="night-command"] *));
 
-/* next/font families first, DESIGN.md stacks as fallback (fonts never break the build or render). */
+/* Google Sans Flex leads --font-sans when online; self-hosted next/font variables guarantee offline parity. */
 :root {
   --font-display: var(--nf-display, "Instrument Serif"), "Instrument Serif", "Newsreader", Georgia, serif;
-  --font-sans: var(--nf-sans, "Plus Jakarta Sans"), "Plus Jakarta Sans", var(--nf-odia, "Noto Sans Oriya"),
-    var(--nf-tamil, "Noto Sans Tamil"), var(--nf-deva, "Noto Sans Devanagari"), system-ui, sans-serif;
+  --font-sans: "Google Sans Flex", var(--nf-sans, "Plus Jakarta Sans"), "Plus Jakarta Sans",
+    var(--nf-odia, "Noto Sans Oriya"), var(--nf-tamil, "Noto Sans Tamil"),
+    var(--nf-deva, "Noto Sans Devanagari"), system-ui, sans-serif;
   --font-mono: var(--nf-mono, "JetBrains Mono"), "JetBrains Mono", ui-monospace, monospace;
   color-scheme: light;
 }
+
 [data-theme="night-command"] {
   color-scheme: dark;
 }
 
-html,
-body {
+html {
+  scrollbar-gutter: stable;
+  overflow-x: clip;
   background: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.55;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow-x: clip;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer base {
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: default;
+  }
 }
 
 :lang(or),
@@ -31,20 +59,32 @@ body {
 :lang(hi),
 .font-odia {
   line-height: 1.7;
+  letter-spacing: 0;
 }
+
 .font-odia {
   font-family: var(--nf-odia, "Noto Sans Oriya"), "Noto Sans Oriya", var(--font-sans);
 }
 
 .font-display {
   letter-spacing: -0.025em;
+  overflow-wrap: break-word;
 }
+
+.heading-gemini {
+  font-family: var(--font-sans);
+  font-weight: 350;
+  letter-spacing: -0.02em;
+  font-optical-sizing: auto;
+  overflow-wrap: break-word;
+}
+
 .tabular,
 .font-mono {
   font-variant-numeric: tabular-nums;
 }
 
-/* Visible focus ring on every interactive element. */
+/* Instant keyboard focus ring on every interactive control (never stuck on mouse click). */
 :focus-visible {
   outline: 2px solid var(--ring-focus);
   outline-offset: 2px;
@@ -54,35 +94,100 @@ body {
   position: absolute;
   left: 12px;
   top: -64px;
-  z-index: 50;
-  padding: 10px 16px;
+  z-index: 60;
+  padding: 10px 18px;
   border-radius: var(--radius-pill);
-  background: var(--action-primary);
-  color: var(--ink-on-dark);
+  background: var(--accent-gemini-sky);
+  color: var(--ink-on-sky);
+  font-weight: 500;
 }
 .skip-link:focus {
   top: 12px;
 }
 
-/* Pointer-down tactile feedback for pills (transform only, never `all`). */
+/* Pointer-down tactile feedback for pills (explicit composited and paint properties only). */
 .press {
-  transition-property: transform, background-color, border-color, color, opacity;
-  transition-duration: 100ms;
-  transition-timing-function: ease-out;
+  transition-property: transform, scale, background-color, border-color, color, opacity, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-.press:active {
+.press:active:not(:disabled):not([aria-disabled="true"]) {
   transform: scale(var(--press-scale));
 }
 
+/* Translucent chrome & Gemini atmospheric glow (workspace only, never behind the left rail). */
 .glass {
   background: var(--bg-glass-chrome);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 .atmosphere {
   background-image: var(--glow-atmosphere);
   background-repeat: no-repeat;
   background-size: 100% 420px;
+}
+
+/* Tactical & Gemini Pro surface utilities (100% token-driven). */
+.surface-elevated {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+.bezel-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 0 var(--bezel-highlight),
+    var(--shadow-card);
+}
+.tactical-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-tactical-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-tactical-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.glow-omnibox {
+  box-shadow:
+    inset 0 1px 0 0 var(--bezel-highlight),
+    var(--shadow-omnibox);
+}
+.omnibox-halo {
+  background-image: var(--glow-omnibox-halo);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+/* Gemini Pro 40px rounded-pill rail navigation items. */
+.nav-rail-item {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 12px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 450;
+  color: var(--ink-secondary);
+}
+.nav-rail-item:hover {
+  background: var(--bg-surface-subtle);
+  color: var(--ink-primary);
+}
+.nav-rail-item-active,
+.nav-rail-item-active:hover {
+  background: var(--bg-surface-chip);
+  color: var(--ink-black);
+  font-weight: 540;
+}
+
+.corridor-link {
+  color: var(--accent-link);
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
 }
 
 @keyframes eye-pulse {
@@ -100,6 +205,7 @@ body {
   transform-box: fill-box;
   animation: eye-pulse 1.4s ease-out infinite alternate;
 }
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -107,6 +213,13 @@ body {
 }
 .spin {
   animation: spin 0.9s linear infinite;
+}
+
+/* Pause continuous CSS animations when browser tab is hidden (idle CPU/battery protection). */
+[data-tab-hidden="true"] *,
+[data-tab-hidden="true"] *::before,
+[data-tab-hidden="true"] *::after {
+  animation-play-state: paused !important;
 }
 
 /* MapLibre chrome tuned to tokens. */
@@ -118,6 +231,24 @@ body {
 .maplibregl-ctrl-attrib a {
   color: var(--accent-link);
 }
+.maplibregl-popup-content {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  box-shadow: var(--shadow-card);
+}
+.maplibregl-popup-tip {
+  border-top-color: var(--bg-surface) !important;
+  border-bottom-color: var(--bg-surface) !important;
+}
+.maplibregl-ctrl-group {
+  background: var(--bg-surface);
+  border-radius: var(--radius-pill) !important;
+  overflow: clip;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -128,38 +259,37 @@ body {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .eye-pulse {
+  .eye-pulse,
+  .spin {
     animation: none;
+  }
+  .press:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme="night-command"] {
+    --bg-glass-chrome: var(--bg-surface);
+  }
+  .glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  :root {
+  :root,
+  [data-theme="night-command"] {
     --border-hairline: var(--ink-muted);
     --ink-muted: var(--ink-secondary);
     --bg-glass-chrome: var(--bg-surface);
   }
   .glass {
     backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
-}
-
-.maplibregl-popup-content {
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-card);
-  font-family: var(--font-sans);
-  font-size: 13px;
-}
-.maplibregl-popup-tip {
-  border-top-color: var(--bg-surface) !important;
-  border-bottom-color: var(--bg-surface) !important;
-}
-.maplibregl-ctrl-group {
-  background: var(--bg-surface);
-  border-radius: var(--radius-pill) !important;
-  overflow: hidden;
 }
 
 /* Realistic matte-black smartphone hardware chassis (/bystander) */
@@ -173,8 +303,8 @@ body {
   position: relative;
   width: 394px;
   max-width: 100%;
-  height: min(816px, calc(100dvh - 172px));
-  min-height: 640px;
+  height: min(740px, calc(100dvh - 150px));
+  min-height: 580px;
   padding: 12px;
   border-radius: 52px;
   background: var(--phone-chassis);
@@ -192,17 +322,32 @@ body {
   border-radius: 2px;
   pointer-events: none;
 }
-.phone-hw-btn.mute { left: -5px; top: 108px; height: 26px; }
-.phone-hw-btn.vol-up { left: -5px; top: 154px; height: 48px; }
-.phone-hw-btn.vol-dn { left: -5px; top: 214px; height: 48px; }
-.phone-hw-btn.power { right: -5px; top: 176px; height: 72px; }
-
+.phone-hw-btn.mute {
+  left: -5px;
+  top: 108px;
+  height: 26px;
+}
+.phone-hw-btn.vol-up {
+  left: -5px;
+  top: 154px;
+  height: 48px;
+}
+.phone-hw-btn.vol-dn {
+  left: -5px;
+  top: 214px;
+  height: 48px;
+}
+.phone-hw-btn.power {
+  right: -5px;
+  top: 176px;
+  height: 72px;
+}
 .phone-glass {
   flex: 1;
   min-height: 0;
   border-radius: 40px;
   background: var(--bg-canvas);
-  overflow: hidden;
+  overflow: clip;
   display: flex;
   flex-direction: column;
   box-shadow: inset 0 0 0 1px var(--phone-bezel-inner);

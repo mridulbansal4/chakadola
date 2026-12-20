@@ -1,62 +1,294 @@
 "use client";
-import { Search } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CrashIncident, MerkleProofResponse } from "@chakadola/shared-schemas";
-import { PageHeading } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
+import { Card, PageHeading } from "@/components/ui/Card";
+import { Pill, PillLink } from "@/components/ui/Pill";
 import { EmptyState, LoadingState, OfflineState } from "@/components/ui/States";
 import { useApi } from "@/hooks/use-api";
-import { asArray } from "@/lib/api";
-import { ProofViewer } from "./ProofViewer";
+import { apiPost, asArray, describeError } from "@/lib/api";
+import { shortHash } from "@/lib/format";
+import { MerkleStageStrip, ProofViewer } from "./ProofViewer";
 import { RahVeerPanel } from "./RahVeerPanel";
+
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true } as const;
+
+const SKY_SEARCH_BTN =
+  "press inline-grid h-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-transparent bg-sky px-5 text-sm font-semibold " +
+  "leading-none whitespace-nowrap text-on-sky transition-[background-color,color,border-color,opacity,scale,transform] duration-150 " +
+  "ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " +
+  "disabled:cursor-default disabled:opacity-50";
 
 export function AuditView() {
   const params = useSearchParams();
   const router = useRouter();
-  const incidentId = params.get("incident");
-  const [draft, setDraft] = useState(incidentId ?? "");
-  const incidents = useApi<unknown>("/api/v1/incidents");
-  const proof = useApi<MerkleProofResponse>(incidentId ? `/api/v1/incidents/${encodeURIComponent(incidentId)}/merkle-proof` : null);
-  const list = asArray<CrashIncident>(incidents.data, "incidents").filter((i) => i?.incident_id);
+  const queryIncidentId = params.get("incident");
+  const incidents = useApi<unknown>("/api/v1/incidents", 20000);
+  const list = asArray<CrashIncident>(incidents.data, "incidents").filter((i) => Boolean(i?.incident_id));
+
+  const [mintedIncidentId, setMintedIncidentId] = useState<string | null>(null);
+  const effectiveIncidentId = queryIncidentId ?? mintedIncidentId ?? list[0]?.incident_id ?? null;
+  const [draft, setDraft] = useState(queryIncidentId ?? "");
+  const [selectedLeaf, setSelectedLeaf] = useState<number | null>(null);
+  const [genBusy, setGenBusy] = useState(false);
+  const [genErr, setGenErr] = useState<string | null>(null);
+  const genBusyRef = useRef(false);
+
+  useEffect(() => {
+    if (queryIncidentId) {
+      setDraft(queryIncidentId);
+    } else if (!draft && list[0]?.incident_id) {
+      setDraft(list[0].incident_id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryIncidentId, list[0]?.incident_id]);
+
+  useEffect(() => {
+    setSelectedLeaf(null);
+  }, [effectiveIncidentId]);
+
+  const proof = useApi<MerkleProofResponse>(
+    effectiveIncidentId ? `/api/v1/incidents/${encodeURIComponent(effectiveIncidentId)}/merkle-proof` : null,
+  );
+
+  const selectIncident = (id: string) => {
+    setMintedIncidentId(id);
+    setDraft(id);
+    router.replace(`/audit?incident=${encodeURIComponent(id)}`);
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (draft.trim()) router.replace(`/audit?incident=${encodeURIComponent(draft.trim())}`);
+    const trimmed = draft.trim();
+    if (trimmed) selectIncident(trimmed);
   };
 
+  const generateLiveChain = async () => {
+    if (genBusyRef.current) return;
+    genBusyRef.current = true;
+    setGenBusy(true);
+    setGenErr(null);
+    try {
+      const raw = await apiPost<Record<string, unknown>>(
+        "/api/v1/simulator/replay",
+        {
+          scenario_id: "AUDIT_LIVE_MERKLE_T0_T4",
+          cadp_clip_id: "B",
+          clip_id: "B",
+          monte_carlo_iterations: 200,
+          language_code: "or",
+        },
+        false,
+        25_000,
+      );
+      const iid = typeof raw?.incident_id === "string" ? raw.incident_id : null;
+      if (!iid) {
+        throw new Error("Replay did not return an incident UUID");
+      }
+
+      const dec =
+        raw.routing_decision && typeof raw.routing_decision === "object"
+          ? (raw.routing_decision as Record<string, unknown>)
+          : null;
+      const hfr = typeof dec?.selected_optimal_hfr === "string" ? dec.selected_optimal_hfr : null;
+      const decisionId = typeof dec?.decision_id === "string" ? dec.decision_id : null;
+      const amb = typeof dec?.ambulance_unit_id === "string" ? dec.ambulance_unit_id : "OD-108-ALS-001";
+
+      if (hfr && decisionId) {
+        try {
+          await apiPost(
+            `/api/v1/hospitals/${encodeURIComponent(hfr)}/pre-alert`,
+            {
+              incident_id: iid,
+              decision_id: decisionId,
+              ambulance_unit_id: amb,
+              role: "DEFINITIVE_TRAUMA_CENTRE",
+              reserve_o_neg_units: 0,
+              reserve_ventilator: false,
+            },
+            true,
+          );
+        } catch {
+          // Best-effort T3 soft-lock leaf enrichment; T0/T1/T2/T4 are already sealed by replay
+        }
+      }
+
+      await incidents.reload();
+      selectIncident(iid);
+    } catch (err) {
+      setGenErr(describeError(err));
+    } finally {
+      genBusyRef.current = false;
+      setGenBusy(false);
+    }
+  };
+
+  const activeLeafForStrip =
+    selectedLeaf ??
+    (proof.data?.leaves.length
+      ? Math.max(...proof.data.leaves.map((l) => l.leaf_index))
+      : null);
+
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeading title="Audit explorer" lede="RFC 6962 Merkle evidence chain per incident, re-verified in your browser with Web Crypto SHA-256 — the server's claim is not trusted." />
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-2" aria-label="Choose incident">
-        <label className="text-sm text-ink-2">
-          Incident ID
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            list="incident-ids"
-            placeholder="uuid"
-            className="mt-1 block h-11 w-[min(420px,80vw)] rounded-pill border border-hairline bg-surface px-4 font-mono text-sm"
+    <div className="flex flex-col gap-6">
+      <PageHeading
+        title="Audit explorer"
+        lede="Client-side Web Crypto RFC 6962 SHA-256 Merkle chain, Ed25519 signature verifier, BSA Sec 63 certificate, and zero-PII Rah-Veer inspector."
+      >
+        <Pill
+          tone="sky"
+          size="sm"
+          icon={<Sparkles {...ICON} />}
+          busy={genBusy}
+          busyLabel="Sealing T0–T4…"
+          onClick={() => void generateLiveChain()}
+        >
+          Generate live T0–T4 Merkle chain
+        </Pill>
+      </PageHeading>
+
+      {genErr ? (
+        <p role="alert" className="rounded-2xl bg-tint-p1 px-4 py-3 text-xs font-medium text-p1">
+          {genErr}
+        </p>
+      ) : null}
+
+      {/* Sleek Single-Row Incident Lookup Bar + Compact Recent Incident Chips */}
+      <Card className="px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <form onSubmit={submit} className="flex min-w-[260px] flex-1 items-center gap-2.5" aria-label="Inspect incident audit chain">
+            <label htmlFor="audit-incident-id" className="sr-only">
+              Incident UUID
+            </label>
+            <input
+              id="audit-incident-id"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              list="incident-ids"
+              placeholder="Paste or select incident UUID…"
+              className="h-10 min-w-0 flex-1 rounded-pill border border-hairline bg-surface-subtle px-4 font-mono text-base text-ink placeholder:text-ink-muted sm:text-xs"
+            />
+            <datalist id="incident-ids">
+              {list.map((i) => (
+                <option key={i.incident_id} value={i.incident_id}>
+                  {i.chainage_nh}
+                </option>
+              ))}
+            </datalist>
+            <button type="submit" disabled={!draft.trim()} className={SKY_SEARCH_BTN}>
+              <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5">
+                <Search {...ICON} />
+                <span>Load proof</span>
+              </span>
+            </button>
+          </form>
+
+          {list.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Recent corridor incidents">
+              {list.slice(0, 4).map((inc) => {
+                const active = effectiveIncidentId === inc.incident_id;
+                return (
+                  <button
+                    key={inc.incident_id}
+                    type="button"
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => selectIncident(inc.incident_id)}
+                    className={`press h-9 cursor-pointer whitespace-nowrap rounded-pill px-3.5 font-mono tabular text-xs font-medium transition-[background-color,color,scale,transform] duration-150 active:scale-[0.97] ${
+                      active ? "bg-sky text-on-sky" : "bg-chip text-ink hover:bg-surface-subtle"
+                    }`}
+                  >
+                    {shortHash(inc.incident_id, 6, 4)}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
+      {/* 6-Step T0..T4 Flat Tonal Chain Cards */}
+      {effectiveIncidentId ? (
+        <MerkleStageStrip
+          proof={proof.data ?? null}
+          selectedLeafIndex={activeLeafForStrip}
+          onSelectLeaf={(idx) => setSelectedLeaf(idx)}
+        />
+      ) : null}
+
+      {/* Balanced 12-Col Forensic Grid: 7 Cols Merkle Verifier + 5 Cols Zero-PII Rah-Veer */}
+      <div className="grid items-start gap-6 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-7">
+          {incidents.status === "error" && !effectiveIncidentId ? (
+            <OfflineState what="Incident ledger index" detail={incidents.error} />
+          ) : !effectiveIncidentId ? (
+            <Card className="p-6">
+              <EmptyState title="No recorded incidents in ledger yet">
+                Generate a live corridor incident in place or enter an incident UUID above to inspect its RFC 6962
+                Merkle chain and BSA Section 63 certificate.
+              </EmptyState>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3.5 text-xs text-ink-2">
+                <span>Seals signed T0 through T4 leaves into the Rust Ed25519 Merkle ledger on the spot.</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <PillLink href="/simulator" tone="chip" size="sm">
+                    Open simulator
+                  </PillLink>
+                  <Pill
+                    tone="sky"
+                    size="sm"
+                    icon={<Sparkles {...ICON} />}
+                    busy={genBusy}
+                    busyLabel="Sealing T0–T4…"
+                    onClick={() => void generateLiveChain()}
+                  >
+                    Generate live T0–T4 Merkle chain
+                  </Pill>
+                </div>
+              </div>
+            </Card>
+          ) : proof.status === "loading" && !proof.data ? (
+            <Card className="p-6">
+              <LoadingState label="Fetching RFC 6962 Merkle proof from chakadola-crypto" />
+            </Card>
+          ) : proof.status === "error" ? (
+            <div className="space-y-3">
+              <OfflineState what="Merkle proof" detail={proof.error} />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3 text-xs text-ink-2">
+                <span>Mint a fresh live corridor incident to load a valid RFC 6962 Merkle proof immediately.</span>
+                <Pill
+                  tone="sky"
+                  size="sm"
+                  icon={<Sparkles {...ICON} />}
+                  busy={genBusy}
+                  busyLabel="Sealing T0–T4…"
+                  onClick={() => void generateLiveChain()}
+                >
+                  Generate live T0–T4 Merkle chain
+                </Pill>
+              </div>
+            </div>
+          ) : proof.data && Array.isArray(proof.data.leaves) ? (
+            <ProofViewer
+              proof={proof.data}
+              selectedLeaf={selectedLeaf}
+              onSelectLeaf={(idx) => setSelectedLeaf(idx)}
+            />
+          ) : (
+            <Card className="p-6">
+              <EmptyState title="Merkle proof response contained zero leaves" />
+            </Card>
+          )}
+        </div>
+
+        <div className="min-w-0 xl:col-span-5">
+          <RahVeerPanel
+            incidentId={effectiveIncidentId}
+            onMinted={() => {
+              if (effectiveIncidentId) void proof.reload();
+            }}
           />
-        </label>
-        <datalist id="incident-ids">
-          {list.map((i) => <option key={i.incident_id} value={i.incident_id}>{i.chainage_nh}</option>)}
-        </datalist>
-        <Pill type="submit" tone="primary" icon={<Search size={16} strokeWidth={1.75} aria-hidden />}>Load proof</Pill>
-      </form>
-      {incidents.status === "error" && !incidentId ? <OfflineState what="Incident index" detail={incidents.error} /> : null}
-      {!incidentId ? (
-        <EmptyState title="No incident selected">Enter an incident ID or pick one from the suggestions ({list.length} known).</EmptyState>
-      ) : proof.status === "loading" && !proof.data ? (
-        <LoadingState label="Fetching merkle proof" />
-      ) : proof.status === "error" ? (
-        <OfflineState what="Merkle proof" detail={proof.error} />
-      ) : proof.data && Array.isArray(proof.data.leaves) ? (
-        <ProofViewer proof={proof.data} />
-      ) : (
-        <EmptyState title="Proof response had no leaves" />
-      )}
-      <RahVeerPanel incidentId={incidentId} />
+        </div>
+      </div>
     </div>
   );
 }

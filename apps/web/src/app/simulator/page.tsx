@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SimulatorView } from "@/components/simulator/SimulatorView";
 import { LoadingState } from "@/components/ui/States";
 
-export const metadata: Metadata = { title: "Judge simulator" };
+export const metadata: Metadata = { title: "Judge replay & chaos simulator" };
 
 export default function SimulatorPage() {
   return (

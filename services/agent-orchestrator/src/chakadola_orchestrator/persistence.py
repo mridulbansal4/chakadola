@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections import OrderedDict
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -26,7 +27,7 @@ class Repository:
         self.dpdp_logs: dict[str, dict[str, Any]] = {}
         self.local_leaves: list[dict[str, Any]] = []
         self.replays: dict[str, dict[str, Any]] = {}
-        self.idempotency: dict[tuple[str, str], tuple[int, Any]] = {}
+        self.idempotency: OrderedDict[str, tuple[str, str, str, int, Any]] = OrderedDict()
         self.pg: PostgresSink | None = None
         self.mirrored_roots: set[str] = set()  # E-12 roots written by merkle_append (shared with LedgerStore)
 
@@ -36,6 +37,10 @@ class Repository:
 
     def case_for_incident(self, incident_id: str) -> dict[str, Any] | None:
         return next((c for c in self.cases.values() if c["incident_id"] == incident_id), None)
+
+    def leaves_for(self, incident_id: str) -> list[dict[str, Any]]:
+        rows = [x for x in self.local_leaves if x.get("incident_id") == incident_id]
+        return sorted(rows, key=lambda x: int(x.get("leaf_index", 0)))
 
     async def save_incident(self, inc: dict[str, Any]) -> None:
         self.incidents[inc["incident_id"]] = inc

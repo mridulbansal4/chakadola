@@ -1,0 +1,15 @@
+{
+  "id": "TASK-48",
+  "title": "Gemini x Lattice Sovereign UI De-Crowding & Cross-Route ML Integration (/, /simulator, /er, /sho, /audit, /benchmarks, /bystander, PWA)",
+  "steps": [
+    "Integrate Omnibox into a 64px 3-zone TopBar, switch Day Civic surfaces to tonal elevation + whisper hairlines, and wire /vision into Rail, Omnibox shortcuts, and e2e/a11y.spec.ts (22 tests).",
+    "Add M-10 predictive 108 ALS staging vector/hotspot overlay + Inspect YOLO clip jump link on / (MeshView/MeshMap/SchematicMap/IncidentCard).",
+    "Bring /simulator split-screen lanes above the fold (y ~ 311px at 1440x900) with pixel-aligned timelines and collapsed-by-default 4-frame YOLO11n + DPDP Sec 7(f) forensic keyframe bar; upgrade /benchmarks with 5-fold OOF YOLO11n+Flow and real STRIDE/Austin TX zero-FPR IMU tables.",
+    "Wire M-09 physiological risk & MTP strip into /er IncomingPanel (R-01 compliant) and apply Apple-grade tonal spacing across /sho, /audit, /bystander, and apps/rakshak-pwa."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test && pnpm --filter @chakadola/rakshak-pwa test",
+  "verified_by": "Spatial audit 0 bottom overlays, 0 KPI wraps, 0 horizontal overflow across 1440x900/1280x800/390x844, 60 FPS at 4x CPU throttle, web 42/42 + pwa 57/57 vitest",
+  "status": "done",
+  "passes": true,
+  "notes": "Eliminated all floating omnibox overlap, multi-band header pileups, and raw enum bypass strings."
+}

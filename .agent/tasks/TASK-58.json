@@ -1,0 +1,13 @@
+{
+  "id": "TASK-58",
+  "title": "Add Cold-Start 1-Click Triggers on /sho, /er & /audit, Tangi CHC Pit-Stop Support & Non-Exportable Ed25519",
+  "steps": [
+    "Add 1-click 'Draft pending PM-RAHAT case' on /sho creating a PROVISIONAL_STABILIZATION dossier so judges always test live 24h countdown + 1-tap Approve eDAR victim ID.",
+    "Auto-select active hospital on /er + add 'Simulate inbound P1 to this bay' & Tangi CHC pit-stop pre-alerts, add 'Generate live T0–T4 Merkle chain' on /audit, and use non-exportable Web Crypto Ed25519 keys."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web test",
+  "verified_by": "46/46 Vitest passed & cold-start /sho, /er, /audit 1-click judge flows verified in Chromium",
+  "status": "done",
+  "passes": true,
+  "notes": "Eliminates zero-pending-case and cold-start empty-state traps across clinical and statutory consoles."
+}

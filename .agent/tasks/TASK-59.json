@@ -1,0 +1,13 @@
+{
+  "id": "TASK-59",
+  "title": "Add 1-Click AIS-140 $EPB Injector (µs Readout), Persistent Re-Solve TPL & Deep Links on Live Mesh",
+  "steps": [
+    "Add 1-click 'Inject AIS-140 $EPB' pill in CorridorHeader displaying live Rust parse_latency_us readout.",
+    "Keep 'Re-solve TPL' accessible in IncidentFeed alongside deep links to /er and /audit."
+  ],
+  "spec_pass_command": "pnpm --filter @chakadola/web lint:design && pnpm --filter @chakadola/web typecheck",
+  "verified_by": "Live Chromium cold-start click verified sub-millisecond µs AIS-140 $EPB parse readout",
+  "status": "done",
+  "passes": true,
+  "notes": "Exposes Rust hot-path AIS-140 parsing directly from main NH-16 mesh console."
+}

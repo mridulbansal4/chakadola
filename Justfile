@@ -24,11 +24,16 @@ demo:
 down:
     docker compose down
 
-# Rust gate
+# Rust gate (auto-selects GNU toolchain on Windows when MSVC link.exe is absent)
+[unix]
 rust:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
+
+[windows]
+rust:
+    if (Test-Path 'C:\msys64\ucrt64\bin') { $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH" }; $tc = @(); where.exe link.exe *> $null; if ($LASTEXITCODE -ne 0) { $gnu = rustup toolchain list 2>$null | Select-String 'stable-x86_64-pc-windows-gnu'; if ($gnu) { $tc = @('+stable-x86_64-pc-windows-gnu') } }; cargo @tc fmt --all -- --check; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc clippy --workspace --all-targets -- -D warnings; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cargo @tc test --workspace
 
 # Python gates
 py:
@@ -37,6 +42,7 @@ py:
 
 # Web + PWA gates
 web:
+    pnpm --filter @chakadola/web lint:design
     pnpm --filter @chakadola/web typecheck
     pnpm --filter @chakadola/web test
     pnpm --filter @chakadola/web build
@@ -48,9 +54,9 @@ web:
 contract:
     uv run --no-project --with pytest --with httpx --with pyyaml --with jsonschema --with pynacl pytest -q -s tests/contract
 
-# Clinical + statutory + PII red-team gate
+# Clinical + statutory + PII + fuzz red-team gate
 evals:
-    cd services/agent-orchestrator; uv run pytest -q tests/test_redteam.py
+    cd services/agent-orchestrator; uv run pytest -q tests/test_redteam.py tests/test_fuzz_guard.py
 
 # Ingest latency benchmark (requires oha)
 bench:
@@ -58,3 +64,10 @@ bench:
 
 # Everything
 verify: rust py web
+
+# Canonical aliases referenced across docs
+test: verify
+
+check: verify
+
+eval: evals

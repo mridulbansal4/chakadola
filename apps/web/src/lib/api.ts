@@ -15,11 +15,12 @@ export class ApiError extends Error {
   }
 }
 
-interface RequestOptions {
+export interface RequestOptions {
   method?: "GET" | "POST";
   body?: unknown;
   idempotent?: boolean;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 function newIdempotencyKey(): string {
@@ -31,7 +32,12 @@ function newIdempotencyKey(): string {
 /** JSON request against the gateway with timeout and RFC 9457 problem+json error mapping. */
 export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  const effectiveTimeout = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, effectiveTimeout);
   opts.signal?.addEventListener("abort", () => ctrl.abort());
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -46,6 +52,12 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
       cache: "no-store",
     });
   } catch {
+    if (timedOut) {
+      throw new ApiError(`Request timed out after ${Math.round(effectiveTimeout / 1000)}s`, 504);
+    }
+    if (opts.signal?.aborted) {
+      throw new ApiError("Request cancelled", 499);
+    }
     throw new ApiError("Gateway unreachable", null);
   } finally {
     clearTimeout(timer);
@@ -67,9 +79,10 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
   return data as T;
 }
 
-export const apiGet = <T>(path: string, signal?: AbortSignal) => apiRequest<T>(path, { signal });
-export const apiPost = <T>(path: string, body: unknown, idempotent = false) =>
-  apiRequest<T>(path, { method: "POST", body, idempotent });
+export const apiGet = <T>(path: string, signal?: AbortSignal, timeoutMs?: number) =>
+  apiRequest<T>(path, { signal, timeoutMs });
+export const apiPost = <T>(path: string, body: unknown, idempotent = false, timeoutMs?: number) =>
+  apiRequest<T>(path, { method: "POST", body, idempotent, timeoutMs });
 
 /** Accepts `[...]`, `{items:[...]}`, `{data:[...]}` or `{<key>:[...]}` list envelopes. */
 export function asArray<T>(raw: unknown, key?: string): T[] {

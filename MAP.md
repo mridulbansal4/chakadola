@@ -4,15 +4,18 @@
 
 ---
 
-## 1. Complete Directory & File Tree (99 Verified Artifacts on Disk)
+## 1. Complete Directory & File Tree (Full Polyglot Implementation + 66-Doc Bible)
 
 ```text
 chakadola/
-├── README.md                                        # CoERS 8-Section Front Door + Honest Rule 02 Failure Matrix
+├── README.md                                        # CoERS 8-Section Front Door + Honest Rule 02 OOF Failure Matrix
+├── NOTICE.md                                        # CoERS Rule 01 & FAQ #15 Third-Party Datasets, ONNX & OSS Attribution
 ├── MAP.md                                           # This file: Master navigation map, "Where do I find...?" & reading orders
-├── DESIGN.md                                        # Locked Root Design Spec (Sarvam AI × Google Gemini × Apple Fluid Fusion)
-├── CLAUDE.md                                        # Master AI Coding Agent Contract (Rustyard, clinical lock, commands)
+├── DESIGN.md                                        # Locked v2.0 Design Spec (Gemini Pro × Apple Fluid × Anduril × Sarvam)
+├── CLAUDE.md                                        # Master AI Coding Agent Contract (Justfile, clinical lock, security rules)
 ├── AGENTS.md                                        # Universal multi-harness agent router (Cursor, Claude, Codex, Ralph Loop)
+├── Justfile                                         # Cross-platform task runner (setup, demo, rust, py, web, contract, evals)
+├── docker-compose.yml                               # 7-container local Rule 03 stack (PostGIS + Rust + Python + Next.js + PWA)
 ├── CONTRIBUTING.md                                  # Branching, Conventional Commits & Definition of Done
 ├── SECURITY.md                                      # Vulnerability SLAs, CERT-In 6h & DPDP 72h escalation policy
 ├── CHANGELOG.md                                     # Keep-a-Changelog release history
@@ -20,13 +23,13 @@ chakadola/
 ├── .env.example                                     # Complete grouped env template (defaults to offline sandbox_local)
 │
 ├── api/
-│   └── openapi.yaml                                 # Validated OpenAPI 3.1.0 spec (API-01..API-18 + E-01..E-14 schemas)
+│   └── openapi.yaml                                 # OpenAPI 3.1.0 spec (41 live public routes; API-01..API-18 + E-01..E-14)
 │
 ├── .github/workflows/
-│   ├── ci.yml                                       # Oxidized CI: Rust clippy/nextest + Python uv/ruff/pytest + Web biome/tsc + hurl
-│   ├── ai-evals.yml                                 # Promptfoo ATLS 0%-hallucination + PM-RAHAT S.O. 2489(E) + IMU <0.1% FPR gate
+│   ├── ci.yml                                       # CI: Rust clippy/tests + Python uv/ruff/pytest + Web/PWA + contract + a11y
+│   ├── ai-evals.yml                                 # Red-team & fuzz guard: ATLS 0%-hallucination, Zero-PII & S.O. 2489(E)
 │   ├── deploy-gcp.yml                               # Keyless OIDC -> Artifact Registry -> GCP Cloud Run Mumbai (asia-south1)
-│   └── security-audit.yml                           # Gitleaks, cargo-audit, pip-audit & Trivy container scanning
+│   └── security-audit.yml                           # Gitleaks v8.24.2, cargo-audit, pip-audit & pnpm audit
 │
 ├── docs/
 │   ├── 00-overview/
@@ -114,15 +117,33 @@ chakadola/
 │       ├── TEAM.md                                  # 4-person / 2-person pod split, RACI matrix & captain green-trunk merge train
 │       └── GLOSSARY.md                              # 68-term Odia/CoERS/Trauma/DPI/Crypto authoritative dictionary
 │
-└── [Empty Implementation Skeleton Ready for Phase 0-7 Build — Zero Premature Code]
-    ├── apps/{web, rakshak-pwa}/.gitkeep
-    ├── crates/{chakadola-ingestor, chakadola-router, chakadola-crypto}/.gitkeep
-    ├── services/{agent-orchestrator, vision-moi}/.gitkeep
-    ├── packages/{design-tokens, shared-schemas}/.gitkeep
-    ├── ai/{datasets, evals, prompts}/.gitkeep
-    ├── infra/{docker, terraform-gcp}/.gitkeep
-    ├── scripts/.gitkeep
-    └── tests/{contract, e2e, load}/.gitkeep
+├── apps/
+│   ├── web/                                         # Next.js 16 (:3000) — 8 routes (/, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
+│   └── rakshak-pwa/                                 # Offline Vite React PWA (:3001) — 22.6 KB 1D-TCN WASM, 64-WAV 4-lang ATLS, CHK1 2G SMS, Ed25519 QR
+├── crates/
+│   ├── chakadola-ingestor/                          # Rust Axum (:8081 + TCP :9140) — AIS-140 $EPB/$PVT, CHK1 SMS, 150m/30s fusion, SSE bus
+│   ├── chakadola-router/                            # Rust Axum (:8082) — M-08 survival solver + 8-min CHC pit-stop, Rakshak R*-tree, ATCS, UHI blood
+│   └── chakadola-crypto/                            # Rust library — RFC 6962 SHA-256 Merkle ledger, Ed25519 Zero-PII Rah-Veer, in-process PDF 1.4 BSA Sec 63
+├── services/
+│   ├── agent-orchestrator/                          # Python 3.12 FastAPI (:8080) — Google ADK + LangGraph ATLS & PM-RAHAT FSMs, M-09/M-10 ML, PostGIS sync
+│   └── vision-moi/                                  # Python 3.12 FastAPI (:8083) — YOLO11n ONNX, M-02b DashcamCrashNet 5-fold OOF, RapidOCR ANPR, RAM face blur
+├── packages/
+│   ├── design-tokens/                               # Canonical DESIGN.md CSS custom properties (tokens.css, tailwind-theme.css, brand SVGs)
+│   └── shared-schemas/                              # TypeScript OpenAPI types generated from api/openapi.yaml
+├── db/
+│   ├── migrations/0001_chakadola_core.sql           # PostgreSQL 16 + PostGIS 3.4 DDL (E-01..E-14, DEFAULT partition, immutable Merkle trigger)
+│   └── seed/0002_seed_odisha_nh16.sql               # Deterministic 18 NH-16 HFR hospitals, blood stock, 24 ambulances, 120 Rakshaks
+├── data/
+│   ├── audio_bank/                                  # 64 pre-rendered 8 kHz mono WAV ATLS prompts (or, ta, hi, en) + manifest.json
+│   ├── demo_clips/                                  # 6 real CC BY-NC 4.0 dashcam clips (clip_A..F.mp4) + MANIFEST.json
+│   ├── models/                                      # yolo11n.onnx, dashcam_crash_net*.onnx, crash_imu_tcn*.onnx, stratified_eval.json
+│   └── seed/odisha_nh16.json                        # NH-16 corridor polyline, hospitals, blood stock, ambulances & Rakshaks
+├── infra/terraform-gcp/                             # Least-privilege GCP asia-south1 Mumbai Cloud Run v2, Cloud SQL, WORM GCS & Secret Manager HCL
+├── scripts/
+│   ├── seed_odisha_nh16.py                          # Deterministic NH-16 JSON + SQL seed generator
+│   ├── wait_for_stack.py                            # Health-poll barrier for docker compose stack
+│   └── package_unstop_submission.py                 # Clean-tree Unstop #1849206 repo zip + IDEA_CARD.md + SHA256SUMS packager
+└── tests/contract/                                  # Live 18-endpoint OpenAPI 3.1 JSON Schema contract suite (test_contract_flow.py)
 ```
 
 ---

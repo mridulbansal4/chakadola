@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./packages/design-tokens/brand/chakadola-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./packages/design-tokens/brand/chakadola-logo-light.svg" />
+    <img alt="CHAKADOLA (ଚକାଡୋଳା) — Lord Jagannath's Unblinking Eye · Odisha Golden-Hour Trauma OS" src="./packages/design-tokens/brand/chakadola-logo-adaptive.svg" width="100%" />
+  </picture>
+</p>
+
 # CHAKADOLA (`ଚକାଡୋଳା`)
 > **The Eyelid-Less, All-Seeing Golden-Hour Trauma Orchestration, Capacitated `CoERS TPL` Routing & `<5-Min` `PM-RAHAT` Cashless Pre-Authorization OS for Indian Roads**
 > **Competition:** [IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027](https://coers.iitm.ac.in/road-safety-hackathon-2027/) (Unstop `#1849206`) · **Theme 03:** *Emergency Care that Saves Crash Victims* · **Finale Venue:** PanIIT Odisha Summit 2027, Mayfair Sanctuary, Bhubaneswar (9 January 2027)
@@ -5,10 +13,10 @@
 [![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B_Axum_Tokio-000000?logo=rust)](./docs/03-engineering/TECH_STACK.md)
 [![Google ADK 2.17.1](https://img.shields.io/badge/Google_ADK-2.17.1_Gemini_2.5_Flash-4285F4?logo=googlecloud)](./docs/04-ai/MODELS.md)
 [![LangGraph 1.3.4](https://img.shields.io/badge/LangGraph-1.3.4_Deterministic_ATLS-1C3C3C)](./docs/04-ai/PROMPTS.md)
-[![Next.js 15.1](https://img.shields.io/badge/Next.js-15.1_Sarvam_x_Gemini_UI-4250D5?logo=nextdotjs)](./DESIGN.md)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16_Sarvam_x_Gemini_UI-4250D5?logo=nextdotjs)](./DESIGN.md)
 [![GCP Mumbai](https://img.shields.io/badge/GCP-asia--south1_Mumbai-0F9D58?logo=googlecloud)](./docs/05-ops/INFRASTRUCTURE.md)
-[![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0_18_Endpoints-6BA539)](./api/openapi.yaml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./docs/06-security-compliance/COMPLIANCE.md)
+[![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0_41_Routes_(18_Core)-6BA539)](./api/openapi.yaml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./NOTICE.md)
 
 > *In Odia tradition, **Chakadola (`ଚକାଡୋଳା`)** is Mahaprabhu Shree Jagannath—whose round, eyelid-less eyes never blink and never sleep so no fallen soul on the Grand Road goes unseen. CHAKADOLA brings that exact unblinking vigilance to India's highways during Minutes `0` to `60` after a crash.*
 
@@ -92,11 +100,12 @@ If port 5432 is already used by a local PostgreSQL, publish PostGIS elsewhere: `
 
 | Surface | URL |
 | :--- | :--- |
-| Command, ER, SHO and judge-simulator console | `http://localhost:3000` (`/simulator` for the split-screen replay) |
+| Command, ER (`/er`), SHO (`/sho`), Audit (`/audit`), Simulator (`/simulator`) & Benchmarks (`/benchmarks`) | `http://localhost:3000` (press **`⌘J` / `Ctrl+J`** anywhere for the 1-click **Judge Verify** rubric modal) |
+| Vision & ML Lab (YOLO11n + flow + DPDP blur, 1-click `.mp4` upload self-test, 1D-TCN oscilloscope, `M-09`/`M-10`, 4-language ATLS WAV audition) | `http://localhost:3000/vision` |
 | Offline Rakshak PWA (works in airplane mode after one load) | `http://localhost:3001` (`?fast=1` shortens the 15 s cancel countdown for demos) |
 | Gateway + OpenAPI docs | `http://localhost:8080/health` · `http://localhost:8080/docs` |
-| Rust ingestor / router | `http://localhost:8081/health` · `http://localhost:8082/health` (AIS-140 raw TCP on `:9140`) |
-| Vision service | `http://localhost:8083/health` |
+| Rust ingestor / router (loopback-bound) | `http://127.0.0.1:8081/health` · `http://127.0.0.1:8082/health` (AIS-140 raw TCP on `127.0.0.1:9140`) |
+| Vision service (loopback-bound) | `http://127.0.0.1:8083/health` |
 
 Developer gates (need Rust stable, Python 3.12 + `uv`, Node 24 + `pnpm`, `just`):
 
@@ -119,12 +128,14 @@ python scripts/package_unstop_submission.py       # Unstop bundle in dist-submis
 
 ## 5. Datasets, Video Clips & Optional Hardware BOM (CoERS README Section 05)
 
-All datasets are public, open-access, and legally credited per **CoERS Rule 01 & FAQ #15** (full manifest in [`DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)):
+All datasets are public, open-access, and legally credited per **CoERS Rule 01 & FAQ #15** (full manifest in [`DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md) and root [`NOTICE.md`](./NOTICE.md)):
 
-> **Status in this build (Rule 01/02 honesty):** the datasets below are the *intended* training and evaluation sources. None were
-> downloaded here. The shipped demo clips, the `M-03` IMU model and all §6 accuracy numbers use **synthetic stand-ins**
-> (`scripts/gen_demo_clips.py`, `scripts/train_crash_tcn.py`, manifest in `data/demo_clips/MANIFEST.json`). Hospital names are
-> real public institutions but `hfr_id`s are demo surrogates, and no OSRM graph is bundled (a documented ETA model is used).
+> **Status in this build (Rule 01/02 honesty):** Three real open-access sources are now **actually downloaded, verified, and wired** into this build (raw multi-GB archives stay in gitignored `ai/datasets/`):
+> 1. **Real road-video clips** — `qutegocentric/Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`, 58 clips evaluated; 6 transcoded demo clips in `data/demo_clips/`, **4.90 MB** total, `synthetic: false`).
+> 2. **Real smartphone IMU road-anomaly traces** — **STRIDE** (`DOI: 10.6084/m9.figshare.25460755.v4`, 93.7 MB, Figshare API license field null) for `M-03` hybrid training & held-out trip evaluation, plus **`warstad11/pothole`** (`CC BY-NC 4.0`, 24.2 MB) as an external benchmark only. `CRASH` and `PHONE_DROP` classes remain physics-synthetic (`vision_moi/imu_synth.py`).
+> 3. **Offline 4-language ATLS voice bank** — **64/64 WAV files** (`en`/`hi`/`ta` via `edge-tts`, `or` via `facebook/mms-tts-ory`, `CC-BY-NC-4.0`, **4.70 MB** total in `data/audio_bank/`).
+>
+> The larger Indian/CCTV tables below (`CADP`, `CCD`, `UVH-26`, `IDD`, `MIVIA`, `MIMIC-IV-ED`) remain *intended* future sources (not bundled here). Hospital names are real public institutions but `hfr_id`s are demo surrogates, and no OSRM graph is bundled (a documented ETA model is used).
 
 | Asset / Dataset | License & Source | Role in CHAKADOLA |
 | :--- | :--- | :--- |
@@ -141,30 +152,35 @@ All datasets are public, open-access, and legally credited per **CoERS Rule 01 &
 
 ## 6. Measured Results & Honest Failure-Mode Envelope (CoERS Rule 02 Mandatory Disclosure)
 
-> **Read this first.** Every number below was **measured in this repository** on 2026-12-19 (Windows 11 laptop, CPU only).
-> All vision and IMU accuracy figures come from **procedurally generated synthetic clips and traces** — the real CADP /
-> CarCrashDataset videos were not available to this build. The detectors were tuned on the same synthetic generator, so these
-> numbers are **optimistic engineering envelopes, not real-world accuracy**. Earlier drafts of this README quoted target
-> figures (e.g. 91.4% day recall); those were never measured and have been removed.
+> **Read this first.** Every number below matches [`data/models/stratified_eval.json`](./data/models/stratified_eval.json) and [`data/models/crash_imu_tcn.metrics.json`](./data/models/crash_imu_tcn.metrics.json) byte-for-byte (live on `http://localhost:3000/benchmarks`).
+> Vision strata (`DAY`, `NIGHT_GLARE`, `MONSOON_RAIN`) are measured on **58 real dashcam clips** (`qutegocentric/Australian_Roads_Dashcam_Driving`, `CC BY-NC 4.0`) using `yolo11-onnx:yolo11n.onnx` (`AGPL-3.0`, see [`NOTICE.md`](./NOTICE.md)) + **`M-02b DashcamCrashNet`** under **strict 5-Fold Stratified Out-of-Fold (`OOF`) cross-validation** (zero clip or normalization overlap per fold):
+> - **Overall 5-fold OOF recall is `47.1%` (`8/17` crashes detected; `9/17` = `52.9%` subtle/distant collisions missed)**, with **`12.2%` overall FPR (`5/41`)** and **`25.0%` `DAY` FPR (`5/20` false alarms on hard `Near Crash` / roundabout clips)** at **`1081.8 ms` p50 (`1082.9 ms` p95)** latency (ROC-AUC `0.6671`, PR-AUC `0.574`, median TTD `0.6 s`). *(Prior to adding `M-02b` ego-compensated optical flow, the uncalibrated fixed-CCTV homography heuristic missed `17/17` = `0.0%` recall on moving dashcams.)*
+> - **Why Rule 02 failure honesty directly justifies `CHAKADOLA`'s architecture:** A `52.9%` single-camera miss rate on subtle dashcam impacts and a `25.0%` daytime near-crash FPR prove why vision alone must neither miss rural crashes nor spam `108` ambulances — directly motivating `R-04` non-visual failover (`AIS-140` `$EPB` + `M-03` smartphone `1D-TCN` + `2G` `CHK1` SMS) and `R-05` multi-sensor physical quorum.
+> - `M-03` IMU is **hybrid** (real `STRIDE` potholes/normal drives + external `warstad11/pothole` benchmark at `0.0%` fused FPR, paired with synthetic physics-based `CRASH`/`PHONE_DROP`). Real-world `CRASH` recall remains **unmeasured**.
 
-### 6.1 Vision `MOI` stratified evaluation (synthetic, 15 clips per condition: 9 crash / 6 negative)
+### 6.1 Vision `MOI` stratified 5-fold OOF evaluation (real, 58 clips from `Australian_Roads_Dashcam_Driving`, `CC BY-NC 4.0`)
 
-| Condition | Recall [95% Wilson CI] | False-alarm rate | Δv error (km/h, MAE) | ANPR exact read | Face-blur coverage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Clear day | 0.889 [0.57, 0.98] | 0.00 [0, 0.39] | 2.0 | 0.78 | 1.00 |
-| Night high-beam glare | 0.667 [0.35, 0.88] | 0.00 | 15.3 | 0.00 | 0.93 |
-| Monsoon rain | 0.667 [0.35, 0.88] — all rain rollovers missed | 0.00 | 12.1 | 0.00 | 1.00 |
-| Dense fog (22 m visibility) | 0.556 [0.27, 0.81] — swung 0.11→0.56 across seeds | 0.00 | 12.8 | 0.00 | 1.00 |
-| Rural dead zone (no camera) | Vision N/A → phone IMU only: 0.983 [0.96, 0.99] | 0.00 (upper bound 1.3%) | — | — | — |
+| Condition | Clips (Crash / Neg) | Recall [95% Wilson CI] | FPR [95% Wilson CI] | p50 / p95 latency (ms) | Notes |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| **Overall Vision OOF (`M-02b`)** | **58 (17 / 41)** | **0.471** [0.262, 0.690] | **0.122** [0.053, 0.255] | **1081.8** / 1082.9 | `8/17` detected (`52.9%` subtle crashes missed); precision `0.615`; ROC-AUC `0.6671` |
+| Clear day (`DAY`) | 32 (12 / 20) | **0.500** [0.254, 0.746] | **0.250** [0.112, 0.469] | 1082.0 / 1082.4 | `6/12` detected (`6` missed); `5/20` false alarms on hard `Near Crash` / intersection clips |
+| Night glare (`NIGHT_GLARE`) | 21 (3 / 18) | **0.333** [0.061, 0.792] | **0.000** [0.000, 0.176] | 1081.8 / 1083.8 | `1/3` detected (`2` high-beam glare crashes missed); `0/18` false alarms |
+| Monsoon rain (`MONSOON_RAIN`) | 5 (2 / 3) | **0.500** [0.095, 0.905] | **0.000** [0.000, 0.562] | 1081.6 / 1082.1 | `1/2` detected (`1` wet-road crash missed); `0/3` false alarms |
+| Dense fog (`DENSE_FOG`) | 0 | N/A | N/A | — | No fog-labeled clips in open dataset |
+| Rural dead zone (no camera) | 300/class (synth IMU) | **0.9833** [0.962, 0.993] | **0.000** [0.000, 0.013] | 2.154 (mean) | `M-03` IMU-only synthetic path (`seed=44`) |
 
-Source: [`data/models/stratified_eval.md`](./data/models/stratified_eval.md) (named per-clip failures listed there). Small
-samples mean wide intervals; ANPR never reads at night/rain/fog (but never reported a wrong plate either).
+Source: [`data/models/stratified_eval.json`](./data/models/stratified_eval.json) & [`data/models/stratified_eval.md`](./data/models/stratified_eval.md) (all `9` missed crash clips and `5` false-alarm clips listed by filename). Unannotated `delta_v`, plate, and face-blur ground truth are left `null`. `rapidocr-onnxruntime==1.4.4` is wired as primary ANPR OCR with legacy template OCR fallback.
 
-### 6.2 `M-03` crash IMU+audio 1D-TCN (synthetic held-out, 1,500 traces per class)
+### 6.2 `M-03` crash IMU+audio 1D-TCN (hybrid real STRIDE + synthetic, 22.1 KB INT8 ONNX)
 
-22.6 KB INT8 ONNX. Model + physics gate: crash recall **97.7%**, pothole false-crash **0/1500 (95% upper bound 0.26%)**,
-phone-drop and normal-driving false-crash 0%. Same-generator train/test ⇒ optimistic; the docs' 96.4% / 0.07% figures were
-**not** reproduced as measured results. Runs in the PWA via onnxruntime-web (crash trace P=0.92, pothole P=0.00 in-browser).
+Model: `22,604` B INT8 ONNX (`53,058` B FP32), exact parity in `data/models/` and `apps/rakshak-pwa/public/models/` (SHA-256 `c9053337640c6d7e4999ebae8a74f08fd2df3f652221fccd11e06a111996a7c5`).
+- **Held-out REAL STRIDE test (zero session overlap, `DOI: 10.6084/m9.figshare.25460755.v4`):**
+  - `POTHOLE_OR_SPEEDBUMP` (47 windows, peak 2.347 g): model-only FPR `0/47 (0.0%)`, fused FPR **`0/47 (0.0%, Wilson95 upper 0.07556)`**.
+  - `NORMAL` driving (597 windows, peak 2.794 g): model-only argmax FPR `9/597 (1.51%)`, `P>=0.82` FPR `7/597 (1.17%)`, fused FPR **`0/597 (0.0%, Wilson95 upper 0.00639)`**.
+  - `2. Aggressive >= 2.0 g` (65 windows, peak 2.794 g): model-only FPR `9/65 (13.85%)`, fused FPR **`0/65 (0.0%, Wilson95 upper 0.0558)`**.
+- **External cross-continent benchmark (`warstad11/pothole`, `CC BY-NC 4.0`, zero training use):** `pothole` `0/12 (0.0%, Wilson95 upper 0.2425)`, `not_pothole` `0/141 (0.0%, Wilson95 upper 0.02652)`.
+- **Held-out SYNTHETIC test (1,500/class):** FP32 acc `0.99917`, INT8 acc `0.9935`, fused `CRASH` recall **`0.978`**, fused pothole/drop/normal FPR `0/1500 (0.0%, Wilson95 upper 0.00255)`. No-audio IMU-only stress test: `0.96867` recall, `4/1500 (0.267%)` pothole FPR. **Real-world `CRASH` recall is UNMEASURED** (no open 6-axis smartphone crash corpus bundled).
+Source: [`data/models/crash_imu_tcn.metrics.json`](./data/models/crash_imu_tcn.metrics.json).
 
 ### 6.3 Latency & throughput (measured)
 
@@ -195,25 +211,26 @@ scripted SHO tap.
 
 | Gate | Result |
 | :--- | :--- |
-| Rust `cargo fmt --check` + `clippy -D warnings` + `cargo test --workspace` | 66 tests pass (incl. proptest Merkle/Ed25519) |
-| Orchestrator `ruff` + `pytest` | 110 pass, incl. 175-case red-team: **0** free-form clinical outputs, **0** PII leaks, **100%** S.O. 2489(E) clause accuracy |
-| Vision `ruff` + `pytest` | 32 pass (crash A–D detected, E–F rejected, face pixels redacted in RAM) |
-| Web `tsc` + design lint + vitest + `next build` | 17 pass, 7 routes, 0 raw hex / `transition: all` / purple-blue gradients |
-| PWA `tsc` + vitest + build + Playwright offline | 48 unit + 1 offline E2E (Odia triage, Ed25519 key, 2G-SMS URI with network cut) · precache 4.7 MB / 12 MB |
-| Live OpenAPI contract suite (`just contract`) | **18/18** endpoints, every response validated against `api/openapi.yaml` |
-| PostGIS | all 14 entities (E-01..E-14) written; append-only trigger rejects UPDATE/DELETE on the Merkle ledger |
+| Rust `cargo fmt --check` + `clippy -D warnings` + `cargo test --workspace` | 76 tests pass (incl. proptest Merkle/Ed25519, AIS-140 TCP DoS & `CHK1` SMS guards) |
+| Orchestrator `ruff` + `pytest` | 124 pass, incl. 183-case red-team & fuzz guard: **0** free-form clinical outputs, **0** PII leaks, **100%** S.O. 2489(E) clause accuracy |
+| Vision `ruff` + `pytest` | 40 pass (crash A–D detected, E–F rejected, face/plate pixels redacted in RAM, zero `/tmp` disk spill) |
+| Web `tsc` + design lint + vitest + `next build` | 46 pass, **8 routes** (`/`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks`), 0 raw hex / `transition: all` / gradients |
+| PWA `tsc` + vitest + build + Playwright offline | 62 unit + 1 offline E2E (Odia triage, per-incident Ed25519 key, 8-field `CHK1` 2G-SMS URI with network cut) · precache 5.67 MB / 12 MB |
+| Live OpenAPI contract suite (`just contract`) | **18/18** canonical `API-01..API-18` endpoints validated against `api/openapi.yaml` (`41` total public routes documented) |
+| PostGIS | all 14 entities (E-01..E-14) written; `DEFAULT` partition on `ais140_packet_logs`; append-only trigger rejects UPDATE/DELETE on the Merkle ledger |
 
 ### 6.6 What is NOT done / known limitations
 
-- **No real crash video**: CADP/CCD need manual academic access; synthetic clips stand in (see `data/demo_clips/MANIFEST.json`).
+- **Real crash-video domain gap & missing Indian CCTV**: `data/demo_clips/` uses 6 real dashcam clips from `qutegocentric/Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`, `synthetic: false`), and `stratified_eval.json` evaluates 58 real clips via `M-02b DashcamCrashNet` strict 5-fold OOF (`8/17 = 47.1%` recall; `9/17 = 52.9%` subtle crashes missed; `5/20 = 25.0%` `DAY` FPR on hard near-crashes; `0.0%` recall on the uncalibrated fixed-CCTV homography baseline). `CADP`/`CCD`/`UVH-26` (fixed-camera Indian CCTV, 2W ejection, fog) were not bundled due to auth/YouTube gates.
+- **Real IMU crash traces absent**: `M-03` (`22.6 KB` INT8 ONNX) uses real `STRIDE` & `warstad11/pothole` negatives (`0.0%` fused FPR), but `CRASH` and `PHONE_DROP` are physics-synthetic; real-world `CRASH` recall is **unmeasured**.
 - **Live AI path untested against real Gemini / Sarvam / Bhashini** (no keys here); `hybrid_live_ai` falls back to sandbox on any error.
-- **Audio bank**: only English WAVs (Windows SAPI). Odia/Tamil/Hindi use text + browser speech synthesis where a voice exists.
+- **Audio bank**: 64/64 offline 8 kHz mono WAVs bundled (**4.70 MB** total) across `en`/`hi`/`ta` (`edge-tts` neural voices) and `or` (`facebook/mms-tts-ory`, `CC-BY-NC-4.0`). All are synthetic demo voices, **not** physician-recorded audio.
 - **Translations and the ATLS catalog are model-drafted** and marked `PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW`.
-- **Acuity scorer is a rule-based heuristic** (`heuristic_v0`), not the calibrated GBM described in `MODELS.md`.
+- **Acuity & hazard scorers**: `M-05` acuity (`heuristic_v0`), `M-09` competing-risks trauma survival curve, and `M-10` Hawkes NH-16 ambulance staging engine use closed-form parametric physics/clinical equations rather than prospective Indian hospital registry fits.
 - **hfr_id values are demo surrogates**, not verified ABDM HFR IDs; hospital capability, blood stock, responders and ATCS junctions are synthetic.
 - **No OSRM graph bundled**; routing uses a documented circuity model.
 - **GCP deployment not performed** (Terraform validates; needs the team's credentials/billing). **Demo video not recorded.**
-- BSA Sec 63 certificate is signed with a development key and says so; production needs a KMS-held node key and NTP attestation.
+- BSA Sec 63 PDF 1.4 certificate is signed in-process with a sandbox seed in `sandbox_local` mode (and panics on startup if unset/zero in `production_nic`/`hybrid_live_ai`); production needs a KMS-held node key and verified `samay1.nic.in` NTP attestation.
 
 ## 7. Demo Video, Pitch Deck & Navigation Index (CoERS README Section 07)
 
@@ -228,4 +245,4 @@ scripted SHO tap.
 ## 8. Team & License (CoERS README Section 08)
 
 - **Team Topology & RACI Matrix:** See **[`docs/08-project/TEAM.md`](./docs/08-project/TEAM.md)** (4-Lead Championship Pod / 2-Founder High-Velocity Split).
-- **License:** Original CHAKADOLA source specifications and code licensed under **Apache License 2.0**; third-party datasets and pre-trained weights retain their respective upstream licenses ([`DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)).
+- **License & Attribution:** Original CHAKADOLA source specifications and code licensed under **Apache License 2.0**; third-party datasets, speech assets, and pre-trained ONNX weights retain their respective upstream licenses — see **[`NOTICE.md`](./NOTICE.md)** and **[`DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)**.

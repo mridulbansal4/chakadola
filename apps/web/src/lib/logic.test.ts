@@ -17,6 +17,11 @@ describe("omnibox grammar", () => {
     expect(parseCommand("ct up scb")).toMatchObject({ functional: true });
     expect(parseCommand("approve abc-1 EDAR-1")).toEqual({ kind: "approve", caseId: "abc-1", edarVictimId: "EDAR-1" });
     expect(parseCommand("open er")).toMatchObject({ kind: "navigate", href: "/er" });
+    expect(parseCommand("vision")).toMatchObject({ kind: "navigate", href: "/vision", label: "Vision & ML lab" });
+    expect(parseCommand("open vision")).toMatchObject({ kind: "navigate", href: "/vision" });
+    expect(parseCommand("yolo")).toMatchObject({ kind: "navigate", href: "/vision" });
+    expect(parseCommand("imu")).toMatchObject({ kind: "navigate", href: "/vision" });
+    expect(parseCommand("staging")).toMatchObject({ kind: "navigate", href: "/vision" });
     expect(parseCommand("open bystander")).toMatchObject({ kind: "navigate", href: "/bystander" });
     expect(parseCommand("open bystander mobile")).toMatchObject({ kind: "navigate", href: "/bystander" });
     expect(parseCommand("rakshak")).toMatchObject({ kind: "navigate", href: "/bystander" });

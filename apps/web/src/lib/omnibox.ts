@@ -6,11 +6,17 @@ export type Intent =
   | { kind: "approve"; caseId: string; edarVictimId?: string }
   | { kind: "audit"; incidentId: string }
   | { kind: "navigate"; href: string; label: string }
+  | { kind: "judge_verify" }
   | { kind: "help" }
   | { kind: "unknown"; text: string };
 
 const NAV: Array<[RegExp, string, string]> = [
   [/^(mesh|live|map|home)$/, "/", "Live mesh"],
+  [
+    /^(vision(?:\s*(?:&|and)?\s*ml)?(?:\s+lab)?|yolo(?:11n?)?|imu(?:\s+lab)?|staging|ml(?:\s+lab)?)$/,
+    "/vision",
+    "Vision & ML lab",
+  ],
   [/^(bystander(?:\s+mobile)?|rakshak(?:\s+pwa)?|phone|mobile)$/, "/bystander", "Bystander mobile"],
   [/^(sim|simulator|judge|replay)$/, "/simulator", "Judge simulator"],
   [/^(er|trauma|hospital)$/, "/er", "ER trauma desk"],
@@ -19,13 +25,23 @@ const NAV: Array<[RegExp, string, string]> = [
   [/^(bench|benchmarks?|eval)$/, "/benchmarks", "Honest benchmarks"],
 ];
 
-export const OMNIBOX_EXAMPLES = ["replay B", "open bystander", "ct down SCB", "approve <case-id> <edar-id>", "open er"];
+export const OMNIBOX_EXAMPLES = [
+  "judge verify",
+  "open vision",
+  "replay B",
+  "ct down SCB",
+  "approve <case-id> <edar-id>",
+  "open er",
+];
 
 export function parseCommand(input: string): Intent {
   const text = input.trim().replace(/\s+/g, " ");
   const lower = text.toLowerCase();
   if (!lower) return { kind: "unknown", text };
   if (lower === "help" || lower === "?") return { kind: "help" };
+  if (/^(?:judge\s+verify|verify\s+(?:rubric|checklist|all)|rubric|checklist)$/.test(lower)) {
+    return { kind: "judge_verify" };
+  }
 
   let m = /^(?:replay|run|play)\s+(?:clip\s+)?([a-f])$/i.exec(text);
   if (m) return { kind: "replay", clip: m[1]!.toUpperCase() };
@@ -44,6 +60,9 @@ export function parseCommand(input: string): Intent {
 
   m = /^(?:open|go(?:\s+to)?|show)\s+(.+)$/i.exec(lower);
   const target = (m ? m[1]! : lower).trim();
+  if (/^(?:judge\s+verify|rubric|checklist)$/.test(target)) {
+    return { kind: "judge_verify" };
+  }
   for (const [re, href, label] of NAV) if (re.test(target)) return { kind: "navigate", href, label };
 
   return { kind: "unknown", text };

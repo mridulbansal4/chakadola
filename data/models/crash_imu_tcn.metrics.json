@@ -4,51 +4,286 @@
   "onnx_bytes": 22604,
   "fp32_onnx_bytes": 53058,
   "quantization": "int8 dynamic (onnxruntime.quantization)",
-  "test_accuracy_fp32": 0.99933,
-  "test_accuracy_int8": 0.99933,
+  "test_accuracy_fp32": 0.99917,
+  "test_accuracy_int8": 0.9935,
   "data": {
-    "synthetic": true,
-    "generator": "services/vision-moi/src/vision_moi/imu_synth.py",
-    "train_per_class": 2000,
-    "val_per_class": 400,
-    "test_per_class": 1500,
+    "synthetic": false,
+    "hybrid_real_and_synthetic": true,
+    "audio_dropout_prob_on_synth_train": 0.5,
+    "real_datasets": [
+      {
+        "name": "STRIDE (Sensor Technologies for Road Insights and Driving Evaluation)",
+        "doi": "10.6084/m9.figshare.25460755.v4",
+        "split": {
+          "anomaly_train_sessions": [
+            "1. Bump",
+            "2. Bump",
+            "3. Bump",
+            "4. Bump",
+            "5. Bump",
+            "6. Bump",
+            "10. Pothole",
+            "11. Pothole",
+            "12. Pothole",
+            "13. Pothole",
+            "14. Pothole"
+          ],
+          "anomaly_val_sessions": [
+            "7. Bump",
+            "15. Pothole"
+          ],
+          "anomaly_test_sessions": [
+            "8. Bump",
+            "9. Bump",
+            "16. Pothole",
+            "17. Pothole"
+          ],
+          "drive_train_sessions": [
+            "1. Aggressive",
+            "3. Standard",
+            "5. Slow"
+          ],
+          "drive_val_sessions": [
+            "4. Standard"
+          ],
+          "drive_test_sessions": [
+            "2. Aggressive",
+            "6. Slow"
+          ]
+        },
+        "windows": {
+          "train_pothole_or_bump_raw": 51,
+          "train_pothole_or_bump_rotated_aug": 1000,
+          "train_normal_drive_raw": 547,
+          "train_normal_drive_rotated_aug": 1000,
+          "val_pothole_or_bump": 8,
+          "val_normal_drive": 79,
+          "test_pothole_or_bump": 47,
+          "test_normal_drive": 597,
+          "test_aggressive_hard_ge_2g": 65
+        }
+      },
+      {
+        "name": "warstad11/pothole (Real-World Pothole Drives, Austin TX)",
+        "url": "https://github.com/warstad11/pothole",
+        "license": "CC BY-NC 4.0",
+        "role": "external evaluation benchmark only (zero training use)"
+      }
+    ],
+    "class_provenance": {
+      "CRASH": "SYNTHETIC physics-based (vision_moi/imu_synth.py) \u2014 no open real 6-axis smartphone crash corpus bundled",
+      "POTHOLE_OR_SPEEDBUMP": "REAL (STRIDE Road Anomalies, SO(3) rotated aug) + SYNTHETIC physics-based high-g coverage",
+      "PHONE_DROP": "SYNTHETIC physics-based (vision_moi/imu_synth.py) \u2014 no open real 6-axis smartphone drop corpus bundled",
+      "NORMAL": "REAL (STRIDE Driving Behaviour, SO(3) rotated aug) + SYNTHETIC physics-based walking/table-set-down"
+    },
+    "synth_train_per_class": 1200,
+    "synth_val_per_class": 300,
+    "synth_test_per_class": 1500,
     "seeds": {
       "train": 11,
       "val": 22,
       "test": 33
+    }
+  },
+  "held_out_real_stride_test": {
+    "pothole_or_bump": {
+      "class": "POTHOLE_OR_SPEEDBUMP",
+      "n_windows": 47,
+      "peak_g_max": 2.347,
+      "peak_g_p95": 1.949,
+      "model_argmax_false_crash": 0,
+      "model_argmax_fpr": 0.0,
+      "model_p82_false_crash": 0,
+      "physics_gate_passed": 0,
+      "fused_false_crash": 0,
+      "fused_fpr": 0.0,
+      "fused_fpr_wilson95_upper": 0.07556
     },
-    "stands_in_for": [
-      "Kaggle Crash IMU",
-      "Figshare Sci. Data South-Asian road anomalies (DOI 25460755)",
-      "MIVIA road audio events"
-    ]
+    "normal_driving": {
+      "class": "NORMAL",
+      "n_windows": 597,
+      "peak_g_max": 2.794,
+      "peak_g_p95": 2.095,
+      "model_argmax_false_crash": 9,
+      "model_argmax_fpr": 0.01508,
+      "model_p82_false_crash": 7,
+      "physics_gate_passed": 0,
+      "fused_false_crash": 0,
+      "fused_fpr": 0.0,
+      "fused_fpr_wilson95_upper": 0.00639
+    },
+    "aggressive_hard_driving_ge_2g": {
+      "class": "NORMAL_AGGRESSIVE_GE_2G",
+      "n_windows": 65,
+      "peak_g_max": 2.794,
+      "peak_g_p95": 2.78,
+      "model_argmax_false_crash": 9,
+      "model_argmax_fpr": 0.13846,
+      "model_p82_false_crash": 9,
+      "physics_gate_passed": 0,
+      "fused_false_crash": 0,
+      "fused_fpr": 0.0,
+      "fused_fpr_wilson95_upper": 0.0558
+    },
+    "combined_detail": {
+      "model_only_argmax": {
+        "confusion_matrix_rows_true_cols_pred": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            22,
+            0,
+            25
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            233,
+            1,
+            354
+          ]
+        ],
+        "labels": [
+          "CRASH",
+          "POTHOLE_OR_SPEEDBUMP",
+          "PHONE_DROP",
+          "NORMAL"
+        ],
+        "accuracy": 0.58385,
+        "false_crash_by_class": {
+          "POTHOLE_OR_SPEEDBUMP": {
+            "false_crash": 0,
+            "n": 47,
+            "fpr": 0.0,
+            "fpr_wilson95_upper": 0.07556
+          },
+          "NORMAL": {
+            "false_crash": 9,
+            "n": 597,
+            "fpr": 0.01508,
+            "fpr_wilson95_upper": 0.0284
+          }
+        }
+      },
+      "model_plus_physics_gate": {
+        "confusion_matrix_rows_true_cols_pred": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            22,
+            0,
+            25
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            236,
+            1,
+            360
+          ]
+        ],
+        "labels": [
+          "CRASH",
+          "POTHOLE_OR_SPEEDBUMP",
+          "PHONE_DROP",
+          "NORMAL"
+        ],
+        "accuracy": 0.59317,
+        "false_crash_by_class": {
+          "POTHOLE_OR_SPEEDBUMP": {
+            "false_crash": 0,
+            "n": 47,
+            "fpr": 0.0,
+            "fpr_wilson95_upper": 0.07556
+          },
+          "NORMAL": {
+            "false_crash": 0,
+            "n": 597,
+            "fpr": 0.0,
+            "fpr_wilson95_upper": 0.00639
+          }
+        }
+      }
+    }
+  },
+  "warstad_cross_continent_benchmark": {
+    "available": true,
+    "source": "https://github.com/warstad11/pothole",
+    "license": "CC BY-NC 4.0 (sensor data & labels)",
+    "note": "Linear acceleration only (gravity removed); nominal +1.0 g added to z-axis for evaluation.",
+    "pothole": {
+      "class": "pothole",
+      "n_windows": 12,
+      "peak_g_max": 1.349,
+      "peak_g_p95": 1.313,
+      "model_argmax_false_crash": 0,
+      "model_argmax_fpr": 0.0,
+      "model_p82_false_crash": 0,
+      "physics_gate_passed": 0,
+      "fused_false_crash": 0,
+      "fused_fpr": 0.0,
+      "fused_fpr_wilson95_upper": 0.2425
+    },
+    "not_pothole": {
+      "class": "not_pothole",
+      "n_windows": 141,
+      "peak_g_max": 1.393,
+      "peak_g_p95": 1.268,
+      "model_argmax_false_crash": 0,
+      "model_argmax_fpr": 0.0,
+      "model_p82_false_crash": 0,
+      "physics_gate_passed": 0,
+      "fused_false_crash": 0,
+      "fused_fpr": 0.0,
+      "fused_fpr_wilson95_upper": 0.02652
+    }
   },
   "held_out_synthetic_test": {
     "model_only_argmax": {
       "confusion_matrix_rows_true_cols_pred": [
         [
-          1498,
+          1499,
           0,
-          2,
+          1,
           0
         ],
         [
-          0,
-          1500,
-          0,
-          0
-        ],
-        [
-          0,
           2,
           1498,
+          0,
           0
         ],
         [
           0,
+          2,
+          1497,
+          1
+        ],
+        [
           0,
+          33,
           0,
-          1500
+          1467
         ]
       ],
       "labels": [
@@ -57,14 +292,13 @@
         "PHONE_DROP",
         "NORMAL"
       ],
-      "crash_recall": 0.99867,
-      "accuracy": 0.99933,
+      "accuracy": 0.9935,
       "false_crash_by_class": {
         "POTHOLE_OR_SPEEDBUMP": {
-          "false_crash": 0,
+          "false_crash": 2,
           "n": 1500,
-          "fpr": 0.0,
-          "fpr_wilson95_upper": 0.00255
+          "fpr": 0.00133,
+          "fpr_wilson95_upper": 0.00485
         },
         "PHONE_DROP": {
           "false_crash": 0,
@@ -78,14 +312,15 @@
           "fpr": 0.0,
           "fpr_wilson95_upper": 0.00255
         }
-      }
+      },
+      "crash_recall": 0.99933
     },
     "model_plus_physics_gate": {
       "confusion_matrix_rows_true_cols_pred": [
         [
-          1465,
-          2,
-          33,
+          1467,
+          27,
+          6,
           0
         ],
         [
@@ -97,14 +332,14 @@
         [
           0,
           2,
-          1498,
-          0
+          1497,
+          1
         ],
         [
           0,
+          33,
           0,
-          0,
-          1500
+          1467
         ]
       ],
       "labels": [
@@ -113,8 +348,7 @@
         "PHONE_DROP",
         "NORMAL"
       ],
-      "crash_recall": 0.97667,
-      "accuracy": 0.99383,
+      "accuracy": 0.9885,
       "false_crash_by_class": {
         "POTHOLE_OR_SPEEDBUMP": {
           "false_crash": 0,
@@ -134,8 +368,123 @@
           "fpr": 0.0,
           "fpr_wilson95_upper": 0.00255
         }
-      }
+      },
+      "crash_recall": 0.978
     }
   },
-  "honesty_note": "Measured on held-out SYNTHETIC traces from the same generator family as training. Real-world crash recall / pothole FPR are UNMEASURED; the 96.4% / 0.07% figures in docs/04-ai/MODELS.md are targets, not results of this model."
+  "held_out_synthetic_no_audio_test": {
+    "model_only_argmax": {
+      "confusion_matrix_rows_true_cols_pred": [
+        [
+          1490,
+          7,
+          3,
+          0
+        ],
+        [
+          49,
+          1446,
+          5,
+          0
+        ],
+        [
+          0,
+          2,
+          1498,
+          0
+        ],
+        [
+          0,
+          185,
+          0,
+          1315
+        ]
+      ],
+      "labels": [
+        "CRASH",
+        "POTHOLE_OR_SPEEDBUMP",
+        "PHONE_DROP",
+        "NORMAL"
+      ],
+      "accuracy": 0.95817,
+      "false_crash_by_class": {
+        "POTHOLE_OR_SPEEDBUMP": {
+          "false_crash": 49,
+          "n": 1500,
+          "fpr": 0.03267,
+          "fpr_wilson95_upper": 0.04292
+        },
+        "PHONE_DROP": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        },
+        "NORMAL": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        }
+      },
+      "crash_recall": 0.99333
+    },
+    "model_plus_physics_gate": {
+      "confusion_matrix_rows_true_cols_pred": [
+        [
+          1453,
+          36,
+          11,
+          0
+        ],
+        [
+          4,
+          1491,
+          5,
+          0
+        ],
+        [
+          0,
+          2,
+          1498,
+          0
+        ],
+        [
+          0,
+          185,
+          0,
+          1315
+        ]
+      ],
+      "labels": [
+        "CRASH",
+        "POTHOLE_OR_SPEEDBUMP",
+        "PHONE_DROP",
+        "NORMAL"
+      ],
+      "accuracy": 0.9595,
+      "false_crash_by_class": {
+        "POTHOLE_OR_SPEEDBUMP": {
+          "false_crash": 4,
+          "n": 1500,
+          "fpr": 0.00267,
+          "fpr_wilson95_upper": 0.00684
+        },
+        "PHONE_DROP": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        },
+        "NORMAL": {
+          "false_crash": 0,
+          "n": 1500,
+          "fpr": 0.0,
+          "fpr_wilson95_upper": 0.00255
+        }
+      },
+      "crash_recall": 0.96867
+    }
+  },
+  "honesty_note": "HYBRID training: POTHOLE_OR_SPEEDBUMP and NORMAL include REAL South-Asian smartphone IMU recordings from STRIDE (DOI 10.6084/m9.figshare.25460755.v4) evaluated on strictly held-out trips (zero session overlap), and warstad11/pothole (CC BY-NC 4.0) is used as a separate cross-continent benchmark. CRASH and PHONE_DROP are SYNTHETIC physics-based traces (vision_moi/imu_synth.py) because no openly licensed real 6-axis smartphone vehicle-crash or phone-drop dataset is bundled. Real-world CRASH recall therefore remains UNMEASURED on actual collisions."
 }

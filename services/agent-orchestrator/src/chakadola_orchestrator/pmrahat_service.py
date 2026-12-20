@@ -88,7 +88,10 @@ async def approve_case(ctx: AppContext, case_id: str, body: dict[str, Any], allo
         "case_id": case_id, "edar_victim_id": body["edar_victim_id"], "sho_officer_id": body["sho_officer_id"],
         "approved_at": now.isoformat(), "tms_patient_reg_id": case["tms_patient_reg_id"]})
     if leaf["source"] != "router_crypto_ed25519" and not allow_unsigned:
-        ctx.repo.local_leaves.pop()  # do not keep an unsigned approval leaf
+        try:
+            ctx.repo.local_leaves.remove(leaf)  # remove exact unsigned approval leaf under concurrency
+        except ValueError:
+            pass
         raise downstream_unavailable("router")
     sig = {k: leaf.get(k) for k in ("leaf_index", "payload_sha256", "new_root_hash", "ed25519_node_sig", "source")}
     out = ctx.pmrahat.approve(case_id, {**body, "approval_signature": sig}, now)

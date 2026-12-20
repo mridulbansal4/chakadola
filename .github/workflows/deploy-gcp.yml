@@ -36,12 +36,19 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        service:
-          - chakadola-ingestor
-          - chakadola-router
-          - agent-orchestrator
-          - vision-moi
-          - web
+        include:
+          - service: chakadola-ingestor
+            dockerfile: crates/chakadola-ingestor/Dockerfile
+          - service: chakadola-router
+            dockerfile: crates/chakadola-router/Dockerfile
+          - service: agent-orchestrator
+            dockerfile: services/agent-orchestrator/Dockerfile
+          - service: vision-moi
+            dockerfile: services/vision-moi/Dockerfile
+          - service: web
+            dockerfile: apps/web/Dockerfile
+          - service: rakshak-pwa
+            dockerfile: apps/rakshak-pwa/Dockerfile
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,7 +80,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: infra/docker/${{ matrix.service }}.Dockerfile
+          file: ${{ matrix.dockerfile }}
           platforms: linux/amd64
           push: true
           tags: |
@@ -83,7 +90,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
   deploy-cloudrun-mumbai:
-    name: Deploy to Cloud Run Mumbai (0ms Cold-Start + Hurl Smoke Auto-Rollback)
+    name: Deploy to Cloud Run Mumbai (0ms Cold-Start + OpenAPI Contract Auto-Rollback)
     runs-on: ubuntu-24.04
     needs: build-and-push-mumbai
     timeout-minutes: 20
@@ -94,11 +101,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Hurl 6.0.0 smoke verifier
-        run: |
-          HURL_VER="6.0.0"
-          curl -fsSL "https://github.com/Orange-OpenSource/hurl/releases/download/${HURL_VER}/hurl_${HURL_VER}_amd64.deb" -o /tmp/hurl.deb
-          sudo apt-get update && sudo apt-get install -y /tmp/hurl.deb
+      - name: Setup uv for OpenAPI contract smoke verifier
+        uses: astral-sh/setup-uv@v4
 
       - name: Authenticate to Google Cloud via Keyless Workload Identity
         uses: google-github-actions/auth@v2
@@ -178,18 +182,14 @@ jobs:
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="sha-${SHORT_SHA}"
 
-          ROUTER_TAG_URL=$(gcloud run services describe chakadola-router \
-            --region="${GCP_REGION}" \
-            --format="value(status.traffic.filter(tag:${TAG}).url)")
-          INGEST_TAG_URL=$(gcloud run services describe chakadola-ingestor \
+          ORCH_TAG_URL=$(gcloud run services describe chakadola-agent-orchestrator \
             --region="${GCP_REGION}" \
             --format="value(status.traffic.filter(tag:${TAG}).url)")
 
-          echo "Running Hurl life-safety smoke checks against ${INGEST_TAG_URL} and ${ROUTER_TAG_URL}..."
-          if hurl --test \
-              --variable ingest_url="${INGEST_TAG_URL}" \
-              --variable router_url="${ROUTER_TAG_URL}" \
-              tests/contract/01_ingest_fusion.hurl; then
+          echo "Running 18-endpoint OpenAPI life-safety contract smoke checks against ${ORCH_TAG_URL}..."
+          if CHAKADOLA_BASE_URL="${ORCH_TAG_URL}" uv run --no-project \
+              --with pytest --with httpx --with pyyaml --with jsonschema --with pynacl \
+              pytest -q tests/contract; then
 
             echo "Smoke checks PASSED. Shifting 10% canary -> verifying -> promoting 100% traffic..."
             for SVC in chakadola-ingestor chakadola-router chakadola-agent-orchestrator chakadola-vision-moi chakadola-web; do

@@ -43,7 +43,20 @@ pub async fn search(
     State(state): State<AppState>,
     ApiJson(q): ApiJson<BloodSearch>,
 ) -> Result<Json<Value>, AppError> {
-    if !(0.0..=500.0).contains(&q.radius_km) || q.blood_groups.is_empty() {
+    if !q.lat.is_finite()
+        || !q.lon.is_finite()
+        || !(-90.0..=90.0).contains(&q.lat)
+        || !(-180.0..=180.0).contains(&q.lon)
+    {
+        return Err(AppError::bad_request(
+            "INVALID_COORDINATES",
+            "lat must be finite within -90..=90 and lon within -180..=180",
+        ));
+    }
+    if !q.radius_km.is_finite()
+        || !(0.0..=500.0).contains(&q.radius_km)
+        || q.blood_groups.is_empty()
+    {
         return Err(AppError::unprocessable(
             "INVALID_SEARCH",
             "radius_km must be 0..500 and blood_groups non-empty",

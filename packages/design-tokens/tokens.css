@@ -1,83 +1,169 @@
 :root {
-  /* Surfaces (Sarvam Snow + Gemini Warm Canvas) */
-  --bg-canvas: #FCFCFC;
-  --bg-canvas-warm: #FAF9F9;
+  /* Surfaces (Gemini DESIGN.md Pro Warm Canvas + Pure White Rail/Omnibox/Cards) */
+  --bg-canvas: #FAF9F9;
+  --bg-canvas-warm: #F5F4F3;
   --bg-surface: #FFFFFF;
-  --bg-surface-subtle: #F5F5F5;
-  --bg-surface-chip: #F0F0F0;
-  --bg-glass-chrome: rgba(255, 255, 255, 0.78);
+  --bg-surface-subtle: #F6F5F5;
+  --bg-surface-chip: #F2F0F0;
+  --bg-glass-chrome: rgba(255, 255, 255, 0.82);
 
-  /* Ink & Hierarchy (WCAG AAA / AA Verified) */
-  --ink-primary: #1F1F1F;      /* 16.07:1 on #FCFCFC */
-  --ink-secondary: #3D3D3D;    /* 10.50:1 on #FCFCFC */
-  --ink-muted: #666666;        /*  5.60:1 on #FCFCFC */
+  /* Ink & Hierarchy (WCAG AAA / AA Verified on #FFFFFF, #FAF9F9, and #F2F0F0) */
+  --ink-primary: #1F1F1F;      /* 14.52:1 on #F2F0F0, 15.65:1 on #FAF9F9 */
+  --ink-black: #000000;        /* 18.68:1 on #F2F0F0, 21.00:1 on #FFFFFF */
+  --ink-secondary: #3C4043;    /*  9.22:1 on #F2F0F0,  9.94:1 on #FAF9F9 */
+  --ink-muted: #444746;        /*  8.27:1 on #F2F0F0,  8.91:1 on #FAF9F9 */
+  --ink-icon: #575B5F;         /*  6.03:1 on #F2F0F0,  6.50:1 on #FAF9F9 */
   --ink-on-dark: #FFFFFF;
   --ink-on-sky: #000000;
 
-  /* Hairlines & Rings (No muddy drop shadows) */
-  --border-hairline: #E6E6E6;
-  --border-subtle: #F0F0F0;
-  --ring-focus: #4250D5;
+  /* Hairlines, Bezel & Focus Rings (Whisper tonal separation in Day Civic) */
+  --border-hairline: rgba(31, 31, 31, 0.07);
+  --border-subtle: rgba(31, 31, 31, 0.04);
+  --ring-focus: #0B57D0;
+  --bezel-highlight: rgba(255, 255, 255, 0.75);
+  --grid-tactical-line: rgba(31, 31, 31, 0.04);
 
-  /* Brand & Action Accents */
+  /* Brand, Gemini Sky & Action Accents */
   --action-primary: #2A2C33;
   --accent-indigo: #4250D5;
   --accent-indigo-soft: #556ADC;
   --accent-gemini-sky: #9DD2FF;
+  --accent-gemini-glow: #C2E2FD;
   --accent-link: #0B57D0;
-  --glow-atmosphere: radial-gradient(60% 50% at 50% 0%, rgba(194, 226, 253, 0.42) 0%, rgba(66, 80, 213, 0.08) 52%, rgba(252, 252, 252, 0) 100%);
+  --glow-atmosphere: radial-gradient(56% 44% at 50% 0%, rgba(194, 226, 253, 0.52) 0%, rgba(157, 210, 255, 0.16) 48%, rgba(250, 249, 249, 0) 100%);
+  --glow-omnibox-halo: radial-gradient(65% 85% at 50% 60%, rgba(194, 226, 253, 0.56) 0%, rgba(157, 210, 255, 0.18) 52%, rgba(250, 249, 249, 0) 100%);
 
-  /* Clinical & Statutory Semantic States (Single-Job Hues!) */
-  --state-p1-critical: #DC2626;     /* P1 Airway/Hemorrhage/TBI & Chakadola Live Crash Pulse */
-  --state-p2-urgent: #B45309;       /* P2 PM-RAHAT <6h Timeout Warning & Pit-Stop (DESIGN.md #D97706 is 3.18:1 on white; darkened to 5.0:1 for WCAG AA text) */
-  --state-p3-ready: #15803D;        /* TPL CT+Neuro+Blood Verified Green */
+  /* Elevation & Tactical Shadows */
+  --shadow-card: 0 1px 3px rgba(15, 18, 24, 0.04), 0 10px 28px -8px rgba(15, 18, 24, 0.05);
+  --shadow-omnibox: 0 2px 8px -2px rgba(0, 0, 0, 0.12), 0 14px 32px -10px rgba(11, 87, 208, 0.09);
+
+  /* Clinical & Statutory Semantic States (>= 4.8:1 WCAG AA on #FFFFFF, #F2F0F0 & semantic tints) */
+  --state-p1-critical: #C81E1E;     /* P1 Airway/Hemorrhage/TBI & Chakadola Live Crash Pulse */
+  --state-p2-urgent: #A14607;       /* P2 PM-RAHAT <6h Timeout Warning & Pit-Stop */
+  --state-p3-ready: #147436;        /* TPL CT+Neuro+Blood Verified Green */
   --state-rahat-sealed: #0F766E;    /* Cryptographic Merkle / BSA Sec-63 Sealed */
+
+  /* Semantic Soft Surface Tints (Day Civic) */
+  --surface-tint-p1: #FEF2F2;
+  --surface-tint-p2: #FFFBEB;
+  --surface-tint-p3: #F0FDF4;
+  --surface-tint-sealed: #F0FDFA;
+  --surface-tint-sky: #EAF5FF;
+  --surface-tint-indigo: #EEF2FF;
 
   /* Typography */
   --font-display: "Instrument Serif", "Newsreader", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Oriya", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Google Sans Flex", "Plus Jakarta Sans", "Noto Sans Oriya", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Geometry & Layout */
-  --radius-badge: 8px;
-  --radius-card: 14px;
-  --radius-panel: 24px;
-  --radius-omnibox: 32px;
+  /* Geometry & Layout (Gemini DESIGN.md Pro Spacious Scale) */
+  --radius-badge: 9999px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --radius-omnibox: 9999px;
+  --radius-showcase: 40px;
   --radius-pill: 9999px;
   --rail-width: 288px;
-  --omnibox-height: 64px;
+  --rail-collapsed-width: 72px;
+  --omnibox-height: 44px;
 }
 
 .dark, [data-theme="night-command"] {
-  --bg-canvas: #0B0D12;
-  --bg-canvas-warm: #0E1118;
-  --bg-surface: #121620;
-  --bg-surface-subtle: #181D2A;
-  --bg-surface-chip: #202737;
-  --bg-glass-chrome: rgba(18, 22, 32, 0.82);
+  /* Anduril Lattice / Palantir Foundry Obsidian Night Command Surfaces */
+  --bg-canvas: #090B10;
+  --bg-canvas-warm: #0C0F16;
+  --bg-surface: #111621;
+  --bg-surface-subtle: #161C2A;
+  --bg-surface-chip: #1E2638;
+  --bg-glass-chrome: rgba(17, 22, 33, 0.84);
+
+  /* Night Ink & Hierarchy (>= 5.87:1 contrast on #1E2638 & #111621 for Axe WCAG 2.2 AA) */
   --ink-primary: #F5F7FA;
-  --ink-secondary: #C4CBD8;
-  --ink-muted: #8A94A6;
-  --border-hairline: #262E40;
-  --border-subtle: #1C2230;
+  --ink-black: #FFFFFF;
+  --ink-secondary: #C6CFDD;
+  --ink-muted: #96A2B8;
+  --ink-icon: #9BA7BD;
+
+  /* Night Hairlines, Bezel & Tactical Grid */
+  --border-hairline: #232C40;
+  --border-subtle: #1A2232;
+  --ring-focus: #9DD2FF;
+  --bezel-highlight: rgba(255, 255, 255, 0.06);
+  --grid-tactical-line: rgba(157, 210, 255, 0.045);
+
+  /* Night Accents & Elevation */
+  --accent-gemini-sky: #9DD2FF;
+  --accent-gemini-glow: #1B3654;
+  --ink-on-sky: #000000;
+  --accent-link: #8AB4F8;
   --action-primary: #9DD2FF;
   --ink-on-dark: #000000;
-  --accent-indigo: #7C88FF;
-  --accent-link: #8AB4F8;
-  --glow-atmosphere: radial-gradient(60% 50% at 50% 0%, rgba(66, 80, 213, 0.22) 0%, rgba(157, 210, 255, 0.07) 55%, rgba(11, 13, 18, 0) 100%);
-  /* Night state hues: the day values fall to 3.2-3.9:1 on obsidian; these keep >= 5.4:1 on every night surface (axe WCAG AA). */
+  --accent-indigo: #8B96FF;
+  --accent-indigo-soft: #A3ACFF;
+  --glow-atmosphere: radial-gradient(56% 44% at 50% 0%, rgba(157, 210, 255, 0.13) 0%, rgba(66, 80, 213, 0.08) 48%, rgba(9, 11, 16, 0) 100%);
+  --glow-omnibox-halo: radial-gradient(65% 85% at 50% 60%, rgba(157, 210, 255, 0.18) 0%, rgba(138, 180, 248, 0.07) 52%, rgba(9, 11, 16, 0) 100%);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36), 0 12px 28px -8px rgba(0, 0, 0, 0.45);
+  --shadow-omnibox: 0 4px 16px -2px rgba(0, 0, 0, 0.55), 0 18px 42px -10px rgba(157, 210, 255, 0.14);
+
+  /* Night Clinical States (>= 5.46:1 on #1E2638, #111621 & night semantic tints) */
   --state-p1-critical: #F87171;
   --state-p2-urgent: #FBBF24;
   --state-p3-ready: #4ADE80;
   --state-rahat-sealed: #2DD4BF;
+
+  /* Semantic Soft Surface Tints (Night Command) */
+  --surface-tint-p1: #2A1418;
+  --surface-tint-p2: #281D0F;
+  --surface-tint-p3: #11261C;
+  --surface-tint-sealed: #0F2626;
+  --surface-tint-sky: #132236;
+  --surface-tint-indigo: #181E36;
+
+  /* Night Logo Bezel Overrides */
+  --logo-bezel-hi: #6D7A96;
+  --logo-bezel-mid: #2D3548;
+  --logo-bezel-lo: #161B26;
+  --logo-rim-glint: rgba(255, 255, 255, 0.34);
+  --logo-pedestal-hi: #FFFFFF;
+  --logo-pedestal-lo: #9AA8C2;
 }
 
-/* Additional tokens (derived from DESIGN.md front-matter) */
+/* Sacred-Tech Motif, Spacing, Touch & Hardware Chassis Tokens */
 :root {
   --brand-vermilion: #D9381E;
   --brand-gold: #E09F1F;
-  --space-xxs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
-  --space-lg: 24px; --space-xl: 32px; --space-xxl: 48px; --space-section: 80px;
+
+  /* Sacred-Tech Chakadola Logo Optical Material Stops (Day Civic) */
+  --logo-bezel-hi: #4A5060;
+  --logo-bezel-mid: #252830;
+  --logo-bezel-lo: #15171C;
+  --logo-rim-glint: rgba(255, 255, 255, 0.28);
+  --logo-vermilion-hi: #FF6647;
+  --logo-vermilion-mid: #D9381E;
+  --logo-vermilion-lo: #961B09;
+  --logo-gold-hi: #FFE494;
+  --logo-gold-mid: #E09F1F;
+  --logo-gold-lo: #9E6806;
+  --logo-sclera-hi: #FFFFFF;
+  --logo-sclera-mid: #FAF9F6;
+  --logo-sclera-lo: #E4E1D8;
+  --logo-sclera-rim: #14171F;
+  --logo-pupil-hi: #273147;
+  --logo-pupil-mid: #0E121B;
+  --logo-pupil-lo: #040507;
+  --logo-sapphire-glint: rgba(157, 210, 255, 0.58);
+  --logo-aperture: #FAF9F9;
+  --logo-pedestal-hi: #2E323D;
+  --logo-pedestal-lo: #101218;
+
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-section: 80px;
   --container-max: 1400px;
   --touch-min: 64px;
   --spring-duration: 0.35s;
@@ -98,5 +184,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --spring-duration: 0s; --press-scale: 1; }
+  :root {
+    --spring-duration: 0s;
+    --press-scale: 1;
+  }
 }

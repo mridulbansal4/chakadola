@@ -1,5 +1,5 @@
 /** Orchestrator gateway client (:8080). Every request body passes the zero-PII guard first. */
-import { assertNoPii, signHex, toHex, type Keypair, type VerifyClaimBody } from '../crypto/handshake';
+import { assertNoPii, signMessageHex, toHex, type Keypair, type VerifyClaimBody } from '../crypto/handshake';
 import type { Lang } from '../clinical/atls_offline';
 
 export const API_BASE: string = (import.meta.env.VITE_ORCHESTRATOR_API_URL as string | undefined) ?? 'http://localhost:8080';
@@ -24,7 +24,7 @@ export async function postJson<T>(
   if (opts.idempotent) headers['Idempotency-Key'] = crypto.randomUUID();
   if (opts.kp) {
     headers['X-Ed25519-Pubkey'] = toHex(opts.kp.publicKey);
-    headers['X-Ed25519-Signature'] = signHex(json, opts.kp.secretKey);
+    headers['X-Ed25519-Signature'] = await signMessageHex(opts.kp, json);
   }
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 2500);

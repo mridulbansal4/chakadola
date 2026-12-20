@@ -1,5 +1,5 @@
 import { BatteryFull, HeartPulse, ShieldCheck, Signal, Siren, Wifi } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import type { Lang } from './clinical/atls_offline';
 import type { Keypair } from './crypto/handshake';
 import {
@@ -17,9 +17,27 @@ import { CoachPanel } from './ui/CoachPanel';
 import { CountdownOverlay } from './ui/CountdownOverlay';
 import { CrashPanel } from './ui/CrashPanel';
 import { Header, LangBar } from './ui/Header';
-import { Pill } from './ui/primitives';
+import { Button } from './ui/primitives';
 import { RahVeerPanel } from './ui/RahVeerPanel';
 import { useCrashFlow } from './ui/useCrashFlow';
+
+const TAB_ORDER: readonly TabId[] = ['sos', 'coach', 'rahveer'];
+
+function allowedConsoleOrigins(): Set<string> {
+  const origins = new Set<string>(['http://localhost:3000', 'http://127.0.0.1:3000']);
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    origins.add(window.location.origin);
+  }
+  const envOrigin = (import.meta.env.VITE_CONSOLE_ORIGIN as string | undefined)?.trim();
+  if (envOrigin) {
+    try {
+      origins.add(new URL(envOrigin).origin);
+    } catch {
+      // ignore malformed VITE_CONSOLE_ORIGIN
+    }
+  }
+  return origins;
+}
 
 function initialIncident(): { id: string; server: boolean } {
   if (DEEP_LINK_INCIDENT && UUID_RE.test(DEEP_LINK_INCIDENT)) return { id: DEEP_LINK_INCIDENT, server: true };
@@ -50,9 +68,9 @@ function PhoneStatusBar({ online }: { online: boolean }) {
         </span>
       </span>
       <span className="phone-indicators">
-        <Signal size={13} strokeWidth={2.2} />
-        {online ? <Wifi size={13} strokeWidth={2.2} /> : null}
-        <BatteryFull size={16} strokeWidth={2} />
+        <Signal size={13} strokeWidth={2.2} aria-hidden="true" />
+        {online ? <Wifi size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
+        <BatteryFull size={16} strokeWidth={2} aria-hidden="true" />
       </span>
     </div>
   );
@@ -82,9 +100,42 @@ export function App() {
   }, [lang]);
 
   useEffect(() => {
+    const syncVisibility = () => {
+      document.documentElement.dataset.docHidden = document.hidden ? 'true' : 'false';
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
+  }, []);
+
+  useEffect(() => {
     if (!EMBED_MODE) return;
-    window.parent?.postMessage({ type: 'chakadola:pwa-ready', incidentId: incident.id }, '*');
+    const allowed = allowedConsoleOrigins();
+    const readyPayload = { type: 'chakadola:pwa-ready' } as const;
+    let postedToReferrer = false;
+    if (typeof document !== 'undefined' && document.referrer) {
+      try {
+        const refOrigin = new URL(document.referrer).origin;
+        if (allowed.has(refOrigin)) {
+          window.parent?.postMessage(readyPayload, refOrigin);
+          postedToReferrer = true;
+        }
+      } catch {
+        // ignore invalid referrer URL
+      }
+    }
+    if (!postedToReferrer) {
+      for (const targetOrigin of allowed) {
+        try {
+          window.parent?.postMessage(readyPayload, targetOrigin);
+        } catch {
+          // ignore cross-origin mismatch
+        }
+      }
+    }
     const onMessage = (e: MessageEvent) => {
+      if (!allowed.has(e.origin)) return;
+      if (window.parent && e.source !== window.parent) return;
       const data = e.data as { type?: string; theme?: string } | null;
       if (!data || typeof data !== 'object') return;
       if (data.type === 'chakadola:theme' && (data.theme === 'day-civic' || data.theme === 'night-command')) {
@@ -93,7 +144,7 @@ export function App() {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [incident.id]);
+  }, []);
 
   const onIncident = useCallback((id: string) => {
     if (!id) return;
@@ -103,6 +154,19 @@ export function App() {
   }, []);
 
   const flow = useCrashFlow(kp, onIncident);
+
+  const onTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = TAB_ORDER.indexOf(tab);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % TAB_ORDER.length : (idx - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+      const next = TAB_ORDER[nextIdx];
+      if (next) {
+        setTab(next);
+        document.getElementById(`tab-btn-${next}`)?.focus();
+      }
+    }
+  };
 
   return (
     <div className="phone-stage" data-embed={EMBED_MODE ? 'true' : 'false'}>
@@ -127,30 +191,60 @@ export function App() {
                   live={flow.phase === 'countdown' || flow.phase === 'sent'}
                 />
                 <LangBar lang={lang} onLang={setLang} />
-                <div className="tabs" role="tablist" aria-label="Sections">
-                  <Pill role="tab" aria-selected={tab === 'sos'} onClick={() => setTab('sos')} data-testid="tab-sos">
-                    <Siren size={17} strokeWidth={1.75} /> Crash SOS
-                  </Pill>
-                  <Pill role="tab" aria-selected={tab === 'coach'} onClick={() => setTab('coach')} data-testid="tab-coach">
-                    <HeartPulse size={17} strokeWidth={1.75} /> Coach
-                  </Pill>
-                  <Pill role="tab" aria-selected={tab === 'rahveer'} onClick={() => setTab('rahveer')} data-testid="tab-rahveer">
-                    <ShieldCheck size={17} strokeWidth={1.75} /> Rah-Veer
-                  </Pill>
+                <div className="tabs" role="tablist" aria-label="Sections" onKeyDown={onTabKeyDown}>
+                  <Button
+                    id="tab-btn-sos"
+                    role="tab"
+                    variant="ghost"
+                    aria-selected={tab === 'sos'}
+                    aria-controls="tabpanel-main"
+                    onClick={() => setTab('sos')}
+                    data-testid="tab-sos"
+                    icon={<Siren size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  >
+                    Crash SOS
+                  </Button>
+                  <Button
+                    id="tab-btn-coach"
+                    role="tab"
+                    variant="ghost"
+                    aria-selected={tab === 'coach'}
+                    aria-controls="tabpanel-main"
+                    onClick={() => setTab('coach')}
+                    data-testid="tab-coach"
+                    icon={<HeartPulse size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  >
+                    Coach
+                  </Button>
+                  <Button
+                    id="tab-btn-rahveer"
+                    role="tab"
+                    variant="ghost"
+                    aria-selected={tab === 'rahveer'}
+                    aria-controls="tabpanel-main"
+                    onClick={() => setTab('rahveer')}
+                    data-testid="tab-rahveer"
+                    icon={<ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  >
+                    Rah-Veer
+                  </Button>
                 </div>
 
-                <main role="tabpanel">
+                <main id="tabpanel-main" role="tabpanel" aria-labelledby={`tab-btn-${tab}`}>
                   {tab === 'sos' && <CrashPanel flow={flow} />}
                   {tab === 'coach' && <CoachPanel lang={lang} online={online} incidentId={incident.server ? incident.id : null} />}
                   {tab === 'rahveer' && <RahVeerPanel kp={kp} setKp={setKp} incidentId={incident.id} online={online} />}
                 </main>
 
-                <p className="note footer-note">
-                  Incident {incident.server ? 'from dispatch' : 'local (offline)'} ·{' '}
-                  <span className="mono">{(incident.id ?? '').slice(0, 8)}</span> · Works
-                  fully offline after first load. Odia, Tamil and Hindi text pending native-speaker and clinician review. Not a substitute for
-                  calling 108/112.
-                </p>
+                <footer className="app-footer">
+                  <div className="footer-session">
+                    <span>Session {incident.server ? 'synced dispatch' : 'local offline'}</span>
+                    <span className="mono footer-id">{(incident.id ?? '').slice(0, 8)}</span>
+                  </div>
+                  <p className="note footer-note">
+                    100% offline after first load. Dial 108 or 112 in any life-threatening emergency.
+                  </p>
+                </footer>
               </div>
             </div>
 

@@ -78,6 +78,7 @@ CREATE TABLE ais140_packet_logs_2026_12 PARTITION OF ais140_packet_logs
     FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
 CREATE TABLE ais140_packet_logs_2027_01 PARTITION OF ais140_packet_logs
     FOR VALUES FROM ('2027-01-01 00:00:00+00') TO ('2027-02-01 00:00:00+00');
+CREATE TABLE IF NOT EXISTS ais140_packet_logs_default PARTITION OF ais140_packet_logs DEFAULT;
 
 CREATE INDEX idx_ais140_alert_time ON ais140_packet_logs (alert_id, received_at_utc DESC)
     WHERE alert_id IN (3, 10, 13, 19);

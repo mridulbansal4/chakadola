@@ -38,7 +38,7 @@ async def merkle_append(
     digest = canonical_sha256(payload)
     new_root = hashlib.sha256(bytes.fromhex(prev) + bytes.fromhex(digest)).hexdigest()
     leaf = {"leaf_index": len(repo.local_leaves), "incident_id": incident_id, "event_type": event_type,
-            "payload_sha256": digest, "prev_root_hash": prev, "new_root_hash": new_root,
+            "payload": payload, "payload_sha256": digest, "prev_root_hash": prev, "new_root_hash": new_root,
             "ed25519_node_sig": "", "source": "local_fallback_unsigned_hash_chain"}
     repo.local_leaves.append(leaf)
     return leaf
