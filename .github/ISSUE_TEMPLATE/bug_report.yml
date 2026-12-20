@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a reproducible defect in ingest, routing, crypto, orchestrator, vision, console, or PWA.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a defect. For **security vulnerabilities, PII leaks, or cryptographic issues**, do not use this form — submit a [private security advisory](https://github.com/mridulbansal4/chakadola/security/advisories/new).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - crates/chakadola-ingestor
+        - crates/chakadola-router
+        - crates/chakadola-crypto
+        - services/agent-orchestrator
+        - services/vision-moi
+        - apps/web
+        - apps/rakshak-pwa
+        - db / infra / docker-compose
+        - api/openapi.yaml
+        - documentation
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Runtime adapter mode
+      options:
+        - sandbox_local (default offline)
+        - hybrid_live_ai
+        - production_nic
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `docker compose up --build -d`
+        2. Send request / open route ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS, Docker version, Rust/Python/Node versions, browser (if UI)"
+    validations:
+      required: false

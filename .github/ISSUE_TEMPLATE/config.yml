@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Advisory)
+    url: https://github.com/mridulbansal4/chakadola/security/advisories/new
+    about: Do NOT open public issues for security, PII, or cryptographic vulnerabilities. Report privately per SECURITY.md.
+  - name: Clinical & Statutory Architecture Docs
+    url: https://github.com/mridulbansal4/chakadola/blob/main/MAP.md
+    about: Review system specifications, OpenAPI 3.1 contract, and CoERS Rule 02 benchmarks before filing.

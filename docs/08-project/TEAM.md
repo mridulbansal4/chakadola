@@ -1,6 +1,6 @@
 # TEAM TOPOLOGY, RACI MATRIX & `CAPTAIN` MERGE PROTOCOL — CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (`Unstop #1849206`, Theme 03) · Owner: Chief Execution Officer & Engineering Lead · Status: Locked v1.0 · Last updated: 2026-12-18
-> Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [SKILLS_AND_EXECUTION_PLAYBOOK](../00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md) · [BACKLOG](./BACKLOG.md) · [GIT_WORKFLOW](../03-engineering/GIT_WORKFLOW.md) · [TESTING](../03-engineering/TESTING.md)
+> Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BENCHMARKS](../../BENCHMARKS.md) · [BACKLOG](./BACKLOG.md) · [GIT_WORKFLOW](../03-engineering/GIT_WORKFLOW.md) · [TESTING](../03-engineering/TESTING.md)
 
 ---
 

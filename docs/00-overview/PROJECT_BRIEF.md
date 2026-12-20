@@ -1,6 +1,6 @@
 # PROJECT BRIEF — CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (Unstop `#1849206`, Theme 03) · Owner: Core Founding Team · Status: Locked Single Source of Truth v1.0 · Last updated: 2026-12-18
-> Related: [MAP](../../MAP.md) · [DESIGN.md](../../DESIGN.md) · [PRD](../01-product/PRD.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md) · [SKILLS & EXECUTION PLAYBOOK](./SKILLS_AND_EXECUTION_PLAYBOOK.md) · [HACKATHON PLAN](./HACKATHON_PLAN.md)
+> Related: [MAP](../../MAP.md) · [DESIGN.md](../../DESIGN.md) · [PRD](../01-product/PRD.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md) · [BENCHMARKS](../../BENCHMARKS.md) · [HACKATHON PLAN](./HACKATHON_PLAN.md)
 
 ---
 

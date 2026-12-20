@@ -1,0 +1,37 @@
+name: Clinical Safety or Statutory Compliance Issue
+description: Flag any ATLS prompt catalog issue, PM-RAHAT S.O. 2489(E) clause mismatch, or Rah-Veer Zero-PII concern.
+title: "[Safety]: "
+labels: ["safety", "priority:critical"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CHAKADOLA enforces a hard deterministic lock (`R-01`) prohibiting free-form LLM medical instructions.
+        If this issue exposes an **exploitable vulnerability or real PII leak**, stop and use a [private security advisory](https://github.com/mridulbansal4/chakadola/security/advisories/new) instead.
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Safety or statutory domain
+      options:
+        - ATLS First-Aid Catalog (R-01 / M-05 / M-06)
+        - Vernacular Translation Review (or / ta / hi / en)
+        - Capacitated Routing / 8-Min Pit-Stop Rule (R-02)
+        - PM-RAHAT S.O. 2489(E) Clause Logic (F-07)
+        - Rah-Veer Sec 134A Zero-PII Unlinkability (F-08)
+        - DPDP Act 2023 Sec 7(f) / Face & Plate Redaction (F-14)
+        - BSA 2023 Sec 63 Certificate / Merkle Chain (F-09)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Clinical or statutory discrepancy
+      description: Cite the exact clause, prompt ID, language code, or test case. Never include real patient PII.
+    validations:
+      required: true
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Proposed remediation & verification test
+    validations:
+      required: false

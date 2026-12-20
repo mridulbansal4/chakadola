@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["dependencies", "rust"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["dependencies", "frontend"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: pip
+    directory: /services/agent-orchestrator
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["dependencies", "python"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: pip
+    directory: /services/vision-moi
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["dependencies", "python"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: ["dependencies", "ci"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    labels: ["dependencies", "docker"]
+    open-pull-requests-limit: 5

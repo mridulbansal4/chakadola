@@ -12,7 +12,7 @@ All notable changes to **CHAKADOLA** follow [Keep a Changelog 1.1.0](https://kee
 - Synthetic clips/traces stand in for CADP/CCD; live Gemini/Sarvam/Bhashini untested; GCP not deployed; demo video not recorded.
 
 ## [Unreleased]
-- Execution of `TASK-01` through `TASK-42` from [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md) via [`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md).
+- Execution of `TASK-01` through `TASK-42` tracked in [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md).
 
 ## [0.1.0] - 2026-12-18
 ### Added
@@ -24,4 +24,4 @@ All notable changes to **CHAKADOLA** follow [Keep a Changelog 1.1.0](https://kee
   - Verified open dataset & curated demo video clip manifest ([`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)) + CoERS Rule 02 Honest Night/Rain/Fog/Rural Failure Envelope ([`docs/04-ai/AI_EVALS.md`](./docs/04-ai/AI_EVALS.md)).
   - Sovereign Google Cloud Mumbai (`asia-south1`) Terraform/Cloud Run ops suite + 4 GitHub Actions CI/CD/Eval/Security workflows (`.github/workflows/*.yml`).
   - Complete Indian statutory compliance suite (`PM-RAHAT` `S.O. 2489(E)`, `Rah-Veer` Clause 7.1 Zero-PII fix, `BSA 2023 Sec 63`, `DPDP Act 2023 Sec 7(f)`, `CERT-In`, `CDSCO MDR 2017`).
-  - Friend-ready Cursor/Claude Skills catalog, exporter/installer scripts, and Phase `0–7` execution prompts ([`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md)).
+  - Structured documentation index ([`MAP.md`](./MAP.md)) and engineering verification guides ([`CONTRIBUTING.md`](./CONTRIBUTING.md), [`BENCHMARKS.md`](./BENCHMARKS.md)).

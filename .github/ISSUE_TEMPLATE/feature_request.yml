@@ -1,0 +1,26 @@
+name: Feature or Integration Proposal
+description: Propose a new DPI connector, benchmark dataset, hardware revision, or engineering improvement.
+title: "[Proposal]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Operational problem solved
+      description: Describe the real-world Golden-Hour, routing, compliance, or reliability gap addressed.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Outline affected crates/services, OpenAPI contract changes, and failure modes.
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Privacy, licensing, and safety impact
+      description: Confirm dataset/library license compatibility (Rule 01) and DPDP / R-01 invariants.
+    validations:
+      required: true

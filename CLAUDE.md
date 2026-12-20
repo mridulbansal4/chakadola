@@ -36,8 +36,8 @@ Read [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) 
 - **CoERS Rule 02 & 03:** Never inflate accuracy claims; keep night/rain/fog/rural failure metrics honest, and ensure every feature shown in the demo video runs from `just demo`.
 
 ## Key References
-- Full Execution & Friend Skill Setup: [`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md)
-- Atomic Ralph-Loop Task Queue (`TASK-01..TASK-42`): [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md)
+- Verified Benchmarks & Rule 02 Failure Matrix: [`BENCHMARKS.md`](./BENCHMARKS.md)
+- Task Backlog (`TASK-01..TASK-42`): [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md)
 - OpenAPI 3.1 Contract (`47` public paths, `API-01..API-18` core): [`api/openapi.yaml`](./api/openapi.yaml)
 - Apache-2.0 License & Third-Party Attribution (`CoERS Rule 01`): [`LICENSE`](./LICENSE) · [`NOTICE.md`](./NOTICE.md)
 - Datasets & Curated Demo Clips: [`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md)

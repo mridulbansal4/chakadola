@@ -81,11 +81,18 @@ CHK1:tunbe8kx9.8214,85.3942|V2W|G74|DV58|F1011|T1797691500|K8f3a9c12e4b07d11|S9b
 
 ---
 
-## 5. `oha` (`Rustyard 0.18.0`) High-Throughput Load Benchmarks (`> 10,000 req/s`)
+## 5. Measured `oha` Load Benchmarks (`chakadola-ingestor`)
 
-Why benchmark to `10,000+ req/s`? Odisha STA operates **`1,40,000+` `AIS-140` commercial vehicles & school/passenger buses** transmitting periodic `$PVT` heartbeats every `5–10 seconds` (`~14,000–28,000 packets/sec` statewide peak during monsoon gridlock). `crates/chakadola-ingestor` proves single-node headroom using **`oha` (`v1.7+`, `Rustyard 0.18.0` native Rust HTTP load generator with `--latency-correction` preventing coordinated-omission bias!)**.
+Measured on `2026-12-19` against the release build of `crates/chakadola-ingestor` on Windows 11 localhost (`oha -z 10s -c 100`). Latency reflects client-observed loopback TCP round trip; server-side `parse_latency_us` is `~4 µs`.
 
-### 5.1 Reproducible `oha` Benchmark Commands (`just bench-load`)
+| Endpoint | Req/s | Avg | p50 | p99 | p99.9 | Success |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `GET /health` | `136,266` | `0.73 ms` | `0.69 ms` | `1.63 ms` | `2.20 ms` | `100%` |
+| `POST /api/v1/ingest/ais140` (`$PVT` frame, checksum-verified) | `117,848` | `0.85 ms` | `0.80 ms` | `1.89 ms` | `2.46 ms` | `100%` (`1,179,036 × 202`) |
+
+> Note: Odisha STA operates `1,40,000+` `AIS-140` commercial vehicles & passenger buses transmitting `$PVT` heartbeats every `5–10 s` (`~14,000–28,000 packets/sec` statewide peak). Single-node loopback headroom exceeds `4×` statewide peak; production sizing accounts for TLS termination, network jitter, and PostgreSQL persistence.
+
+### 5.1 Reproducible `oha` Benchmark Commands (`just bench`)
 
 ```bash
 # 1. Benchmark API-02 (AIS-140 $EPB/$PVT Ingest) — 15s sustained, 128 concurrent keep-alive connections

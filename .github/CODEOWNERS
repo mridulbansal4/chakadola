@@ -1,0 +1,12 @@
+# Default owners for review routing. Update handles to match active GitHub maintainers.
+*                                       @mridulbansal4
+/crates/chakadola-crypto/               @mridulbansal4
+/crates/chakadola-ingestor/             @mridulbansal4
+/crates/chakadola-router/               @mridulbansal4
+/services/agent-orchestrator/           @mridulbansal4
+/services/vision-moi/                   @mridulbansal4
+/api/openapi.yaml                       @mridulbansal4
+/db/migrations/                         @mridulbansal4
+/infra/                                 @mridulbansal4
+/.github/                               @mridulbansal4
+/SECURITY.md                            @mridulbansal4

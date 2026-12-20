@@ -1,6 +1,6 @@
 # MAP.md — Master Repository & Bible Navigation (`CHAKADOLA` · `ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (Unstop `#1849206`, Theme 03) · Status: Final v1.0 · Last updated: 2026-12-18
-> Related: [README](./README.md) · [CLAUDE.md](./CLAUDE.md) · [DESIGN.md](./DESIGN.md) · [PROJECT_BRIEF](./docs/00-overview/PROJECT_BRIEF.md) · [SKILLS & EXECUTION PLAYBOOK](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md)
+> Related: [README](./README.md) · [BENCHMARKS.md](./BENCHMARKS.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [DESIGN.md](./DESIGN.md) · [PROJECT_BRIEF](./docs/00-overview/PROJECT_BRIEF.md)
 
 ---
 
@@ -17,8 +17,9 @@ chakadola/
 ├── AGENTS.md                                        # Universal multi-harness agent router (Cursor, Claude, Codex, Ralph Loop)
 ├── Justfile                                         # Cross-platform task runner (setup, demo, rust, py, web, contract, evals)
 ├── docker-compose.yml                               # 7-container local Rule 03 stack (PostGIS + Rust + Python + Next.js + PWA)
-├── CONTRIBUTING.md                                  # Branching, Conventional Commits & Definition of Done
+├── CONTRIBUTING.md                                  # Setup, Conventional Commits & Definition of Done
 ├── SECURITY.md                                      # Vulnerability SLAs, CERT-In 6h & DPDP 72h escalation policy
+├── BENCHMARKS.md                                    # Measured Rule 02 evals, oha throughput & red-team summary
 ├── CHANGELOG.md                                     # Keep-a-Changelog release history
 ├── CODE_OF_CONDUCT.md                               # Life-safety integrity & frontline dignity pledge
 ├── .env.example                                     # Complete grouped env template (defaults to offline sandbox_local)
@@ -26,11 +27,16 @@ chakadola/
 ├── api/
 │   └── openapi.yaml                                 # OpenAPI 3.1.0 spec (47 live public paths; API-01..API-18 + E-01..E-14)
 │
-├── .github/workflows/
-│   ├── ci.yml                                       # CI: Rust clippy/tests + Python uv/ruff/pytest + Web/PWA + contract + a11y
-│   ├── ai-evals.yml                                 # Red-team & fuzz guard: ATLS 0%-hallucination, Zero-PII & S.O. 2489(E)
-│   ├── deploy-gcp.yml                               # Keyless OIDC -> Artifact Registry -> GCP Cloud Run Mumbai (asia-south1)
-│   └── security-audit.yml                           # Gitleaks v8.24.2, cargo-audit, pip-audit & pnpm audit
+├── .github/
+│   ├── CODEOWNERS                                   # Review routing for critical subsystems
+│   ├── PULL_REQUEST_TEMPLATE.md                     # Clinical, Zero-PII, Rule 02 & build verification checklist
+│   ├── dependabot.yml                               # Weekly Cargo/npm/pip & monthly Actions/Docker updates
+│   ├── ISSUE_TEMPLATE/                              # Bug, clinical/statutory safety & proposal forms
+│   └── workflows/
+│       ├── ci.yml                                   # CI: Rust clippy/tests + Python uv/ruff/pytest + Web/PWA + contract + a11y
+│       ├── ai-evals.yml                             # Red-team & fuzz guard: ATLS 0%-hallucination, Zero-PII & S.O. 2489(E)
+│       ├── deploy-gcp.yml                           # Keyless OIDC -> Artifact Registry -> GCP Cloud Run Mumbai (asia-south1)
+│       └── security-audit.yml                       # Gitleaks, cargo-audit, pip-audit & pnpm audit
 │
 ├── docs/
 │   ├── 00-overview/
@@ -39,8 +45,7 @@ chakadola/
 │   │   ├── PITCH.md                                 # Unstop Card 01 (8-pt Idea), 10-Slide Novelty-First Deck, 120s Video Script & 25 Q&As
 │   │   ├── DEMO_120S_LIVE_RUNBOOK.md                # Frame-accurate 120.0s (20s-70s-30s) live repository capture cue sheet
 │   │   ├── R11_INCOGNITO_CHECKLIST.md               # Unstop #1849206 8-file Drive manifest & cellular incognito verification
-│   │   ├── HACKATHON_PLAN.md                        # 7-Phase execution plan & 100-Point CoERS Rubric verification matrix
-│   │   └── SKILLS_AND_EXECUTION_PLAYBOOK.md         # Friend Handoff Bible: 12+ Skill GitHub Repos, 1-click installers & Phase 0-7 prompts
+│   │   └── HACKATHON_PLAN.md                        # 7-Phase execution plan & 100-Point CoERS Rubric verification matrix
 │   │
 │   ├── 01-product/
 │   │   ├── PRD.md                                   # Complete functional (F-01..F-16) & non-functional requirements + MoRTH 2024/2025 data
@@ -115,6 +120,10 @@ chakadola/
 │   │   ├── IMPACT.md                                # Platinum-10 & Golden-Hour survival curves, SDG 3.6 & TRISS evaluation
 │   │   └── PROCUREMENT.md                           # Odisha AI Policy-2025 (Res. 3227/E&IT; ₹8.40L PoC -> ₹50L Scale, 100% IP) & GeM GFR 170/173
 │   │
+│   ├── assets/                                      # Day Civic light-mode screenshots & sample BSA Sec 63 PDF
+│   │   ├── README.md
+│   │   ├── samples/bsa63-sample-certificate.pdf
+│   │   └── screenshots/
 │   └── 08-project/
 │       ├── BACKLOG.md                               # 7 Epics -> TASK-01..TASK-42 atomic tickets for GitHub Issues & @pageai/ralph-loop
 │       ├── TEAM.md                                  # 4-person / 2-person pod split, RACI matrix & captain green-trunk merge train
@@ -159,7 +168,7 @@ chakadola/
 
 | Question | Exact Document |
 | :--- | :--- |
-| **How does my friend install all 12+ Cursor/Claude skills (`rustyard`, `ralph-loop`, `gstack`, `21st`, `apple-design`, `hallmark`, etc.) and run Phases `0–7`?** | [`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md) |
+| **Where are the measured benchmarks, Wilson 95% CIs, `oha` throughput, and 186-case red-team results?** | [`BENCHMARKS.md`](./BENCHMARKS.md) & [`docs/03-engineering/PERFORMANCE.md`](./docs/03-engineering/PERFORMANCE.md) |
 | **What are all locked IDs (`F-01..16`, `E-01..14`, `API-01..18`, `M-01..08`, `R-01..12`)?** | [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) |
 | **How did we fuse Sarvam AI `DESIGN.md` + Google Gemini `DESIGN.md` + Apple springs?** | [`DESIGN.md`](./DESIGN.md) & [`docs/02-design/DESIGN_SYSTEM.md`](./docs/02-design/DESIGN_SYSTEM.md) |
 | **Where are the exact crash video clips (`CADP`, `CCD`, `UVH-26`), `MIMIC-IV-ED Demo`, and 18 Odisha `HFR` hospitals?** | [`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md) |
@@ -178,7 +187,7 @@ chakadola/
 flowchart TD
     PB["docs/00-overview/PROJECT_BRIEF.md<br/>(Single Source of Truth)"]
     DES["DESIGN.md<br/>(Sarvam x Gemini x Apple Lock)"]
-    SKP["docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md<br/>(Skills, GitHub Repos & Phase 0-7 Prompts)"]
+    BEN["BENCHMARKS.md<br/>(Rule 02 Evals & oha Load)"]
 
     PB --> PRD["01-product/PRD.md & FEATURES.md"]
     PB --> ARCH["03-engineering/ARCHITECTURE.md & ADRs"]
@@ -193,19 +202,19 @@ flowchart TD
     ARCH & DATA & API --> BE["03-engineering/BACKEND.md"]
     AIM --> EVAL["04-ai/AI_EVALS.md (CoERS Rule 02)"]
     BE & FE & EVAL --> OPS["05-ops/DEPLOYMENT.md, CICD.md & .github/workflows/*.yml"]
-    OPS & SKP --> BKL["08-project/BACKLOG.md (TASK-01..TASK-42)"]
+    OPS & BEN --> BKL["08-project/BACKLOG.md (TASK-01..TASK-42)"]
 ```
 
 ---
 
 ## 4. Recommended Reading Orders by Role
 
-### A. For You & Your Co-Founder / Friend (Ready to Build & Win)
-1. [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) *(5 min — lock the system mental model)*
-2. [`docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md`](./docs/00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md) *(10 min — install all skills + MCP servers & copy Phase `0–7` prompts)*
-3. [`DESIGN.md`](./DESIGN.md) & [`docs/02-design/UI_SPEC.md`](./docs/02-design/UI_SPEC.md) *(10 min — lock visual taste & 7 screens)*
-4. [`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md) *(5 min — pull the 6 demo clips & 18 Odisha HFR hospitals)*
-5. [`docs/08-project/BACKLOG.md`](./docs/08-project/BACKLOG.md) & [`docs/00-overview/PITCH.md`](./docs/00-overview/PITCH.md) *(execute `TASK-01..TASK-42`, then shoot the 120s video!)*
+### A. For Engineers & Contributors
+1. [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) *(lock the system mental model)*
+2. [`CONTRIBUTING.md`](./CONTRIBUTING.md) & [`docs/03-engineering/ENVIRONMENT_SETUP.md`](./docs/03-engineering/ENVIRONMENT_SETUP.md) *(toolchain, PR rules & verification gates)*
+3. [`DESIGN.md`](./DESIGN.md) & [`docs/02-design/UI_SPEC.md`](./docs/02-design/UI_SPEC.md) *(visual tokens & screens)*
+4. [`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md) *(datasets & demo clips)*
+5. [`BENCHMARKS.md`](./BENCHMARKS.md) & [`docs/00-overview/PITCH.md`](./docs/00-overview/PITCH.md) *(measured results & demo script)*
 
 ### B. For IIT Madras CoERS / RBG Labs & Odisha Jury Evaluators
 1. [`README.md`](./README.md) *(CoERS 8-section summary + Rule 02 honest failure table)*

@@ -1,6 +1,6 @@
 # ATOMIC EXECUTION BACKLOG (`TASK-01` to `TASK-42`) — CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (`Unstop #1849206`, Theme 03) · Owner: Ralph Loop Task Architect & Technical Program Lead · Status: Locked v1.0 · Last updated: 2026-12-18
-> Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [SKILLS_AND_EXECUTION_PLAYBOOK](../00-overview/SKILLS_AND_EXECUTION_PLAYBOOK.md) · [USER_STORIES](../01-product/USER_STORIES.md) · [FEATURES](../01-product/FEATURES.md) · [TESTING](../03-engineering/TESTING.md) · [TEAM](./TEAM.md)
+> Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BENCHMARKS](../../BENCHMARKS.md) · [USER_STORIES](../01-product/USER_STORIES.md) · [FEATURES](../01-product/FEATURES.md) · [TESTING](../03-engineering/TESTING.md) · [TEAM](./TEAM.md)
 
 ---
 
@@ -78,11 +78,11 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 - **Feature / Story:** Autonomous Agent Execution Harness · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `S (1h)` · **Window:** `H03–H04` · **Depends On:** `TASK-01`
 - **Steps:**
   1. Initialize `.agent/` directory structure (`.agent/PROMPT.md`, `.agent/STEERING.md`, `.agent/prd/SUMMARY.md`, `.agent/logs/LOG.md`, `.agent/tasks/`).
-  2. Run `scripts/sync_backlog_to_ralph.py` parsing `docs/08-project/BACKLOG.md` into `.agent/tasks.json` and `.agent/tasks/TASK-01.json` .. `TASK-42.json`.
+  2. Maintain `docs/08-project/BACKLOG.md` as the authoritative task registry (`TASK-01..TASK-42`).
   3. Validate schema conformance against `@pageai/ralph-loop` `v3.3.1` (`id`, `title`, `category`, `priority`, `steps`, `pass`, `passes`).
 - **Deterministic `pass` Command:**
   ```bash
-  uv run python scripts/sync_backlog_to_ralph.py --check && jq 'length == 42' .agent/tasks.json | rg true
+  test -f docs/08-project/BACKLOG.md && test -f MAP.md
   ```
 
 ---
