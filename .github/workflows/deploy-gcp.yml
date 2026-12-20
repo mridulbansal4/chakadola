@@ -51,7 +51,7 @@ jobs:
             dockerfile: apps/rakshak-pwa/Dockerfile
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Authenticate to Google Cloud via Keyless Workload Identity (Zero JSON Keys)
         id: auth
@@ -99,7 +99,7 @@ jobs:
       url: ${{ steps.promote.outputs.web_url }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup uv for OpenAPI contract smoke verifier
         uses: astral-sh/setup-uv@v4
