@@ -100,11 +100,14 @@ def answer_for_node(node: str, text: str) -> Answer | None:
     toks = _tokens(text)
     if (toks & _REPEAT_TOKENS) or any(_phrase_hit(text, p) for p in _REPEAT_PHRASES):
         return "REPEAT"
-    if len(toks) > 3:
-        # Bare yes/no words inside a longer description ("eyes don't open... illai") are not answers:
-        # leave it undecided so the clarify prompt (or a conservative-only live model) handles it.
-        return None
     yes, no = bool(toks & YES_TOKENS), bool(toks & NO_TOKENS)
+    if len(toks) > 3:
+        # Bare NO words inside a longer description ("eyes don't open... illai", "no idea what to do")
+        # must never under-triage. Still allow bare YES in the conservative over-triage direction
+        # (e.g. Odia polite "ଆଜ୍ଞା, I am scared" on Q2/Q3/Q4).
+        if yes and not no and CONSERVATIVE_ANSWER.get(node) == "YES":
+            return "YES"
+        return None
     if yes and not no:
         return "YES"
     if no and not yes:
