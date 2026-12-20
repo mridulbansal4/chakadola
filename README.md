@@ -25,10 +25,22 @@
   <a href="#edge-cases--fault-tolerance">Edge Cases</a> ·
   <a href="#benchmarks--honest-evaluation">Benchmarks</a> ·
   <a href="#quick-start">Quick Start</a> ·
+  <a href="#team-achievements">Team &amp; Wins</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="./SECURITY.md">Security</a> ·
-  <a href="./CONTRIBUTING.md">Contributing</a>
+  <a href="./SECURITY.md">Security</a>
 </p>
+
+> **IITM CoERS 2027 Quick Evaluator Index (Cards 01–04 · Unstop `#1849206` · Theme 03)**
+>
+> | Deliverable | Direct File in Repo | Live Online Link |
+> | :--- | :--- | :--- |
+> | **Live Web App** | — | [chakadola.duckdns.org](https://chakadola.duckdns.org/) |
+> | **Card 01 · Idea Submission (9-page A4, w/ win photos)** | [`submission/01_Idea_Submission_Card01.pdf`](./submission/01_Idea_Submission_Card01.pdf) | [Canva View](https://canva.link/aund9o1z40kkqpp) |
+> | **Card 02 · PoC Repository (All 8 README sections)** | This repository (`§1–§8` below) | [github.com/mridulbansal4/chakadola](https://github.com/mridulbansal4/chakadola) |
+> | **Card 03 · Demo Video (≤ 2 min)** | — | [Google Drive Walkthrough](https://drive.google.com/file/d/1KP2GMLvytZJ3tB3d1zsnq_Vje_Boz9rE/view) |
+> | **Card 04 · Pitch Deck (10 slides, ≤ 50 MB)** | [`PDF`](./submission/04_Pitch_Deck_Card04_10slides.pdf) · [`PPTX`](./submission/04_Pitch_Deck_Card04_10slides.pptx) | [Canva View](https://canva.link/v5bx519d042w2go) |
+>
+> *(Full link index & metric parity sheet: [`submission/SUBMISSION_LINKS.md`](./submission/SUBMISSION_LINKS.md))*
 
 ---
 
@@ -36,7 +48,7 @@
 
 ---
 
-## Executive Summary & Problem Definition
+## 1. Theme & Problem Definition (Card 02 §1)
 
 India's road crash fatality ratio rose from **21.6** deaths per 100 crashes (2005) to **36.3** in 2024 (`1,77,175` deaths) and **36.7** in 2025 (`1,84,769` deaths, **506 deaths/day**). In host state **Odisha**, severity stands at **50.7 deaths per 100 crashes** (`6,483` deaths in 2025).
 
@@ -53,7 +65,7 @@ CHAKADOLA addresses three documented post-crash failures between `T+0` and `T+60
 ---
 
 <a id="institutional-alignment"></a>
-## Institutional Alignment & Public Digital Infrastructure
+## 2. Solution Overview & Institutional Alignment (Card 02 §2)
 
 Zero rip-and-replace overlay aligned with **8 Odisha State and National Digital Public Infrastructure (DPI) authorities** along the **96 km seeded NH-16 Balugaon–Tangi–Khordha–Bhubaneswar–Cuttack corridor** (within the 120 km administrative belt):
 
@@ -156,7 +168,7 @@ Sample generated statutory artifact: [`docs/assets/samples/bsa63-sample-certific
 ---
 
 <a id="architecture"></a>
-## System Architecture
+## 3. How It Works — System Architecture & Components (Card 02 §3)
 
 ### 1. End-to-End Cyber-Physical Pipeline
 
@@ -275,7 +287,7 @@ Every critical edge case is enforced in code (not policy documents) and covered 
 ---
 
 <a id="benchmarks--honest-evaluation"></a>
-## Benchmarks & Honest Failure-Mode Disclosure (CoERS Rule 02)
+## 6. Results, Conditions & Honest Failure-Mode Disclosure (Card 02 §6 · CoERS Rule 02)
 
 Full machine-verifiable telemetry and methodology are published in **[`BENCHMARKS.md`](./BENCHMARKS.md)**, [`data/models/stratified_eval.json`](./data/models/stratified_eval.json), [`data/models/crash_imu_tcn.metrics.json`](./data/models/crash_imu_tcn.metrics.json), and [`ai/evals/results/redteam_latest.json`](./ai/evals/results/redteam_latest.json).
 
@@ -328,7 +340,7 @@ Dataset: `qutegocentric/Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`, `synt
 ---
 
 <a id="quick-start"></a>
-## Quick Start
+## 4. Setup and Run — Quick Start (Card 02 §4)
 
 ### Option A — Single-Command Local Stack (Docker Only, Zero API Keys)
 
@@ -385,6 +397,7 @@ chakadola/
 ├── infra/terraform-gcp/      # GCP asia-south1 (Mumbai) Cloud Run, Cloud SQL & WORM GCS
 ├── docs/                     # Structured architecture, AI, ops, security & product docs
 ├── tests/contract/           # Live 18-endpoint OpenAPI 3.1 contract test suite
+├── submission/               # Final CoERS 2027 Card 01 PDF, Card 04 PDF/PPTX & link index
 ├── .github/                  # CI, security audit, AI evals, templates, CODEOWNERS, Dependabot
 ├── BENCHMARKS.md             # Reproducible evaluation, latency & red-team summary
 ├── CONTRIBUTING.md           # Setup, conventions, PR checklist & Definition of Done
@@ -408,6 +421,66 @@ chakadola/
 - **Security & Operations:** [`SECURITY.md`](./SECURITY.md) · [`THREAT_MODEL.md`](./docs/06-security-compliance/THREAT_MODEL.md) · [`DEPLOYMENT.md`](./docs/05-ops/DEPLOYMENT.md) · [`RUNBOOK.md`](./docs/05-ops/RUNBOOK.md)
 - **Odisha Procurement & Team:** [`PROCUREMENT.md`](./docs/07-business/PROCUREMENT.md) · [`TEAM.md`](./docs/08-project/TEAM.md)
 - **Design Specification:** [`DESIGN.md`](./DESIGN.md)
+
+---
+
+## 5. Data, Open-Source Components & Hardware Cost (Card 02 §5)
+
+| Asset / Component | Source / License | Role & Cost |
+| :--- | :--- | :--- |
+| `Australian_Roads_Dashcam_Driving` (`58` real clips) | Hugging Face (`CC BY-NC 4.0`, eval-only) | Strict 5-fold stratified OOF vision benchmark (`data/models/stratified_eval.json`) |
+| `STRIDE` Real Vehicle IMU (`47` potholes, `597` normal) | `DOI: 10.6084/m9.figshare.25460755.v4` | Real South-Asian negative FPR proof (`0/644`) |
+| `warstad11/pothole` (`12` pothole, `141` non-pothole) | Open dataset (`CC BY-NC 4.0`, eval-only) | Zero-shot external negative validation (`0/153`) |
+| `OpenStreetMap` NH-16 Graph (`96 km` Balugaon–Cuttack) | OpenStreetMap (`ODbL`) | `18` HFR hospitals, `12` `108/VEERA` units, `30` `Rakshaks` |
+| `YOLO11n` ONNX + `M-02b DashcamCrashNet` + `M-03` `1D-TCN` | Ultralytics `AGPL-3.0` + original INT8 ONNX | `22.6 KB` INT8 crash gate (`c9053337...`) + optical-flow kinematics |
+| **Optional `Kavach-Tag` Hardware** (`hardware/kavach-tag/`) | KiCad pinout netlist + BOM CSV + C++17 firmware | **₹690 BOM** (`ESP32-C3` + `LSM6DS3` + `INMP441` + `A7670C` + `SX1262` `865 MHz` LoRa) |
+| **Cloud Software Variable Cost** | GCP `asia-south1` Mumbai (scale-to-zero) | **₹0.78 / crash** (`₹1.82` all-in) · **₹18,000 / km / yr** B2G SaaS |
+
+*(Full upstream license attributions in [`NOTICE.md`](./NOTICE.md).)*
+
+---
+
+## 7. Demo Video, Pitch Deck & Live Links (Card 02 §7)
+
+| Resource | Online Link | Repo File |
+| :--- | :--- | :--- |
+| **Live Deployed Web App** | https://chakadola.duckdns.org/ | — |
+| **Card 01 · Idea Submission Dossier (9 Pages)** | https://canva.link/aund9o1z40kkqpp | [`submission/01_Idea_Submission_Card01.pdf`](./submission/01_Idea_Submission_Card01.pdf) |
+| **Card 02 · PoC Repository** | https://github.com/mridulbansal4/chakadola | `/` (this repo) |
+| **Card 03 · Demo Video (Google Drive, ≤ 2 min)** | https://drive.google.com/file/d/1KP2GMLvytZJ3tB3d1zsnq_Vje_Boz9rE/view | — |
+| **Card 04 · Pitch Deck (10 Slides, ≤ 50 MB)** | https://canva.link/v5bx519d042w2go | [`PDF`](./submission/04_Pitch_Deck_Card04_10slides.pdf) · [`PPTX`](./submission/04_Pitch_Deck_Card04_10slides.pptx) |
+
+---
+
+<a id="team-achievements"></a>
+## 8. Team Chanakya — Roles, Track Record & Win Photos (Card 02 §8)
+
+**Institution:** Pune Institute of Computer Technology (PICT), Pune · **3-Founder Full-Stack Delivery**
+
+### Who Built What (Roles & Ownership)
+
+| Member | Role | Technical Ownership | LinkedIn |
+| :--- | :--- | :--- | :--- |
+| **Mridul Bansal** | **Principal Systems & Cloud** | Rust crates (`ingestor`, `router`, `crypto`), PostGIS `E-01..E-14` WORM schema, `Ed25519` / RFC 6962 Merkle ledger, `Typst`/PDF 1.4 `BSA Sec 63` generator, GCP `asia-south1` Terraform & CI | [linkedin.com/in/mridulbansal4](https://www.linkedin.com/in/mridulbansal4/) |
+| **Srujan Satav** | **Edge Vision, IMU AI, UI/PWA & Hardware** | `YOLO11n` ONNX, `M-02b DashcamCrashNet`, `22.6 KB` INT8 `1D-TCN` (`c9053337...`), Rule 02 evals, `Kavach-Tag` firmware/KiCad, `Next.js 15.5` Console & `5.69 MB` offline PWA | [linkedin.com/in/satavsrujan](https://www.linkedin.com/in/satavsrujan/) |
+| **Harshad Dhavane** | **Agentic AI, Indic Voice & Indian DPI** | Google ADK + LangGraph ATLS & `PM-RAHAT` FSMs, 4-language (Odia/Tamil/Hindi/English) voice stack, Indian statutory DPI (`S.O. 2489(E)`, `BSA Sec 63`, `DPDP Act 2023`) | [linkedin.com/in/harshad-dhavane-b60154310](https://www.linkedin.com/in/harshad-dhavane-b60154310/) |
+
+### Proven Execution — `₹20.6L+` Across Six National Wins
+
+| Pune Agri Hackathon 2026 *(Govt. of Maharashtra)* | IIT Bombay Health-a-Thon *(KCDH 2026)* |
+| :---: | :---: |
+| <img src="./apps/web/public/team/pune-agri.png" alt="Pune Agri Hackathon 2026 Runner-up ₹15L felicitated by Hon. CM Shri Devendra Fadnavis" width="100%" /><br/><sub><strong>Runner-up · ₹15,00,000</strong> (`2,000+` teams) — Felicitated by <strong>Hon. CM Shri Devendra Fadnavis</strong></sub> | <img src="./apps/web/public/team/iitb-health.jpg" alt="IIT Bombay Health-a-Thon KCDH 2026 First Runner-up ₹2.5L" width="100%" /><br/><sub><strong>First Runner-up · ₹2,50,000</strong> (`4,700+` registrations) — Hospital ICU bedside validation</sub> |
+| **Y Combinator × Bolna Symphony 2026** | **vivo × iQOO Hackathon 2026** |
+| <img src="./apps/web/public/team/yc-bolna.jpg" alt="Y Combinator x Bolna Symphony 2026 Gold Builder Award Voice AI" width="100%" /><br/><sub><strong>Gold Builder Award · ₹60,000</strong> — Recognized by <strong>Y Combinator</strong> in Voice AI</sub> | <img src="./apps/web/public/team/iqoo-finale.jpg" alt="vivo x iQOO Hackathon 2026 National 1st Runner-up ₹2.5L" width="100%" /><br/><sub><strong>National 1st Runner-up (₹2L) &amp; Pune 2nd (₹50K)</strong> (`60,000+` entries)</sub> |
+
+| Recognition / Award | Standing & Prize | Scale / Backing | Direct Relevance to CHAKADOLA |
+| :--- | :--- | :--- | :--- |
+| **Pune Agri Hackathon 2026** *(Govt. of Maharashtra)* | **Runner-up · `₹15,00,000`** | `2,000+` teams · **Felicitated by Hon. CM Shri Devendra Fadnavis** | Government-ready state-scale institutional delivery (`OCAC`/`DHS`) |
+| **IIT Bombay Health-a-Thon** *(KCDH 2026)* | **First Runner-up · `₹2,50,000`** | `4,700+` registrations | Hospital ICU bedside validation powering zero-hallucination ATLS & ER workflows |
+| **vivo × iQOO Hackathon 2026** | **National 1st Runner-up (`₹2,00,000`) & Pune City 2nd (`₹50,000`)** | `60,000+` entries | Phone-specific optimization for `₹8,000` Androids, `22.6 KB` INT8 TCN & `5.69 MB` offline PWA |
+| **Y Combinator × Bolna Symphony 2026** | **Gold Builder Award · `₹60,000`** | Recognized by Y Combinator in Voice AI | Production Indic Voice AI powering the 4-language ATLS voice coach |
+| **Vodafone India VOIS Marathon 2.0** | **National Winner** | **Backed by Vodafone India VOIS CSR funding** | Telecom/CSR readiness for Day-1 Odisha NH-16 rollout & `OMC` CSR edge units |
+| **TechFiesta '26 International** | **1st Place** | International championship | End-to-end shipped engineering under competitive constraints |
 
 ---
 
