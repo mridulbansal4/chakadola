@@ -34,14 +34,22 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={night}
-      className="press inline-flex h-9 items-center gap-2 rounded-pill border border-hairline bg-surface px-3.5 text-[13px] leading-5 font-medium text-ink hover:bg-chip"
+      className="press inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-hairline bg-surface px-3.5 text-[13px] leading-5 font-medium whitespace-nowrap text-ink hover:bg-chip"
     >
       {night ? (
-        <Moon size={15} strokeWidth={1.75} aria-hidden="true" className="text-sky" />
+        <Moon size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-sky" />
       ) : (
-        <Sun size={15} strokeWidth={1.75} aria-hidden="true" className="text-ink-icon" />
+        <Sun size={15} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-icon" />
       )}
-      <span>{night ? "Night command" : "Day civic"}</span>
+      <span className="inline-grid place-items-center">
+        <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+          Night command
+        </span>
+        <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+          Day civic
+        </span>
+        <span className="col-start-1 row-start-1">{night ? "Night command" : "Day civic"}</span>
+      </span>
     </button>
   );
 }

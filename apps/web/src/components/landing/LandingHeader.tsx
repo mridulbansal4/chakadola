@@ -128,25 +128,25 @@ export function LandingHeader() {
         hiddenOnScroll ? "translate-y-[-100%]" : "translate-y-0"
       }`}
     >
-      <div className="mx-auto flex h-[60px] w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[60px] w-full max-w-[1440px] items-center justify-between gap-2 px-4 sm:px-6 lg:gap-3 lg:px-8">
         {/* Left Sovereign Brand Lockup */}
         <Link
           href="#top"
           onClick={() => setMobileMenuOpen(false)}
-          className="press inline-flex min-h-[36px] shrink-0 items-center gap-2.5 rounded-pill pr-2.5 text-ink"
+          className="press inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-pill pr-2 text-ink whitespace-nowrap sm:gap-2.5"
         >
           <EyeEmblem active={false} size={32} />
           <span className="sr-only">Chakadola</span>
           <ChakadolaWordmark height={14} />
           <span
             aria-hidden="true"
-            className="hidden text-[13px] text-ink-muted sm:inline"
+            className="hidden text-[13px] text-ink-muted sm:inline lg:hidden xl:inline"
           >
             ·
           </span>
           <span
             lang="or"
-            className="font-odia hidden text-[14px] font-medium text-ink-2 sm:inline"
+            className="font-odia hidden text-[14px] font-medium text-ink-2 sm:inline lg:hidden xl:inline"
           >
             ଚକାଡୋଳା
           </span>
@@ -156,7 +156,7 @@ export function LandingHeader() {
         <nav
           aria-label="Landing sections"
           onMouseLeave={() => setHoveredHref(null)}
-          className="hidden items-center gap-0.5 lg:flex"
+          className="hidden shrink-0 items-center gap-0.5 lg:flex"
         >
           {LANDING_NAV_ITEMS.map((item) => {
             const isHighlighted = highlightedHref === item.href;
@@ -169,7 +169,7 @@ export function LandingHeader() {
                 onFocus={() => setHoveredHref(item.href)}
                 onClick={() => setActiveHref(item.href)}
                 aria-current={isCurrent ? "location" : undefined}
-                className={`press relative inline-flex h-9 min-h-[36px] items-center justify-center rounded-pill px-3.5 text-[14px] leading-5 font-medium transition-[color] duration-150 ${
+                className={`press relative inline-flex h-9 min-h-[36px] shrink-0 items-center justify-center rounded-pill px-2.5 text-[13.5px] leading-5 font-medium whitespace-nowrap transition-[color] duration-150 xl:px-3 ${
                   isHighlighted ? "text-ink-black" : "text-ink-2 hover:text-ink"
                 }`}
               >
@@ -192,10 +192,10 @@ export function LandingHeader() {
         </nav>
 
         {/* Right Command & Studio Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
           <Link
             href="/vision"
-            className="press hidden h-9 min-h-[36px] items-center gap-1.5 rounded-pill border border-hairline bg-surface px-3.5 text-[13.5px] leading-5 font-medium text-ink hover:bg-chip xl:inline-flex"
+            className="press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill border border-hairline bg-surface px-3.5 text-[13.5px] leading-5 font-medium text-ink whitespace-nowrap hover:bg-chip 2xl:inline-flex"
           >
             <span>Launch ML studio</span>
             <ArrowUpRight size={15} strokeWidth={1.85} aria-hidden="true" />
@@ -203,7 +203,7 @@ export function LandingHeader() {
 
           <Link
             href="/console"
-            className="press hidden h-9 min-h-[36px] items-center gap-1.5 rounded-pill bg-ink-black px-4 text-[13.5px] leading-5 font-medium text-canvas hover:opacity-90 sm:inline-flex"
+            className="press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill bg-ink-black px-3.5 text-[13.5px] leading-5 font-medium text-canvas whitespace-nowrap hover:opacity-90 sm:inline-flex xl:px-4"
           >
             <span>Go to dashboard</span>
             <ArrowRight size={15} strokeWidth={1.95} aria-hidden="true" />
@@ -213,7 +213,7 @@ export function LandingHeader() {
             type="button"
             onClick={openJudgeVerify}
             title="Judge ⌘J — open 8-point CoERS jury rubric checklist"
-            className="press hidden h-9 min-h-[36px] items-center gap-1.5 rounded-pill border border-hairline bg-chip px-3 text-[13px] leading-5 font-medium text-ink hover:bg-surface md:inline-flex"
+            className="press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill border border-hairline bg-chip px-3 text-[13px] leading-5 font-medium text-ink whitespace-nowrap hover:bg-surface md:inline-flex lg:hidden xl:inline-flex"
           >
             <ClipboardCheck
               size={14}
@@ -224,7 +224,7 @@ export function LandingHeader() {
             <span>Judge ⌘J</span>
           </button>
 
-          <div className="hidden sm:block">
+          <div className="hidden shrink-0 sm:block">
             <ThemeToggle />
           </div>
 
