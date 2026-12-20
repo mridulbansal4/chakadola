@@ -1,0 +1,41 @@
+# Generalized Google Cloud Build config for any CHAKADOLA service (zero hardcoded project IDs).
+# Usage from repository root:
+#   gcloud builds submit --config=cloudbuild.yaml \
+#     --substitutions=_DOCKERFILE=services/agent-orchestrator/Dockerfile,_IMAGE=<REGION>-docker.pkg.dev/<PROJECT_ID>/<REPO>/orchestrator:latest .
+#
+# For frontend builds (`apps/web` or `apps/rakshak-pwa`), also pass the deployed backend/PWA URLs:
+#   --substitutions=_DOCKERFILE=apps/web/Dockerfile,_IMAGE=...,_NEXT_PUBLIC_ORCHESTRATOR_API_URL=https://...,_NEXT_PUBLIC_RAKSHAK_PWA_URL=https://...
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    env:
+      - "DOCKER_BUILDKIT=1"
+    args:
+      - "build"
+      - "-f"
+      - "${_DOCKERFILE}"
+      - "--build-arg"
+      - "NEXT_PUBLIC_ORCHESTRATOR_API_URL=${_NEXT_PUBLIC_ORCHESTRATOR_API_URL}"
+      - "--build-arg"
+      - "NEXT_PUBLIC_RAKSHAK_PWA_URL=${_NEXT_PUBLIC_RAKSHAK_PWA_URL}"
+      - "--build-arg"
+      - "VITE_ORCHESTRATOR_API_URL=${_VITE_ORCHESTRATOR_API_URL}"
+      - "--build-arg"
+      - "VITE_CONSOLE_ORIGIN=${_VITE_CONSOLE_ORIGIN}"
+      - "-t"
+      - "${_IMAGE}"
+      - "."
+
+images:
+  - "${_IMAGE}"
+
+substitutions:
+  _DOCKERFILE: "services/agent-orchestrator/Dockerfile"
+  _IMAGE: ""
+  _NEXT_PUBLIC_ORCHESTRATOR_API_URL: "http://localhost:8080"
+  _NEXT_PUBLIC_RAKSHAK_PWA_URL: "http://localhost:3001"
+  _VITE_ORCHESTRATOR_API_URL: "http://localhost:8080"
+  _VITE_CONSOLE_ORIGIN: "http://localhost:3000"
+
+options:
+  machineType: "E2_HIGHCPU_8"
+  logging: CLOUD_LOGGING_ONLY

@@ -21,7 +21,9 @@ ENV VITE_CONSOLE_ORIGIN=${VITE_CONSOLE_ORIGIN}
 RUN pnpm --filter @chakadola/rakshak-pwa build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine
-COPY --chown=101:101 apps/rakshak-pwa/nginx.conf /etc/nginx/conf.d/default.conf
+ENV CONSOLE_ORIGIN=http://localhost:3000 \
+    NGINX_ENVSUBST_FILTER="^CONSOLE_ORIGIN$"
+COPY --chown=101:101 apps/rakshak-pwa/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build --chown=101:101 /repo/apps/rakshak-pwa/dist /usr/share/nginx/html
 USER 101
 EXPOSE 3001

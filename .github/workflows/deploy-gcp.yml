@@ -83,6 +83,11 @@ jobs:
           file: ${{ matrix.dockerfile }}
           platforms: linux/amd64
           push: true
+          build-args: |
+            NEXT_PUBLIC_ORCHESTRATOR_API_URL=${{ vars.NEXT_PUBLIC_ORCHESTRATOR_API_URL || 'http://localhost:8080' }}
+            NEXT_PUBLIC_RAKSHAK_PWA_URL=${{ vars.NEXT_PUBLIC_RAKSHAK_PWA_URL || 'http://localhost:3001' }}
+            VITE_ORCHESTRATOR_API_URL=${{ vars.NEXT_PUBLIC_ORCHESTRATOR_API_URL || 'http://localhost:8080' }}
+            VITE_CONSOLE_ORIGIN=${{ vars.NEXT_PUBLIC_WEB_URL || 'http://localhost:3000' }}
           tags: |
             ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:${{ github.sha }}
             ${{ env.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.GAR_REPOSITORY }}/${{ matrix.service }}:latest
@@ -138,6 +143,7 @@ jobs:
           gcloud run deploy chakadola-ingestor \
             --image="${REG}/ingestor:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
+            --port=8081 \
             --min-instances=1 --max-instances=20 \
             --cpu=1 --memory=512Mi --concurrency=250 \
             --no-cpu-throttling \
@@ -146,6 +152,7 @@ jobs:
           gcloud run deploy chakadola-router \
             --image="${REG}/router:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
+            --port=8082 \
             --min-instances=1 --max-instances=15 \
             --cpu=2 --memory=1Gi --concurrency=200 \
             --no-cpu-throttling \
@@ -155,6 +162,7 @@ jobs:
           gcloud run deploy chakadola-orchestrator \
             --image="${REG}/orchestrator:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
+            --port=8080 \
             --min-instances=1 --max-instances=25 \
             --cpu=2 --memory=2Gi --concurrency=40 \
             --cpu-boost \
@@ -163,6 +171,7 @@ jobs:
           gcloud run deploy chakadola-vision \
             --image="${REG}/vision:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
+            --port=8083 \
             --min-instances=0 --max-instances=10 \
             --cpu=4 --memory=4Gi --concurrency=4 \
             --cpu-boost \
@@ -171,6 +180,7 @@ jobs:
           gcloud run deploy chakadola-web \
             --image="${REG}/web:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
+            --port=3000 \
             --min-instances=1 --max-instances=15 \
             --cpu=1 --memory=512Mi --concurrency=100 \
             --no-traffic --tag="${TAG}"
@@ -178,6 +188,7 @@ jobs:
           gcloud run deploy chakadola-rakshak-pwa \
             --image="${REG}/rakshak-pwa:${GITHUB_SHA}" \
             --region="${GCP_REGION}" \
+            --port=3001 \
             --min-instances=1 --max-instances=15 \
             --cpu=1 --memory=256Mi --concurrency=100 \
             --no-traffic --tag="${TAG}"

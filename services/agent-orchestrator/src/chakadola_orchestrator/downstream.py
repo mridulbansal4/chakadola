@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
 from .config import Settings
 from .problem import downstream_unavailable
+
+_GCP_METADATA_IDENTITY_URL = (
+    "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity"
+)
+_OIDC_CACHE_TTL_S = 2700.0  # 45 minutes (GCP ID tokens live 60 minutes)
 
 
 class DownstreamDown(Exception):
@@ -27,14 +34,42 @@ class Downstream:
         self.internal_token = settings.internal_token
         self.last_router_pubkey: str | None = None
         self.last_router_dev_seed: bool | None = None
+        self._oidc_cache: dict[str, tuple[str, float]] = {}
 
     def url(self, service: str, path: str) -> str:
         return self.base[service] + path
 
+    async def _cloud_run_id_token(self, audience: str) -> str | None:
+        """Fetch and cache a GCP Metadata Server OIDC ID token for *.run.app targets (no-op off GCP)."""
+        if not (audience.startswith("https://") and ".run.app" in audience):
+            return None
+        now = time.monotonic()
+        cached = self._oidc_cache.get(audience)
+        if cached and cached[1] > now:
+            return cached[0]
+        try:
+            resp = await self.client.get(
+                f"{_GCP_METADATA_IDENTITY_URL}?audience={quote(audience, safe='')}",
+                headers={"Metadata-Flavor": "Google"},
+                timeout=1.0,
+            )
+            if resp.status_code == 200 and resp.text.strip():
+                token = resp.text.strip()
+                self._oidc_cache[audience] = (token, now + _OIDC_CACHE_TTL_S)
+                return token
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
     async def request(self, service: str, method: str, path: str, **kw: Any) -> httpx.Response:
+        hdrs = dict(kw.get("headers") or {})
         if self.internal_token and path.startswith("/internal/"):
-            hdrs = dict(kw.get("headers") or {})
             hdrs.setdefault("X-Internal-Token", self.internal_token)
+        if "Authorization" not in hdrs and "authorization" not in hdrs:
+            token = await self._cloud_run_id_token(self.base[service])
+            if token:
+                hdrs["Authorization"] = f"Bearer {token}"
+        if hdrs:
             kw["headers"] = hdrs
         try:
             return await self.client.request(method, self.url(service, path), **kw)
@@ -89,7 +124,7 @@ class Downstream:
     async def health(self) -> dict[str, str]:
         async def one(name: str) -> tuple[str, str]:
             try:
-                r = await self.client.get(self.url(name, "/health"), timeout=0.8)
+                r = await self.request(name, "GET", "/health", timeout=0.8)
                 if name == "router" and r.status_code < 400:
                     try:
                         rj = r.json()

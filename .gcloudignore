@@ -1,0 +1,26 @@
+# Exclude local build artifacts, git metadata, secrets, and submission bundles from `gcloud builds submit`.
+.git/
+.github/
+.terraform/
+*.tfstate*
+**/node_modules/
+**/target/
+target/
+**/.venv/
+**/.next/
+**/dist/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.env
+.env.*
+!.env.example
+dist-submission/
+.agent/
+.playwright-cli/
+**/playwright-report/
+**/test-results/
+output/
+docs/
