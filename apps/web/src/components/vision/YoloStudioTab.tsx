@@ -481,9 +481,9 @@ export function YoloStudioTab({
         status === "loading"
           ? "Running YOLO11n ONNX + in-RAM DPDP redaction…"
           : status === "error"
-            ? "Vision gateway offline — start :8080 / :8083 for live video frames"
+            ? "Vision gateway offline - start :8080 / :8083 for live video frames"
             : decoded && decoded.naturalWidth <= 4
-              ? "Seed telemetry fallback — start :8083 vision-moi for decoded frames"
+              ? "Seed telemetry fallback - start :8083 vision-moi for decoded frames"
               : "Decoding redacted dashcam frame…",
         W / 2,
         H / 2,
@@ -983,11 +983,11 @@ export function YoloStudioTab({
                       }`}
                       aria-hidden="true"
                     />
-                    Crash prob {currentFrame ? formatPct(currentFrame.crash_prob, 0) : "—"}
+                    Crash prob {currentFrame ? formatPct(currentFrame.crash_prob, 0) : "-"}
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span className="inline-block size-2 rounded-pill bg-ink-muted" aria-hidden="true" />
-                    Flow / looming {currentFrame ? currentFrame.flow_shock.toFixed(2) : "—"}
+                    Flow / looming {currentFrame ? currentFrame.flow_shock.toFixed(2) : "-"}
                   </span>
                 </div>
               </div>
@@ -1182,7 +1182,7 @@ export function YoloStudioTab({
                 {oofMissedCrash ? (
                   <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
                     Rule 02 honesty: strictly held-out fold {inspection.oof_fold} scored below 50% on this non-ego
-                    dashcam angle — proving why R-04 / R-05 fuse AIS-140 &amp; 1D-TCN IMU alongside vision
+                    dashcam angle - proving why R-04 / R-05 fuse AIS-140 &amp; 1D-TCN IMU alongside vision
                   </p>
                 ) : null}
               </div>
@@ -1193,7 +1193,7 @@ export function YoloStudioTab({
               <div className="pr-3">
                 <span className="text-xs text-ink-muted">Est. Δv</span>
                 <p className="mt-1 font-mono text-2xl font-semibold leading-none tabular text-ink">
-                  {inspection ? `${inspection.delta_v_kmh.toFixed(1)}` : "—"}
+                  {inspection ? `${inspection.delta_v_kmh.toFixed(1)}` : "-"}
                 </p>
                 <span className="mt-1 block text-[11px] text-ink-muted">km/h proxy</span>
               </div>
@@ -1201,7 +1201,7 @@ export function YoloStudioTab({
               <div className="px-3">
                 <span className="text-xs text-ink-muted">Peak g</span>
                 <p className="mt-1 font-mono text-2xl font-semibold leading-none tabular text-ink">
-                  {inspection ? `${inspection.peak_g.toFixed(1)}g` : "—"}
+                  {inspection ? `${inspection.peak_g.toFixed(1)}g` : "-"}
                 </p>
                 <span className="mt-1 block text-[11px] text-ink-muted">impact pulse</span>
               </div>
@@ -1209,7 +1209,7 @@ export function YoloStudioTab({
               <div className="pl-3">
                 <span className="text-xs text-ink-muted">Inference</span>
                 <p className="mt-1 font-mono text-2xl font-semibold leading-none tabular text-ink">
-                  {inspection ? `${Math.round(inspection.latency_ms)}` : "—"}
+                  {inspection ? `${Math.round(inspection.latency_ms)}` : "-"}
                 </p>
                 <span className="mt-1 block text-[11px] text-ink-muted">ms CPU total</span>
               </div>
@@ -1253,19 +1253,19 @@ export function YoloStudioTab({
                 <div className="flex items-baseline justify-between gap-2">
                   <dt className="text-ink-muted">Faces blurred</dt>
                   <dd className="font-mono font-medium tabular text-ink">
-                    {inspection ? inspection.faces_blurred : "—"}
+                    {inspection ? inspection.faces_blurred : "-"}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-2">
                   <dt className="text-ink-muted">Plates blurred</dt>
                   <dd className="font-mono font-medium tabular text-ink">
-                    {inspection ? inspection.plates_blurred : "—"}
+                    {inspection ? inspection.plates_blurred : "-"}
                   </dd>
                 </div>
                 <div className="col-span-2 flex items-baseline justify-between gap-2 pt-1">
                   <dt className="text-ink-muted">SHA-256 digest</dt>
                   <dd className="font-mono text-[11.5px] tabular text-ink-2">
-                    {inspection ? shortHash(inspection.redacted_frame_sha256, 10, 8) : "—"}
+                    {inspection ? shortHash(inspection.redacted_frame_sha256, 10, 8) : "-"}
                   </dd>
                 </div>
               </dl>
@@ -1435,7 +1435,7 @@ export function YoloStudioTab({
               </Pill>
               <p className="mt-2 text-xs text-ink-muted">
                 {inspection && !inspection.is_crash ? (
-                  "Non-crash clip rejected by M-02b — live NH-16 emergency dispatch gated"
+                  "Non-crash clip rejected by M-02b - live NH-16 emergency dispatch gated"
                 ) : (
                   <>
                     Target corridor:{" "}

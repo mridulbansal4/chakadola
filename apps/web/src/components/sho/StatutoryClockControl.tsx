@@ -126,9 +126,9 @@ const IST_DATE_TIME_FMT = new Intl.DateTimeFormat("sv-SE", {
 });
 
 function formatIstTimestamp(isoStr: string | null | undefined, includeDate = false): string {
-  if (!isoStr) return "—";
+  if (!isoStr) return "-";
   const ms = Date.parse(isoStr);
-  if (Number.isNaN(ms)) return "—";
+  if (Number.isNaN(ms)) return "-";
   const d = new Date(ms);
   try {
     if (!includeDate) {

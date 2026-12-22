@@ -1,5 +1,6 @@
 import { Card, CardTitle } from "@/components/ui/Card";
 import { formatLatency, formatPct } from "@/lib/format";
+import { primaryLevel1HfrForClip } from "./ChaosToggle";
 import type { RunRecord } from "./use-replay";
 
 /** Measured consecutive runs; normal -> chaos runs expose live Rust TPL re-route latency and survival delta. */
@@ -40,7 +41,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
             {runs.map((r) => {
               const faultLabels = [
                 r.faults.cut4g ? "Cut 4G" : null,
-                r.faults.ctDown ? "SCB CT down" : null,
+                r.faults.ctDown ? primaryLevel1HfrForClip(r.clip).shortLabel : null,
                 r.faults.airwayPitstop ? "Airway pit-stop" : null,
               ].filter(Boolean);
 
@@ -82,7 +83,7 @@ export function RunHistory({ runs }: { runs: RunRecord[] }) {
                   </td>
                   <td className="py-3.5 pr-4 font-mono tabular whitespace-nowrap text-ink">
                     {!r.meta.isCrash ? (
-                      <span className="text-ink-muted">—</span>
+                      <span className="text-ink-muted">-</span>
                     ) : (
                       <>
                         {formatPct(r.summary.legacy.survival_prob)} → {formatPct(r.summary.chakadola.survival_prob)}

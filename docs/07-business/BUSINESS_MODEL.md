@@ -1,4 +1,4 @@
-# BUSINESS MODEL & ECONOMIC MOAT — CHAKADOLA (`ଚକାଡୋଳା`)
+# BUSINESS MODEL & ECONOMIC MOAT - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Owner: Chief Strategy Officer & Actuarial Business Architect · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [VISION](../00-overview/VISION.md) · [COMPETITIVE_ANALYSIS](../01-product/COMPETITIVE_ANALYSIS.md) · [GTM](./GTM.md) · [FINANCIALS](./FINANCIALS.md) · [IMPACT](./IMPACT.md) · [PROCUREMENT](./PROCUREMENT.md)
 
@@ -14,7 +14,7 @@ Emergency life-safety software fails in India whenever it tries to charge bleedi
 
 ---
 
-## 2. Lean Canvas — CHAKADOLA (`ଚକାଡୋଳା`)
+## 2. Lean Canvas - CHAKADOLA (`ଚକାଡୋଳା`)
 
 | Building Block | CHAKADOLA (`ଚକାଡୋଳା`) Specification |
 | :--- | :--- |
@@ -62,7 +62,7 @@ flowchart TB
 
 | Tier ID | Buyer Segment & Budget Head | Exact Pricing Structure (₹ INR, Excl. GST) | Included Scope & SLA | Immediate Hard ROI for Buyer |
 | :--- | :--- | :--- | :--- | :--- |
-| **`T-0` Pilot (`Odisha AI Policy-2025`)** | Odisha Health & E&IT Dept (`OCAC`) — *90-Day Zero-Capex NH-16 Beachhead* | **`₹8,40,000` flat 90-day PoC excl. GST** *(`₹9,91,200` incl. 18% GST — strictly within `₹10.0L` DFPR ceiling)* | `96 km` seeded (`120 km` admin) NH-16 (`Balugaon–Khordha–BBSR–Cuttack`), `18` `HFR/TPL` hospitals, existing `108` vans, `500` `Rakshaks`, `8` Police Stations, CoERS audit report. | Solves Odisha's Oct 2026 `eDAR/PM-RAHAT` backlog in 90 days with zero hardware tender delay. |
+| **`T-0` Pilot (`Odisha AI Policy-2025`)** | Odisha Health & E&IT Dept (`OCAC`) - *90-Day Zero-Capex NH-16 Beachhead* | **`₹8,40,000` flat 90-day PoC excl. GST** *(`₹9,91,200` incl. 18% GST - strictly within `₹10.0L` DFPR ceiling)* | `96 km` seeded (`120 km` admin) NH-16 (`Balugaon–Khordha–BBSR–Cuttack`), `18` `HFR/TPL` hospitals, existing `108` vans, `500` `Rakshaks`, `8` Police Stations, CoERS audit report. | Solves Odisha's Oct 2026 `eDAR/PM-RAHAT` backlog in 90 days with zero hardware tender delay. |
 | **`T-1` State B2G Core** | State NHM (`108` PIP Innovation) / State Road Safety Fund / STA | **`₹18,000 / corridor-km / year`** *(or `₹18.0 Lakh / district / yr` unlimited highway km; volume tier `₹14,500/km` `>3,000 km`)* | `99.95%` uptime `AIS-140` + mobile ingest, `Rakshak` voice ATLS, `TPL`+`e-RaktKosh` routing, `eDAR/PM-RAHAT` SHO bridge, `Sanjaya/RATH` sink. | `<1%` of statewide `108` fleet opex (`4.65%` of `18` dedicated corridor vans); saves `₹1,800–₹2,500` per avoided double-transfer + saves `40–120` lives/corridor/yr. |
 | **`T-2` Motor TP Insurer / GI Council** | General Insurance Council (`GI Council`), Public (`New India`, `United`, `Oriental`, `National`) & Private (`ICICI Lombard`, `Bajaj Allianz`, `HDFC ERGO`) TP Insurers | **`₹12 Lakh / yr` Insurer Node Subscription + `₹150 / BSA-Sec-63 Verified Claim Dossier`** *(tiered to `₹95/claim` `>1,00,000` claims/yr)* | Real-time `RFC 6962` Merkle proof verification (`API-14`), multi-sensor kinematics (`Δv`, `AIS-140` CRC, `Cell-LAC`), statutory `BSA 2023 Sec 63` MACT certificate, `MVAF` bucket reconciliation. | **`15×–25×` actuarial return:** `₹10L–₹25L` saved per fatal TBI converted to survival + `100%` block on staged single-actor fraud claims. |
 | **`T-3` NHAI BOT / InvIT Toll SLA** | Private Toll Concessionaires (`IRB`, `Cube Highways`, `Larsen & Toubro IDPL`, `NHIT`) | **`₹22,000 / tolled-km / year`** | Live `vision-moi` integration onto existing ATMS/toll RTSP cameras (`F-01`), route-patrol & crane (`VEERA`) auto-dispatch, NHAI compliance logs. | Replaces `₹12–25 Lakh/km` proprietary imported VID camera licences; prevents NHAI incident-response SLA penalties. |
@@ -72,25 +72,25 @@ flowchart TB
 
 ## 5. The Warren Buffett Economic Moat & Actuarial Float / Claim-Leakage Shield
 
-Warren Buffett built Berkshire Hathaway's engine on **insurance float and underwriting discipline**: in casualty insurance, two things destroy an insurer's combined ratio—**catastrophic tail severity (fatal MACT awards + 7.5%–9% multi-year judicial interest across 6-year tribunal delays)** and **moral-hazard claim leakage (staged or misattributed accidents)**.
+Warren Buffett built Berkshire Hathaway's engine on **insurance float and underwriting discipline**: in casualty insurance, two things destroy an insurer's combined ratio - **catastrophic tail severity (fatal MACT awards + 7.5%–9% multi-year judicial interest across 6-year tribunal delays)** and **moral-hazard claim leakage (staged or misattributed accidents)**.
 
 ### 5.1 Why Motor Third-Party (`TP`) Insurers Have an Urgent `₹96,257 Crore` Pain
 - India's General Insurance industry collects **`~₹60,000 Crore/year`** in Motor Third-Party premiums and pays out **`₹32,422 Crore/year`** across `4.02 Lakh` settled TP claims (`₹8.06 Lakh` blended average; **`₹15 Lakh – ₹35 Lakh+` for fatal working-age `18–45` MACT awards** under *Pranay Sethi* future-prospects multipliers).
-- Across India, **`10.73 Lakh` MACT cases remain pending, locking up `₹96,257 Crore` in disputed liability**—accumulating statutory tribunal interest every year while families wait in poverty and insurers battle fabricated police FIRs.
+- Across India, **`10.73 Lakh` MACT cases remain pending, locking up `₹96,257 Crore` in disputed liability** - accumulating statutory tribunal interest every year while families wait in poverty and insurers battle fabricated police FIRs.
 - Furthermore, under **`PM-RAHAT` (`Section 162 & 164B MV Act`, Gazette `S.O. 2489(E)`)**, whenever an insured vehicle is involved in a crash, the **Motor Vehicle Accident Fund (`MVAF` Insured Account)** draws directly from general insurers!
 
 ### 5.2 How CHAKADOLA Acts as a Dual Actuarial Shield (Lowering Loss Ratios on Both Ends)
 1. **Severity Compression (Turning `₹25 Lakh` Death Claims into `₹1.5 Lakh` Functional Survivals):**
    - When a 30-year-old breadwinner suffers a `GCS 7` epidural hematoma on NH-16 and dies during a 58-minute double-transfer, the Motor TP insurer faces a **`₹22–30 Lakh` fatal MACT award**.
-   - When CHAKADOLA routes that same ambulance directly to AIIMS Bhubaneswar / SCB Cuttack in `24 minutes` with `O-Negative` blood pre-crossmatched and unlocks `₹1.5 Lakh` `PM-RAHAT` decompressive craniotomy within the Golden Hour, the victim survives functionally—saving a human family **and** saving the Motor TP pool **`₹10 Lakh – ₹25 Lakh` net** on that single crash!
+   - When CHAKADOLA routes that same ambulance directly to AIIMS Bhubaneswar / SCB Cuttack in `24 minutes` with `O-Negative` blood pre-crossmatched and unlocks `₹1.5 Lakh` `PM-RAHAT` decompressive craniotomy within the Golden Hour, the victim survives functionally - saving a human family **and** saving the Motor TP pool **`₹10 Lakh – ₹25 Lakh` net** on that single crash!
 2. **Fraud & Leakage Elimination (`BSA 2023 Sec 63` Multi-Sensor Proof):**
    - Industry audits estimate **`8%–14%` (`₹2,600–₹4,500 Crore/yr`)** of Motor TP & emergency claims involve vehicle-implantation fraud (planting an insured truck's VRN onto an uninsured hit-and-run days later) or non-road injuries claimed as highway crashes.
    - Because CHAKADOLA seals the **exact millisecond NTP timestamp, `AIS-140` hardware frame, roadside RTSP $\Delta v$ clip, `ANPR` hash, and `108` GPS arrival** into an immutable **`RFC 6962` Merkle root (`F-09`)** within 180 seconds of impact, planting a fake vehicle 48 hours later becomes mathematically impossible.
 
 ### 5.3 Four Compounding Switching-Cost Moats (Buffett + Thiel)
-1. **Statutory Workflow Embedding:** Once embedded between `STA AIS-140`, `108 CAD`, `CoERS TPL`, `Police SHO eDAR`, and `NHA TMS 2.0`, CHAKADOLA becomes the system-of-record workflow clearing statutory `24h` clocks—rip-out risk approaches zero.
+1. **Statutory Workflow Embedding:** Once embedded between `STA AIS-140`, `108 CAD`, `CoERS TPL`, `Police SHO eDAR`, and `NHA TMS 2.0`, CHAKADOLA becomes the system-of-record workflow clearing statutory `24h` clocks - rip-out risk approaches zero.
 2. **Proprietary Kinematic-to-Clinical Actuarial Dataset:** Only CHAKADOLA pairs pre-hospital $\Delta v$ + `1D-TCN` waveforms (`E-02`) with verified hospital trauma outcomes (`E-08`, `F-15`), making our routing solver `M-08` smarter with every 1,000 crashes.
-3. **Network Density on Every Corridor:** As more OMC fuel pumps, `Rakshaks`, and `TPL` hospitals join a highway district, median detection and arrival times drop non-linearly—creating local geographic network effects per corridor.
+3. **Network Density on Every Corridor:** As more OMC fuel pumps, `Rakshaks`, and `TPL` hospitals join a highway district, median detection and arrival times drop non-linearly - creating local geographic network effects per corridor.
 4. **Sovereign IP Ownership Protected by Policy:** Under **Odisha Artificial Intelligence Policy-2025 (Res. 3227/E&IT; Operational Guidelines 30.03.2026)** and MeitY AI Procurement Guidelines, CHAKADOLA retains **100% ownership of core algorithms, Rust crates, and model weights** across government pilots, enabling clean multi-state SaaS replication across all 28 states.
 
 ---

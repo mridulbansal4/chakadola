@@ -500,7 +500,7 @@ export function computeTrackVectors(timeline: VisionTimelineFrame[], idx: number
 }
 
 /* ==========================================================================
- * TAB 2 — 1D-TCN Sensor & Pothole Lab Types, Presets & Verbatim Metrics
+ * TAB 2 - 1D-TCN Sensor & Pothole Lab Types, Presets & Verbatim Metrics
  * ========================================================================== */
 
 export const IMU_CLASSES = ["CRASH", "POTHOLE_OR_SPEEDBUMP", "PHONE_DROP", "NORMAL"] as const;
@@ -1151,7 +1151,7 @@ export function normalizeImuLab(raw: unknown): {
 }
 
 /* ==========================================================================
- * TAB 3 — M-09 Competing-Risks Survival & M-10 Hawkes Corridor Staging
+ * TAB 3 - M-09 Competing-Risks Survival & M-10 Hawkes Corridor Staging
  * ========================================================================== */
 
 export interface SurvivalParams {
@@ -1698,7 +1698,7 @@ export function normalizeStagingResponse(
 }
 
 /* ==========================================================================
- * P1-04 — Sample .mp4 Multipart Self-Test & 4-Language ATLS Voice Audition
+ * P1-04 - Sample .mp4 Multipart Self-Test & 4-Language ATLS Voice Audition
  * ========================================================================== */
 
 export function sampleClipMp4Url(clipId: ClipId): string {

@@ -1,4 +1,4 @@
-//! API-09 ABDM UHI (`nic2008:86906`) e-RaktKosh blood discovery — sandbox catalogue from seed.
+//! API-09 ABDM UHI (`nic2008:86906`) e-RaktKosh blood discovery - sandbox catalogue from seed.
 
 use crate::error::{ApiJson, AppError};
 use crate::geo::haversine_m;

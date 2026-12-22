@@ -253,7 +253,7 @@ pub struct RehydratePoaRequest {
     pub single: Option<RehydratePoaItem>,
 }
 
-/// `POST /internal/rah-veer/rehydrate-poa` — restore persisted E-10 PoA tokens after router restart.
+/// `POST /internal/rah-veer/rehydrate-poa` - restore persisted E-10 PoA tokens after router restart.
 pub async fn rehydrate_poa(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<RehydratePoaRequest>,

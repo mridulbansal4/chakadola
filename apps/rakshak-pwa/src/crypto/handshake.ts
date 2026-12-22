@@ -88,7 +88,7 @@ export interface PoaQrPayload {
   pk_b_sha256: string;
   pk_b: string;
   nonce: string;
-  /** Ed25519(sk_B, POA_DOMAIN|incident_id|nonce) — lets the 108 EMT fill API-12 bystander_ed25519_sig */
+  /** Ed25519(sk_B, POA_DOMAIN|incident_id|nonce) - lets the 108 EMT fill API-12 bystander_ed25519_sig */
   sig_b: string;
 }
 

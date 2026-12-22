@@ -98,7 +98,7 @@ export function asArray<T>(raw: unknown, key?: string): T[] {
 
 export function describeError(err: unknown): string {
   if (err instanceof ApiError) {
-    return err.unreachable ? "Gateway offline — start the orchestrator on :8080" : err.message;
+    return err.unreachable ? "Gateway offline - start the orchestrator on :8080" : err.message;
   }
   return err instanceof Error ? err.message : "Unknown error";
 }

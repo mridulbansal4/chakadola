@@ -36,7 +36,7 @@ export function formatLatency(micros: number | null | undefined): string {
 }
 
 export function shortHash(h: string | null | undefined, head = 8, tail = 6): string {
-  if (!h) return "—";
+  if (!h) return "-";
   return h.length <= head + tail + 1 ? h : `${h.slice(0, head)}…${h.slice(-tail)}`;
 }
 

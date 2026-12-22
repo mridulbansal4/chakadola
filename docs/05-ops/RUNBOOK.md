@@ -1,4 +1,4 @@
-# MISSION-CRITICAL INCIDENT RUNBOOK, CERT-IN/DPDP SOPS & FINALE PLAN — CHAKADOLA (`ଚକାଡୋଳା`)
+# MISSION-CRITICAL INCIDENT RUNBOOK, CERT-IN/DPDP SOPS & FINALE PLAN - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Mission-Critical Reliability & Emergency Response SRE · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [OBSERVABILITY](./OBSERVABILITY.md) · [INFRASTRUCTURE](./INFRASTRUCTURE.md) · [DEPLOYMENT](./DEPLOYMENT.md) · [SLA](./SLA.md)
 
@@ -132,7 +132,7 @@ Per **Section 8(6) of the Digital Personal Data Protection (DPDP) Act, 2023** & 
 
 ---
 
-## 6. Live Finale Stage Emergency Plan (Saturday, 9 January 2027 — Mayfair Sanctuary, Bhubaneswar)
+## 6. Live Finale Stage Emergency Plan (Saturday, 9 January 2027 - Mayfair Sanctuary, Bhubaneswar)
 
 At the **PanIIT Odisha Summit 2027 Grand Finale (Mayfair Sanctuary, Bhubaneswar)**, `1,500+` delegates sharing conference Wi-Fi and cellular towers regularly saturate `2.4/5 GHz` spectrum and hotel WAN uplinks right during live stage demos. **CHAKADOLA cannot and will not fail on stage before the Hon'ble Chief Minister, Health & IT Minister, DGP, and CoERS Jury:**
 
@@ -141,10 +141,10 @@ At the **PanIIT Odisha Summit 2027 Grand Finale (Mayfair Sanctuary, Bhubaneswar)
 | Ring | Network & Compute Path | Cutover Time | What Runs |
 | :--- | :--- | :--- | :--- |
 | **Ring 1 (Primary Live Cloud Hybrid)** | Dedicated **Dual-SIM 5G USB-C Tethered Router** (`Jio 5G` + `Airtel 5G` bonded, **NEVER** venue Wi-Fi!) → GCP `asia-south1` Mumbai (`min-instances=2` pre-warmed 30 mins before stage slot) | `0s` (Active) | Full GCP Mumbai Cloud Run + live Vertex AI `Gemini 2.5 Flash` + live Sarvam/Bhashini + real mobile QR scan on judge's phone. |
-| **Ring 2 (Zero-WAN Local Hotspot Mesh — Instant Failover!)** | Presenter Laptop (`localhost` `docker compose` already warm in background!) + **dedicated local Wi-Fi 6 travel router (`GL.iNet Beryl AX`, no WAN cable needed)** linking Presenter Laptop `192.168.8.10` ↔ Demo Android `Rakshak` Phone `192.168.8.21` | **`< 3 seconds`** (Browser Tab 2 already open at `http://chakadola.local:3000`) | **100% live code execution** (`YOLO11s` INT8 kinematics + Rust `<2 ms` `AIS-140` + `<4 ms` `TPL` solver + `<18 ms` Odia/Tamil Opus ATLS voice + `Ed25519` QR handshake between phone & laptop + `Typst` `BSA Sec 63` PDF) with **zero internet**! |
+| **Ring 2 (Zero-WAN Local Hotspot Mesh - Instant Failover!)** | Presenter Laptop (`localhost` `docker compose` already warm in background!) + **dedicated local Wi-Fi 6 travel router (`GL.iNet Beryl AX`, no WAN cable needed)** linking Presenter Laptop `192.168.8.10` ↔ Demo Android `Rakshak` Phone `192.168.8.21` | **`< 3 seconds`** (Browser Tab 2 already open at `http://chakadola.local:3000`) | **100% live code execution** (`YOLO11s` INT8 kinematics + Rust `<2 ms` `AIS-140` + `<4 ms` `TPL` solver + `<18 ms` Odia/Tamil Opus ATLS voice + `Ed25519` QR handshake between phone & laptop + `Typst` `BSA Sec 63` PDF) with **zero internet**! |
 | **Ring 3 (Hardware/OS Catastrophe Backup)** | Second mirrored teammate laptop warm at podium side + local `1080p 60fps` timestamped real-run capture ready | **`< 8 seconds`** (HDMI swap) | Zero dead air under any conceivable hardware failure. |
 
 ### 6.2 Pre-Stage T-30 Minute Checklist
-1. `T-30m`: Run `just preflight-stage` — verifies Docker containers `Healthy`, pre-warms GCP Mumbai `min-instances=2`, verifies laptop battery `100%` + AC adapter plugged, disables macOS/Windows notifications & OS auto-sleep.
+1. `T-30m`: Run `just preflight-stage` - verifies Docker containers `Healthy`, pre-warms GCP Mumbai `min-instances=2`, verifies laptop battery `100%` + AC adapter plugged, disables macOS/Windows notifications & OS auto-sleep.
 2. `T-15m`: Verify `rakshak-pwa` on the stage Android phone has cached the `9.4 MB` Service Worker bundle (test Airplane Mode → Odia ATLS audio plays in `<18 ms`).
 3. `T-5m`: Reset demo database cleanly (`just reset-demo-seed`) so NH-16 Tangi replay, Khordha CHC `CT_DOWN` shift toggle, and Police SHO `PM-RAHAT` 1-tap approval start from pristine deterministic state.

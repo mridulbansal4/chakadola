@@ -67,8 +67,8 @@ export function useVoice(onText: (t: string) => void, onError?: (message: string
       if (code !== "aborted") {
         onError?.(
           code === "not-allowed" || code === "service-not-allowed"
-            ? "Microphone permission denied — type a command or press ⌘K"
-            : `Voice dictation unavailable (${code}) — type a command instead`,
+            ? "Microphone permission denied - type a command or press ⌘K"
+            : `Voice dictation unavailable (${code}) - type a command instead`,
         );
       }
     };

@@ -20,8 +20,8 @@ export function OfflineState({
         <p className="font-[540] text-ink">{what} unavailable</p>
         <p className="mt-1 leading-relaxed">
           {(detail ?? "The orchestrator gateway did not answer").replace(/\.$/, "")}. Expected at{" "}
-          <code className="font-mono tabular text-xs text-ink">{expectedAt ?? API_BASE}</code>. Nothing is shown in its
-          place — no fabricated data.
+          <code className="font-mono tabular text-xs text-ink">{expectedAt ?? (API_BASE || "same-origin /api/v1")}</code>. Nothing is shown in its
+          place - no fabricated data.
         </p>
       </div>
     </div>

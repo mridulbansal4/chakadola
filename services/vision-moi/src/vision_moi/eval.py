@@ -1,4 +1,4 @@
-"""CoERS Rule 02 stratified evaluation harness — REAL dashcam clips via strict 5-Fold Out-of-Fold CV.
+"""CoERS Rule 02 stratified evaluation harness - REAL dashcam clips via strict 5-Fold Out-of-Fold CV.
 
 Primary mode (`--mode real`, default when `ai/datasets/vision_raw/download_manifest.json` exists):
   Evaluates the full vision pipeline (`YOLO11n ONNX` + `ByteTrackLite` + `M-02b DashcamCrashNet`)
@@ -393,7 +393,7 @@ def run_real(
     strata = {k: _summ(v, real=True) for k, v in by_stratum.items()}
     strata["DENSE_FOG"] = dict(
         n_clips=0,
-        status="N/A — no fog-labeled clips available in qutegocentric/Australian_Roads_Dashcam_Driving",
+        status="N/A - no fog-labeled clips available in qutegocentric/Australian_Roads_Dashcam_Driving",
         failures=[],
     )
     strata["RURAL_DEAD_ZONE"] = _imu_stratum()

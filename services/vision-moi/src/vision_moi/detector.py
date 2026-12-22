@@ -1,14 +1,14 @@
 """M-01 detector backends.
 
-Primary (when weights are present): `YoloOnnxDetector` — real COCO-pretrained Ultralytics YOLO11n
+Primary (when weights are present): `YoloOnnxDetector` - real COCO-pretrained Ultralytics YOLO11n
 exported to ONNX, executed via `onnxruntime` (no PyTorch dependency). Looks for weights at:
   1. `$VISION_YOLO_ONNX` env override
   2. `data/models/yolo11n.onnx`
   3. `ai/datasets/vision_raw/models/yolo11n.onnx` (fetched by `scripts/fetch_real_vision_data.py`)
 
-Optional: `YoloDetector` — uses `ultralytics` + `data/models/yolo11s.pt` when both are installed.
+Optional: `YoloDetector` - uses `ultralytics` + `data/models/yolo11s.pt` when both are installed.
 
-Fallback: `ClassicalDetector` — global-shift stabilisation (phase correlation) + MOG2 background
+Fallback: `ClassicalDetector` - global-shift stabilisation (phase correlation) + MOG2 background
 subtraction + morphological blob extraction. Class-agnostic ("object") fallback used only when no
 YOLO weights are present or when `VISION_DETECTOR=classical` is explicitly requested.
 """

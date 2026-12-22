@@ -32,13 +32,13 @@ Persona `P-01` (Bikash Swain, an Odia-speaking highway dhaba owner / certified *
 ## Decision Outcome
 Chosen option: **Option 3 (Three-Tier Hybrid Indic Voice Architecture)**.
 
-- **Tier 1 — Outbound Life-Critical ATLS Audio (`<18 ms`, 100% Deterministic):** `apps/rakshak-pwa` pre-caches `<8 MB` of physician-verified `24 kbps` Opus audio clips across Odia, Tamil, Hindi, and English (`24` clinical nodes × `4` languages). Outbound trauma instructions **always** play from Tier 1—never synthesized dynamically by an LLM.
-- **Tier 2 — Online Indic Speech Understanding & Non-Clinical Status Updates (`240–510 ms`):** Inbound noisy highway audio streams to **Sarvam AI (`Saaras v3`)** and **MeitY `Bhashini` (`IndicConformer` via `dhruva-api.bhashini.gov.in`)** with automatic `1,800 ms` mutual failover; dynamic operational ETA updates (*"108 ALS unit OD-108-ALS-042 is 3 minutes away"*) use **Sarvam `Bulbul v2`** and **`Bhashini/IITM/TTS`** (IIT Madras Speech Lab).
-- **Tier 3 — Offline Dead-Zone Resilience (`0` Network Required):** When `RTT > 1,800 ms` or offline, `sherpa-onnx` (`IndicConformer-600M` INT8 CPU) + `72 px` high-contrast bloody-hand buttons (`ହଁ YES` / `ନା NO` / `ପୁଣି କୁହନ୍ତୁ REPEAT`) drive the exact same local ATLS state graph.
+- **Tier 1 - Outbound Life-Critical ATLS Audio (`<18 ms`, 100% Deterministic):** `apps/rakshak-pwa` pre-caches `<8 MB` of physician-verified `24 kbps` Opus audio clips across Odia, Tamil, Hindi, and English (`24` clinical nodes × `4` languages). Outbound trauma instructions **always** play from Tier 1 - never synthesized dynamically by an LLM.
+- **Tier 2 - Online Indic Speech Understanding & Non-Clinical Status Updates (`240–510 ms`):** Inbound noisy highway audio streams to **Sarvam AI (`Saaras v3`)** and **MeitY `Bhashini` (`IndicConformer` via `dhruva-api.bhashini.gov.in`)** with automatic `1,800 ms` mutual failover; dynamic operational ETA updates (*"108 ALS unit OD-108-ALS-042 is 3 minutes away"*) use **Sarvam `Bulbul v2`** and **`Bhashini/IITM/TTS`** (IIT Madras Speech Lab).
+- **Tier 3 - Offline Dead-Zone Resilience (`0` Network Required):** When `RTT > 1,800 ms` or offline, `sherpa-onnx` (`IndicConformer-600M` INT8 CPU) + `72 px` high-contrast bloody-hand buttons (`ହଁ YES` / `ନା NO` / `ପୁଣି କୁହନ୍ତୁ REPEAT`) drive the exact same local ATLS state graph.
 
 ### Consequences
 - **Good:** Immediate `<18 ms` audio response even in zero-signal ghats; sovereign Indian speech leadership (`Sarvam` + `MeitY Bhashini/IITM`); `0%` clinical hallucination.
-- **Bad / Trade-offs:** `~6.4 MB` initial PWA asset precache — mitigated via progressive Workbox background caching (`selected language pack ~1.6 MB` fetched first in `<1.2 s` on 4G).
+- **Bad / Trade-offs:** `~6.4 MB` initial PWA asset precache - mitigated via progressive Workbox background caching (`selected language pack ~1.6 MB` fetched first in `<1.2 s` on 4G).
 
 ## Verification & Compliance Check
 - Playwright offline test (`tests/e2e/offline_voice_triage.spec.ts`) sets `context.setOffline(true)` and verifies all 4 Odia ATLS voice prompts play (`duration > 1.5s`, latency `<25 ms`) and transition cleanly to hemorrhage control.

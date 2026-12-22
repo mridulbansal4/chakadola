@@ -2098,8 +2098,8 @@ export function Chakadola3DOrbitalStage() {
                 onClick={() => setPlaying((prev) => !prev)}
                 aria-label={
                   playing
-                    ? "Pause — stop 3D orbital rotation"
-                    : "Orbit — play 3D orbital rotation"
+                    ? "Pause - stop 3D orbital rotation"
+                    : "Orbit - play 3D orbital rotation"
                 }
                 className="press inline-grid min-h-[44px] place-items-center rounded-pill border border-[var(--stage-obsidian-border)] bg-[var(--stage-obsidian)] px-3.5 text-[13px] leading-5 font-medium text-[var(--stage-obsidian-ink)] transition-colors duration-150 hover:border-[var(--stage-obsidian-muted)] sm:min-h-[36px]"
               >

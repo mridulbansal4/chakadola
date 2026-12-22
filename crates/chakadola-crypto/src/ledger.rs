@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
-/// One appended leaf — field names match openapi `MerkleAuditLeaf`.
+/// One appended leaf - field names match openapi `MerkleAuditLeaf`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LeafRecord {
     pub leaf_index: u64,

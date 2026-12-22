@@ -1,6 +1,15 @@
-# PERFORMANCE BUDGETS, SLOS & `OHA` LOAD BENCHMARKS — CHAKADOLA (`ଚକାଡୋଳା`)
+# PERFORMANCE BUDGETS, SLOS & `OHA` LOAD BENCHMARKS - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Performance & Edge Telemetry Engineer · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BACKEND](./BACKEND.md) · [FRONTEND](./FRONTEND.md) · [MOBILE](./MOBILE.md) · [HARDWARE](./HARDWARE.md) · [OBSERVABILITY](../05-ops/OBSERVABILITY.md)
+
+> [!IMPORTANT]
+> **Measured Build Results vs. Design SLO Budgets (CoERS Rule 02 Scope Lock):**
+> For **actual measured benchmark artifacts** in this repository build, see root **[`BENCHMARKS.md`](../../BENCHMARKS.md)**:
+> - `AIS-140` HTTP ingest (`oha -z 10s -c 100`, release): **`117,848 req/s`**, `p50 = 0.80 ms`, **`p99 = 1.89 ms`** (`~3–4 µs` server parse).
+> - `M-08` Rust survival solver (`18` NH-16 hospitals): **`~4 µs` mean** (`8 µs` live `CT Down` reroute).
+> - `BSA 2023 Sec 63` PDF 1.4 writer: **`114 µs`** zero-dependency in-process Rust (replacing the `24–45 ms` `Typst` target below).
+> - `rakshak-pwa` offline precache: **`5.69 MB`** (`< 12.0 MB` budget), including **`22.6 KB` (`22,604 B`)** INT8 `1D-TCN` (`4.22 ms` mean) and **`4.89 MB`** `64`-WAV 8 kHz ATLS bank + `8`-field `<=60`-char `CHK1|` `CRC-16/CCITT-FALSE` `2G` SMS codec.
+> - `vision-moi` (`YOLO11n` ONNX + `M-02b DashcamCrashNet` on 4-thread laptop CPU without GPU): **`5.56 ms`** ONNX classifier head; **`9,887.2 ms` (`p50`) / `21,360.0 ms` (`p95`)** full 240-frame video decode + dense optical flow (Jetson TensorRT INT8 targets `25–34 FPS` in Phase-2).
 
 ---
 
@@ -53,7 +62,7 @@ Certified Odisha `Rakshaks` and rural two-wheeler riders (`P-01`, `P-05`) carry 
 | Resource Dimension | Hard Ceiling on `Snapdragon 680` | Engineering Implementation |
 | :--- | :--- | :--- |
 | **Total Offline Precache Storage** | **`< 12.0 MB`** (Actual: **`9.4 MB`**) | App UI + Vite JS (`190 KB` gz) + `onnxruntime-web` WASM SIMD (`1.35 MB`) + `M-03` `1D-TCN` INT8 weights (`85 KB`) + 4-language (`or`, `ta`, `hi`, `en`) `24 kbps` VoIP Opus ATLS bank (`7.6 MB`). |
-| **Peak Browser Tab RAM (`RSS`)** | **`< 85 MB`** | Pre-allocated fixed `Float32Array` ring buffers (`5s × 100 Hz` IMU = `6 KB`; `2s × 16 kHz` PCM = `128 KB`) — **zero GC churn** during active ride monitoring. |
+| **Peak Browser Tab RAM (`RSS`)** | **`< 85 MB`** | Pre-allocated fixed `Float32Array` ring buffers (`5s × 100 Hz` IMU = `6 KB`; `2s × 16 kHz` PCM = `128 KB`) - **zero GC churn** during active ride monitoring. |
 | **`1D-TCN` Crash Classifier Inference (`M-03`)** | **`< 9.0 ms`** per 1-second window | INT8 quantized `85 KB` depthwise-separable temporal convolution invoked **only** when cheap time-domain threshold (`|a| > 2.8g` OR acoustic RMS crest `> +18 dB`) triggers! Idle CPU utilization `< 0.6%`. |
 | **Battery Drain (Active Ride Guard)** | **`< 1.8%` battery / hour** | Event-driven wake gate (`100 Hz` `DeviceMotion` scalar norm check in `O(1)`); screen stays dimmed/off; GPS hardware queried **only after** kinetic+acoustic trigger fires. |
 | **Cold Launch to First ATLS Audio (Offline)** | **`< 450 ms`** (Warm: **`< 18 ms`**) | Service Worker Cache-First shell + pre-decoded `AudioBuffer` pool for the 4 core ATLS triage prompts. |
@@ -65,7 +74,7 @@ Certified Odisha `Rakshaks` and rural two-wheeler riders (`P-01`, `P-05`) carry 
 Along rural NH-16 forest/culvert stretches (Tangi–chilika belt, Keonjhar ghats), 4G drops to **2G EDGE (`85.6 kbps` theoretical, `12–24 kbps` real, `650–1,400 ms` RTT)** or **GSM Voice/SMS-only (`0 kbps` IP)**.
 
 ### 4.1 Low-Bandwidth HTTP Mode (`2G-Adaptive`)
-- `API-03` (`POST /api/v1/ingest/mobile-sos`) compact JSON payload is **`312 bytes`** gzipped (fits inside a **single TCP `MSS = 1460B` congestion window**—zero multi-roundtrip fragmentation!).
+- `API-03` (`POST /api/v1/ingest/mobile-sos`) compact JSON payload is **`312 bytes`** gzipped (fits inside a **single TCP `MSS = 1460B` congestion window** - zero multi-roundtrip fragmentation!).
 - On `navigator.connection.effectiveType === "2g" | "slow-2g"`, `apps/rakshak-pwa` disables background map tiles completely, conducts ATLS triage `100%` locally via cached Opus audio, and uploads only compact **`180-byte`** binary/JSON `TriageAssessment` (`E-04`) slot deltas.
 
 ### 4.2 Zero-Data `160-Byte` Single-Segment GSM-7 SMS Envelope (`F-03` / `F-16`)
@@ -95,7 +104,7 @@ Measured on `2026-12-19` against the release build of `crates/chakadola-ingestor
 ### 5.1 Reproducible `oha` Benchmark Commands (`just bench`)
 
 ```bash
-# 1. Benchmark API-02 (AIS-140 $EPB/$PVT Ingest) — 15s sustained, 128 concurrent keep-alive connections
+# 1. Benchmark API-02 (AIS-140 $EPB/$PVT Ingest) - 15s sustained, 128 concurrent keep-alive connections
 oha -z 15s -c 128 --latency-correction --no-tui \
   -m POST \
   -H "Content-Type: application/json" \
@@ -125,8 +134,8 @@ oha -z 15s -c 64 --latency-correction --no-tui \
 ## 6. Multi-Tier Caching & Cost-Performance Architecture
 
 1. **L1 Lock-Free In-Memory Spatial & Clinical State (`DashMap` + `rstar` R*-Tree in Rust):**
-   - Active `Rakshak` responder coordinates (`30,000` points = `< 2.4 MB` RAM), `18–500` `HospitalFacilityTPL` states (`E-05`), and `BloodStockSnapshot` (`E-06`) reside in L1 Rust memory using atomic copy-on-write `ArcSwap` snapshots—eliminating PostgreSQL round-trips from the `< 5 ms` routing hot path! Write-through persistence asynchronously commits to PostGIS.
+   - Active `Rakshak` responder coordinates (`30,000` points = `< 2.4 MB` RAM), `18–500` `HospitalFacilityTPL` states (`E-05`), and `BloodStockSnapshot` (`E-06`) reside in L1 Rust memory using atomic copy-on-write `ArcSwap` snapshots - eliminating PostgreSQL round-trips from the `< 5 ms` routing hot path! Write-through persistence asynchronously commits to PostGIS.
 2. **L2 Pre-Computed Corridor `OSRM` Travel-Time Matrix:**
-   - Local Multi-Level Dijkstra (`MLD`) NH-16 graph resolves `1-to-18` hospital drive-time vectors in **`0.45 ms`** over localhost keep-alive sockets (`₹0` Google Distance Matrix API cost—saving `~₹4.2 Lakh/month` at statewide scale!).
+   - Local Multi-Level Dijkstra (`MLD`) NH-16 graph resolves `1-to-18` hospital drive-time vectors in **`0.45 ms`** over localhost keep-alive sockets (`₹0` Google Distance Matrix API cost - saving `~₹4.2 Lakh/month` at statewide scale!).
 3. **L3 Tiered AI Perception Gate (94% Vertex AI Token Cost Reduction):**
    - `YOLO11s` INT8 (`M-01`) + deterministic homography (`M-02`) filter `99.98%` of normal highway traffic frames locally for `₹0`. **Only** verified collision keyframes (`4` JPEG crops per incident, `~1,800` input tokens = **`< ₹0.04` per crash!**) invoke `Gemini 2.5 Flash` (`M-04`) on Vertex AI `asia-south1`.

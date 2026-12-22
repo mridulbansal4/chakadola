@@ -2,7 +2,7 @@
  * Live sensor feed: DeviceMotion (accel incl. gravity + rotation rate) linearly resampled onto the
  * canonical 100 Hz (10 ms) ring grid, plus a mic RMS envelope.
  * Raw microphone PCM is read into a reused 1024-sample scratch buffer and immediately reduced to one
- * RMS float — it is never stored or transmitted (DPDP invariant, MOBILE.md §4).
+ * RMS float - it is never stored or transmitted (DPDP invariant, MOBILE.md §4).
  */
 import { primeSirenAudio } from '../voice/siren';
 import { SAMPLE_HZ, type Sample } from './ringBuffer';

@@ -3,7 +3,7 @@
 Honesty & R-01 invariants:
 - M-09 is a mechanistic competing-risks Weibull physiological hazard model parameterized from published
   ATLS 10th Ed / CRASH-2 / MIMIC-IV-ED shock-index relationships. It emits physiological risk telemetry
-  and blood-bank pre-alert sizing only — zero free-form clinical instructions (R-01).
+  and blood-bank pre-alert sizing only - zero free-form clinical instructions (R-01).
 - M-10 is a spatio-temporal Gaussian-kernel + self-exciting Hawkes crash intensity & exact 1D k-medoids
   fleet pre-positioning solver over the seeded 96 km Odisha NH-16 corridor.
 """

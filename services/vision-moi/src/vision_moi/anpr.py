@@ -190,7 +190,7 @@ def locate_plates(img: np.ndarray, box: tuple[int, int, int, int] | None = None)
     m_white = ((hsv[..., 2] > 165) & (hsv[..., 1] < 60)).astype(np.uint8) * 255
     m_white = cv2.morphologyEx(m_white, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
 
-    # 2. Yellow commercial HSRP — trucks, taxis, autos (black glyphs on vivid yellow background)
+    # 2. Yellow commercial HSRP - trucks, taxis, autos (black glyphs on vivid yellow background)
     m_yellow = (
         (hsv[..., 0] >= 14) & (hsv[..., 0] <= 36) & (hsv[..., 1] >= 75) & (hsv[..., 2] >= 135)
     ).astype(np.uint8) * 255

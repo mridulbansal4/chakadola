@@ -1,4 +1,4 @@
-# DUAL-TRACK DEPLOYMENT GUIDE (JUDGE LOCAL & GCP MUMBAI) — CHAKADOLA (`ଚକାଡୋଳା`)
+# DUAL-TRACK DEPLOYMENT GUIDE (JUDGE LOCAL & GCP MUMBAI) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Release Engineering & Field Pilot Operations Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ENVIRONMENT_SETUP](../03-engineering/ENVIRONMENT_SETUP.md) · [INFRASTRUCTURE](./INFRASTRUCTURE.md) · [CICD](./CICD.md) · [RUNBOOK](./RUNBOOK.md) · [ADR-0006](../03-engineering/adr/ADR-0006-gcp-mumbai-cloudrun-edge-offline-cascade.md)
 
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. Track A — CoERS Judge 1-Command Reproducible Local Stack (`Rule 03`)
+## 2. Track A - CoERS Judge 1-Command Reproducible Local Stack (`Rule 03`)
 
 Per **CoERS Road Safety Hackathon 2027 Rule 03** (*"Everything shown in your video must run from your repository"*), every feature shown in our 2-minute demonstration video (`RTSP CADP crash kinematics -> AIS-140 Rust ingestor -> Odia/Tamil/Hindi ATLS voice coach -> TPL + e-RaktKosh survival router -> 90s SHO PM-RAHAT unlock -> BSA Sec 63 PDF -> Euclidean vs. CHAKADOLA Split-Screen Replay`) boots locally in **one command**.
 
@@ -26,13 +26,13 @@ Per **CoERS Road Safety Hackathon 2027 Rule 03** (*"Everything shown in your vid
 ### 2.2 Step-by-Step 1-Command Launch
 
 ```bash
-# Step 1: Enter repository root (zero secrets required — DPI_ADAPTER_MODE=sandbox_local is default)
+# Step 1: Enter repository root (zero secrets required - DPI_ADAPTER_MODE=sandbox_local is default)
 cd chakadola
 
-# Step 2 (Option 1 — With `just`): Boot stack, run migrations, seed 18 Odisha NH-16 hospitals & 6 dashcam clips, verify health
+# Step 2 (Option 1 - With `just`): Boot stack, run migrations, seed 18 Odisha NH-16 hospitals & 6 dashcam clips, verify health
 just demo
 
-# Step 2 (Option 2 — Pure Docker Compose without `just`):
+# Step 2 (Option 2 - Pure Docker Compose without `just`):
 docker compose up --build -d
 python scripts/wait_for_stack.py
 ```
@@ -43,8 +43,8 @@ Once `docker compose` reports all containers `Healthy`:
 
 | Local URL | Service / Persona View | Instant Verification Check |
 | :--- | :--- | :--- |
-| `http://localhost:3000` | **`apps/web` — 9-Route Next.js 15.5 Platform (`/`, `/console`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks` + `⌘J` Judge Verify)** | Open `http://localhost:3000/simulator?clip=B&run=1` or press `⌘J` / `Ctrl+J` |
-| `http://localhost:3001` | **`apps/rakshak-pwa` — Zero-Install Bystander / `Rakshak` Offline 64-WAV Voice & `Rah-Veer` QR PWA (`P-01`)** | Toggle Chrome DevTools → **Network: Offline** → Verify `<18 ms` Odia/Tamil/Hindi WAV ATLS audio + `CHK1|` SMS URI! |
+| `http://localhost:3000` | **`apps/web` - 9-Route Next.js 15.5 Platform (`/`, `/console`, `/er`, `/sho`, `/audit`, `/vision`, `/bystander`, `/simulator`, `/benchmarks` + `⌘J` Judge Verify)** | Open `http://localhost:3000/simulator?clip=B&run=1` or press `⌘J` / `Ctrl+J` |
+| `http://localhost:3001` | **`apps/rakshak-pwa` - Zero-Install Bystander / `Rakshak` Offline 64-WAV Voice & `Rah-Veer` QR PWA (`P-01`)** | Toggle Chrome DevTools → **Network: Offline** → Verify `<18 ms` Odia/Tamil/Hindi WAV ATLS audio + `CHK1|` SMS URI! |
 | `http://localhost:8080/health` · `http://localhost:8080/docs` | **`services/agent-orchestrator` (`API-01..API-18` Unified Gateway, `google-adk 2.17.1` + `langgraph 1.3.4` + OpenAPI 3.1 UI)** | `curl -fsS http://localhost:8080/health` returns `"status": "ok"` and all downstream health flags |
 | `http://127.0.0.1:8081/health` · `127.0.0.1:9140` | **`crates/chakadola-ingestor` (`AIS-140` HTTP/TCP + `CHK1` SMS + SSE Event Bus, loopback-bound)** | `curl -fsS http://127.0.0.1:8081/health` |
 | `http://127.0.0.1:8082/health` | **`crates/chakadola-router` (`M-08` `CoERS TPL` + `e-RaktKosh` Solver + `RFC 6962` Merkle + PDF 1.4 `BSA Sec 63`, loopback-bound)** | `curl -fsS http://127.0.0.1:8082/health` |
@@ -71,7 +71,7 @@ docker compose up -d orchestrator
 
 ---
 
-## 3. Track B — Google Cloud Mumbai (`asia-south1`) Production Deployment
+## 3. Track B - Google Cloud Mumbai (`asia-south1`) Production Deployment
 
 ### 3.1 Step 1: Bootstrap GCP Project & Enable Sovereign India APIs
 

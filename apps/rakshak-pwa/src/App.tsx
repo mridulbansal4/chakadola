@@ -164,7 +164,9 @@ export function App() {
   const online = useOnline();
   const [lang, setLang] = useState<Lang>(() => DEEP_LINK_LANG ?? (localStorage.getItem('chakadola:lang') as Lang | null) ?? 'or');
   const [night, setNight] = useState(() =>
-    DEEP_LINK_THEME ? DEEP_LINK_THEME === 'night-command' : localStorage.getItem('chakadola:theme') === 'night-command',
+    DEEP_LINK_THEME
+      ? DEEP_LINK_THEME === 'night-command'
+      : (localStorage.getItem('chakadola:theme') ?? localStorage.getItem('chakadola.theme')) === 'night-command',
   );
   const [tab, setTab] = useState<TabId>(() =>
     resolveInitialTab({

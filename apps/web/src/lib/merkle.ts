@@ -1,7 +1,7 @@
 /**
  * RFC 6962 / RFC 9162 Merkle tree verification with Web Crypto SHA-256.
  * leaf = H(0x00 || d), node = H(0x01 || left || right).
- * Leaf data `d` is the 32 raw bytes of each leaf's `payload_sha256` (hex-decoded) — the same
+ * Leaf data `d` is the 32 raw bytes of each leaf's `payload_sha256` (hex-decoded) - the same
  * convention the chakadola-crypto service must use for roots to match.
  */
 

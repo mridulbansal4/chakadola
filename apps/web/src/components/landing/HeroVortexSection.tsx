@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
+import { SUBMISSION_LINKS } from "@/lib/config";
 import { isCriticalP1 } from "@/lib/live-state";
 import { VortexParticleCanvas } from "./VortexParticleCanvas";
 
@@ -179,6 +180,34 @@ export function HeroVortexSection() {
               className="text-ink-icon"
             />
           </button>
+
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
+
+          <a
+            href={SUBMISSION_LINKS.card04PitchDeckCanva}
+            target="_blank"
+            rel="noreferrer"
+            className="press inline-flex min-h-[44px] items-center gap-1 rounded-pill px-2 font-medium text-ink-2 underline-offset-4 transition-colors duration-150 hover:text-ink-black hover:underline sm:min-h-[36px]"
+          >
+            <span>10-slide pitch deck</span>
+            <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+          </a>
+
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
+
+          <a
+            href={SUBMISSION_LINKS.card03DemoVideoDrive}
+            target="_blank"
+            rel="noreferrer"
+            className="press inline-flex min-h-[44px] items-center gap-1 rounded-pill px-2 font-medium text-ink-2 underline-offset-4 transition-colors duration-150 hover:text-ink-black hover:underline sm:min-h-[36px]"
+          >
+            <span>2-min demo video</span>
+            <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+          </a>
         </div>
       </motion.div>
     </section>

@@ -9,7 +9,7 @@
 //! * PFMS claim:    `CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{pfms_challenge_nonce}`, signed by `sk_B`
 //!
 //! `ts` is the exact `handover_timestamp_utc` string sent by the client (empty if omitted).
-//! Only `SHA-256(pk_B)` is persisted — never the raw key, and never name/phone/address.
+//! Only `SHA-256(pk_B)` is persisted - never the raw key, and never name/phone/address.
 
 use crate::merkle::sha256;
 use crate::node_key::{NodeKey, verify_hex};

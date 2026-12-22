@@ -9,7 +9,7 @@
  *   3. Project & Motive Semiotics (24x7 Crash AI Eye + 60-Min Golden-Hour Reticle & Medical Trauma Cross + 2-Lane NH-16 Corridor)
  *   4. Apple Industrial Design & Adobe Optical Craft (Grade-5 anodized titanium bevels, dual-hemisphere sapphire lens specular
  *      arcs, convex radial sclera dome, feTurbulence micro-grain surface texture, and 100% pure vector Bézier letterforms
- *      for BOTH English "CHAKADOLA" and authentic OpenType-shaped Odia "ଚକାଡୋଳା" — zero font-shaping variance anywhere!)
+ *      for BOTH English "CHAKADOLA" and authentic OpenType-shaped Odia "ଚକାଡୋଳା" - zero font-shaping variance anywhere!)
  *
  * Outputs deterministic SVG & PNG masters across:
  *   - packages/design-tokens/brand/
@@ -35,7 +35,7 @@ for (const dir of [PWA_PUB, WEB_PUB, WEB_BRAND, BRAND_DIR, BRAND_PNG]) {
 
 // ============================================================================
 // 1A. AUTHENTIC OPENTYPE-SHAPED ODIA VECTOR OUTLINES FOR "ଚକାଡୋଳା"
-//     Shaped via DirectWrite ory2 (ଚ + କା + େ + ଡ + ା + ଳା) — zero font dependency!
+//     Shaped via DirectWrite ory2 (ଚ + କା + େ + ଡ + ା + ଳା) - zero font dependency!
 //     Origin Bounds: X=3.9..420.1 (W=416.2), Y=35.1..109.4 (H=74.3)
 // ============================================================================
 const ODIA_GLYPH_RAW = {
@@ -394,7 +394,7 @@ function buildMasterLockupSvg(mode, { withCard = true } = {}) {
       fill: 'currentColor',
       oDotFill: 'currentColor',
     });
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" color="#14161D" role="img" aria-label="CHAKADOLA (ଚକାଡୋଳା) — Odisha Golden-Hour Trauma OS">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" color="#14161D" role="img" aria-label="CHAKADOLA (ଚକାଡୋଳା) - Odisha Golden-Hour Trauma OS">
   ${renderChakadolaMark({ prefix: 'mono', x: 56, y: 72, size: 216, detail: 'mono', withShadow: false, withAura: false })}
   ${odia.svg}
   <line x1="${divX}" y1="81" x2="${divX}" y2="107" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.45"/>
@@ -416,7 +416,7 @@ function buildMasterLockupSvg(mode, { withCard = true } = {}) {
       oDotFill: 'url(#adp-vermilion)',
     });
     const showCard = mode === 'adaptive';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="CHAKADOLA (ଚକାଡୋଳା) — Unblinking Golden-Hour Trauma OS of Odisha">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="CHAKADOLA (ଚକାଡୋଳା) - Unblinking Golden-Hour Trauma OS of Odisha">
   <defs>
     <style>
       :root {
@@ -491,7 +491,7 @@ function buildMasterLockupSvg(mode, { withCard = true } = {}) {
     oDotFill: `url(#${prefix}-vermilion)`,
   });
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="CHAKADOLA (ଚକାଡୋଳା) — Unblinking Golden-Hour Trauma OS of Odisha">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="CHAKADOLA (ଚକାଡୋଳା) - Unblinking Golden-Hour Trauma OS of Odisha">
   <defs>
     ${buildOpticalDefs(prefix, mode, true)}
     <radialGradient id="${prefix}-canvas-atmo" cx="22%" cy="0%" r="78%">

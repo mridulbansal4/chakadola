@@ -188,7 +188,7 @@ describe("Landing operational surfaces, CoERS Rule 02 training slider, and foote
     expect(TRAINING_EVOLUTION_CARDS[2]!.conclusion).toContain("0 / 47 (0.0%)");
     expect(TRAINING_EVOLUTION_CARDS[3]!.conclusion).toContain("31% to 89%");
     expect(TRAINING_EVOLUTION_CARDS[4]!.conclusion).toContain("64");
-    expect(TRAINING_EVOLUTION_CARDS[4]!.conclusion).toContain("184");
+    expect(TRAINING_EVOLUTION_CARDS[4]!.conclusion).toContain("186");
     expect(TRAINING_EVOLUTION_CARDS[5]!.whatChanged).toContain("19.3%");
     expect(TRAINING_EVOLUTION_CARDS[5]!.conclusion).toContain("₹25,000");
   });

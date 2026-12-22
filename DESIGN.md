@@ -3,13 +3,13 @@ version: "2.0.0"
 name: "CHAKADOLA Sovereign Fluid Command Design System (Gemini Pro × Apple Fluid × Anduril/Palantir × Sarvam Indic)"
 project: "CHAKADOLA (ଚକାଡୋଳା)"
 inspirations:
-  - "Google Gemini DESIGN.md Pro (VoltAgent/awesome-design-md — #FAF9F9 Warm Canvas, #FFFFFF Collapsible 288px Rail & 64px Floating Omnibox, #F2F0F0 Chip Grey, #9DD2FF Sky Pill with #000000 Ink, Google Sans Flex Light 320/350 Hierarchy)"
+  - "Google Gemini DESIGN.md Pro (VoltAgent/awesome-design-md - #FAF9F9 Warm Canvas, #FFFFFF Collapsible 288px Rail & 64px Floating Omnibox, #F2F0F0 Chip Grey, #9DD2FF Sky Pill with #000000 Ink, Google Sans Flex Light 320/350 Hierarchy)"
   - "Anduril Lattice & Palantir Foundry Deployed Gov-Tech Precision (#090B10 / #111621 Obsidian Night Command, Hairline Bezel Telemetry, Tabular Monospace Clocks & Cryptographic Hashes)"
   - "Sarvam AI Sovereign Indic Typography (Native Odia Noto Sans Oriya, Tamil, Devanagari Harmony + Instrument Serif Accents)"
   - "Apple WWDC Fluid Interfaces (Critically Damped Springs bounce=0 duration=0.35s, Instant Pointer-Down Scale 0.97, Zero Scroll-Lock Jumps)"
 modes:
-  day_civic: "Default — Gemini Warm Canvas (#FAF9F9) + Pure White (#FFFFFF) Rail/Omnibox/Cards + Chip Grey (#F2F0F0) for daylight field legibility, DRSC/SHO review & public transparency"
-  night_command: "2:00 AM Ambulance Cab / ER Trauma Bay / 112 PCR Mode — Anduril/Palantir Obsidian (#090B10 canvas, #111621 surface, #1E2638 chip) preserving night vision with >= 5.4:1 WCAG 2.2 AA contrast"
+  day_civic: "Default - Gemini Warm Canvas (#FAF9F9) + Pure White (#FFFFFF) Rail/Omnibox/Cards + Chip Grey (#F2F0F0) for daylight field legibility, DRSC/SHO review & public transparency"
+  night_command: "2:00 AM Ambulance Cab / ER Trauma Bay / 112 PCR Mode - Anduril/Palantir Obsidian (#090B10 canvas, #111621 surface, #1E2638 chip) preserving night vision with >= 5.4:1 WCAG 2.2 AA contrast"
 colors:
   canvas: "#FAF9F9"
   canvas-warm: "#F5F4F3"
@@ -86,7 +86,7 @@ spacing:
   container_max: "1400px"
 ---
 
-# DESIGN.md — CHAKADOLA (`ଚକାଡୋଳା`)
+# DESIGN.md - CHAKADOLA (`ଚକାଡୋଳା`)
 
 > **Mandatory Agent Instruction:** Every AI coding or UI agent (`Cursor`, `Claude Code`, `21st`, `Hallmark`, `Antigravity`) MUST read this file before writing or modifying any component, stylesheet, or screen. Never invent raw hex colors outside `packages/design-tokens/tokens.css`, purple-to-blue AI gradients, nested card-in-card clutter, or tracked-all-caps eyebrows.
 
@@ -97,13 +97,13 @@ spacing:
 CHAKADOLA fuses **Google Gemini DESIGN.md Pro**, **Anduril Lattice / Palantir Foundry tactical telemetry**, **Sarvam Indic script sovereignty**, and **Apple WWDC Fluid Interfaces** with **Jagannath Puri cultural symbolism**:
 
 1. **From Google Gemini (`gemini/DESIGN.md` Pro):**
-   - **Product-Shell Simplicity (Zero Marketing Bloat):** The app *is* the workspace—a pure white **`288px` collapsible left navigation rail** (`#FFFFFF` Day / `#111621` Night), a borderless sovereign status ribbon, and **one dominant operational canvas** (`#FAF9F9` Day / `#090B10` Night) anchored by a floating **`64px` rounded-pill (`32px` radius) Multimodal Command Omnibox** with a soft `#C2E2FD` sky-blue radial halo.
-   - **100% Full-Pill Interactive Controls (`border-radius: 9999px`):** Every action button, rail row (`36px` pill), filter chip, `1-Tap SHO eDAR Approve` trigger, and `Rakshak` voice button is a **tactile full pill**—using **Gemini Sky Pill (`#9DD2FF` with `#000000` crisp black ink)** for primary co-pilot/command actions, **Gemini Chip Grey (`#F2F0F0` Day / `#1E2638` Night)** for secondary pills and active rail selection, and **Cool Graphite (`#2A2C33`)** for structural commits.
+   - **Product-Shell Simplicity (Zero Marketing Bloat):** The app *is* the workspace - a pure white **`288px` collapsible left navigation rail** (`#FFFFFF` Day / `#111621` Night), a borderless sovereign status ribbon, and **one dominant operational canvas** (`#FAF9F9` Day / `#090B10` Night) anchored by a floating **`64px` rounded-pill (`32px` radius) Multimodal Command Omnibox** with a soft `#C2E2FD` sky-blue radial halo.
+   - **100% Full-Pill Interactive Controls (`border-radius: 9999px`):** Every action button, rail row (`36px` pill), filter chip, `1-Tap SHO eDAR Approve` trigger, and `Rakshak` voice button is a **tactile full pill** - using **Gemini Sky Pill (`#9DD2FF` with `#000000` crisp black ink)** for primary co-pilot/command actions, **Gemini Chip Grey (`#F2F0F0` Day / `#1E2638` Night)** for secondary pills and active rail selection, and **Cool Graphite (`#2A2C33`)** for structural commits.
 2. **From Anduril Lattice & Palantir Foundry:**
    - **Deployed Operational Telemetry:** Live `NIC NTP samay1.nic.in` synchronized clocks, `CoERS TPL` (`CT + Neuro + Vent`) + `e-RaktKosh` blood readiness counters, `tabular-nums` Golden-Hour & `PM-RAHAT` countdown rings, subtle `--grid-tactical-line` matrices, and hairline `--bezel-highlight` cards with zero nested card-in-card clutter.
 3. **From Sarvam AI & Jagannath Puri Cultural Anchor:**
    - **Multilingual Sovereign Script Harmony:** **Google Sans Flex** (`opsz 8..144`, weights `320` display, `350` page heading, `400` body, `500` pill, `540` card title & active rail) layered seamlessly with self-hosted `Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`, and native **Odia (`Noto Sans Oriya`), Tamil (`Noto Sans Tamil`), and Devanagari (`Noto Sans Devanagari`)** (`1.70` line-height).
-   - **The `CHAKADOLA` Signature Motif:** Minimalist geometric **Unblinking Concentric Circle Emblem** (evoking Mahaprabhu Jagannath's round *Chakadola* eye—black iris ring, warm white sclera, crisp `#D9381E` vermilion outer pulse ring *only* when an active crash is live).
+   - **The `CHAKADOLA` Signature Motif:** Minimalist geometric **Unblinking Concentric Circle Emblem** (evoking Mahaprabhu Jagannath's round *Chakadola* eye - black iris ring, warm white sclera, crisp `#D9381E` vermilion outer pulse ring *only* when an active crash is live).
 
 ---
 
@@ -125,7 +125,7 @@ All UI components in `apps/web` and `apps/rakshak-pwa` consume variables exclusi
 | **Card Title** | `--font-sans` | `15px–17px / 20px–22px` | `540` | `-0.01em` | `Card.Title` / `CardTitle` (`TPL`, Incident, `SHO eDAR`) |
 | **Corridor Location** | `--font-sans` | `13px–15px / 20px` | `370` | `0em` | Rail corridor footer & location metadata |
 | **Body & Clinical Readout** | `--font-sans` | `15px / 23px` | `400` | `0em` | Triage steps, evidence summary (`1.70` leading for Odia/Tamil/Hindi) |
-| **Pill Action / Control** | `--font-sans` | `14px / 20px` | `500` | `0em` | All `9999px` pill buttons (Sentence case ONLY — never `ALL CAPS`!) |
+| **Pill Action / Control** | `--font-sans` | `14px / 20px` | `500` | `0em` | All `9999px` pill buttons (Sentence case ONLY - never `ALL CAPS`!) |
 | **Active Rail Row** | `--font-sans` | `13.5px / 18px` | `540` | `0em` | Active `36px` rounded-pill navigation row |
 | **Telemetry / Hashes / Timers** | `--font-mono` | `12px–13px / 18px` | `500` | `0em` | `font-variant-numeric: tabular-nums` on Golden-Hour `MM:SS`, `PM-RAHAT` countdown, `Δv km/h`, `SHA-256` Merkle roots |
 
@@ -133,8 +133,8 @@ All UI components in `apps/web` and `apps/rakshak-pwa` consume variables exclusi
 
 ## 4. Motion, Scroll, Button & Anti-Slop Hard Floor
 
-1. **Instant Pointer-Down Feedback (`/apple-design` + `/fix-buttons`):** Enabled buttons show `cursor: pointer`, `:focus-visible` keyboard rings, width-locked `inline-grid` async busy labels (zero layout jump), `useRef` double-submit protection, and `:active` `transform: scale(0.97)` over `120ms cubic-bezier(0.16, 1, 0.3, 1)` transitioning explicit properties (`transform, scale, background-color, border-color, color, opacity, box-shadow` — NEVER `transition: all`).
-2. **Critically Damped Springs (`/apple-design`):** Mobile drawers, sheets, and live panels use `Motion` critically damped springs (`type: "spring", bounce: 0, duration: 0.35`) — zero cartoonish overshoot.
+1. **Instant Pointer-Down Feedback (`/apple-design` + `/fix-buttons`):** Enabled buttons show `cursor: pointer`, `:focus-visible` keyboard rings, width-locked `inline-grid` async busy labels (zero layout jump), `useRef` double-submit protection, and `:active` `transform: scale(0.97)` over `120ms cubic-bezier(0.16, 1, 0.3, 1)` transitioning explicit properties (`transform, scale, background-color, border-color, color, opacity, box-shadow` - NEVER `transition: all`).
+2. **Critically Damped Springs (`/apple-design`):** Mobile drawers, sheets, and live panels use `Motion` critically damped springs (`type: "spring", bounce: 0, duration: 0.35`) - zero cartoonish overshoot.
 3. **Zero Scroll Traps (`/fix-scroll`):** `html { scrollbar-gutter: stable; overflow-x: clip; }`, `body { overflow-x: clip; }`, `overflow-clip` on cards/dialogs/wrappers, `overscroll-contain` on independent scroll containers, and zero `document.documentElement.style.overflow` mutations.
 4. **4x CPU Smoothness (`/fix-ui-lag` & `/hallmark`):** Animate `transform` and `opacity` only (never `width`/`height`/`top`/`left`), pause animations when `[data-tab-hidden="true"]`, and support `@media (prefers-reduced-motion: reduce)`, `@media (prefers-reduced-transparency: reduce)`, and `@media (prefers-contrast: more)`.
 5. **Bloody-Hand Field Mode (`apps/rakshak-pwa`):** Minimum **`64px × 64px` touch targets** (`16px` gap) for `YES / NO / REPEAT / 108 CALL` during Platinum-10 bystander triage.

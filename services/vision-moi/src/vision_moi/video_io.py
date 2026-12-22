@@ -1,6 +1,6 @@
 """Video decoding. Uploaded bytes are decoded IN MEMORY via cv2.IStreamReader (OpenCV >= 4.10), so raw,
 unredacted footage never touches disk. Only if that API is unavailable AND Linux `/dev/shm` tmpfs exists
-do we fall back to an in-RAM `/dev/shm` temp file deleted immediately in `finally:` — non-tmpfs `/tmp`
+do we fall back to an in-RAM `/dev/shm` temp file deleted immediately in `finally:` - non-tmpfs `/tmp`
 disk spill is strictly forbidden (`DPDP Sec 7(f)` & `SEC-05`).
 """
 

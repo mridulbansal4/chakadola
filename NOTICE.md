@@ -1,6 +1,6 @@
-# Third-Party Attribution & Legal Notices — CHAKADOLA (`ଚକାଡୋଳା`)
+# Third-Party Attribution & Legal Notices - CHAKADOLA (`ଚକାଡୋଳା`)
 
-**Project:** CHAKADOLA (`ଚକାଡୋଳା`) — Golden-Hour Trauma Orchestration, Capacitated `CoERS TPL` + `e-RaktKosh` Routing & `<5-Min` `PM-RAHAT` Pre-Authorization OS  
+**Project:** CHAKADOLA (`ଚକାଡୋଳା`) - Golden-Hour Trauma Orchestration, Capacitated `CoERS TPL` + `e-RaktKosh` Routing & `<5-Min` `PM-RAHAT` Pre-Authorization OS  
 **Competition:** IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027 (Unstop `#1849206`, Theme 03: *Emergency Care that Saves Crash Victims*)  
 **Original Source License:** [Apache License, Version 2.0 (`Apache-2.0`)](./LICENSE)
 
@@ -11,36 +11,36 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 ## 1. Bundled & Evaluated Datasets (`CoERS Rule 01 & Rule 02`)
 
 ### 1.1 `qutegocentric/Australian_Roads_Dashcam_Driving` (Real Dashcam Crash & Hard-Negative Clips)
-- **Source:** Hugging Face Datasets — [`https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving`](https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving)
+- **Source:** Hugging Face Datasets - [`https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving`](https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving)
 - **Attribution:** QUT Egocentric Vision / Australian Roads Dashcam Driving Dataset Contributors.
 - **License:** **Creative Commons Attribution-NonCommercial 4.0 International (`CC BY-NC 4.0`)** (`https://creativecommons.org/licenses/by-nc/4.0/`).
 - **Usage in CHAKADOLA:** Non-commercial academic hackathon evaluation across `58` real dashcam clips (`DAY`, `NIGHT_GLARE`, `MONSOON_RAIN`) in `data/models/stratified_eval.json` (`M-02b DashcamCrashNet` strict 5-fold stratified out-of-fold cross-validation) and `6` transcoded, RAM-redacted demonstration clips (`data/demo_clips/clip_A..F.mp4`, `3.40 MB` across the 6 `.mp4` clips; `5.14 MB` incl. background plates & `MANIFEST.json`).
 
-### 1.2 `STRIDE` — Sensor Technologies for Road Insights and Driving Evaluation (South-Asian Smartphone IMU)
-- **Source & DOI:** Figshare / *Nature Scientific Data* — [`https://doi.org/10.6084/m9.figshare.25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4)
+### 1.2 `STRIDE` - Sensor Technologies for Road Insights and Driving Evaluation (South-Asian Smartphone IMU)
+- **Source & DOI:** Figshare / *Nature Scientific Data* - [`https://doi.org/10.6084/m9.figshare.25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4)
 - **Attribution:** STRIDE Dataset Authors (*Sensor Technologies for Road Insights and Driving Evaluation*, Figshare `25460755.v4`).
 - **License:** Open-access academic deposit on Figshare (Figshare API `license` metadata field is `null`; treated strictly as non-commercial academic evaluation in gitignored `ai/datasets/imu_raw/`, zero raw citizen PII).
 - **Usage in CHAKADOLA:** Real South-Asian smartphone accelerometer and gyroscope recordings (`POTHOLE_OR_SPEEDBUMP` and `NORMAL` / aggressive driving trips) used with strict zero-session-overlap train/val/test splits to train and benchmark `M-03` (`data/models/crash_imu_tcn.onnx`, `22,604 B` INT8; `data/models/crash_imu_tcn.metrics.json`).
 
-### 1.3 `warstad11/pothole` — Real-World Pothole Smartphone Sensor Benchmark
-- **Source:** GitHub — [`https://github.com/warstad11/pothole`](https://github.com/warstad11/pothole)
+### 1.3 `warstad11/pothole` - Real-World Pothole Smartphone Sensor Benchmark
+- **Source:** GitHub - [`https://github.com/warstad11/pothole`](https://github.com/warstad11/pothole)
 - **Attribution:** `warstad11` (Austin, TX smartphone road-surface anomaly recordings).
 - **License:** **Creative Commons Attribution-NonCommercial 4.0 International (`CC BY-NC 4.0`)**.
 - **Usage in CHAKADOLA:** Held-out cross-continent external zero-shot false-positive benchmark for `M-03` (`0` training overlap; `0/12` pothole and `0/141` non-pothole false crash triggers in `data/models/crash_imu_tcn.metrics.json`).
 
 ### 1.4 OpenStreetMap (`NH-16` Tangi – Khordha – Bhubaneswar – Cuttack Corridor)
-- **Source:** OpenStreetMap / Geofabrik India Eastern Zone — [`https://www.openstreetmap.org/copyright`](https://www.openstreetmap.org/copyright)
+- **Source:** OpenStreetMap / Geofabrik India Eastern Zone - [`https://www.openstreetmap.org/copyright`](https://www.openstreetmap.org/copyright)
 - **Attribution:** Map data `© OpenStreetMap contributors`.
 - **License:** **Open Data Commons Open Database License (`ODbL v1.0`)** (`https://opendatacommons.org/licenses/odbl/1-0/`).
 - **Usage in CHAKADOLA:** Corridor polyline geometry (`data/seed/odisha_nh16.json`) and vector map rendering along NH-16 in `apps/web`.
 
 ### 1.5 Referenced Phase-2 / Target Domain Datasets (Documented in `docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`, Not Bundled in Repo Archive)
-- **`CADP` (Car Accident Detection and Prediction):** Shah, A. P., Lamare, J.-B., Nguyen-Anh, T., & Hauptmann, A. (*IEEE AVSS 2018*) — Academic Research Attribution.
-- **`CarCrashDataset` (`CCD`):** Bao, W., Yu, Q., & Kong, Y. (*ACM MM 2020*, `Cogito2012/CarCrashDataset`) — **MIT License**.
-- **`UVH-26` (IISc Indian Traffic CCTV Dataset):** AIM @ Indian Institute of Science (`iisc-aim/UVH-26`) — **CC BY 4.0**.
-- **`IDD` (India Driving Dataset):** Varma et al., IIIT Hyderabad (*WACV 2019*) — Academic Research Attribution.
-- **`MIVIA Road Audio Events Dataset`:** Foggia et al., MIVIA Lab, University of Salerno (*IEEE Trans. ITS 2016*) — Academic Research Attribution.
-- **`PhysioNet MIMIC-IV-ED Demo v2.2`:** Johnson et al. (`https://doi.org/10.13026/5ntk-km72`) — **ODC-By / ODbL v1.0**.
+- **`CADP` (Car Accident Detection and Prediction):** Shah, A. P., Lamare, J.-B., Nguyen-Anh, T., & Hauptmann, A. (*IEEE AVSS 2018*) - Academic Research Attribution.
+- **`CarCrashDataset` (`CCD`):** Bao, W., Yu, Q., & Kong, Y. (*ACM MM 2020*, `Cogito2012/CarCrashDataset`) - **MIT License**.
+- **`UVH-26` (IISc Indian Traffic CCTV Dataset):** AIM @ Indian Institute of Science (`iisc-aim/UVH-26`) - **CC BY 4.0**.
+- **`IDD` (India Driving Dataset):** Varma et al., IIIT Hyderabad (*WACV 2019*) - Academic Research Attribution.
+- **`MIVIA Road Audio Events Dataset`:** Foggia et al., MIVIA Lab, University of Salerno (*IEEE Trans. ITS 2016*) - Academic Research Attribution.
+- **`PhysioNet MIMIC-IV-ED Demo v2.2`:** Johnson et al. (`https://doi.org/10.13026/5ntk-km72`) - **ODC-By / ODbL v1.0**.
 
 ---
 
@@ -73,37 +73,37 @@ This `NOTICE.md` file is provided in compliance with **Apache License 2.0 Sectio
 CHAKADOLA builds upon the following open-source ecosystems (complete dependency graphs and exact versions locked in `Cargo.lock`, `services/*/uv.lock`, and `pnpm-lock.yaml`):
 
 - **Rust Workspace (`crates/*`):**
-  - `axum`, `tokio`, `tokio-stream`, `tower`, `tower-http`, `hyper`, `reqwest` — `MIT` / `Apache-2.0`
-  - `ed25519-dalek` — `BSD-3-Clause`
-  - `sha2`, `hex`, `base64` — `MIT` / `Apache-2.0`
-  - `rstar` — `MIT` / `Apache-2.0`
-  - `serde`, `serde_json`, `uuid`, `chrono`, `thiserror`, `tracing`, `proptest` — `MIT` / `Apache-2.0`
+  - `axum`, `tokio`, `tokio-stream`, `tower`, `tower-http`, `hyper`, `reqwest` - `MIT` / `Apache-2.0`
+  - `ed25519-dalek` - `BSD-3-Clause`
+  - `sha2`, `hex`, `base64` - `MIT` / `Apache-2.0`
+  - `rstar` - `MIT` / `Apache-2.0`
+  - `serde`, `serde_json`, `uuid`, `chrono`, `thiserror`, `tracing`, `proptest` - `MIT` / `Apache-2.0`
 - **Python Services (`services/agent-orchestrator`, `services/vision-moi`):**
-  - `fastapi`, `starlette`, `uvicorn`, `pydantic`, `httpx` — `MIT` / `BSD-3-Clause`
-  - `google-adk`, `google-genai` — `Apache-2.0`
-  - `langgraph`, `langchain-core` — `MIT`
-  - `onnxruntime`, `opencv-python-headless`, `rapidocr-onnxruntime` — `MIT` / `Apache-2.0`
-  - `numpy`, `psycopg`, `pynacl` — `BSD-3-Clause` / `LGPL-3.0` / `Apache-2.0` (standard client libraries unmodified)
+  - `fastapi`, `starlette`, `uvicorn`, `pydantic`, `httpx` - `MIT` / `BSD-3-Clause`
+  - `google-adk`, `google-genai` - `Apache-2.0`
+  - `langgraph`, `langchain-core` - `MIT`
+  - `onnxruntime`, `opencv-python-headless`, `rapidocr-onnxruntime` - `MIT` / `Apache-2.0`
+  - `numpy`, `psycopg`, `pynacl` - `BSD-3-Clause` / `LGPL-3.0` / `Apache-2.0` (standard client libraries unmodified)
 - **Web Console & Offline `Rakshak` PWA (`apps/web`, `apps/rakshak-pwa`):**
-  - `next`, `react`, `react-dom`, `tailwindcss`, `lucide-react`, `motion` — `MIT` / `ISC`
-  - `maplibre-gl` — `BSD-3-Clause`
-  - `vite`, `vite-plugin-pwa`, `workbox-window` — `MIT`
-  - `onnxruntime-web` — `MIT`
-  - `tweetnacl` (Bernstein et al. / Dmitry Chestnykh) — `Public Domain` / `Unlicense`
-  - `@noble/ed25519`, `@noble/hashes` (Paul Miller) — `MIT`
-  - Fonts (`Google Sans Flex`, `Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`, `Noto Sans Oriya`, `Noto Sans Tamil`, `Noto Sans Devanagari`) — **SIL Open Font License 1.1 (`OFL-1.1`)**
+  - `next`, `react`, `react-dom`, `tailwindcss`, `lucide-react`, `motion` - `MIT` / `ISC`
+  - `maplibre-gl` - `BSD-3-Clause`
+  - `vite`, `vite-plugin-pwa`, `workbox-window` - `MIT`
+  - `onnxruntime-web` - `MIT`
+  - `tweetnacl` (Bernstein et al. / Dmitry Chestnykh) - `Public Domain` / `Unlicense`
+  - `@noble/ed25519`, `@noble/hashes` (Paul Miller) - `MIT`
+  - Fonts (`Google Sans Flex`, `Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`, `Noto Sans Oriya`, `Noto Sans Tamil`, `Noto Sans Devanagari`) - **SIL Open Font License 1.1 (`OFL-1.1`)**
 
-## 5. Official Institutional Emblems (Reference Only — No Official Endorsement Implied)
+## 5. Official Institutional Emblems (Reference Only - No Official Endorsement Implied)
 Self-hosted under `apps/web/public/logos/` strictly to identify the public-sector DPI authorities referenced in the CHAKADOLA hackathon architecture:
-- `odisha-gov.svg` — Seal of the Government of Odisha (Wikimedia Commons, Public Domain / official state emblem)
-- `emblem-of-india.svg` — State Emblem of India (Wikimedia Commons, Public Domain / Govt. of India)
-- `odisha-police.svg` — Commissionerate Police Bhubaneswar–Cuttack crest (`bhubaneswarcuttackpolice.gov.in`)
-- `nhm-108.png` — National Health Mission (NHM) logo (Wikipedia, MoHFW)
-- `eit-ocac.png` — Odisha Computer Application Centre (OCAC) logo (`odisha.gov.in`)
-- `iitm-madras.svg` — Indian Institute of Technology Madras crest (Wikipedia / IIT Madras)
-- `nha-pmrahat.png` — Ayushman Bharat PM-JAY / National Health Authority logo (Wikipedia / NHA)
-- `morth-rahveer.svg` — Ministry of Road Transport and Highways (MoRTH) logo (Wikimedia Commons)
+- `odisha-gov.svg` - Seal of the Government of Odisha (Wikimedia Commons, Public Domain / official state emblem)
+- `emblem-of-india.svg` - State Emblem of India (Wikimedia Commons, Public Domain / Govt. of India)
+- `odisha-police.svg` - Commissionerate Police Bhubaneswar–Cuttack crest (`bhubaneswarcuttackpolice.gov.in`)
+- `nhm-108.png` - National Health Mission (NHM) logo (Wikipedia, MoHFW)
+- `eit-ocac.png` - Odisha Computer Application Centre (OCAC) logo (`odisha.gov.in`)
+- `iitm-madras.svg` - Indian Institute of Technology Madras crest (Wikipedia / IIT Madras)
+- `nha-pmrahat.png` - Ayushman Bharat PM-JAY / National Health Authority logo (Wikipedia / NHA)
+- `morth-rahveer.svg` - Ministry of Road Transport and Highways (MoRTH) logo (Wikimedia Commons)
 
 ## 6. Official Leadership Portraits & Team Podium Photos (Reference Only)
-- **Public Leadership Portraits (`apps/web/public/leadership/`):** `narendra-modi.jpg`, `mohan-charan-majhi.webp`, `nitin-gadkari.jpg`, `mukesh-mahaling.webp`, `bibhuti-bhusan-jena.jpg`, `pk-mishra.webp`, and `anu-garg.webp` sourced from Wikimedia Commons / Wikipedia and team-supplied `niladri.mindstrix.com` originals under GODL-India or Creative Commons attribution. Shown strictly for institutional identification — no official endorsement implied.
+- **Public Leadership Portraits (`apps/web/public/leadership/`):** `narendra-modi.jpg`, `mohan-charan-majhi.webp`, `nitin-gadkari.jpg`, `mukesh-mahaling.webp`, `bibhuti-bhusan-jena.jpg`, `pk-mishra.webp`, and `anu-garg.webp` sourced from Wikimedia Commons / Wikipedia and team-supplied `niladri.mindstrix.com` originals under GODL-India or Creative Commons attribution. Shown strictly for institutional identification - no official endorsement implied.
 - **Team Podium Photography (`apps/web/public/team/`):** `pune-agri.png`, `iitb-health.jpg`, `yc-bolna.jpg`, and `iqoo-finale.jpg` supplied by **Team Chanakya · MindstriX** (`niladri.mindstrix.com`) documenting prior national hackathon awards.

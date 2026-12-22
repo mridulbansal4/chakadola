@@ -41,7 +41,7 @@ const OFFICIAL_LOGOS: Record<OdishaBodyId, OfficialLogoSpec> = {
   },
   "sta-odisha": {
     src: "/logos/emblem-of-india.svg",
-    alt: "State Emblem of India — Commerce & Transport Dept. (STA Odisha)",
+    alt: "State Emblem of India - Commerce & Transport Dept. (STA Odisha)",
     padClass: "p-1.5",
     lightPlate: true,
   },
@@ -70,7 +70,7 @@ const OFFICIAL_LOGOS: Record<OdishaBodyId, OfficialLogoSpec> = {
   },
   "nha-pmrahat": {
     src: "/logos/nha-pmrahat.png",
-    alt: "Official Logo of Ayushman Bharat PM-JAY — National Health Authority",
+    alt: "Official Logo of Ayushman Bharat PM-JAY - National Health Authority",
     padClass: "p-0.5",
     lightPlate: true,
   },
@@ -110,7 +110,7 @@ export function OdishaBodyEmblem({
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden border transition-colors duration-150 ${radiusClass} ${
-        logo.lightPlate ? "bg-white" : "bg-surface-subtle"
+        logo.lightPlate ? "bg-[var(--logo-sclera-hi)]" : "bg-surface-subtle"
       } ${active ? "border-ink/40" : "border-hairline"} ${logo.padClass} ${className}`.trim()}
       style={{ width: plateWidth, height: size, ...style }}
       {...rest}

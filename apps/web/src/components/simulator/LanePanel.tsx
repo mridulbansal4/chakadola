@@ -206,7 +206,7 @@ export function LanePanel({
 
         <p className="mt-1.5 text-sm text-ink-muted sm:truncate">
           {legacy
-            ? "Nearest clinic by road distance — blind to CT, neurosurgeon, and O-negative blood"
+            ? "Nearest clinic by road distance - blind to CT, neurosurgeon, and O-negative blood"
             : solveMicros !== null
               ? `Live CoERS TPL + e-RaktKosh solver (${formatLatency(solveMicros)}) · S.O. 2489(E) pre-auth`
               : "Live CoERS TPL + e-RaktKosh solver with 8-min airway pit-stop & S.O. 2489(E) pre-auth"}
@@ -217,7 +217,7 @@ export function LanePanel({
         <div className="flex items-start gap-3 border-y border-hairline py-4 text-sm text-ink">
           <ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-icon" />
           <div>
-            <p className="font-medium text-ink">Hard-negative control — zero false ambulance dispatch</p>
+            <p className="font-medium text-ink">Hard-negative control - zero false ambulance dispatch</p>
             <p className="mt-0.5 text-ink-2">
               Classified as non-crash road noise; emergency units held in corridor reserve
             </p>
@@ -332,7 +332,7 @@ export function LanePanel({
           <div className="min-h-6 text-xs leading-6 text-ink-muted">
             {legacy ? (
               <p className="sm:truncate">
-                No TPL or e-RaktKosh check — nearest clinic selected regardless of CT or blood stock
+                No TPL or e-RaktKosh check - nearest clinic selected regardless of CT or blood stock
               </p>
             ) : bypassAudit ? (
               <div>

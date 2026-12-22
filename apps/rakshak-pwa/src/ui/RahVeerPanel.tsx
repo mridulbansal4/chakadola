@@ -157,7 +157,7 @@ export function RahVeerPanel({
     if (!online) {
       setEmtHandshake({
         ok: false,
-        msg: 'Offline — have the 108 EMT scan this QR locally, or reconnect to simulate sandbox API-12',
+        msg: 'Offline - have the 108 EMT scan this QR locally, or reconnect to simulate sandbox API-12',
       });
       return;
     }
@@ -231,7 +231,7 @@ export function RahVeerPanel({
     } catch (e) {
       setClaim({
         ok: false,
-        msg: online ? `Verifier unreachable: ${(e as Error).message}` : 'Offline — claim when back online. Private key stays on this phone.',
+        msg: online ? `Verifier unreachable: ${(e as Error).message}` : 'Offline - claim when back online. Private key stays on this phone.',
       });
     } finally {
       setBusy(false);

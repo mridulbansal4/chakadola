@@ -472,7 +472,7 @@ export function SchematicMap({
                 }}
               />
               <circle r={5.5} style={{ fill: "var(--brand-gold)", stroke: "var(--bg-surface)", strokeWidth: 2 }}>
-                <title>{`${l.label} — ${l.detail ?? ""}`}</title>
+                <title>{`${l.label} - ${l.detail ?? ""}`}</title>
               </circle>
               <text
                 x={atcsRadiusPx + 5}
@@ -572,7 +572,7 @@ export function SchematicMap({
               key={inc.id}
               role="button"
               tabIndex={0}
-              aria-label={`${inc.label} — ${inc.detail ?? "active crash incident"}`}
+              aria-label={`${inc.label} - ${inc.detail ?? "active crash incident"}`}
               transform={`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`}
               onClick={() => onSelectIncident?.(inc.id)}
               onKeyDown={(e) => {

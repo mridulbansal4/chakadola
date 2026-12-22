@@ -1,4 +1,4 @@
-# VERIFIED DATASETS, VIDEO CLIPS & NH-16 HOSPITAL SEED MANIFEST — CHAKADOLA (`ଚକାଡୋଳା`)
+# VERIFIED DATASETS, VIDEO CLIPS & NH-16 HOSPITAL SEED MANIFEST - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Chief AI Scientist & Geospatial Simulation Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ENVIRONMENT_SETUP](../03-engineering/ENVIRONMENT_SETUP.md) · [TESTING](../03-engineering/TESTING.md) · [MODELS](./MODELS.md) · [AI_EVALS](./AI_EVALS.md) · [DATA_PIPELINE](./DATA_PIPELINE.md) · [FINE_TUNING](./FINE_TUNING.md)
 
@@ -11,7 +11,7 @@
 | Asset | Source URL / DOI | Licence | Local Footprint | Verification & Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **Australian Roads Dashcam Driving** (58 real clips eval; 6 demo clips `clip_A..F.mp4`) | [`huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving`](https://huggingface.co/datasets/qutegocentric/Australian_Roads_Dashcam_Driving) | **`CC BY-NC 4.0`** | **`3.40 MB`** across `6` `.mp4`s (`5.14 MB` / `5,138,758 B` in `data/demo_clips/`, incl. `bgplates/` & `MANIFEST.json`) | `synthetic: false`; raw 58 clips in `ai/datasets/vision_raw/`. Unannotated `delta_v`/plate/`ejection`/`rollover` kept `null`. `M-02b DashcamCrashNet` 5-fold OOF achieves **`47.1%` overall recall (`8/17`)**, `DAY` `50.0%` recall / `25.0%` FPR (`5/20`), `NIGHT_GLARE` `33.3%` / `0.0%` FPR, `MONSOON_RAIN` `50.0%` / `0.0%` FPR, `9887.2 ms` p50 CPU decode+flow / `5.56 ms` ONNX head (`0.0%` on uncalibrated fixed-CCTV homography baseline). |
-| **`yolo11n.onnx`** (COCO pretrained export) | [`huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx`](https://huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx) | **`AGPL-3.0`** (Ultralytics — see [`NOTICE.md`](../../NOTICE.md)) | **`10.72 MB`** (`data/models/yolo11n.onnx`, loaded via `onnxruntime` for non-commercial CoERS FAQ #15 evaluation) | SHA-256 `7d8fd1717d9d5bbab6986cd134afb620649c7a394303d55b1e09fc00804cc5c1`. |
+| **`yolo11n.onnx`** (COCO pretrained export) | [`huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx`](https://huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx) | **`AGPL-3.0`** (Ultralytics - see [`NOTICE.md`](../../NOTICE.md)) | **`10.72 MB`** (`data/models/yolo11n.onnx`, loaded via `onnxruntime` for non-commercial CoERS FAQ #15 evaluation) | SHA-256 `7d8fd1717d9d5bbab6986cd134afb620649c7a394303d55b1e09fc00804cc5c1`. |
 | **`STRIDE`** South-Asian smartphone IMU anomalies & drives | [`doi.org/10.6084/m9.figshare.25460755.v4`](https://doi.org/10.6084/m9.figshare.25460755.v4) | Public research dataset (Figshare API v2 license field null) | `0 MB` raw in zip (`93.69 MB` in gitignored `ai/datasets/imu_raw/`); trained model `22,604 B` INT8 ONNX | SHA-256 `475853a7aaf9a15068dc9c17014f3e46197acc4b705cd3851b84692cdd82f851`. Used with strict session split for `POTHOLE_OR_SPEEDBUMP` & `NORMAL`. `CRASH` & `PHONE_DROP` remain synthetic. |
 | **`warstad11/pothole`** (6 Austin TX drives) | [`github.com/warstad11/pothole`](https://github.com/warstad11/pothole) | **`CC BY-NC 4.0`** | `0 MB` raw in zip (`24.24 MB` in gitignored `ai/datasets/imu_raw/`) | External cross-continent benchmark only (zero training use): `0/12` pothole, `0/141` not_pothole fused FPR. |
 | **Offline 4-language ATLS Voice Bank** (`en`, `hi`, `ta`, `or` × 16 = 64 WAVs) | `edge-tts` (`en-IN-NeerjaNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`); Meta MMS-TTS [`facebook/mms-tts-ory`](https://huggingface.co/facebook/mms-tts-ory) | Synthetic demo voices (`or`: **`CC-BY-NC-4.0`**) | **`4.89 MB`** WAVs (`4,891,200 B`; `4.92 MB` / `4,923,295 B` in `data/audio_bank/`, incl. `manifest.json`) | 8 kHz 8-bit mono PCM WAV, 0 fallbacks, `PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW`. |
@@ -29,7 +29,7 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original wo
 
 ## 2. Master Registry of All 8 Canonical External Datasets (URLs, Licences & Commands)
 
-### 2.1 `CADP` — Car Accident Detection and Prediction Dataset (Roadside CCTV Crashes)
+### 2.1 `CADP` - Car Accident Detection and Prediction Dataset (Roadside CCTV Crashes)
 - **Canonical URL:** [https://ankitshah009.github.io/accident-forecasting-traffic-camera/](https://ankitshah009.github.io/accident-forecasting-traffic-camera/)
 - **Scale & Structure:** **`1,416` real-world roadside/CCTV traffic crash videos** across varied camera heights, lighting, and weather conditions, with **`205` densely annotated spatio-temporal crash segments** (bounding boxes + exact collision onset frame $t_0$).
 - **Academic Citation & Licence:** Shah, A. P., Lamare, J.-B., Nguyen-Anh, T., & Hauptmann, A. (2018). *"CADP: A Novel Dataset for CCTV Traffic Camera based Accident Analysis."* IEEE International Conference on Advanced Video and Signal Based Surveillance (`AVSS`). Academic / Non-Commercial Research Attribution Licence.
@@ -42,7 +42,7 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original wo
     --redact-faces-on-ingest
   ```
 
-### 2.2 `CarCrashDataset` (`CCD` — Day / Night / Rain Tagged Collision & Normal Clips)
+### 2.2 `CarCrashDataset` (`CCD` - Day / Night / Rain Tagged Collision & Normal Clips)
 - **Canonical URL:** [https://github.com/Cogito2012/CarCrashDataset](https://github.com/Cogito2012/CarCrashDataset)
 - **Scale & Structure:** **`1,500` crash video clips** (`50 frames / 5.0 s` @ `10 FPS` each, explicitly tagged for **Day / Night / Rain / Snow**, ego-involvement, and exact crash frame metadata) + **`3,000` normal non-crash traffic clips** for hard false-positive evaluation.
 - **Academic Citation & Licence:** Bao, W., Yu, Q., & Kong, Y. (2020). *"Uncertainty-based Traffic Accident Anticipation with Spatio-Temporal Relational Learning."* ACM Multimedia (`ACM MM 2020`). **MIT License** (`Cogito2012/CarCrashDataset`).
@@ -53,7 +53,7 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original wo
   uv run python scripts/datasets/verify_ccd_splits.py --ccd-root data/raw/ccd_repo --out data/processed/ccd_eval_index.json
   ```
 
-### 2.3 `UVH-26` — IISc Urban/Highway Indian Vehicle Dataset (`26,646` Indian CCTV Frames)
+### 2.3 `UVH-26` - IISc Urban/Highway Indian Vehicle Dataset (`26,646` Indian CCTV Frames)
 - **Canonical URL:** [https://huggingface.co/datasets/iisc-aim/UVH-26](https://huggingface.co/datasets/iisc-aim/UVH-26) *(Community mirror: `addu1209/UVH-26`)*
 - **Scale & Structure:** **`26,646` high-resolution Indian traffic CCTV camera frames** annotated across **`14` authentic Indian vehicle categories** (`Two-Wheeler`, `Auto-Rickshaw 3W`, `LCV`, `Truck`, `Bus`, `Tractor`, `Car`, `Bicycle`, etc.) captured from elevated pole perspectives matching NHAI/smart-city CCTV geometry.
 - **Academic Citation & Licence:** AIM Lab, Indian Institute of Science (`IISc Bengaluru`). Released on Hugging Face (`CC BY 4.0` / Open Academic Attribution).
@@ -64,7 +64,7 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original wo
     iisc-aim/UVH-26 --repo-type dataset --local-dir data/raw/uvh26
   ```
 
-### 2.4 `IDD` — IIIT Hyderabad India Driving Dataset (Unstructured Indian Road Scenes)
+### 2.4 `IDD` - IIIT Hyderabad India Driving Dataset (Unstructured Indian Road Scenes)
 - **Canonical URL:** [https://idd.insaan.iiit.ac.in/dataset/details/](https://idd.insaan.iiit.ac.in/dataset/details/)
 - **Scale & Structure:** `10,000+` finely annotated and `40,000+` detection frames (`IDD-Detection`) covering unstructured Indian highways, mud shoulders, median gaps, cattle/pedestrian crossings, and heavy commercial trucks.
 - **Academic Citation & Licence:** Varma, G., Subramanian, A., Namboodiri, A., Chandraker, M., & Jawahar, C. V. (`IIIT Hyderabad`, `WACV 2019`). Custom Academic Research Licence (IIIT-H attribution).
@@ -108,9 +108,9 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original wo
   uv tool run kaggle datasets download -d drabdulbari/smartphone-imu-road-accident-detection-dataset -p data/raw/kaggle_crash_imu --unzip
   ```
 
-### 2.7 `PhysioNet MIMIC-IV-ED Demo v2.2` (Open-Access Emergency Triage & Vitals — Zero Credential Wait!)
+### 2.7 `PhysioNet MIMIC-IV-ED Demo v2.2` (Open-Access Emergency Triage & Vitals - Zero Credential Wait!)
 - **Canonical URL:** [https://physionet.org/content/mimic-iv-ed-demo/2.2/ed/](https://physionet.org/content/mimic-iv-ed-demo/2.2/ed/) *(Full cohort training reference: `physionet.org/content/mimic-iv-ed/2.2/`)*
-- **Scale & Licence:** Open-access clinical emergency department tables (`edstays.csv.gz`, `triage.csv.gz`, `vitalsign.csv.gz`, `diagnosis.csv.gz`, `pyxis.csv.gz`) under **Open Data Commons Open Database License (`ODbL v1.0`)**—downloadable immediately via `curl` with **zero DUA waiting period** for judge CI verification!
+- **Scale & Licence:** Open-access clinical emergency department tables (`edstays.csv.gz`, `triage.csv.gz`, `vitalsign.csv.gz`, `diagnosis.csv.gz`, `pyxis.csv.gz`) under **Open Data Commons Open Database License (`ODbL v1.0`)** - downloadable immediately via `curl` with **zero DUA waiting period** for judge CI verification!
 - **Academic Citation:** Johnson, A., Bulgarelli, L., Pollard, T., Horng, S., Celi, L. A., & Mark, R. (2023). *"MIMIC-IV-ED Demo (version 2.2)."* PhysioNet (`https://doi.org/10.13026/5ntk-km72`).
 - **Usage in CHAKADOLA:** Calibrating & CI-verifying `M-05` (`TraumaAcuity-Calibrated-GBM` Shock-Index & `ISS ≥ 16` probability calibration).
 - **Direct Open-Access `curl` Command:**
@@ -136,7 +136,7 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 01** (*"Build original wo
 
 ## 3. Curated Seed Table of 18 Real NH-16 Bhubaneswar–Cuttack–Khordha Hospitals (`E-05`, `E-06`)
 
-Seeded automatically by `db/seed/0002_seed_odisha_nh16.sql` and `data/seed/odisha_nh16.json` (generated by `scripts/seed_odisha_nh16.py`: `18` hospitals, `12` `108`/`VEERA` ambulances, `30` `Rakshaks` — all `30/30` speaking `"or"`) during `just demo` / `docker compose up`. Every facility represents a real medical institution along the **96-km NH-16 Balugaon/Tangi $\rightarrow$ Khordha $\rightarrow$ Bhubaneswar $\rightarrow$ Cuttack Golden-Hour Corridor**, mapped to surrogate `ABDM HFR` IDs, `PM-RAHAT` empanelment flags, `CoERS TPL` (`tpl.coers.in`) trauma tiers, and initial `e-RaktKosh` (`nic2008:86906`) `O-Negative` & `PRBC` simulation profiles:
+Seeded automatically by `db/seed/0002_seed_odisha_nh16.sql` and `data/seed/odisha_nh16.json` (generated by `scripts/seed_odisha_nh16.py`: `18` hospitals, `12` `108`/`VEERA` ambulances, `30` `Rakshaks` - all `30/30` speaking `"or"`) during `just demo` / `docker compose up`. Every facility represents a real medical institution along the **96-km NH-16 Balugaon/Tangi $\rightarrow$ Khordha $\rightarrow$ Bhubaneswar $\rightarrow$ Cuttack Golden-Hour Corridor**, mapped to surrogate `ABDM HFR` IDs, `PM-RAHAT` empanelment flags, `CoERS TPL` (`tpl.coers.in`) trauma tiers, and initial `e-RaktKosh` (`nic2008:86906`) `O-Negative` & `PRBC` simulation profiles:
 
 | # | `hfr_id` (`E-05`) | Real Hospital Name & Corridor Segment | WGS-84 `(Lat, Lon)` | Ownership & `PM-RAHAT` | `CoERS TPL` Tier | Default Live `TPL` State (`CT` / `Neuro` / `Vent` / `OT`) | Simulated `e-RaktKosh` (`O-Neg` / Total `PRBC`) | Canonical Role in `M-08` Routing & Demo |
 | :-: | :--- | :--- | :--- | :--- | :---: | :--- | :---: | :--- |

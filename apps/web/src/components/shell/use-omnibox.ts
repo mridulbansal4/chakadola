@@ -69,7 +69,7 @@ export function useOmnibox() {
             const incidentId = await resolveLatestIncidentId();
             if (!incidentId) {
               router.push("/console");
-              setResult({ tone: "info", text: "No active incident yet — opened live mesh console" });
+              setResult({ tone: "info", text: "No active incident yet - opened live mesh console" });
               return { navigated: true };
             }
             const res = await apiPost<Record<string, unknown>>(
@@ -87,7 +87,7 @@ export function useOmnibox() {
             const incidentId = await resolveLatestIncidentId();
             if (!incidentId) {
               router.push("/console");
-              setResult({ tone: "info", text: "No active incident yet — opened live mesh console" });
+              setResult({ tone: "info", text: "No active incident yet - opened live mesh console" });
               return { navigated: true };
             }
             const res = await apiPost<Record<string, unknown>>("/api/v1/corridor/preempt", {
@@ -164,7 +164,7 @@ export function useOmnibox() {
               router.push(`/sho?case=${encodeURIComponent(intent.caseId)}`);
               setResult({
                 tone: "info",
-                text: "Officer ID or eDAR victim ID missing — opened the SHO desk to complete approval",
+                text: "Officer ID or eDAR victim ID missing - opened the SHO desk to complete approval",
               });
               return { navigated: true };
             }

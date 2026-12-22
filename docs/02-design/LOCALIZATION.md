@@ -1,4 +1,4 @@
-# LOCALIZATION & INDIC VOICE SPECIFICATION — CHAKADOLA (`ଚକାଡୋଳା`)
+# LOCALIZATION & INDIC VOICE SPECIFICATION - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Competition: IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027 (Unstop `#1849206`, Theme 03) · Owner: Principal Design Systems & Indic UX Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [DESIGN.md](../../DESIGN.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [DESIGN_SYSTEM](./DESIGN_SYSTEM.md) · [UI_SPEC](./UI_SPEC.md) · [ACCESSIBILITY](./ACCESSIBILITY.md) · [MODELS](../04-ai/MODELS.md)
 
@@ -8,7 +8,7 @@
 
 In Indian highway trauma, English-only emergency software fails at the exact moment a crash happens: roadside first responders (`dhaba` owners, petrol-pump attendants, commercial truck drivers, rural youth) think, speak, and act in their mother tongue.
 
-**CHAKADOLA (`ଚକାଡୋଳା`)** ships **four complete Tier-1 production locales in the Hackathon MVP**—honoring both our **Odisha NH-16 deployment ground** (PanIIT Odisha Summit 2027, Bhubaneswar) and **IIT Madras CoERS / Tamil Nadu's pioneering trauma ecosystem**:
+**CHAKADOLA (`ଚକାଡୋଳା`)** ships **four complete Tier-1 production locales in the Hackathon MVP** - honoring both our **Odisha NH-16 deployment ground** (PanIIT Odisha Summit 2027, Bhubaneswar) and **IIT Madras CoERS / Tamil Nadu's pioneering trauma ecosystem**:
 
 | Rank | Locale Code | Native Script Label | Primary Personas & Corridor Coverage | Strategic & Operational Rationale |
 | :---: | :--- | :--- | :--- | :--- |
@@ -38,7 +38,7 @@ In Indian highway trauma, English-only emergency software fails at the exact mom
 ### 2.2 Zero-Friction Locale Resolution Cascade
 1. **Dispatch Deep-Link Override (`<0 ms`):** When `API-06` mobilizes a registered Odisha `Rakshak` (`E-09`), the SMS/WhatsApp PWA URL embeds their preferred tongue (`/i/INC-0109?lang=or`), booting directly into Odia audio and script.
 2. **Corridor Geofence Default:** Unauthenticated bystander scans inside Odisha (`lat 17.8°–22.6° N, lon 81.3°–87.5° E`) default to **Odia + English dual-script**; scans inside Tamil Nadu default to **Tamil + English dual-script**.
-3. **1-Tap Native-Script Top Pill Bar:** The top bar of `Screen 2` (`Rakshak` PWA) exposes four direct native-script pills—**`[ଓଡ଼ିଆ] [தமிழ்] [हिन्दी] [English]`**—never buried inside a globe icon dropdown and never labeled in English ("Odia") where a non-English reader cannot recognize their own language!
+3. **1-Tap Native-Script Top Pill Bar:** The top bar of `Screen 2` (`Rakshak` PWA) exposes four direct native-script pills - **`[ଓଡ଼ିଆ] [தமிழ்] [हिन्दी] [English]`** - never buried inside a globe icon dropdown and never labeled in English ("Odia") where a non-English reader cannot recognize their own language!
 
 ---
 
@@ -50,8 +50,8 @@ In Indian highway trauma, English-only emergency software fails at the exact mom
 
 ### 3.2 Solving Odia Round Glyphs & Tamil Ascender Clipping
 Indic Brahmic scripts have radically different vertical and horizontal bounding boxes compared to Latin `x-height`:
-- **Odia (`Noto Sans Oriya` — `U+0B00–0B7F`):** Characterized by curved upper circular hoops (*Chhatra* — evolved historically from palm-leaf *Pothi* stylus writing) plus deep sub-baseline consonant *Phala* conjuncts (`୍ୟ`, `୍ର`, `୍ବ`, `୍ମ`, `୍ଲ`, e.g., `ସ୍ୱାସ୍ଥ୍ୟ`, `ରକ୍ତସ୍ରାବ`). Tight Latin `1.20–1.35` line-height slices off bottom *Phala* ligatures!
-- **Tamil (`Noto Sans Tamil` — `U+0B80–0BFF`):** Features tall ascending/descending vowel loops (`இ`, `ஈ`, `ஊ`, `ழ`, `ௌ`) and **`28%–35%` wider horizontal word length** than equivalent English strings (e.g., `"Approve"` [7 chars] → `"ஒப்புதல் அளி"` [12 chars]).
+- **Odia (`Noto Sans Oriya` - `U+0B00–0B7F`):** Characterized by curved upper circular hoops (*Chhatra* - evolved historically from palm-leaf *Pothi* stylus writing) plus deep sub-baseline consonant *Phala* conjuncts (`୍ୟ`, `୍ର`, `୍ବ`, `୍ମ`, `୍ଲ`, e.g., `ସ୍ୱାସ୍ଥ୍ୟ`, `ରକ୍ତସ୍ରାବ`). Tight Latin `1.20–1.35` line-height slices off bottom *Phala* ligatures!
+- **Tamil (`Noto Sans Tamil` - `U+0B80–0BFF`):** Features tall ascending/descending vowel loops (`இ`, `ஈ`, `ஊ`, `ழ`, `ௌ`) and **`28%–35%` wider horizontal word length** than equivalent English strings (e.g., `"Approve"` [7 chars] → `"ஒப்புதல் அளி"` [12 chars]).
 
 CHAKADOLA enforces **five mandatory CSS layout invariants** for Indic scripts:
 
@@ -73,7 +73,7 @@ CHAKADOLA enforces **five mandatory CSS layout invariants** for Indic scripts:
   min-height: 44px;
   padding-block: 10px;
   padding-inline: 20px;
-  text-transform: none; /* Never uppercase — breaks Unicode Indic rendering norms */
+  text-transform: none; /* Never uppercase - breaks Unicode Indic rendering norms */
 }
 
 /* 3. Bloody-hand field pills expand gracefully for 35%-wider Tamil labels */
@@ -88,7 +88,7 @@ CHAKADOLA enforces **five mandatory CSS layout invariants** for Indic scripts:
 
 ## 4. The 3-Tier Hallucination-Free Multilingual Voice Pipeline (`F-05`, `M-06`, `R-01`)
 
-A generative LLM freely synthesizing trauma first-aid in regional languages risks catastrophic clinical hallucination (e.g., mistranslating cervical immobilization into *"pull the rider out and remove the helmet"* — **`R-01`**). Conversely, cloud-only STT/TTS dies completely in rural NH-16 4G dead zones (**`R-07`**).
+A generative LLM freely synthesizing trauma first-aid in regional languages risks catastrophic clinical hallucination (e.g., mistranslating cervical immobilization into *"pull the rider out and remove the helmet"* - **`R-01`**). Conversely, cloud-only STT/TTS dies completely in rural NH-16 4G dead zones (**`R-07`**).
 
 CHAKADOLA solves both with a **3-Tier Hybrid Voice Architecture**:
 
@@ -133,7 +133,7 @@ flowchart TD
 
 Medical and statutory terms must be translated into **idiomatic, instant-comprehension everyday speech** (including dialectal and code-mixed spoken variants recognized by `M-06`), never stiff dictionary Sanskritizations that confuse a panicked roadside helper:
 
-| Concept / Slot ID | English (`en-IN`) | Odia (`or-IN` — `ଓଡ଼ିଆ`) | Tamil (`ta-IN` — `தமிழ்`) | Hindi (`hi-IN` — `हिन्दी`) | Spoken ASR Variants Captured (`M-06`) |
+| Concept / Slot ID | English (`en-IN`) | Odia (`or-IN` - `ଓଡ଼ିଆ`) | Tamil (`ta-IN` - `தமிழ்`) | Hindi (`hi-IN` - `हिन्दी`) | Spoken ASR Variants Captured (`M-06`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Affirmative (`SLOT_YES`)** | `Yes` | **`ହଁ`** (*Haan*) | **`ஆமாம்`** (*Aamaam*) | **`हाँ`** (*Haan*) | `haan`, `han`, `agyan` (Odia polite `ଆଜ୍ଞା`), `hau` (`ହଉ`), `aama`, `sari`, `ji haan`, `yes` |
 | **Negative (`SLOT_NO`)** | `No` | **`ନା`** (*Naa*) | **`இல்லை`** (*Illai*) | **`नहीं`** (*Nahin*) | `na`, `naahin` (`ନାହିଁ`), `nai` (Western Odia `ନାଇଁ`), `illa`, `vendam`, `nahi`, `no` |
@@ -160,7 +160,7 @@ Western thousand-million grouping (`₹150,000`) is **strictly forbidden** in In
 | National Annual Crash Deaths (2025) | ~~`184,769`~~ | **`1,84,769`** | Grouped in Indian `2-2-3` system (`1,84,769`) |
 
 ### 6.2 Western Arabic Numeral Lock (`0–9`) for Emergency Clarity
-Even when UI copy is set to Odia (`ଓଡ଼ିଆ`), Tamil (`தமிழ்`), or Hindi (`हिन्दी`), **all emergency phone numbers, countdown timers, chainage markers, and blood unit counts MUST render in standard `0–9` numerals (`numberingSystem: "latn"`)**—never native script digits (`୧୦୮` or `१०८`)—because `108`, `112`, vehicle plates (`OD-02-BX-4918`), and ER monitors universally use `0–9` across interstate trauma teams.
+Even when UI copy is set to Odia (`ଓଡ଼ିଆ`), Tamil (`தமிழ்`), or Hindi (`हिन्दी`), **all emergency phone numbers, countdown timers, chainage markers, and blood unit counts MUST render in standard `0–9` numerals (`numberingSystem: "latn"`)** - never native script digits (`୧୦୮` or `१०८`) - because `108`, `112`, vehicle plates (`OD-02-BX-4918`), and ER monitors universally use `0–9` across interstate trauma teams.
 
 ### 6.3 NHAI Highway Chainage & `IST` Statutory Timestamps
 - **Highway Chainage Standard:** Formatted per NHAI / CoERS `eDAR` engineering convention: **`NH-16 KM 214+400 (LHS · Tangi–Khordha)`** (Kilometer post `214` + `400` meters, carriageway side explicit so `108` ambulances never enter the wrong median cut!).

@@ -159,7 +159,7 @@ describe("simulator chaos defaults, bypass formatting, forensic keyframes, Rule 
       strata: {
         DENSE_FOG: {
           n_clips: 0,
-          status: "N/A — no fog-labeled clips available",
+          status: "N/A - no fog-labeled clips available",
         },
       },
     });

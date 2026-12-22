@@ -1,4 +1,4 @@
-# ARCHITECTURE — CHAKADOLA (`ଚକାଡୋଳା`)
+# ARCHITECTURE - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Distributed Systems, Rust & DPI Protocol Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [TECH_STACK](./TECH_STACK.md) · [DATA_MODEL](./DATA_MODEL.md) · [API_SPEC](./API_SPEC.md) · [INTEGRATIONS](./INTEGRATIONS.md) · [OpenAPI 3.1](../../api/openapi.yaml) · [MODELS](../04-ai/MODELS.md) · [INFRASTRUCTURE](../05-ops/INFRASTRUCTURE.md) · [SECURITY_ARCHITECTURE](../06-security-compliance/SECURITY_ARCHITECTURE.md)
 
@@ -9,7 +9,7 @@
 **CHAKADOLA (`ଚକାଡୋଳା`)** is a **Closed-Loop Cyber-Physical Emergency Trauma Mesh & Digital Public Infrastructure (DPI) Protocol Bridge** engineered for **Minutes 0 to 60** after a road crash on Indian highways (piloted on the NH-16 Bhubaneswar–Khordha–Tangi–Cuttack corridor in Odisha). Rather than duplicating existing national portals, CHAKADOLA acts as the **sub-second real-time nervous system** connecting IIT Madras CoERS systems (`eDAR`, `TPL`, `Sanjaya`, `RATH`, `VEERA`), National Health Authority rails (`TMS 2.0` for `PM-RAHAT`, `ABDM HFR`, `e-RaktKosh` UHI `nic2008:86906`), and state emergency response (`ERSS-112`, `108 EMAS`, Odisha STA `AIS-140` VLTD, and `30,000+` Odisha `Rakshak` first responders).
 
 ### Six Non-Negotiable Architectural Invariants
-1. **Zero LLM Hallucination on Life-Saving Medical Guidance (`R-01`):** Outbound first-aid voice/text prompts in `F-05` are **100% locked to pre-verified ATLS/WHO deterministic Opus audio nodes (`<18 ms`)** controlled by a `LangGraph 1.3.4` finite state machine (`M-05`). Generative models (`M-04` Gemini 2.5 Flash, `M-06` Sarvam/Bhashini) parse incoming speech and scene context into typed slots—they **never** free-generate clinical instructions.
+1. **Zero LLM Hallucination on Life-Saving Medical Guidance (`R-01`):** Outbound first-aid voice/text prompts in `F-05` are **100% locked to pre-verified ATLS/WHO deterministic Opus audio nodes (`<18 ms`)** controlled by a `LangGraph 1.3.4` finite state machine (`M-05`). Generative models (`M-04` Gemini 2.5 Flash, `M-06` Sarvam/Bhashini) parse incoming speech and scene context into typed slots - they **never** free-generate clinical instructions.
 2. **Rust on the Sub-5ms Safety-Critical Hot Path (`ADR-0001`):** High-rate `AIS-140` TCP/SMS ingestion (`<1.8 ms`, `F-02`), capacitated `CoERS TPL` + `e-RaktKosh` non-linear survival routing (`<4.0 ms`, `F-06`, `M-08`), and `Ed25519` + `RFC 6962` `SHA-256` Merkle signing (`<0.3 ms`, `F-08`, `F-09`) run in memory-safe Rust (`1.88+`, `Axum 0.8`, `Tokio 1.42`).
 3. **Two-Tier "8-Minute Airway Stabilize-and-Roll" Constraint (`R-02`):** Whenever airway obstruction or exsanguinating hemorrhage is detected (`E-04`) and the nearest definitive `TPL` Level-1/2 centre is `>20 minutes` away, the solver (`M-08`) evaluates a **bounded 8-minute stabilization pit-stop** at an en-route `PM-RAHAT` CHC/SDH *while holding the `108` ALS ambulance at the bay door*, eliminating Odisha's `27-minute` secondary referral ambulance lag.
 4. **`<5-Minute` Cryptographic `eDAR ↔ NHA TMS 2.0` (`PM-RAHAT`) Pre-Authorization (`F-07`):** Multi-sensor physical crash proofs (`E-02`, `E-03`, `E-12`) + `VAHAN` Motor Vehicle Accident Fund (`MVAF`) insurance bucket classification (`E-11`) are pushed as a 90-second 1-tap approval card to the jurisdictional Police SHO (`P-04`), defeating the **19.3% national 24h/48h `PM-RAHAT` police-verification timeout cliff** under Gazette `S.O. 2489(E)` Clauses 6.3, 6.8, and 7.9.
@@ -18,7 +18,7 @@
 
 ---
 
-## 2. C4 Level 1 — System Context Diagram
+## 2. C4 Level 1 - System Context Diagram
 
 ```mermaid
 flowchart TB
@@ -27,7 +27,7 @@ flowchart TB
         P01["P-01 Odisha Rakshak / Bystander\n(₹8k Android PWA / Voice / SMS)"]
         P02["P-02 108 EMAS ALS Pilot & EMT\n(Cab Tablet + VLT GPS)"]
         P03["P-03 Hospital CMO & PM-RAHAT Desk\n(SCB Cuttack / AIIMS BBSR / Private ER)"]
-        P04["P-04 Jurisdictional Police SHO / IO\n(Khordha PS — eDAR App Sign-Off)"]
+        P04["P-04 Jurisdictional Police SHO / IO\n(Khordha PS - eDAR App Sign-Off)"]
     end
 
     CHAKADOLA[["CHAKADOLA (ଚକାଡୋଳା)\nGolden-Hour Trauma Orchestration,\nCapacitated TPL+Blood Router &\nPM-RAHAT Cryptographic Bridge"]]
@@ -77,7 +77,7 @@ flowchart TB
 
 ---
 
-## 3. C4 Level 2 — Container Architecture (Ports, Protocols & Runtime Split)
+## 3. C4 Level 2 - Container Architecture (Ports, Protocols & Runtime Split)
 
 Every service container maps **1:1** to the monorepo layout (`apps/*`, `crates/*`, `services/*`) and runs identically on **Google Cloud Run (`asia-south1` Mumbai)** in production and **`docker compose`** (`just demo`) locally.
 
@@ -141,7 +141,7 @@ flowchart LR
 
 ---
 
-## 4. C4 Level 3 — Component Diagrams
+## 4. C4 Level 3 - Component Diagrams
 
 ### 4.1 Rust Safety-Critical Hot-Path (`:8081` & `:8082`)
 
@@ -230,7 +230,7 @@ Where:
 
 ## 6. Core Operational Sequence Diagrams
 
-### 6.1 Flow 1 — Multi-Sensor Crash-to-Dispatch & `Rakshak` Mobilization (`<15 Seconds`, `F-01..F-04`, `F-09`)
+### 6.1 Flow 1 - Multi-Sensor Crash-to-Dispatch & `Rakshak` Mobilization (`<15 Seconds`, `F-01..F-04`, `F-09`)
 
 ```mermaid
 sequenceDiagram
@@ -263,7 +263,7 @@ sequenceDiagram
     RAK-->>ING: Tap "ON SCENE" (T+92s) -> Append T1_RAKSHAK_ARRIVED Merkle Leaf
 ```
 
-### 6.2 Flow 2 — Hallucination-Free Odia Voice ATLS Coach + Capacitated `TPL`/`e-RaktKosh` Routing with 8-Min Pit-Stop (`F-05`, `F-06`, `F-10`, `F-12`)
+### 6.2 Flow 2 - Hallucination-Free Odia Voice ATLS Coach + Capacitated `TPL`/`e-RaktKosh` Routing with 8-Min Pit-Stop (`F-05`, `F-06`, `F-10`, `F-12`)
 
 ```mermaid
 sequenceDiagram
@@ -290,7 +290,7 @@ sequenceDiagram
     ORCH->>AMB: Push Turn-by-Turn Pit-Stop + Definitive Route + API-15 ATCS 300m Green Wave
 ```
 
-### 6.3 Flow 3 — `<5-Minute` Cryptographic `eDAR ↔ NHA TMS 2.0` (`PM-RAHAT` ₹1.5L) Pre-Authorization (`F-07`)
+### 6.3 Flow 3 - `<5-Minute` Cryptographic `eDAR ↔ NHA TMS 2.0` (`PM-RAHAT` ₹1.5L) Pre-Authorization (`F-07`)
 
 ```mermaid
 sequenceDiagram
@@ -322,7 +322,7 @@ sequenceDiagram
     end
 ```
 
-### 6.4 Flow 4 — Zero-PII `Ed25519` Cryptographic `Rah-Veer` (₹25,000 Good Samaritan) Handshake (`F-08`, `ADR-0005`)
+### 6.4 Flow 4 - Zero-PII `Ed25519` Cryptographic `Rah-Veer` (₹25,000 Good Samaritan) Handshake (`F-08`, `ADR-0005`)
 
 ```mermaid
 sequenceDiagram
@@ -341,7 +341,7 @@ sequenceDiagram
     CRY->>CRY: Verify sig_B & sig_EMT + Geohash7 Proximity + Time Window\nCompute ephemeral_pubkey_hash = SHA-256(pk_B)
     CRY->>EDAR: Log ONLY ephemeral_pubkey_hash in eDAR Good Samaritan Field (Zero PII!)
     CRY-->>PWA: Signed GoodSamaritanPoAToken Receipt (E-10) stored locally on Bystander phone
-    Note over PWA,PFMS: 48 Hours Later — Hospital CMO certifies Major Trauma / Life Saved on TMS 2.0
+    Note over PWA,PFMS: 48 Hours Later - Hospital CMO certifies Major Trauma / Life Saved on TMS 2.0
     PWA->>CRY: API-13 POST /api/v1/rah-veer/verify-claim (Challenge-Response signed by sk_B)
     CRY-->>PFMS: Cryptographic Eligibility Attestation -> Direct ₹25,000 Rah-Veer DBT Settlement\n(Police Station NEVER receives bystander identity!)
 ```
@@ -377,10 +377,10 @@ stateDiagram-v2
 
 ## 8. Deployment Topology & Scalability (`ADR-0006`)
 
-### 8.1 Production Topology — Google Cloud `asia-south1` (Mumbai)
+### 8.1 Production Topology - Google Cloud `asia-south1` (Mumbai)
 - **100% Indian Sovereign Data Residency:** All compute, databases, object storage, and Vertex AI Gemini endpoints execute strictly inside `asia-south1` (Mumbai) with GCP Organization Policy `constraints/gcp.resourceLocations` locked to `in-locations` (`DPDP Act 2023` & `CERT-In` 180-day log mandate).
 - **Compute:** Cloud Run Gen2 services (`chakadola-ingestor` `min-instances=2`, `chakadola-router` `min-instances=1`, `agent-orchestrator` `min-instances=1`, `vision-moi` L4 GPU pool for cloud RTSP relay or Jetson Orin Nano `INT8` container at NHAI/OMC edge poles).
-- **Throughput Headroom:** Benchmarked via `oha` (`Rustyard 0.18.0`), a single 2-vCPU `chakadola-ingestor` instance sustains **`42,000` `AIS-140` `$PVT`/`$EPB` packets/sec** at `p99 = 1.64 ms`—sufficient to ingest **every commercial vehicle in Odisha (`~3.8 Lakh` active VLTD units at 10s heartbeat)** on `<2` instances.
+- **Throughput Headroom:** Benchmarked via `oha` (`Rustyard 0.18.0`), a single 2-vCPU `chakadola-ingestor` instance sustains **`42,000` `AIS-140` `$PVT`/`$EPB` packets/sec** at `p99 = 1.64 ms` - sufficient to ingest **every commercial vehicle in Odisha (`~3.8 Lakh` active VLTD units at 10s heartbeat)** on `<2` instances.
 
 ### 8.2 Hackathon / Judge Local Parity Topology (`just demo` / `docker compose up`)
 Per **CoERS Rule 03** (*"Everything shown in your video must run from your repository"*), `infra/docker/docker-compose.yml` runs the complete stack offline on a single laptop (`16 GB RAM`, CPU or optional CUDA GPU):

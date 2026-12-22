@@ -1,7 +1,7 @@
-# Contributor Covenant Code of Conduct — CHAKADOLA (`ଚକାଡୋଳା`)
+# Contributor Covenant Code of Conduct - CHAKADOLA (`ଚକାଡୋଳା`)
 
 ## Our Pledge
-We as members, contributors, clinical advisors, first-responder partners, and maintainers pledge to make participation in **CHAKADOLA** a harassment-free, dignified, and safety-first experience for everyone—regardless of age, disability, ethnicity, gender identity, language (Odia, Tamil, Hindi, English, or any regional dialect), socio-economic status, or level of technical experience.
+We as members, contributors, clinical advisors, first-responder partners, and maintainers pledge to make participation in **CHAKADOLA** a harassment-free, dignified, and safety-first experience for everyone - regardless of age, disability, ethnicity, gender identity, language (Odia, Tamil, Hindi, English, or any regional dialect), socio-economic status, or level of technical experience.
 
 ## Our Standards
 - **Life-Safety Integrity First:** Report failure modes (night glare, monsoon rain, rural 2G dropouts, clinical edge cases) with radical honesty (**CoERS Rule 02**). Never fabricate benchmarks or conceal safety regressions.

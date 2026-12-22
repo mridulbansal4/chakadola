@@ -74,7 +74,7 @@ function CardFooter({ className = "", children, ...rest }: HTMLAttributes<HTMLDi
 
 /**
  * Gemini Pro 24px tonal surface with HeroUI v3 compound slots (`Card.Header`, `Card.Title`,
- * `Card.Description`, `Card.Content`, `Card.Footer`). Never nest a Card inside a Card — use Divider or
+ * `Card.Description`, `Card.Content`, `Card.Footer`). Never nest a Card inside a Card - use Divider or
  * tonal `bg-chip` / `bg-surface-subtle` strips instead.
  */
 export const Card = Object.assign(CardRoot, {

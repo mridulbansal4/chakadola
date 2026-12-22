@@ -1,4 +1,4 @@
-# Master Feature Matrix, Dependency Graph & Feature Flags — CHAKADOLA (`ଚକାଡୋଳା`)
+# Master Feature Matrix, Dependency Graph & Feature Flags - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Owner: Systems Architecture & Product Engineering Lead · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](./PRD.md) · [USER_STORIES](./USER_STORIES.md) · [ROADMAP](./ROADMAP.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md) · [DEPLOYMENT](../05-ops/DEPLOYMENT.md)
 
@@ -64,7 +64,7 @@ flowchart TD
 
 ## 3. Runtime Feature Flags & Zero-Lock-In Resilience Switches
 
-To guarantee **100% deterministic local reproducibility (`CoERS Rule 03`)** when a judge runs `just demo` without GCP/Sarvam/Bhashini API keys—while enabling full live cloud AI during live demos and production pilots—CHAKADOLA uses clean environment-backed runtime feature flags evaluated per request without service restarts:
+To guarantee **100% deterministic local reproducibility (`CoERS Rule 03`)** when a judge runs `just demo` without GCP/Sarvam/Bhashini API keys - while enabling full live cloud AI during live demos and production pilots - CHAKADOLA uses clean environment-backed runtime feature flags evaluated per request without service restarts:
 
 | Flag Name (`.env`) | Default (`just demo` Local) | Live Cloud / Pilot Value | Controlled Feature(s) | Exact Fallback / Degraded Behavior When `false` (or When Upstream API Times Out `>2,200 ms`) |
 | :--- | :--- | :--- | :--- | :--- |

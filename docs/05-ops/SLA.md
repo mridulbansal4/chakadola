@@ -1,4 +1,4 @@
-# ENTERPRISE B2G & B2B SERVICE LEVEL AGREEMENT (SLA) — CHAKADOLA (`ଚକାଡୋଳା`)
+# ENTERPRISE B2G & B2B SERVICE LEVEL AGREEMENT (SLA) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal SRE, Legal Compliance & Government Partnerships Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PERFORMANCE](../03-engineering/PERFORMANCE.md) · [OBSERVABILITY](./OBSERVABILITY.md) · [RUNBOOK](./RUNBOOK.md) · [COST](./COST.md)
 
@@ -9,9 +9,9 @@
 This Service Level Agreement (**"SLA"**) governs production operation of **CHAKADOLA (`ଚକାଡୋଳା`)** hosted inside **Google Cloud Sovereign India Regions (`asia-south1` Mumbai Primary + `asia-south2` Delhi NCR Disaster Recovery)** across two contracting tracks:
 
 1. **Track B2G (Public Emergency & Highway Authorities):**
-   - **Ministry of Road Transport & Highways (`MoRTH`) / National Health Authority (`NHA` — `PM-RAHAT` `TMS 2.0`)**
+   - **Ministry of Road Transport & Highways (`MoRTH`) / National Health Authority (`NHA` - `PM-RAHAT` `TMS 2.0`)**
    - **Department of Health & Family Welfare & Department of Electronics & IT, Government of Odisha (`EMAS-108` Ambulance Operations & Empanelled `PM-RAHAT` Trauma Centres)**
-   - **State Transport Authority (`STA` Odisha — `AIS-140` VLTD Command & `Rakshak` Directorate) & State Police (`eDAR` / `CCTNS`)**
+   - **State Transport Authority (`STA` Odisha - `AIS-140` VLTD Command & `Rakshak` Directorate) & State Police (`eDAR` / `CCTNS`)**
 2. **Track B2B (Motor Third-Party Insurers & Highway Concessionaires):**
    - **General Insurance Council (`GI Council`) Member Motor TP Underwriters & NAFU (National Anti-Fraud Unit)** subscribing to RFC 6962 Merkle & `BSA 2023 Section 63` crash verification APIs (`API-14`).
    - **NHAI BOT/TOT Toll Concessionaires & OMC Fuel-Station Corridor Networks** operating edge `F-01` RTSP kinematics relays.

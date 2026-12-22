@@ -31,7 +31,7 @@ const EXISTING_MANDATES: readonly MandateRow[] = [
   {
     mandate: "Odisha AI Policy-2025",
     description:
-      "Res. 3227/E&IT PoC sandbox — ₹8.40L excl. GST, 96 km NH-16 pilot with startup IP lock",
+      "Res. 3227/E&IT PoC sandbox - ₹8.40L excl. GST, 96 km NH-16 pilot with startup IP lock",
     cta: "Open Odisha DPI",
     href: "/#odisha-dpi",
   },
@@ -140,7 +140,7 @@ const HOST_AND_PARTNER_LOGOS: readonly LogoItem[] = [
   { id: "odisha-gov", label: "Government of Odisha", src: "/logos/odisha-gov.svg", heightClass: "h-11" },
   { id: "emblem-india", label: "State Emblem of India", src: "/logos/emblem-of-india.svg", heightClass: "h-11" },
   { id: "iitm-coers", label: "IIT Madras CoERS & RBG Labs", src: "/logos/iitm-madras.svg", heightClass: "h-11" },
-  { id: "ocac", label: "OCAC — E&IT Dept., Odisha", src: "/logos/eit-ocac.webp", heightClass: "h-9" },
+  { id: "ocac", label: "OCAC - E&IT Dept., Odisha", src: "/logos/eit-ocac.webp", heightClass: "h-9" },
   { id: "morth", label: "Ministry of Road Transport and Highways", src: "/logos/morth-rahveer.svg", heightClass: "h-10" },
   { id: "odisha-police", label: "Odisha Police", src: "/logos/odisha-police.svg", heightClass: "h-11" },
   { id: "nhm", label: "National Health Mission (108 EMAS)", src: "/logos/nhm-108.png", heightClass: "h-10" },
@@ -163,7 +163,7 @@ export function OdishaAlignmentSection() {
 
   return (
     <div id="alignment" className="border-t border-hairline bg-canvas">
-      {/* Section A: Plugs into Odisha mandates that already exist — crisp 5-row ruled list */}
+      {/* Section A: Plugs into Odisha mandates that already exist - crisp 5-row ruled list */}
       <section
         id="mandates"
         aria-labelledby="mandates-heading"
@@ -190,13 +190,13 @@ export function OdishaAlignmentSection() {
                 <div className="font-display text-[19px] leading-[1.25] font-normal text-ink md:col-span-3">
                   {row.mandate}
                 </div>
-                <p className="m-0 text-[15px] leading-[1.55] text-ink-secondary md:col-span-6">
+                <p className="m-0 text-[15px] leading-[1.55] text-ink-2 md:col-span-6">
                   {row.description}
                 </p>
                 <div className="md:col-span-3 md:text-right">
                   <Link
                     href={row.href}
-                    className="inline-flex items-center gap-1.5 text-[14px] font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:text-vermilion"
+                    className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-3 text-[14px] font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:bg-chip hover:text-vermilion sm:min-h-[36px]"
                   >
                     <span>{row.cta}</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
@@ -250,7 +250,7 @@ export function OdishaAlignmentSection() {
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-subtle font-mono text-[12px] font-semibold text-ink-secondary"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-subtle font-mono text-[12px] font-semibold text-ink-2"
                       >
                         {person.initials}
                       </span>
@@ -268,13 +268,13 @@ export function OdishaAlignmentSection() {
               </div>
             </div>
 
-            {/* Row 2: Host Govt. & Partners — clean crisp logos, zero extra borders */}
+            {/* Row 2: Host Govt. & Partners - clean crisp logos, zero extra borders */}
             <div className="grid grid-cols-1 items-center gap-5 border-t border-hairline py-7 md:grid-cols-12">
               <div className="font-display text-[18px] font-normal text-ink md:col-span-3">
                 Host Govt. &amp; Partners
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-5 dark:rounded-[12px] dark:bg-white dark:px-4 dark:py-3 md:col-span-9">
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-5 dark:rounded-[12px] dark:bg-[var(--logo-sclera-hi)] dark:px-4 dark:py-3 md:col-span-9">
                 {HOST_AND_PARTNER_LOGOS.map((logo) => (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -300,7 +300,7 @@ export function OdishaAlignmentSection() {
                 {STATUTORY_RAILS.map((rail) => (
                   <span
                     key={rail}
-                    className="font-mono text-[12px] font-medium tracking-[0.01em] text-ink-secondary"
+                    className="font-mono text-[12px] font-medium tracking-[0.01em] text-ink-2"
                   >
                     {rail}
                   </span>
@@ -312,7 +312,7 @@ export function OdishaAlignmentSection() {
           <p className="mt-4 mb-0 text-[12px] leading-[1.6] text-ink-muted">
             Independent Theme 03 submission for IIT Madras CoERS &amp; RBG Labs Road Safety
             Hackathon 2027 (Unstop #1849206, PanIIT Odisha Summit 2027). Official portraits &amp;
-            emblems shown for institutional reference under GODL-India — no official endorsement
+            emblems shown for institutional reference under GODL-India - no official endorsement
             implied.
           </p>
         </div>

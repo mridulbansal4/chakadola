@@ -49,7 +49,7 @@ export function listen(
     return () => undefined;
   }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    onError?.('offline — cloud ASR paused; tap buttons');
+    onError?.('offline - cloud ASR paused; tap buttons');
     return () => undefined;
   }
   let active = true;

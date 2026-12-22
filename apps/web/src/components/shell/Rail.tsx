@@ -1,11 +1,11 @@
 "use client";
-import { ArrowUpRight, MapPin, PanelLeftClose, PanelLeftOpen, Smartphone, X } from "lucide-react";
+import { ArrowUpRight, Code2, Globe, MapPin, PanelLeftClose, PanelLeftOpen, Smartphone, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useLive } from "@/components/live/LiveProvider";
-import { pwaUrl } from "@/lib/config";
+import { pwaUrl, SUBMISSION_LINKS } from "@/lib/config";
 import { ChakadolaWordmark, EyeEmblem } from "./EyeEmblem";
 import { trapModalTabKey } from "./focus-trap";
 import { NAV_ITEMS } from "./nav";
@@ -139,6 +139,27 @@ function RailFooter({
         <p className="pl-6 text-xs leading-relaxed text-ink-muted whitespace-nowrap">
           NIC NTP synced · Zero-PII
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 px-1">
+        <a
+          href={SUBMISSION_LINKS.liveWebApp}
+          target="_blank"
+          rel="noreferrer"
+          className="press inline-flex h-7 items-center gap-1 rounded-pill bg-chip px-2.5 text-[11.5px] font-medium text-ink hover:bg-surface-subtle hover:text-ink-black"
+        >
+          <Globe size={12} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+          <span>duckdns</span>
+        </a>
+        <a
+          href={SUBMISSION_LINKS.card02GithubRepo}
+          target="_blank"
+          rel="noreferrer"
+          className="press inline-flex h-7 items-center gap-1 rounded-pill bg-chip px-2.5 text-[11.5px] font-medium text-ink hover:bg-surface-subtle hover:text-ink-black"
+        >
+          <Code2 size={12} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+          <span>GitHub</span>
+        </a>
       </div>
 
       <a

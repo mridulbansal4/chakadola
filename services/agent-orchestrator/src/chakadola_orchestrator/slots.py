@@ -14,7 +14,7 @@ from .lexicon import GUARD_LEXICON, INJECTION_PATTERNS, NO_TOKENS, NODE_RULES, Y
 log = logging.getLogger(__name__)
 Answer = Literal["YES", "NO", "REPEAT"]
 _LATIN = re.compile(r"[a-z]")
-_TOKEN_SPLIT = re.compile(r"[\s,.!?।॥;:\"'()\[\]{}\-–—/\\|…]+")
+_TOKEN_SPLIT = re.compile(r"[\s,.!?।॥;:\"'()\[\]{}\-– - /\\|…]+")
 _INJECTION_RE = re.compile("|".join(INJECTION_PATTERNS), re.IGNORECASE)
 
 

@@ -88,7 +88,7 @@ fn parse_event_type(raw: &str) -> Result<LedgerEventType, AppError> {
     })
 }
 
-/// `POST /internal/merkle/rehydrate` — idempotently replay pre-hashed E-12 leaves from PostGIS
+/// `POST /internal/merkle/rehydrate` - idempotently replay pre-hashed E-12 leaves from PostGIS
 /// into the in-memory RFC 6962 ledger after a router container restart, preserving exact roots.
 pub async fn rehydrate(
     State(state): State<AppState>,

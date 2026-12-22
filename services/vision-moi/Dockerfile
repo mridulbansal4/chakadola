@@ -1,4 +1,4 @@
-# CHAKADOLA vision-moi (:8083) — YOLO11n + M-02b DashcamCrashNet ONNX + M-03 1D-TCN + DPDP Sec 7(f) RAM redaction.
+# CHAKADOLA vision-moi (:8083) - YOLO11n + M-02b DashcamCrashNet ONNX + M-03 1D-TCN + DPDP Sec 7(f) RAM redaction.
 # Build from the REPO ROOT:
 #   docker build -f services/vision-moi/Dockerfile -t chakadola/vision-moi .
 # Runtime image has NO torch (training lives in the optional `train` group, never installed here).

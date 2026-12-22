@@ -485,7 +485,7 @@ export function BenchmarksView() {
       title: "Tier-1 64-WAV ATLS bank (< 18 ms)",
       figure: "< 18 ms",
       ceilingMs: 18.0,
-      sub: "64 offline 8 kHz WAVs (4.70 MB) · 0% LLM advice",
+      sub: "64 offline 8 kHz WAVs (4.89 MB) · 0% LLM advice",
       liveStatus: health.atlsPrompts !== null ? `${health.atlsPrompts} prompts` : null,
       icon: <Volume2 {...ICON} className="shrink-0 text-ink-icon" />,
     },
@@ -558,7 +558,7 @@ export function BenchmarksView() {
           <span className="inline-flex items-center gap-2.5">
             <FlaskConical {...ICON} className="shrink-0 text-ink-icon" />
             <span>
-              CoERS Rule 02 uninflated dashcam &amp; IMU telemetry —{" "}
+              CoERS Rule 02 uninflated dashcam &amp; IMU telemetry  - {" "}
               {table?.source
                 ? `${table.source.replace(/_/g, " ")}${table.license ? ` (${table.license})` : ""} · zero client-side inflation`
                 : table?.synthetic === true
@@ -649,7 +649,7 @@ export function BenchmarksView() {
                   Overall 5-fold OOF{overallOof.n_clips !== null ? ` (N=${overallOof.n_clips})` : ""}
                 </div>
                 <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
-                  {overallOof.recall !== null ? formatPct(overallOof.recall) : "—"} recall
+                  {overallOof.recall !== null ? formatPct(overallOof.recall) : "-"} recall
                   {overallOof.tp !== null && overallOof.n_crash !== null ? (
                     <span className="ml-1.5 text-xs font-normal text-ink-2">
                       ({overallOof.tp}/{overallOof.n_crash})
@@ -661,7 +661,7 @@ export function BenchmarksView() {
               <div className="sm:px-4">
                 <div className="text-ink-muted">False-positive rate &amp; precision</div>
                 <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
-                  {overallOof.fpr !== null ? formatPct(overallOof.fpr) : "—"} FPR
+                  {overallOof.fpr !== null ? formatPct(overallOof.fpr) : "-"} FPR
                   {overallOof.fp !== null && overallOof.n_non_crash !== null ? (
                     <span className="ml-1.5 text-xs font-normal text-ink-2">
                       ({overallOof.fp}/{overallOof.n_non_crash})
@@ -678,7 +678,7 @@ export function BenchmarksView() {
               <div className="sm:px-4">
                 <div className="text-ink-muted">Discrimination &amp; threshold-free AUC</div>
                 <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
-                  ROC-AUC {overallOof.roc_auc !== null ? overallOof.roc_auc.toFixed(3) : "—"}
+                  ROC-AUC {overallOof.roc_auc !== null ? overallOof.roc_auc.toFixed(3) : "-"}
                   {overallOof.pr_auc !== null ? (
                     <span className="ml-1.5 text-xs font-normal text-ink-muted">
                       · PR-AUC {overallOof.pr_auc.toFixed(3)}
@@ -692,7 +692,7 @@ export function BenchmarksView() {
                 <div className="mt-1 font-mono text-base font-semibold tabular text-ink">
                   {overallOof.tp !== null && overallOof.fn !== null && overallOof.fp !== null && overallOof.tn !== null
                     ? `${overallOof.tp} / ${overallOof.fn} / ${overallOof.fp} / ${overallOof.tn}`
-                    : "—"}
+                    : "-"}
                 </div>
               </div>
             </div>
@@ -756,16 +756,16 @@ export function BenchmarksView() {
                           </div>
                         </div>
                       ) : (
-                        <span className="text-xs text-ink-muted">—</span>
+                        <span className="text-xs text-ink-muted">-</span>
                       )}
                     </td>
 
                     <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
-                      {overallOof.precision !== null ? formatPct(overallOof.precision) : "—"}
+                      {overallOof.precision !== null ? formatPct(overallOof.precision) : "-"}
                     </td>
 
                     <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
-                      {overallOof.fpr !== null ? formatPct(overallOof.fpr) : "—"}
+                      {overallOof.fpr !== null ? formatPct(overallOof.fpr) : "-"}
                     </td>
 
                     <td className="py-4 pr-3 font-mono text-xs tabular whitespace-nowrap text-ink-2">
@@ -775,7 +775,7 @@ export function BenchmarksView() {
                           {overallOof.fp} / {overallOof.tn}
                         </span>
                       ) : (
-                        "—"
+                        "-"
                       )}
                     </td>
 
@@ -895,11 +895,11 @@ export function BenchmarksView() {
                       </td>
 
                       <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
-                        {precision !== undefined ? formatPct(precision) : <span className="text-ink-muted">—</span>}
+                        {precision !== undefined ? formatPct(precision) : <span className="text-ink-muted">-</span>}
                       </td>
 
                       <td className="py-4 pr-3 font-mono tabular whitespace-nowrap text-ink">
-                        {fpr !== undefined ? formatPct(fpr) : <span className="text-ink-muted">—</span>}
+                        {fpr !== undefined ? formatPct(fpr) : <span className="text-ink-muted">-</span>}
                       </td>
 
                       <td className="py-4 pr-3 font-mono text-xs tabular whitespace-nowrap text-ink-2">
@@ -912,7 +912,7 @@ export function BenchmarksView() {
                         ) : extra?.nClips === 0 ? (
                           <span className="text-ink-muted">n=0</span>
                         ) : (
-                          <span className="text-ink-muted">—</span>
+                          <span className="text-ink-muted">-</span>
                         )}
                       </td>
 

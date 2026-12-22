@@ -860,7 +860,7 @@ export function SurvivalStagingTab({ inspectedMoi = null }: SurvivalStagingTabPr
                 />
               ) : null}
 
-              {/* Top Hotspot Callouts (sorted along chainage on 4 disjoint Y bands — zero label collision) */}
+              {/* Top Hotspot Callouts (sorted along chainage on 4 disjoint Y bands - zero label collision) */}
               {[...stagingData.hotspots.slice(0, 4)]
                 .sort((a, b) => a.km - b.km)
                 .map((hs, idx) => {

@@ -1,4 +1,4 @@
-# GIT WORKFLOW & SUBMISSION PACKAGING — CHAKADOLA (`ଚକାଡୋଳା`)
+# GIT WORKFLOW & SUBMISSION PACKAGING - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Release Engineering & DevEx Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [CODING_STANDARDS](./CODING_STANDARDS.md) · [TESTING](./TESTING.md) · [CICD](../05-ops/CICD.md) · [HACKATHON_PLAN](../00-overview/HACKATHON_PLAN.md)
 
@@ -63,17 +63,17 @@ Every commit header conforms to **`<type>(<scope>): <imperative summary> [<Featu
 
 ### Good vs. Rejected Examples
 ```text
-# GOOD — Surgical, traceable to PROJECT_BRIEF IDs, explains clinical/statutory why
+# GOOD - Surgical, traceable to PROJECT_BRIEF IDs, explains clinical/statutory why
 feat(router): enforce 8-min airway stabilize-and-roll pit-stop rule [F-06, R-02]
 
 When airway_status == OBSTRUCTED and optimal TPL Level-1 ETA > 20m,
 evaluate corridor PM-RAHAT CHCs within <=12m ETA and <=9m total detour
 before committing single-leg bypass. Verified via proptest (10,000 cases).
 
-# GOOD — Latency quantified with oha / cargo nextest
+# GOOD - Latency quantified with oha / cargo nextest
 perf(crypto): compile BSA Sec 63 Part A/B PDF via embedded typst in 31ms [F-09]
 
-# REJECTED — Vague, untracked, non-atomic
+# REJECTED - Vague, untracked, non-atomic
 update backend and fix ui stuff
 ```
 

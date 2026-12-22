@@ -1,6 +1,6 @@
 /**
  * SPDX-License-Identifier: CERN-OHL-P-2.0
- * CHAKADOLA (ଚକାଡୋଳା) — F-16 Kavach-Tag Embedded Crash Beacon Firmware (C++17)
+ * CHAKADOLA (ଚକାଡୋଳା) - F-16 Kavach-Tag Embedded Crash Beacon Firmware (C++17)
  *
  * Target MCU: Espressif ESP32-C3-MINI-1-N4 (160 MHz RISC-V, DIO Flash Mode)
  * Sensors:    STMicroelectronics LSM6DS3TR-C (50 Hz 6-axis IMU) + TDK INMP441 (I2S MEMS Mic)

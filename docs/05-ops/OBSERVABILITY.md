@@ -1,4 +1,4 @@
-# END-TO-END OBSERVABILITY, PII REDACTION & CERT-IN TELEMETRY — CHAKADOLA (`ଚକାଡୋଳା`)
+# END-TO-END OBSERVABILITY, PII REDACTION & CERT-IN TELEMETRY - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Observability, Clinical Telemetry & CERT-In Compliance Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PERFORMANCE](../03-engineering/PERFORMANCE.md) · [INFRASTRUCTURE](./INFRASTRUCTURE.md) · [RUNBOOK](./RUNBOOK.md) · [SLA](./SLA.md)
 
@@ -6,7 +6,7 @@
 
 ## 1. Golden-Hour Observability Architecture
 
-In **CHAKADOLA (`ଚକାଡୋଳା`)**, observability measures **both millisecond machine health AND real-world clinical survival outcomes** (`T0` crash impact → `T1` `Rakshak` mobilization → `T2` `108` dispatch to CT+Blood-verified `TPL` hospital → `T3` `<5-min` `PM-RAHAT` `eDAR` verification). Every microservice emits correlated **W3C `traceparent` (`00-<trace_id>-<span_id>-01`)** spans across Rust, Python, and Edge PWA boundaries into **Google Cloud Trace, Cloud Monitoring, and Cloud Logging (`asia-south1` Mumbai)**—or a local `OpenTelemetry Collector + Grafana/Tempo/Prometheus` profile when running `docker compose --profile observability up`.
+In **CHAKADOLA (`ଚକାଡୋଳା`)**, observability measures **both millisecond machine health AND real-world clinical survival outcomes** (`T0` crash impact → `T1` `Rakshak` mobilization → `T2` `108` dispatch to CT+Blood-verified `TPL` hospital → `T3` `<5-min` `PM-RAHAT` `eDAR` verification). Every microservice emits correlated **W3C `traceparent` (`00-<trace_id>-<span_id>-01`)** spans across Rust, Python, and Edge PWA boundaries into **Google Cloud Trace, Cloud Monitoring, and Cloud Logging (`asia-south1` Mumbai)** - or a local `OpenTelemetry Collector + Grafana/Tempo/Prometheus` profile when running `docker compose --profile observability up`.
 
 ```mermaid
 flowchart LR
@@ -87,7 +87,7 @@ Provisioned via Terraform (`google_monitoring_dashboard`) in Cloud Monitoring:
 ### Dashboard 1: Life-Safety Machine Critical Path (NOC / SRE View)
 1. **Sensor-to-Dispatch Critical Path (`p50 / p95 / p99`):** End-to-end latency from `API-01/02/03` packet arrival to `E-08` route lock + `API-18` SSE push (Target: **`p99 < 50 ms`** machine time; **`< 500 ms`** incl. WAN RTT).
 2. **`AIS-140` Ingestion Throughput & Reject Rate:** Live `req/s`, CRC failure rate (`> 1%` flags malformed VLT firmware), and `150m × 90s` multi-sensor deduplication merge ratio.
-3. **2G-SMS (`CHK1:`) vs. HTTPS Trigger Split:** Real-time heatmap of NH-16 chainage segments falling back to `160-byte` GSM SMS—auto-identifies rural telecom dead zones along Tangi–Balugaon.
+3. **2G-SMS (`CHK1:`) vs. HTTPS Trigger Split:** Real-time heatmap of NH-16 chainage segments falling back to `160-byte` GSM SMS - auto-identifies rural telecom dead zones along Tangi–Balugaon.
 4. **Cloud Run Warm Instance & PostGIS Pool Saturation:** Verifies `min_instances >= 1` active on `chakadola-ingestor` & `chakadola-router` and SQL pool utilization `< 70%`.
 
 ### Dashboard 2: Clinical Survival & `PM-RAHAT` Statutory SLA View (Health Dept / `EMAS-108` Director View)

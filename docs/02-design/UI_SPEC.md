@@ -1,4 +1,4 @@
-# UI SPECIFICATION — CHAKADOLA (`ଚକାଡୋଳା`)
+# UI SPECIFICATION - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Competition: IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027 (Unstop `#1849206`, Theme 03) · Owner: Principal Design Systems & Indic UX Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [DESIGN.md](../../DESIGN.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [DESIGN_SYSTEM](./DESIGN_SYSTEM.md) · [ACCESSIBILITY](./ACCESSIBILITY.md) · [LOCALIZATION](./LOCALIZATION.md) · [API_SPEC](../03-engineering/API_SPEC.md) · [FRONTEND](../03-engineering/FRONTEND.md)
 
@@ -6,7 +6,7 @@
 
 ## 1. Global Application Topology & Routing Matrix
 
-CHAKADOLA ships two tightly synchronized, 100% repo-runnable web applications (**CoERS Rule 03** — `just demo` boots all 7 screens locally with zero external Figma/mock dependencies):
+CHAKADOLA ships two tightly synchronized, 100% repo-runnable web applications (**CoERS Rule 03** - `just demo` boots all 7 screens locally with zero external Figma/mock dependencies):
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
 
 ---
 
-## 2. Screen 1 — Unified Golden-Hour Command Shell (`/command`)
+## 2. Screen 1 - Unified Golden-Hour Command Shell (`/command`)
 
 ### 2.1 Operational Purpose & Feature Binding
 - **Purpose:** Single-screen cyber-physical nerve center fusing roadside RTSP crash kinematics (`F-01`), `AIS-140` `$EPB` vehicle packets (`F-02`), `Rakshak` mobilization (`F-04`), survival-optimal `CoERS TPL` + `e-RaktKosh` routing (`F-06`), and `ADK 2.17.1` multimodal co-pilot commands (`F-11`).
@@ -105,7 +105,7 @@ flowchart TD
 
 ---
 
-## 3. Screen 2 — `Rakshak` & Bystander Bloody-Hand Platinum-10 Mobile PWA (`/i/:incidentId`)
+## 3. Screen 2 - `Rakshak` & Bystander Bloody-Hand Platinum-10 Mobile PWA (`/i/:incidentId`)
 
 ### 3.1 Operational Purpose & Feature Binding
 - **Purpose:** Zero-install, zero-login mobile PWA (`apps/rakshak-pwa`) opened in `<1.2s` from a `Rakshak` alert or roadside QR/SOS (`F-03`, `F-04`). Delivers deterministic, zero-hallucination ATLS voice coaching (`F-05`, `R-01`) via big **`64×64px+` bloody-hand pills** and mints an offline **Zero-PII `Ed25519` `Rah-Veer` ₹25,000 Proof-of-Assistance QR** (`F-08`).
@@ -156,10 +156,10 @@ flowchart TD
     - `StepProgressDots` (`4` segments, active `--accent-indigo`)
     - `HighContrastMedicalSVG` (`w-28 h-28 mx-auto stroke-[2px]`)
     - `DualScriptClinicalInstruction` (`text-[22px] font-semibold leading-[1.70]` in Odia/Tamil/Hindi + `15px` secondary English)
-    - `HandsFreeVoiceWaveformPill` (`rounded-pill bg-gemini-sky text-black px-4 py-2 flex items-center gap-2` — listens for spoken *"Haan / Naa / Aama / Illai / Yes / No"*)
+    - `HandsFreeVoiceWaveformPill` (`rounded-pill bg-gemini-sky text-black px-4 py-2 flex items-center gap-2` - listens for spoken *"Haan / Naa / Aama / Illai / Yes / No"*)
   - `BloodyHandActionGrid` (`grid grid-cols-2 gap-4 pt-2`)
-    - `BloodyHandTriagePill` (`C-05` · `min-h-[68px] rounded-pill bg-p1 text-white text-lg font-semibold active:scale-[0.97]`) — *"ହଁ / Yes"*
-    - `BloodyHandTriagePill` (`C-05` · `min-h-[68px] rounded-pill bg-action text-white text-lg font-semibold active:scale-[0.97]`) — *"ନା / No"*
+    - `BloodyHandTriagePill` (`C-05` · `min-h-[68px] rounded-pill bg-p1 text-white text-lg font-semibold active:scale-[0.97]`) - *"ହଁ / Yes"*
+    - `BloodyHandTriagePill` (`C-05` · `min-h-[68px] rounded-pill bg-action text-white text-lg font-semibold active:scale-[0.97]`) - *"ନା / No"*
     - `RepeatAudioPill` (`col-span-2 min-h-[64px] rounded-pill bg-surface-chip border border-hairline text-ink font-medium`)
     - `Direct108CallPill` (`min-h-[64px] rounded-pill border border-p1 text-p1 font-semibold` -> `tel:108`)
     - `ZeroPIIRahVeerQRTrigger` (`min-h-[64px] rounded-pill bg-[var(--state-rahat-surface)] text-[var(--state-rahat-ink)] font-semibold` -> opens `C-13`)
@@ -167,8 +167,8 @@ flowchart TD
 ### 3.4 All 5 Runtime States
 1. **`Empty` (`Pre-Crash Standby / Rakshak Home`):** Displays a single calm screen with two `68px` pills: *"Report highway crash now"* (`#DC2626`) and *"Test offline Odia/Tamil voice pack (7.4 MB Ready)"*, plus local `IMU+Acoustic` crash-guard status (`F-03`, including the **15-second `105 dB` cancel slider** if a hard bump triggers `M-03`).
 2. **`Loading/Streaming` (`Voice Slot Capture`):** Outbound ATLS instruction plays **instantly in `<18 ms`** from Workbox-cached Opus audio (`Tier 1`, zero spinner!). While capturing spoken reply via `Sarvam Saaras v3` / `Bhashini` (`Tier 2`), the Sky-Blue waveform pill pulses smoothly without blocking the `Yes / No` touch buttons.
-3. **`Offline/2G-SMS` (`Rural NH-16 Dead Zone — R-07`):** `Offline2GSMSBanner` (`C-18`) pins at top: *"No 4G data · Offline voice coach active · Tap to send 1-tap 2G SMS to 112"*. Tapping launches pre-encoded `sms:112?body=CHAKADOLA:P1:20.0842,85.6148:BLEED:H8F3A` (`148 bytes`) while local `IndicConformer-600M` / touch buttons complete all 4 ATLS steps and generate the offline `Ed25519` QR (`tweetnacl`).
-4. **`Error/Fallback` (`Noisy Highway Truck Horn / Unclear Speech`):** After `3.5s` of low-SNR audio (`SNR < 4 dB`), voice capture gracefully yields without nagging: *"Highway noise is loud—tap the big Yes or No button below with your knuckle or thumb."*
+3. **`Offline/2G-SMS` (`Rural NH-16 Dead Zone - R-07`):** `Offline2GSMSBanner` (`C-18`) pins at top: *"No 4G data · Offline voice coach active · Tap to send 1-tap 2G SMS to 112"*. Tapping launches pre-encoded `sms:112?body=CHAKADOLA:P1:20.0842,85.6148:BLEED:H8F3A` (`148 bytes`) while local `IndicConformer-600M` / touch buttons complete all 4 ATLS steps and generate the offline `Ed25519` QR (`tweetnacl`).
+4. **`Error/Fallback` (`Noisy Highway Truck Horn / Unclear Speech`):** After `3.5s` of low-SNR audio (`SNR < 4 dB`), voice capture gracefully yields without nagging: *"Highway noise is loud - tap the big Yes or No button below with your knuckle or thumb."*
 5. **`Success/Merkle-Sealed` (`108 EMT Arrived & Scanned QR`):** Transitions to `ZeroPIIEd25519QRCard` (`C-13`) confirmed in `--state-rahat-sealed`: *"Handover signed by 108-OD02-14 · Token `#poa_94c1...e204` saved to your phone · Zero name/phone given to police · Eligible for ₹25,000 Rah-Veer DBT."*
 
 ### 3.5 Locked UI Copy & Analytics Events
@@ -176,21 +176,21 @@ flowchart TD
   - *Step 1 (Airway/Response):* `"ଆହତ ବ୍ୟକ୍ତି କଥା କହୁଛନ୍ତି କିମ୍ବା ନିଶ୍ୱାସ ନେଉଛନ୍ତି କି? / Is the person speaking or breathing normally?"`
   - *Step 2 (Hemorrhage):* `"ରକ୍ତ ଜୋରରେ ବାହାରୁଛି କି? ସଫା କପଡ଼ାରେ ଜୋରରେ ଚାପି ଧରନ୍ତୁ। / Is blood spurting? Press a clean cloth firmly. Do NOT remove helmet."`
   - *Step 3 (Neurological / GCS Proxy):* `"ଆଖି ଖୋଲୁଛନ୍ତି କିମ୍ବା ହାତ ହଲାଉଛନ୍ତି କି? / Are they opening eyes or moving hands when called?"`
-  - *Step 4 (Entrapment / Fire — VEERA Trigger):* `"ଗାଡ଼ି ଭିତରେ ଫସି ରହିଛନ୍ତି କିମ୍ବା ଧୂଆଁ ବାହାରୁଛି କି? / Are they trapped inside metal or is there smoke?"`
-- **Analytics Events Fired (Zero PII — Ephemeral Session Hash Only):**
+  - *Step 4 (Entrapment / Fire - VEERA Trigger):* `"ଗାଡ଼ି ଭିତରେ ଫସି ରହିଛନ୍ତି କିମ୍ବା ଧୂଆଁ ବାହାରୁଛି କି? / Are they trapped inside metal or is there smoke?"`
+- **Analytics Events Fired (Zero PII - Ephemeral Session Hash Only):**
   - `rakshak.session_opened` `{ incident_id, lang: "or" | "ta" | "hi" | "en", network_tier: "4g" | "2g_sms" | "offline" }`
   - `rakshak.atls_step_completed` `{ incident_id, step_index, input_method: "voice" | "touch", step_duration_ms }`
   - `rakshak.poa_qr_countersigned` `{ incident_id, emt_unit_id, zero_pii_verified: true }`
 
 ---
 
-## 4. Screen 3 — `108` Ambulance Cab Turn-by-Turn `TPL` Router & `8-Min Stabilize-and-Roll` Navigator (`/cab/:unitId`)
+## 4. Screen 3 - `108` Ambulance Cab Turn-by-Turn `TPL` Router & `8-Min Stabilize-and-Roll` Navigator (`/cab/:unitId`)
 
 ### 4.1 Operational Purpose & Feature Binding
 - **Purpose:** Rugged cab tablet UI (`#0B0D12` **Night-Command Mode default**) guiding `108 EMAS` pilot `Santosh Nayak` (`P-02`) past unequipped Euclidean traps (`1.9%` readiness breakdown) directly to the survival-maximizing `CoERS TPL` + `e-RaktKosh` trauma bay (`F-06`), enforcing the **Two-Tier "8-Min Airway Stabilize-and-Roll" Pit-Stop rule (`R-02`)** when definitive neurosurgery is `>30m` away, and triggering `300m` `ATCS` traffic-signal green waves (`F-12`).
 - **Entities & APIs:** `E-07` (`AmbulanceUnit`), `E-08` (`RoutingDecision`), `E-14` (`GreenCorridorSignalLease`) · `API-05`, `API-08`, `API-12`, `API-15`.
 
-### 4.2 ASCII Layout Wireframe (`1024 × 600` Cab Tablet Landscape — `#0B0D12` Night-Command)
+### 4.2 ASCII Layout Wireframe (`1024 × 600` Cab Tablet Landscape - `#0B0D12` Night-Command)
 
 ```text
 +--------------------------------------------------------------------------------------------------+
@@ -225,14 +225,14 @@ flowchart TD
     - `PitStopStabilizeBanner` (`C-10` · `rounded-bento border-[1.5px] border-[var(--state-p2-urgent)] bg-[var(--state-p2-surface)] p-3.5`)
     - `DefinitiveTargetTPLCard` (`C-08` + `C-09` · `rounded-bento border border-hairline bg-surface p-4`)
     - `CabGloveActionRow` (`grid grid-cols-2 gap-3`)
-      - `FluidPillButton` (`C-01` · `min-h-[60px] rounded-pill bg-gemini-sky text-black font-semibold`) — *"Arrived at bay"*
-      - `FluidPillButton` (`C-01` · `min-h-[60px] rounded-pill bg-surface-chip text-ink font-medium`) — *"Scan Rah-Veer QR"*
+      - `FluidPillButton` (`C-01` · `min-h-[60px] rounded-pill bg-gemini-sky text-black font-semibold`) - *"Arrived at bay"*
+      - `FluidPillButton` (`C-01` · `min-h-[60px] rounded-pill bg-surface-chip text-ink font-medium`) - *"Scan Rah-Veer QR"*
 
 ### 4.4 All 5 Runtime States
 1. **`Empty` (`Patrol / Standby at Base Point`):** Displays dark low-glare NH-16 blackspot standby map (`Tangi–Khordha Toll Plaza`), `AIS-140` VLT heartbeat green pill, and pre-cached `OSRM` corridor tile verification.
 2. **`Loading/Streaming` (`Dynamic Diversion Re-Solve <4 ms`):** If target hospital toggles `CT Down` mid-transit (`API-07`), a crisp non-blocking amber banner chimes once: *"Khordha CT went offline · Re-routed in 3.2 ms to AIIMS Trauma Bay 2 (+6 min, CT & O-Neg verified)."*
 3. **`Offline/2G-SMS` (`Highway Corridor Handoff Blackout`):** Continues turn-by-turn dead-reckoning over local cached Odisha `PMTiles` + onboard `OSRM` subgraph; queues `EMT Arrival` and `Ed25519` bystander `PoA` signature in IndexedDB to burst-sync on reconnection.
-4. **`Error/Fallback` (`ATCS Municipal PLC Unreachable — R-09`):** `ATCSGreenCorridorHUD` shifts cleanly to neutral slate: *"Junction ATCS manual mode · Standard siren caution at Rasulgarh intersection"* (never assumes green light without hardware lease confirmation!).
+4. **`Error/Fallback` (`ATCS Municipal PLC Unreachable - R-09`):** `ATCSGreenCorridorHUD` shifts cleanly to neutral slate: *"Junction ATCS manual mode · Standard siren caution at Rasulgarh intersection"* (never assumes green light without hardware lease confirmation!).
 5. **`Success/Merkle-Sealed` (`Trauma Bay Handover Complete`):** Tapping *"Complete ER Handover"* appends `Leaf T3` to the `RFC 6962` Merkle chain (`E-12`) and unlocks unit back to green availability.
 
 ### 4.5 Locked UI Copy & Analytics Events
@@ -244,7 +244,7 @@ flowchart TD
 
 ---
 
-## 5. Screen 4 — Hospital ER Trauma Desk & 1-Tap Shift `TPL` Heartbeat Console (`/er/:hfrId`)
+## 5. Screen 4 - Hospital ER Trauma Desk & 1-Tap Shift `TPL` Heartbeat Console (`/er/:hfrId`)
 
 ### 5.1 Operational Purpose & Feature Binding
 - **Purpose:** Eliminates unannounced polytrauma arrivals and stale hospital portals (`R-03`) for CMO `Dr. Ipsita Mohanty` (`P-03`). Displays 15-minute-ahead kinematic `MOI` + ATLS pre-arrival brief (`F-10`), places a 30-minute soft-lock on Trauma Bay + `e-RaktKosh` `O-Negative` units (`F-06`), shows live **`PM-RAHAT` ₹1,50,000 pre-auth countdown (`F-07`)** so private hospitals never refuse care out of timeout fear, and provides a **1-tap 8-hour shift `TPL` capability toggle (`API-07`)**.
@@ -283,7 +283,7 @@ flowchart TD
       - `ShiftHeartbeatToggleStrip` (`C-15` · `rounded-pill bg-surface-subtle p-1 border border-hairline flex gap-1`)
     - `IncomingPreAlertHeroCard` (`HairlineBentoCard` `C-04` · `rounded-showcase border border-hairline bg-surface p-6 space-y-5`)
       - `ETACountdownBanner` (`flex items-center justify-between` + `font-telemetry text-3xl tabular-nums text-p1`)
-      - `FourQuadrantClinicalGrid` (`grid grid-cols-1 md:grid-cols-2 gap-4` — flat hairline wells, zero nested shadows!)
+      - `FourQuadrantClinicalGrid` (`grid grid-cols-1 md:grid-cols-2 gap-4` - flat hairline wells, zero nested shadows!)
         - `KinematicMOIBriefWell` (`bg-surface-subtle rounded-bento p-4`)
         - `FieldATLSReadoutWell` (`bg-surface-subtle rounded-bento p-4`)
         - `BloodAndOTChecklistWell` (`bg-surface-subtle rounded-bento p-4` + `ERaktKoshBloodBadge` `C-09`)
@@ -291,7 +291,7 @@ flowchart TD
       - `ERCommitActionRow` (`flex items-center gap-3 pt-2`)
 
 ### 5.4 All 5 Runtime States
-1. **`Empty` (`Quiet Shift — Zero Inbound Ambulances`):** Displays calm readiness summary: *"All trauma bays clear · Shift TPL heartbeat verified at 06:00 IST · 4u O-Negative synced via e-RaktKosh UHI."*
+1. **`Empty` (`Quiet Shift - Zero Inbound Ambulances`):** Displays calm readiness summary: *"All trauma bays clear · Shift TPL heartbeat verified at 06:00 IST · 4u O-Negative synced via e-RaktKosh UHI."*
 2. **`Loading/Streaming` (`T0+12s Pre-Alert Streaming`):** Kinematics quadrant renders immediately from Rust router (`<4 ms`), while `Gemini 2.5 Flash` (`M-04`) streams the structured 3-bullet clinical pre-arrival synthesis (`Streaming MOI brief...`) and `Rakshak` ATLS voice answers populate live via SSE (`API-18`).
 3. **`Offline/2G-SMS` (`Hospital ISP Fiber Cut`):** Automatically falls back to **1-tap SMS/WhatsApp shift webhook mode** and displays cached incoming ETA from last SSE frame with amber stale-timer (`Last packet 48s ago · Automated PSTN voice call triggered to ER trauma phone`).
 4. **`Error/Fallback` (`Emergency CT Breakdown / Diversion Clicked`):** Clicking `( CT Down )` or `( Log Emergency Diversion )` opens an instant 1-tap statutory reason pill (`CT tube fault`, `OT occupied with prior code`, `0u O-Neg`), SHA-256 logs the diversion (`R-03` anti-dumping audit), and triggers `chakadola-router` to divert in-flight `108` units in `<4 ms`.
@@ -305,10 +305,10 @@ flowchart TD
 
 ---
 
-## 6. Screen 5 — Police SHO 90-Second 1-Tap `eDAR ↔ PM-RAHAT` Cryptographic Verification Drawer (`/sho/verify/:caseId`)
+## 6. Screen 5 - Police SHO 90-Second 1-Tap `eDAR ↔ PM-RAHAT` Cryptographic Verification Drawer (`/sho/verify/:caseId`)
 
 ### 6.1 Operational Purpose & Feature Binding
-- **Purpose:** Directly kills **Breakdown 2 — India's `19.3%` `PM-RAHAT` ₹1,50,000 cashless police-timeout cliff** (`4,332 / 22,481` victims stripped of coverage per Lok Sabha `AU3077`; Odisha Oct 2026 DGP escalation). Gives overloaded SHO `Inspector R. K. Patra` (`P-04`) a pre-assembled, fraud-proof multi-sensor cryptographic dossier (`≥2` orthogonal physical proofs, `R-05`) and `VAHAN` `MVAF` insurance bucket so he can issue a legally valid **`eDAR Victim ID` in `<90 seconds` with 1 tap** (`F-07`, `S.O. 2489(E)` Clauses `6.3, 6.8, 7.9`).
+- **Purpose:** Directly kills **Breakdown 2 - India's `19.3%` `PM-RAHAT` ₹1,50,000 cashless police-timeout cliff** (`4,332 / 22,481` victims stripped of coverage per Lok Sabha `AU3077`; Odisha Oct 2026 DGP escalation). Gives overloaded SHO `Inspector R. K. Patra` (`P-04`) a pre-assembled, fraud-proof multi-sensor cryptographic dossier (`≥2` orthogonal physical proofs, `R-05`) and `VAHAN` `MVAF` insurance bucket so he can issue a legally valid **`eDAR Victim ID` in `<90 seconds` with 1 tap** (`F-07`, `S.O. 2489(E)` Clauses `6.3, 6.8, 7.9`).
 - **Entities & APIs:** `E-01`, `E-02`, `E-03`, `E-11` (`PMRahatPreAuthCase`), `E-12` (`MerkleAuditLeaf`) · `API-10`, `API-11`, `API-14`.
 
 ### 6.2 ASCII Layout Wireframe (`480px` Slide-Over Drawer / `360 × 800` Police Mobile Web)
@@ -349,17 +349,17 @@ flowchart TD
   - `DeadlineUrgencyCard` (`rounded-bento bg-surface-subtle border border-hairline p-4 flex items-center gap-4`)
     - `SO2489CountdownRing` (`C-11` · `w-14 h-14` SVG progress ring + `font-telemetry tabular-nums font-semibold`)
   - `OrthogonalProofChecklist` (`rounded-bento border border-hairline bg-canvas p-4 space-y-3`)
-    - `SensorProofRow` (`RTSP MOI`, `AIS-140 $EPB`, `108 EMT + CMO Admission` — each with `8px` verified hash badge)
-  - `VahanMVAFBucketPill` (`rounded-bento bg-surface-subtle px-3.5 py-2.5 text-sm font-medium flex items-center justify-between` — shows `INSURED`, `HIT_AND_RUN`, or `UNINSURED`)
+    - `SensorProofRow` (`RTSP MOI`, `AIS-140 $EPB`, `108 EMT + CMO Admission` - each with `8px` verified hash badge)
+  - `VahanMVAFBucketPill` (`rounded-bento bg-surface-subtle px-3.5 py-2.5 text-sm font-medium flex items-center justify-between` - shows `INSURED`, `HIT_AND_RUN`, or `UNINSURED`)
   - `SHOCommitFooter` (`space-y-3 pt-4 border-t border-hairline`)
-    - `FluidPillButton` (`C-01` · `w-full min-h-[56px] rounded-pill bg-action text-white text-base font-semibold active:scale-[0.97]`) — *"Approve & mint eDAR Victim ID"*
+    - `FluidPillButton` (`C-01` · `w-full min-h-[56px] rounded-pill bg-action text-white text-base font-semibold active:scale-[0.97]`) - *"Approve & mint eDAR Victim ID"*
     - `SecondaryActionRow` (`grid grid-cols-2 gap-2.5`)
 
 ### 6.4 All 5 Runtime States
 1. **`Empty` (`Zero Pending Verifications in Jurisdiction`):** *"All PM-RAHAT crash cases in Khordha Sadar PS verified · 0 timeouts this month · Average sign-off time: 4m 18s."*
 2. **`Loading/Streaming` (`VAHAN & Merkle Inclusion Check`):** Shows instant local sensor hashes while `VAHAN` insurer lookup resolves (`Querying VAHAN TP policy... 340 ms`) with non-blocking `UNINSURED_PROVISIONAL` fallback so police approval is never blocked by an external NIC API lag.
 3. **`Offline/2G-SMS` (`SHO Beat Patrol Poor Signal`):** Dossier text + thumbnails (`<42 KB` WebP keyframes + hashes) render from progressive cache; SHO approval signs locally with WebCrypto/session token and queues idempotent `POST /api/v1/pm-rahat/{case_id}/police-approve` (`API-11`) or signed SMS reply code.
-4. **`Error/Fallback` (`Single-Sensor Walk-In / Potential Staged Fraud — R-05`):** If `<2` physical crash proofs exist (e.g., manual walk-in claim with zero `RTSP`, zero `AIS-140`, zero `108` geo-trace), the 1-tap auto-approve pill locks into amber review mode: *"Only 1 unverified source · Requires IO hospital/spot check before full surgical package unlock (24h emergency stabilization active)."*
+4. **`Error/Fallback` (`Single-Sensor Walk-In / Potential Staged Fraud - R-05`):** If `<2` physical crash proofs exist (e.g., manual walk-in claim with zero `RTSP`, zero `AIS-140`, zero `108` geo-trace), the 1-tap auto-approve pill locks into amber review mode: *"Only 1 unverified source · Requires IO hospital/spot check before full surgical package unlock (24h emergency stabilization active)."*
 5. **`Success/Merkle-Sealed` (`eDAR Victim ID Minted & Synced to NHA TMS 2.0`):** Drawer header turns Deep Teal (`--state-rahat-sealed`): *"eDAR Victim ID `OD-KHD-2027-0914` pushed to NHA TMS 2.0 · ₹1,50,000 cashless cover locked · Leaf T4 signed into RFC 6962 ledger."*
 
 ### 6.5 Locked UI Copy & Analytics Events
@@ -371,10 +371,10 @@ flowchart TD
 
 ---
 
-## 7. Screen 6 — Good Samaritan Zero-PII `Rah-Veer` ₹25,000 Claim & `BSA Section 63` Merkle Explorer (`/ledger/:incidentId`)
+## 7. Screen 6 - Good Samaritan Zero-PII `Rah-Veer` ₹25,000 Claim & `BSA Section 63` Merkle Explorer (`/ledger/:incidentId`)
 
 ### 7.1 Operational Purpose & Feature Binding
-- **Purpose:** Solves **Breakdown 3 — The `Rah-Veer` Clause 7.1 Bystander PII Harassment Trap** and staged-claim fraud (`R-05`, `R-06`). Lets `Rakshak` / bystander `Bikash Swain` (`P-01`) verify his local `Ed25519` Proof-of-Assistance token (`F-08`) and submit a **selective Zero-Police-PII ₹25,000 DBT claim** directly to the District Magistrate / PFMS settlement queue once the hospital CMO certifies major trauma, while giving courts, insurers (`NAFU`), and auditors a 1-click **`RFC 6962` Merkle Tree & `BSA 2023 Section 63(4)(c)` statutory PDF generator (`F-09`)**.
+- **Purpose:** Solves **Breakdown 3 - The `Rah-Veer` Clause 7.1 Bystander PII Harassment Trap** and staged-claim fraud (`R-05`, `R-06`). Lets `Rakshak` / bystander `Bikash Swain` (`P-01`) verify his local `Ed25519` Proof-of-Assistance token (`F-08`) and submit a **selective Zero-Police-PII ₹25,000 DBT claim** directly to the District Magistrate / PFMS settlement queue once the hospital CMO certifies major trauma, while giving courts, insurers (`NAFU`), and auditors a 1-click **`RFC 6962` Merkle Tree & `BSA 2023 Section 63(4)(c)` statutory PDF generator (`F-09`)**.
 - **Entities & APIs:** `E-10` (`GoodSamaritanPoAToken`), `E-12` (`MerkleAuditLeaf`), `E-13` (`DPDPEmergencyLog`) · `API-12`, `API-13`, `API-14`.
 
 ### 7.2 ASCII Layout Wireframe (`1280 × 800` Dual-Column Explorer / Responsive Mobile Stack)
@@ -417,7 +417,7 @@ flowchart TD
 1. **`Empty` (`Token Held Offline, Awaiting Hospital Clinical Outcome`):** Bystander sees reassuring pending status: *"Your Ed25519 assistance proof is safely stored on this phone · Waiting for hospital doctor to confirm major trauma admission for ₹25,000 Rah-Veer unlock."*
 2. **`Loading/Streaming` (`Client-Side WebCrypto Merkle Verification + Typst PDF Compile`):** Clicking `[Verify in browser]` recomputes `SHA-256` inclusion hashes via browser `crypto.subtle.digest` (`Verifying 5 leaves... 0.4 ms`), while `[Download BSA Sec 63 PDF]` streams the `Typst`-compiled statutory certificate (`<80 ms`).
 3. **`Offline/2G-SMS` (`Bystander Checks Token at Home Without Data`):** Full `Ed25519` keypair and countersigned `PoA` receipt remain readable from IndexedDB + exportable as a printable/scannable offline QR card.
-4. **`Error/Fallback` (`Tampered Hash or Minor Non-Eligible Injury`):** If any payload byte is altered in a red-team test, the verifier highlights the exact broken Merkle branch in `--state-p1-critical` (`Root mismatch at Leaf 2 — Tamper detected`). If injury was minor OP care (outside MoRTH major-trauma criteria), issues an official *Digital Good Samaritan Appreciation Citation* (`Sec 134A MV Act` shield) with transparent rule explanation.
+4. **`Error/Fallback` (`Tampered Hash or Minor Non-Eligible Injury`):** If any payload byte is altered in a red-team test, the verifier highlights the exact broken Merkle branch in `--state-p1-critical` (`Root mismatch at Leaf 2 - Tamper detected`). If injury was minor OP care (outside MoRTH major-trauma criteria), issues an official *Digital Good Samaritan Appreciation Citation* (`Sec 134A MV Act` shield) with transparent rule explanation.
 5. **`Success/Merkle-Sealed` (`DM / PFMS ₹25,000 DBT Disbursed + BSA Sec 63 Ready`):** Displays `--state-rahat-sealed` crest: *"Cryptographic Ed25519 signature verified by District Collector vault · ₹25,000 DBT queued via PFMS · Police station received zero personal identity."*
 
 ### 7.5 Locked UI Copy & Analytics Events
@@ -429,7 +429,7 @@ flowchart TD
 
 ---
 
-## 8. Screen 7 — Judge Interactive Split-Screen Replay Simulator (`/replay`)
+## 8. Screen 7 - Judge Interactive Split-Screen Replay Simulator (`/replay`)
 
 ### 8.1 Operational Purpose & Feature Binding
 - **Purpose:** The signature "drop-the-mic" evaluation surface for IIT Madras CoERS & PanIIT Odisha judges (`F-13`, **Rule 02 & Rule 03**). Replays real `CADP` crash clips + actual NH-16 Bhubaneswar–Cuttack–Khordha `OSM` hospital topology side-by-side: **Left Pane (`Legacy Euclidean 108 Baseline`: 58-min double-transfer mortality + 24h `PM-RAHAT` police timeout)** vs. **Right Pane (`CHAKADOLA`: 24-min definitive CT/OT arrival + 3m 12s `PM-RAHAT` ₹1,50,000 unlock)**. Judges can inject live chaos (`Toggle Khordha CT Down`, `Simulate Monsoon Rain Glare`, `Cut 4G to 2G SMS`) and watch the Rust solver + state machine respond in real time!
@@ -474,14 +474,14 @@ flowchart TD
 
 ### 8.4 All 5 Runtime States
 1. **`Empty` (`Pre-Run Ready at T = 00:00`):** Both maps sit aligned on NH-16 KM 214+400 with scenario parameters transparent (`18 real ABDM HFR facilities loaded · OSRM travel graph warm · Click "Run live comparison"`).
-2. **`Loading/Streaming` (`Real Backend Execution — Zero Fake Video`):** Clicking `Run live comparison` calls `POST /api/v1/simulator/replay` (`API-17`), executing actual `YOLO11s` inference frames, actual `crates/chakadola-router` `<4 ms` solves, and actual `RFC 6962` Merkle leaf hashing streamed over `API-18` at `1× / 4× / 10×` clock speed.
-3. **`Offline/2G-SMS` (`2G Chaos Fault Injected by Judge`):** Toggling `( 2G Dead Zone )` visually switches the CHAKADOLA pane's transport indicator from `4G HTTPS` to `160-byte GSM SMS -> 112 Gateway (+4.2s transport delta)`—proving survival routing still succeeds at `24m 15s` without internet!
-4. **`Error/Fallback` (`Monsoon Rain Glare Fault Injected — Rule 02 Honesty`):** Toggling `( Monsoon Rain Glare )` drops RTSP optical confidence below `0.55` in the HUD and transparently logs: *"Camera MOI degraded by rain glare (Rule 02 benchmark: recall 68%) · Failover to AIS-140 $EPB / Smartphone IMU trigger completed in 180 ms."*
+2. **`Loading/Streaming` (`Real Backend Execution - Zero Fake Video`):** Clicking `Run live comparison` calls `POST /api/v1/simulator/replay` (`API-17`), executing actual `YOLO11s` inference frames, actual `crates/chakadola-router` `<4 ms` solves, and actual `RFC 6962` Merkle leaf hashing streamed over `API-18` at `1× / 4× / 10×` clock speed.
+3. **`Offline/2G-SMS` (`2G Chaos Fault Injected by Judge`):** Toggling `( 2G Dead Zone )` visually switches the CHAKADOLA pane's transport indicator from `4G HTTPS` to `160-byte GSM SMS -> 112 Gateway (+4.2s transport delta)` - proving survival routing still succeeds at `24m 15s` without internet!
+4. **`Error/Fallback` (`Monsoon Rain Glare Fault Injected - Rule 02 Honesty`):** Toggling `( Monsoon Rain Glare )` drops RTSP optical confidence below `0.55` in the HUD and transparently logs: *"Camera MOI degraded by rain glare (Rule 02 benchmark: recall 68%) · Failover to AIS-140 $EPB / Smartphone IMU trigger completed in 180 ms."*
 5. **`Success/Merkle-Sealed` (`T + 58:00 Comparison Complete`):** Renders crisp side-by-side delta summary (`-34 min` to definitive surgery, `+47.6%` modeled trauma survival probability, `₹1,50,000` `PM-RAHAT` saved from timeout, inspectable `BSA Section 63` PDF).
 
 ### 8.5 Locked UI Copy & Analytics Events
 - **Headline (`Instrument Serif`):** `"Legacy 58-minute double-transfer vs. CHAKADOLA 24-minute definitive care"`
-- **Rule 02 Footer Copy:** `"Rule 02 transparency: Vision mAP@50 is 0.91 daylight, 0.86 dry night, and 0.68 in heavy monsoon glare—where CHAKADOLA automatically fails over to AIS-140 VLT and smartphone IMU+Acoustic triggers."`
+- **Rule 02 Footer Copy:** `"Rule 02 transparency: Vision mAP@50 is 0.91 daylight, 0.86 dry night, and 0.68 in heavy monsoon glare - where CHAKADOLA automatically fails over to AIS-140 VLT and smartphone IMU+Acoustic triggers."`
 - **Analytics Events Fired:**
   - `replay.scenario_started` `{ scenario_id, playback_speed, active_faults: string[] }`
   - `replay.fault_injected` `{ fault_type: "ct_down" | "monsoon_glare" | "2g_blackout", router_recompute_ms }`

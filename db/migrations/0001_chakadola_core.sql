@@ -7,7 +7,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ----------------------------------------------------------------------------
--- E-01: CrashIncident — Master Golden-Hour Incident Lifecycle Record
+-- E-01: CrashIncident - Master Golden-Hour Incident Lifecycle Record
 -- ----------------------------------------------------------------------------
 CREATE TABLE crash_incidents (
     incident_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -34,7 +34,7 @@ CREATE INDEX idx_crash_incidents_active_status ON crash_incidents (status, detec
     WHERE status NOT IN ('CLOSED', 'CANCELLED_FALSE_ALARM');
 
 -- ----------------------------------------------------------------------------
--- E-02: KinematicMOIEvidence — Vision / Edge Sensor Crash Telemetry
+-- E-02: KinematicMOIEvidence - Vision / Edge Sensor Crash Telemetry
 -- ----------------------------------------------------------------------------
 CREATE TABLE kinematic_moi_evidence (
     evidence_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -55,7 +55,7 @@ CREATE TABLE kinematic_moi_evidence (
 CREATE INDEX idx_moi_evidence_incident ON kinematic_moi_evidence (incident_id);
 
 -- ----------------------------------------------------------------------------
--- E-03: AIS140PacketLog — High-Rate Commercial VLTD Frames (Monthly Partitioned)
+-- E-03: AIS140PacketLog - High-Rate Commercial VLTD Frames (Monthly Partitioned)
 -- ----------------------------------------------------------------------------
 CREATE TABLE ais140_packet_logs (
     packet_id        BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -84,7 +84,7 @@ CREATE INDEX idx_ais140_alert_time ON ais140_packet_logs (alert_id, received_at_
     WHERE alert_id IN (3, 10, 13, 19);
 
 -- ----------------------------------------------------------------------------
--- E-04: TriageAssessment — Deterministic ATLS / START Clinical State
+-- E-04: TriageAssessment - Deterministic ATLS / START Clinical State
 -- ----------------------------------------------------------------------------
 CREATE TABLE triage_assessments (
     triage_id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -103,7 +103,7 @@ CREATE TABLE triage_assessments (
 CREATE INDEX idx_triage_incident ON triage_assessments (incident_id, assessed_at_utc DESC);
 
 -- ----------------------------------------------------------------------------
--- E-05: HospitalFacilityTPL — Static ABDM HFR + Dynamic CoERS TPL Capability
+-- E-05: HospitalFacilityTPL - Static ABDM HFR + Dynamic CoERS TPL Capability
 -- ----------------------------------------------------------------------------
 CREATE TABLE hospital_facilities_tpl (
     hfr_id                VARCHAR(32) PRIMARY KEY, -- Official ABDM Health Facility Registry ID
@@ -126,7 +126,7 @@ CREATE INDEX idx_hospital_tpl_geom ON hospital_facilities_tpl USING GIST (geom_p
 CREATE INDEX idx_hospital_tpl_capable ON hospital_facilities_tpl (tpl_tier, ct_functional, icu_ventilators_free);
 
 -- ----------------------------------------------------------------------------
--- E-06: BloodStockSnapshot — e-RaktKosh ABDM UHI (nic2008:86906) Live Cache
+-- E-06: BloodStockSnapshot - e-RaktKosh ABDM UHI (nic2008:86906) Live Cache
 -- ----------------------------------------------------------------------------
 CREATE TABLE blood_stock_snapshots (
     facility_id       VARCHAR(32) PRIMARY KEY REFERENCES hospital_facilities_tpl(hfr_id) ON DELETE CASCADE,
@@ -138,7 +138,7 @@ CREATE TABLE blood_stock_snapshots (
 );
 
 -- ----------------------------------------------------------------------------
--- E-07: AmbulanceUnit — 108 EMAS BLS/ALS & CoERS VEERA Extrication Fleet
+-- E-07: AmbulanceUnit - 108 EMAS BLS/ALS & CoERS VEERA Extrication Fleet
 -- ----------------------------------------------------------------------------
 CREATE TABLE ambulance_units (
     unit_id               VARCHAR(32) PRIMARY KEY, -- e.g. 'OD-108-ALS-042' or 'OD-VEERA-003'
@@ -156,7 +156,7 @@ CREATE TABLE ambulance_units (
 CREATE INDEX idx_ambulance_geom_status ON ambulance_units USING GIST (current_geom) WHERE status = 'AVAILABLE';
 
 -- ----------------------------------------------------------------------------
--- E-08: RoutingDecision — Auditable Capacitated Survival Solver Output
+-- E-08: RoutingDecision - Auditable Capacitated Survival Solver Output
 -- ----------------------------------------------------------------------------
 CREATE TABLE routing_decisions (
     decision_id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -174,7 +174,7 @@ CREATE TABLE routing_decisions (
 CREATE INDEX idx_routing_decisions_incident ON routing_decisions (incident_id, decided_at_utc DESC);
 
 -- ----------------------------------------------------------------------------
--- E-09: RakshakResponder — Certified Odisha Community First Responders
+-- E-09: RakshakResponder - Certified Odisha Community First Responders
 -- ----------------------------------------------------------------------------
 CREATE TABLE rakshak_responders (
     rakshak_id               VARCHAR(32) PRIMARY KEY,
@@ -189,7 +189,7 @@ CREATE TABLE rakshak_responders (
 CREATE INDEX idx_rakshak_geom_active ON rakshak_responders USING GIST (base_geom) WHERE active_status = 'ACTIVE';
 
 -- ----------------------------------------------------------------------------
--- E-10: GoodSamaritanPoAToken — Zero-PII Ed25519 Rah-Veer Proof-of-Assistance
+-- E-10: GoodSamaritanPoAToken - Zero-PII Ed25519 Rah-Veer Proof-of-Assistance
 -- ----------------------------------------------------------------------------
 CREATE TABLE good_samaritan_poa_tokens (
     poa_token_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -206,7 +206,7 @@ CREATE TABLE good_samaritan_poa_tokens (
 );
 
 -- ----------------------------------------------------------------------------
--- E-11: PMRahatPreAuthCase — Gazette S.O. 2489(E) eDAR <-> NHA TMS 2.0 Bridge
+-- E-11: PMRahatPreAuthCase - Gazette S.O. 2489(E) eDAR <-> NHA TMS 2.0 Bridge
 -- ----------------------------------------------------------------------------
 CREATE TABLE pm_rahat_preauth_cases (
     case_id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -235,7 +235,7 @@ CREATE INDEX idx_pm_rahat_pending_deadline ON pm_rahat_preauth_cases (deadline_2
     WHERE police_verified_at IS NULL;
 
 -- ----------------------------------------------------------------------------
--- E-12: MerkleAuditLeaf — Append-Only RFC 6962 Ledger & BSA 2023 Sec 63 Chain
+-- E-12: MerkleAuditLeaf - Append-Only RFC 6962 Ledger & BSA 2023 Sec 63 Chain
 -- (incident_id covers crash_incidents.incident_id and deterministic facility diversion UUIDv5 streams)
 -- ----------------------------------------------------------------------------
 CREATE TABLE merkle_audit_leaves (
@@ -273,7 +273,7 @@ CREATE TRIGGER trg_immutable_merkle_leaves_truncate
     FOR EACH STATEMENT EXECUTE FUNCTION forbid_merkle_mutation();
 
 -- ----------------------------------------------------------------------------
--- E-13: DPDPEmergencyLog — DPDP Act 2023 Section 7(f) Statutory Invocation Log
+-- E-13: DPDPEmergencyLog - DPDP Act 2023 Section 7(f) Statutory Invocation Log
 -- ----------------------------------------------------------------------------
 CREATE TABLE dpdp_emergency_logs (
     log_id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -287,7 +287,7 @@ CREATE TABLE dpdp_emergency_logs (
 );
 
 -- ----------------------------------------------------------------------------
--- E-14: GreenCorridorSignalLease — Bounded ATCS Intersection Preemption Lease
+-- E-14: GreenCorridorSignalLease - Bounded ATCS Intersection Preemption Lease
 -- ----------------------------------------------------------------------------
 CREATE TABLE green_corridor_signal_leases (
     lease_id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,8 +1,8 @@
 /**
  * Prompt playback tiers (R-01: only catalog audio/text, never synthesised content beyond reading catalog text):
- *   1. bundled-audio  — pre-verified clip shipped in the precache (public/audio/<lang>/<id>.*)
- *   2. cached-audio   — clip from /api/v1/audio/{lang}/{protocol_id} served from Cache Storage or live gateway HTTP
- *   3. speech-synthesis — browser TTS reading the catalog text with a matching-language voice
+ *   1. bundled-audio  - pre-verified clip shipped in the precache (public/audio/<lang>/<id>.*)
+ *   2. cached-audio   - clip from /api/v1/audio/{lang}/{protocol_id} served from Cache Storage or live gateway HTTP
+ *   3. speech-synthesis - browser TTS reading the catalog text with a matching-language voice
  *   4. text-only
  */
 import { apiAudioUrl } from '../api/client';

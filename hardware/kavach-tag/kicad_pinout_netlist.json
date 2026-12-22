@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "kicad_compatibility": "KiCad 8.0 Eeschema / Pcbnew JSON Netlist Export",
-  "project": "CHAKADOLA (ଚକାଡୋଳା) — F-16 Open-Hardware Dead-Zone Pack",
+  "project": "CHAKADOLA (ଚକାଡୋଳା) - F-16 Open-Hardware Dead-Zone Pack",
   "board": {
     "id": "CHAKADOLA-KAVACH-TAG-REV-A",
     "name": "Kavach-Tag Two-Wheeler Ditch Crash Beacon",

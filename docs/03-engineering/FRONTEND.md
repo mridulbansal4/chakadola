@@ -1,4 +1,4 @@
-# FRONTEND ARCHITECTURE (`apps/web`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# FRONTEND ARCHITECTURE (`apps/web`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Staff Frontend & Spatial UI Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [DESIGN.md](../../DESIGN.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [MOBILE](./MOBILE.md) · [UI_SPEC](../02-design/UI_SPEC.md) · [ACCESSIBILITY](../02-design/ACCESSIBILITY.md) · [PERFORMANCE](./PERFORMANCE.md)
 
@@ -15,8 +15,8 @@ Every architectural choice directly operationalizes [`DESIGN.md`](../../DESIGN.m
 
 | Scope | Capabilities Delivered in `apps/web` |
 | :--- | :--- |
-| **MVP (Hackathon Live — `just demo`)** | Live NH-16 `MapLibre` vector mesh (`18` real Odisha `ABDM HFR` hospitals + `OSRM` polylines), `<5 ms` Rust SSE event bus consumer (`API-18`), ER Trauma Desk `TPL` 1-tap shift toggle & 30-min soft-lock (`API-07`, `API-08`), Police SHO 90-second `PM-RAHAT` `eDAR Victim ID` cryptographic approval drawer (`API-10`, `API-11`), interactive **Split-Screen Judge Replay Simulator** (`F-13`, `API-17`), and embedded `BSA 2023 Section 63` PDF viewer (`API-14`). |
-| **v1 (Production Pilot — Odisha Health / STA / `112`)** | Multi-district WebGL deck clustering (`30` Odisha districts, `1,360` live `108 EMAS` GPS streams), OIDC SSO via JanParichay / ABDM HPR (`Dr. Ipsita Mohanty` `P-03` & `Inspector R. K. Patra` `P-04`), multi-monitor ER wallboard kiosk mode, and role-scoped WebPush notifications. |
+| **MVP (Hackathon Live - `just demo`)** | Live NH-16 `MapLibre` vector mesh (`18` real Odisha `ABDM HFR` hospitals + `OSRM` polylines), `<5 ms` Rust SSE event bus consumer (`API-18`), ER Trauma Desk `TPL` 1-tap shift toggle & 30-min soft-lock (`API-07`, `API-08`), Police SHO 90-second `PM-RAHAT` `eDAR Victim ID` cryptographic approval drawer (`API-10`, `API-11`), interactive **Split-Screen Judge Replay Simulator** (`F-13`, `API-17`), and embedded `BSA 2023 Section 63` PDF viewer (`API-14`). |
+| **v1 (Production Pilot - Odisha Health / STA / `112`)** | Multi-district WebGL deck clustering (`30` Odisha districts, `1,360` live `108 EMAS` GPS streams), OIDC SSO via JanParichay / ABDM HPR (`Dr. Ipsita Mohanty` `P-03` & `Inspector R. K. Patra` `P-04`), multi-monitor ER wallboard kiosk mode, and role-scoped WebPush notifications. |
 
 ---
 
@@ -102,7 +102,7 @@ flowchart LR
 ### Routing & Data-Fetching Rules
 1. **Server Components for Instant Cold Boot:** Route layouts and initial reference tables (`18` Odisha `ABDM HFR` trauma hospitals, NH-16 blackspot metadata, static `PM-RAHAT` Gazette `S.O. 2489(E)` clause tooltips) render as React Server Components with zero client JS overhead.
 2. **TanStack Query `v5` for Command Mutations & Audit Queries:** Used for deterministic request/response operations (`API-05` route solve, `API-07` hospital `TPL` shift toggle, `API-11` SHO `eDAR` sign-off, `API-14` Merkle proof fetch) with optimistic UI rollback and automatic `Idempotency-Key` headers.
-3. **Zustand `v5` Transient Updates for `60 FPS` Telemetry:** `108` ambulance GPS ticks (`5 Hz` during active green corridor) update `MapLibre` GeoJSON sources directly via `mapRef.current.getSource('ambulances').setData(...)` inside a Zustand subscriber—**bypassing React VDOM reconciliation completely** so drawers and countdown timers never drop below `60 FPS`.
+3. **Zustand `v5` Transient Updates for `60 FPS` Telemetry:** `108` ambulance GPS ticks (`5 Hz` during active green corridor) update `MapLibre` GeoJSON sources directly via `mapRef.current.getSource('ambulances').setData(...)` inside a Zustand subscriber - **bypassing React VDOM reconciliation completely** so drawers and countdown timers never drop below `60 FPS`.
 
 ---
 
@@ -146,7 +146,7 @@ CHAKADOLA uses **Tailwind CSS `v4.0`** CSS-first configuration importing `@chaka
 ```
 
 ### Mandatory Visual & Ergonomic Guardrails
-- **Tonal Elevation Over Muddy Shadows:** Data Bento cards (`14px` radius) sit on `--bg-surface` (`#FFFFFF` Day / `#121620` Night) with a `1px solid var(--border-hairline)` border (`#E6E6E6` / `#262E40`)—never heavy `box-shadow` blur stacks.
+- **Tonal Elevation Over Muddy Shadows:** Data Bento cards (`14px` radius) sit on `--bg-surface` (`#FFFFFF` Day / `#121620` Night) with a `1px solid var(--border-hairline)` border (`#E6E6E6` / `#262E40`) - never heavy `box-shadow` blur stacks.
 - **Full-Pill Action Discipline:** Every clickable button, `TPL` filter chip, language toggle (`ଓଡ଼ିଆ` · `தமிழ்` · `हिन्दी` · `EN`), and `1-Tap Approve eDAR` CTA uses `rounded-pill` (`9999px`), **sentence case** (never `ALL CAPS`), and `active:scale-[0.97] transition-transform duration-100 ease-out`.
 - **Indic Script Line-Height Adaptation:** When `lang="or"` (Odia), `lang="ta"` (Tamil), or `lang="hi"` (Hindi) is active on clinical transcripts (`E-04`), line-height automatically expands from `1.55` to `1.70` so stacked Odia *matras* and *phalaa* conjuncts (`ଚକାଡୋଳା`) never clip.
 - **Tabular Numerals Everywhere:** All clocks (`Golden Hour 14:22`, `PM-RAHAT Timeout 23:56:41`), kinematics (`Δv 64.2 km/h`), blood units (`O-Neg: 4 PRBC`), and `SHA-256` digests enforce `font-mono tabular-nums`.
@@ -162,7 +162,7 @@ CHAKADOLA requires **zero proprietary Google Maps or Mapbox API keys** (guarante
 | Layer ID | Source Type | Visual Encoding & Purpose |
 | :--- | :--- | :--- |
 | `nh16-base-roads` | `PMTiles` (`protomaps`) | Desaturated warm-grey road network (`#EAE8E4` Day / `#1A202E` Night) keeping clinical signals unambiguous. |
-| `bypassed-hospital-arcs` | `GeoJSON` (`E-08`) | Dashed muted slate arc + translucent badge (`"Bypassed Khordha DHH: CT Down — Saved 27m transfer"`) explaining *why* nearest Euclidean facility was skipped. |
+| `bypassed-hospital-arcs` | `GeoJSON` (`E-08`) | Dashed muted slate arc + translucent badge (`"Bypassed Khordha DHH: CT Down - Saved 27m transfer"`) explaining *why* nearest Euclidean facility was skipped. |
 | `stabilize-pitstop-route` | `GeoJSON` (`E-08`) | Amber (`--state-p2-urgent` `#D97706`) polyline segment when the **Two-Tier 8-Min Airway Stabilize-and-Roll Pit-Stop** rule triggers en route to Level-1 Trauma (`SCB Cuttack` / `AIIMS Bhubaneswar`). |
 | `optimal-trauma-route` | `GeoJSON` (`E-08`) | Crisp `4.5px` Sovereign Indigo (`#4250D5` Day / `#7C88FF` Night) casing + directional animated chevrons. |
 | `atcs-green-corridor` | `GeoJSON` (`E-14`) | `300m` lookahead emerald (`#15803D`) intersection phase halo when `API-15` grants signal preemption (`F-12`). |
@@ -199,7 +199,7 @@ To prove **CHAKADOLA's** life-saving delta deterministically to the **IIT Madras
 +-------------------------------------------------+-------------------------------------------------+
 |  LEFT: LEGACY EUCLIDEAN 108 + MANUAL eDAR       |  RIGHT: CHAKADOLA CAPACITATED TRAUMA OS         |
 |  ---------------------------------------------  |  ---------------------------------------------  |
-|  [MapLibre Viewport A — Synced Camera]          |  [MapLibre Viewport B — Synced Camera]          |
+|  [MapLibre Viewport A - Synced Camera]          |  [MapLibre Viewport B - Synced Camera]          |
 |  • T+00:00 Crash undetected for 11m (No CCTV AI)|  • T+00:02 YOLO11s + AIS-140 detect Δv 62 km/h  |
 |  • T+14:00 Bystanders hesitate (Clause 7.1 PII) |  • T+00:14 Rakshak Bikash mobilized (Odia ATLS) |
 |  • T+34:00 Dropped at nearest CHC (No CT/O-Neg) |  • T+03:10 SHO 1-Tap eDAR Sign-Off -> ₹1.5L LIVE|
@@ -209,7 +209,7 @@ To prove **CHAKADOLA's** life-saving delta deterministically to the **IIT Madras
 +-------------------------------------------------+-------------------------------------------------+
 ```
 
-- **Zero Fake Timers:** Clicking `Play` calls `POST /api/v1/simulator/replay` (`API-17`), which feeds the real `CADP` clip frames and `AIS-140` `$EPB` packet through `services/vision-moi`, `crates/chakadola-ingestor`, `crates/chakadola-router`, and `crates/chakadola-crypto`—emitting genuine SSE events with accelerated simulation timestamps.
+- **Zero Fake Timers:** Clicking `Play` calls `POST /api/v1/simulator/replay` (`API-17`), which feeds the real `CADP` clip frames and `AIS-140` `$EPB` packet through `services/vision-moi`, `crates/chakadola-ingestor`, `crates/chakadola-router`, and `crates/chakadola-crypto` - emitting genuine SSE events with accelerated simulation timestamps.
 
 ---
 
@@ -222,7 +222,7 @@ Every view in `apps/web` passes a mandatory 4-stage UI craft gate before merge:
    ```ts
    export const MEDICAL_SPRING = {
      type: "spring",
-     bounce: 0,           // Damping ratio ζ = 1.0 (critically damped — zero overshoot)
+     bounce: 0,           // Damping ratio ζ = 1.0 (critically damped - zero overshoot)
      duration: 0.35,
    } as const;
    ```

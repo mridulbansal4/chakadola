@@ -22,7 +22,7 @@
         try {
           const p = new URLSearchParams(location.search);
           const qpTheme = p.get('theme');
-          const savedTheme = qpTheme === 'night-command' || qpTheme === 'day-civic' ? qpTheme : localStorage.getItem('chakadola:theme');
+          const savedTheme = qpTheme === 'night-command' || qpTheme === 'day-civic' ? qpTheme : (localStorage.getItem('chakadola:theme') || localStorage.getItem('chakadola.theme'));
           if (savedTheme === 'night-command') document.documentElement.dataset.theme = 'night-command';
           const qpLang = p.get('lang') || localStorage.getItem('chakadola:lang');
           if (qpLang === 'or' || qpLang === 'ta' || qpLang === 'hi' || qpLang === 'en') document.documentElement.lang = qpLang;

@@ -27,7 +27,7 @@ CHAKADOLA must simultaneously satisfy two incompatible workload profiles:
 ## Considered Options
 1. **100% Python (`FastAPI` + `asyncio` everywhere):** Simplest single-language repo, but Python GIL contention and garbage-collection pauses pushed `AIS-140` `40k pkt/s` burst p99 to `>48 ms` and slowed `500`-iteration Monte-Carlo survival replays (`F-13`) to `>4.2 seconds`.
 2. **100% Rust (including custom LLM/Vision bindings):** Maximum raw speed, but requires brittle hand-rolled wrappers around `google-adk 2.17.1`, `langgraph 1.3.4` checkpointers, and `PaddleOCR`, wasting critical hackathon engineering hours.
-3. **Polyglot Split — Rust `1.88+` (`Axum 0.8` / `Tokio 1.42`) Hot-Path Crates (`:8081`, `:8082`) + Python `3.12` (`FastAPI 0.115`) AI/DPI Services (`:8080`, `:8083`) unified by `Rustyard 0.18.0`.**
+3. **Polyglot Split - Rust `1.88+` (`Axum 0.8` / `Tokio 1.42`) Hot-Path Crates (`:8081`, `:8082`) + Python `3.12` (`FastAPI 0.115`) AI/DPI Services (`:8080`, `:8083`) unified by `Rustyard 0.18.0`.**
 
 ## Decision Outcome
 Chosen option: **Option 3 (Polyglot Rust Hot-Path + Python AI/DPI Plane via `Rustyard 0.18.0`)**.
@@ -38,7 +38,7 @@ Chosen option: **Option 3 (Polyglot Rust Hot-Path + Python AI/DPI Plane via `Rus
 
 ### Consequences
 - **Good:** Software 1.0 life-critical math and crypto never share a process or event loop with Software 2.0/3.0 ML/LLM workloads; distroless Rust containers are `<28 MB`.
-- **Bad / Trade-offs:** Cross-language JSON/OpenAPI boundary between `:8080` and `:8081/:8082` — mitigated by a single canonical `api/openapi.yaml` contract tested continuously via `hurl 6.0`.
+- **Bad / Trade-offs:** Cross-language JSON/OpenAPI boundary between `:8080` and `:8081/:8082` - mitigated by a single canonical `api/openapi.yaml` contract tested continuously via `hurl 6.0`.
 
 ## Verification & Compliance Check
 - `just load` runs `oha -z 10s -c 100` against `:8081/api/v1/ingest/ais140` (`assert p99 < 2.0ms`) and `:8082` route solver (`assert p99 < 4.0ms`).

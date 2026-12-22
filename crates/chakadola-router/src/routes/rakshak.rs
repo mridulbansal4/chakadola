@@ -1,4 +1,4 @@
-//! `POST /internal/rakshaks/nearest` — RakshakDispatchResponse-compatible list.
+//! `POST /internal/rakshaks/nearest` - RakshakDispatchResponse-compatible list.
 
 use crate::error::{ApiJson, AppError};
 use crate::state::AppState;

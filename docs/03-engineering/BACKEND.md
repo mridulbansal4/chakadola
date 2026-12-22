@@ -1,6 +1,10 @@
-# BACKEND ARCHITECTURE (`crates/*` & `services/*`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# BACKEND ARCHITECTURE (`crates/*` & `services/*`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Staff Systems, Rust Hot-Path & Agentic AI Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DATA_MODEL](./DATA_MODEL.md) · [API_SPEC](./API_SPEC.md) · [PERFORMANCE](./PERFORMANCE.md) · [SECURITY_ARCHITECTURE](../06-security-compliance/SECURITY_ARCHITECTURE.md)
+
+> [!IMPORTANT]
+> **Shipped MVP Implementation Note (CoERS Rule 03 Parity - Synced with `docker-compose.yml` & `BENCHMARKS.md`):**
+> In the live repository build (`docker compose up --build -d` / `just demo`, `DPI_ADAPTER_MODE=sandbox_local`), services bind strictly to: **`orchestrator` (`:8080`)**, **`ingestor` (`:8081` HTTP + `:9140` TCP)**, **`router` (`:8082`, linking `chakadola-crypto` in-process)**, **`vision` (`:8083`, `YOLO11n` ONNX + `M-02b DashcamCrashNet` + `RapidOCR`)**, **`web` (`:3000`)**, **`rakshak-pwa` (`:3001`)**, and **`postgis` (`:5432`)** (no external `Redis`, `OSRM`, or `Typst` binary required - `chakadola-crypto` renders statutory `BSA 2023 Sec 63` PDF 1.4 in-process in **`114 µs`** with zero external dependencies). References below to `OSRM` containers, `Redis 7`, `YOLO11s` TensorRT, or `Typst` reflect the initial v0.1 architecture blueprint / Phase-2 scale targets.
 
 ---
 
@@ -54,8 +58,8 @@ flowchart TB
 
 | Scope | Backend Execution Footprint |
 | :--- | :--- |
-| **MVP (Hackathon Live — `just demo`)** | Single unified Rust binary (`chakadola-core` composing `chakadola-ingestor`, `chakadola-router`, `chakadola-crypto` on `:8080` + raw `AIS-140` TCP `:9140`), `services/agent-orchestrator` (`:8001`), `services/vision-moi` (`:8002`), local `PostGIS 16`, `Redis 7`, and Odisha NH-16 `OSRM` container. Runs 100% offline or linked to Vertex AI `asia-south1` + Sarvam/Bhashini keys. |
-| **v1 (Production Pilot — GCP `asia-south1` Mumbai)** | Cloud Run microservices behind Cloud Armor WAF, Cloud SQL PostgreSQL `16` HA (`PostGIS 3.4`), Memorystore Redis, Cloud Pub/Sub durable event bus, Cloud Storage WORM bucket (object retention lock for `BSA Sec 63` evidence), and Cloud KMS HSM-backed signing keys. |
+| **MVP (Hackathon Live - `just demo`)** | 7-container `docker-compose.yml` stack: `crates/chakadola-ingestor` (`:8081` + raw `AIS-140` TCP `:9140`), `crates/chakadola-router` + embedded `chakadola-crypto` (`:8082`, `114 µs` zero-dep Rust PDF 1.4), `services/agent-orchestrator` (`:8080`), `services/vision-moi` (`:8083`), `apps/web` (`:3000`), `apps/rakshak-pwa` (`:3001`), and `PostGIS 16-3.4` (`:5432`). Runs 100% offline in `DPI_ADAPTER_MODE=sandbox_local` (zero API keys) or linked to Vertex AI `asia-south1` + Sarvam/Bhashini in `hybrid_live_ai`. |
+| **v1 (Production Pilot - GCP `asia-south1` Mumbai)** | Cloud Run microservices behind Cloud Armor WAF, Cloud SQL PostgreSQL `16` HA (`PostGIS 3.4`), Memorystore Redis, Cloud Pub/Sub durable event bus, Cloud Storage WORM bucket (object retention lock for `BSA Sec 63` evidence), and Cloud KMS HSM-backed signing keys. |
 
 ---
 
@@ -63,7 +67,7 @@ flowchart TB
 
 Workspace root `Cargo.toml` pins `edition = "2024"` (`rustc 1.88+`), `tokio = "1.42"`, `axum = "0.8"`, `serde = "1.0"`, `sqlx = "0.8"`, `tracing = "0.1"`, `thiserror = "2.0"`.
 
-### 2.1 `crates/chakadola-ingestor` — High-Speed Telemetry Ingress, Geo-Deduplication & SSE Bus
+### 2.1 `crates/chakadola-ingestor` - High-Speed Telemetry Ingress, Geo-Deduplication & SSE Bus
 Handles `API-01`, `API-02`, `API-03`, `API-06`, and `API-18` (`p99 < 2.0 ms`).
 
 ```text
@@ -87,7 +91,7 @@ crates/chakadola-ingestor/src/
 - **Exact `AIS-140` Frame Support (`F-02`):** Parses MoRTH/ARAI `AIS-140` Emergency Packet (`$EPB,EMR,<IMEI>,NM,<DDMMYYYY>,<HHMMSS>,<Lat>,N,<Lon>,E,<Alt>,<Speed>,<VRN>,<Checksum>*`) and Normal/Alert `$PVT` frames (`Alert ID 10` Emergency Button, `Alert ID 19` Tilt/Rollover/Impact, `Alert ID 13` Harsh Braking $\Delta v$ spike, `Alert ID 3` Main Battery Disconnect post-impact).
 - **Multi-Sensor Entropy Fusion (`R-05` Anti-Fraud):** When an `AIS-140` `$EPB` packet, an RTSP `MOI` detection (`API-01`), and a `Rakshak` PWA `IMU+Acoustic` trigger (`API-03`) occur within `150 meters` and `90 seconds`, `dedup.rs` merges them into a single `CrashIncident` (`E-01`), appending each source to `trigger_sources[]` and elevating cryptographic confidence to `HIGH_MULTI_SENSOR` (`>= 2` orthogonal physical proofs).
 
-### 2.2 `crates/chakadola-router` — Capacitated `CoERS TPL` + `e-RaktKosh` Survival Solver
+### 2.2 `crates/chakadola-router` - Capacitated `CoERS TPL` + `e-RaktKosh` Survival Solver
 Handles `API-05`, `API-07`, `API-08`, `API-09`, and `API-15` (`p99 < 5.0 ms` across `18` NH-16 hospitals; `< 12 ms` across `500` state facilities).
 
 ```text
@@ -107,7 +111,7 @@ crates/chakadola-router/src/
   If `airway_status == OBSTRUCTED` or `shock_index_est >= 1.3` AND travel time to the optimal Level-1 `TPL` center $T(x, h^*) > 20\text{ min}$, `pitstop.rs` evaluates intermediate `PM-RAHAT` stabilization CHCs/SDHs $h_{\text{pit}}$ along the corridor. If $T(x, h_{\text{pit}}) \le 12\text{ min}$ and total detour $\Delta T \le 9\text{ min}$, the solver emits a **Two-Leg Dispatch (`E-08.stabilize_pitstop_hfr`)**: pre-alerting $h_{\text{pit}}$ for an **8-minute BVM/supraglottic airway + TXA/tourniquet pit-stop while holding the `108 ALS` ambulance engine-running at the bay door**, while simultaneously locking the definitive CT/OT bay at $h^*$.
 - **Atomic 30-Minute Trauma-Bay & Blood Soft-Lock (`API-08`):** Winning route invocation places a TTL `30 min` reservation decrementing virtual `icu_ventilators_free` and soft-reserving `2` `O-Neg PRBC` units so three simultaneous highway ambulances never herd-stampede a single ICU bed.
 
-### 2.3 `crates/chakadola-crypto` — Zero-PII `Ed25519` `Rah-Veer`, RFC 6962 Merkle & `Typst` `BSA Sec 63` Engine
+### 2.3 `crates/chakadola-crypto` - Zero-PII `Ed25519` `Rah-Veer`, RFC 6962 Merkle & `Typst` `BSA Sec 63` Engine
 Handles `API-12`, `API-13`, and `API-14` (Merkle append `< 0.3 ms`; `Typst` statutory PDF compile `< 45 ms`).
 
 ```text
@@ -132,7 +136,7 @@ crates/chakadola-crypto/src/
 
 Managed via **`uv` (`Rustyard 0.18.0`)** with workspace lockfile `uv.lock`, Python `3.12`, `ruff`, and `mypy --strict`.
 
-### 3.1 `services/vision-moi` — Roadside Kinematics, ANPR & On-Edge DPDP Redaction (`F-01`, `F-14`)
+### 3.1 `services/vision-moi` - Roadside Kinematics, ANPR & On-Edge DPDP Redaction (`F-01`, `F-14`)
 
 ```text
 services/vision-moi/
@@ -148,7 +152,7 @@ services/vision-moi/
 - **Physics-Grounded `MOI` Extraction (`M-01`, `M-02`):** Converts bounding-box ground-contact centroids $(u, v)$ to highway metric coordinates $(X, Y)$ in meters using calibrated lane-width (`3.5m` NH-16 IRC standard) homography matrix $\mathbf{H}$. Triggers an incident candidate when pre-impact kinetic motion is followed by $\Delta v \ge 25\text{ km/h}$ within `< 400 ms`, rider-to-bike centroid divergence (`ejection_flag`), aspect-ratio inversion (`rollover_flag`), `fire_smoke_flag`, or post-impact carriageway stall `> 6.0 s`.
 - **Zero Unredacted Disk Writes (`F-14`):** Raw decoded `numpy` RGB frames live strictly in volatile RAM ring buffers; `privacy_guard.py` blurs bystander faces and uninvolved plates in-memory prior to encoding the `5-second` pre/post-crash MP4 clip and computing its `SHA-256` digest (`E-02`).
 
-### 3.2 `services/agent-orchestrator` — Google ADK `2.17.1` + LangGraph `1.3.4` (`F-05`, `F-07`, `F-11`, `F-15`)
+### 3.2 `services/agent-orchestrator` - Google ADK `2.17.1` + LangGraph `1.3.4` (`F-05`, `F-07`, `F-11`, `F-15`)
 
 ```text
 services/agent-orchestrator/
@@ -208,7 +212,7 @@ CHAKADOLA balances **zero-friction emergency ingestion** for dying/bleeding citi
 | **Roadside Edge Camera / `AIS-140` VLT Gateway** | Per-device HMAC-SHA256 (`X-Chakadola-Sig`) / mTLS (v1) + IMEI registry | Scoped strictly to `API-01` (`rtsp-moi`) and `API-02` (`ais140`) for registered highway corridor assets. |
 | **`108 EMAS` EMT & Pilot (`P-02`)** | Signed JWT (`role=EMT`, `unit_id=OD-108-ALS-042`) | Scoped to assigned `incident_id`: countersign bystander `Rah-Veer` QR (`API-12`), request `300m` `ATCS` green wave (`API-15`), stream cab telemetry. |
 | **Hospital ER CMO / `PM-RAHAT` Desk (`P-03`)** | Signed JWT / ABDM HPR OIDC (`role=ER_CMO`, `hfr_id=IN-OD-HFR-...`) | ABAC locked to **own `hfr_id` only**: update `TPL` shift heartbeat (`API-07`), acknowledge ER pre-alert (`API-08`), trigger `PM-RAHAT` dossier (`API-10`). |
-| **Jurisdictional Police SHO (`P-04`)** | Signed JWT / JanParichay (`role=POLICE_SHO`, `ps_code=OD-KHD-PS04`) | ABAC locked to **own `jurisdiction_ps_code`**: view redacted crash proof (`SHA-256(pk_B)` only—never bystander PII!) and execute `API-11` (`police-approve`) + `API-14` (`merkle-proof` / `BSA Sec 63` PDF). |
+| **Jurisdictional Police SHO (`P-04`)** | Signed JWT / JanParichay (`role=POLICE_SHO`, `ps_code=OD-KHD-PS04`) | ABAC locked to **own `jurisdiction_ps_code`**: view redacted crash proof (`SHA-256(pk_B)` only - never bystander PII!) and execute `API-11` (`police-approve`) + `API-14` (`merkle-proof` / `BSA Sec 63` PDF). |
 | **DRSC / CoERS / Judge Auditor** | Signed JWT (`role=AUDITOR_SIM`) | Read-only mesh telemetry (`API-18`), anonymized `Sanjaya`/`RATH` GeoJSON export (`API-16`), and deterministic Replay Simulator (`API-17`). |
 
 ---

@@ -1,7 +1,7 @@
 /**
  * Labelled bootstrap: static hospital list + NH-16 polyline from data/seed/odisha_nh16.json.
  * Used only to draw the corridor before / without the gateway. hfr_ids are demo surrogates and
- * capabilities are synthetic — the UI always labels this as "seed bootstrap".
+ * capabilities are synthetic - the UI always labels this as "seed bootstrap".
  */
 import seed from "@seed/odisha_nh16.json";
 

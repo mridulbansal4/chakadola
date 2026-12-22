@@ -35,12 +35,12 @@ import { EyeEmblem } from "@/components/shell/EyeEmblem";
 import { PillLink } from "@/components/ui/Pill";
 
 export const MANIFESTO_STATEMENT =
-  "Chakadola (ଚକାଡୋଳା) means the round, eyelid-less eyes of Mahaprabhu Shree Jagannath — carved without eyelids because in the fraction of a second a protector blinks, a traveller on the Grand Road falls unseen.";
+  "Chakadola (ଚକାଡୋଳା) means the round, eyelid-less eyes of Mahaprabhu Shree Jagannath - carved without eyelids because in the fraction of a second a protector blinks, a traveller on the Grand Road falls unseen.";
 
 const MANIFESTO_PREFIX = "Chakadola (";
 const MANIFESTO_ODIA_SYLLABLES = ["ଚ", "କା", "ଡୋ", "ଳା"] as const;
 const MANIFESTO_SUFFIX =
-  ") means the round, eyelid-less eyes of Mahaprabhu Shree Jagannath — carved without eyelids because in the fraction of a second a protector blinks, a traveller on the Grand Road falls unseen.";
+  ") means the round, eyelid-less eyes of Mahaprabhu Shree Jagannath - carved without eyelids because in the fraction of a second a protector blinks, a traveller on the Grand Road falls unseen.";
 
 const TOTAL_TYPING_STEPS =
   MANIFESTO_PREFIX.length + MANIFESTO_ODIA_SYLLABLES.length + MANIFESTO_SUFFIX.length;
@@ -260,7 +260,7 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
     headline: "50.7 severity in Odisha",
     submetric: "49.6 (2024) → 50.7 (2025) vs 36.7 national",
     explanation:
-      "38% higher crash lethality than national average — 6,483 deaths in 2025 (>1 life lost per 2 crashes; 66.1% aged 18–45)",
+      "38% higher crash lethality than national average - 6,483 deaths in 2025 (>1 life lost per 2 crashes; 66.1% aged 18–45)",
     citation: "MoRTH 2025 · Host state of PanIIT Summit 2027",
   },
   {
@@ -282,7 +282,7 @@ export const EMPIRICAL_PROOF_CELLS: readonly EmpiricalProofCell[] = [
     headline: "19.3% PM-RAHAT loss",
     submetric: "4,332 / 22,481 (3,674 timeouts + 658 rejected)",
     explanation:
-      "24h police eDAR delays strip ₹1.5L NHA TMS 2.0 cover — prompting Odisha's Oct 2026 DC → DGP emergency directive",
+      "24h police eDAR delays strip ₹1.5L NHA TMS 2.0 cover - prompting Odisha's Oct 2026 DC → DGP emergency directive",
     citation: "Lok Sabha Unstarred Reply AU3077 (31 Jul 2026)",
   },
 ] as const;
@@ -530,7 +530,7 @@ export function ManifestoMeaningSection() {
                   {activeOrgan.code}
                 </span>{" "}
                 <span className="font-[500] text-ink-black">{activeOrgan.label}</span>
-                <span className="hidden text-ink-muted md:inline"> — {activeOrgan.detail}</span>
+                <span className="hidden text-ink-muted md:inline"> - {activeOrgan.detail}</span>
               </p>
             </div>
 
@@ -586,7 +586,7 @@ export function ManifestoMeaningSection() {
               </h3>
               <p className="mt-1 max-w-2xl text-[14px] leading-6 text-ink-2">
                 India and IIT Madras CoERS built eDAR, TPL, 108 fleets, 30,000+ Odisha Rakshaks, and
-                NHA TMS 2.0—yet zero sub-second nervous system binds them between Minute 0 and Minute 60.
+                NHA TMS 2.0 - yet zero sub-second nervous system binds them between Minute 0 and Minute 60.
               </p>
             </div>
 

@@ -418,7 +418,7 @@ function InboundPatientItem({
           <button
             type="button"
             aria-expanded={expanded}
-            aria-label={expanded ? "Compact clinical telemetry" : "Details — clinical telemetry"}
+            aria-label={expanded ? "Compact clinical telemetry" : "Details - clinical telemetry"}
             onClick={() => setExpanded((v) => !v)}
             className="press inline-flex min-h-[44px] items-center gap-1 rounded-pill bg-chip px-3 text-xs font-medium text-ink hover:bg-surface-subtle sm:h-9 sm:min-h-0"
           >
@@ -472,7 +472,7 @@ function InboundPatientItem({
             Impact delta-v
           </dt>
           <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
-            {moi.deltaVKmh !== null ? `${moi.deltaVKmh.toFixed(1)} km/h` : "—"}
+            {moi.deltaVKmh !== null ? `${moi.deltaVKmh.toFixed(1)} km/h` : "-"}
           </dd>
         </div>
         <div className="px-4 py-3">
@@ -481,13 +481,13 @@ function InboundPatientItem({
             Peak g
           </dt>
           <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
-            {moi.peakG !== null ? `${moi.peakG.toFixed(1)} g` : "—"}
+            {moi.peakG !== null ? `${moi.peakG.toFixed(1)} g` : "-"}
           </dd>
         </div>
         <div className="px-4 py-3">
           <dt className="text-xs text-ink-2">Survival est</dt>
           <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
-            {survivalProb !== null ? formatPct(survivalProb) : "—"}
+            {survivalProb !== null ? formatPct(survivalProb) : "-"}
           </dd>
         </div>
         <div className="px-4 py-3">
@@ -547,7 +547,7 @@ function InboundPatientItem({
                 60m survival +{m09.gainPct.toFixed(1)}%
               </span>
               <Link
-                href="/vision"
+                href="/vision?tab=survival"
                 className="inline-flex items-center gap-1 font-medium text-link transition-colors duration-150 hover:text-ink-black hover:underline"
               >
                 Hazard curve
@@ -579,7 +579,7 @@ function InboundPatientItem({
               </p>
             ) : allAtlsPending ? (
               <p className="mt-2 font-mono text-xs text-ink-muted">
-                ATLS Q1–Q4 voice triage awaiting responder input — unasked slots stay Pending
+                ATLS Q1–Q4 voice triage awaiting responder input - unasked slots stay Pending
               </p>
             ) : (
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -1041,7 +1041,7 @@ export function IncomingPanel({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 text-xs text-ink-2">
             <span>Dispatch a live 15-minute pre-alert with M-09 MTP scoring and 1-tap O-neg soft-lock into this bay</span>
             <div className="flex flex-wrap items-center gap-2">
-              <PillLink href="/vision" tone="chip" size="sm">
+              <PillLink href="/vision?tab=survival" tone="chip" size="sm">
                 M-09 hazard model
               </PillLink>
               <Pill

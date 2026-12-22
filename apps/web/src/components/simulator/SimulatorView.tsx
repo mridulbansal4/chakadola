@@ -246,16 +246,20 @@ export function SimulatorView() {
   const [faults, setFaults] = useState<ChaosFaultState>(DEFAULT_CHAOS_FAULTS);
   const { run, runs, stepsFor, busy, error } = useReplay();
   const clip = findClip(clipId) ?? DEMO_CLIPS[0]!;
-  const autoRan = useRef(false);
+  const lastAutoRunKey = useRef<string | null>(null);
   const langBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const clipBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     const fromUrl = findClip(params.get("clip") ?? "");
-    if (fromUrl && params.get("run") === "1" && !autoRan.current) {
-      autoRan.current = true;
+    const runFlag = params.get("run");
+    if (fromUrl) {
       setClipId(fromUrl.clip_id);
-      void run(fromUrl, faults, language);
+      const runKey = `${fromUrl.clip_id}:${runFlag ?? ""}`;
+      if (runFlag === "1" && lastAutoRunKey.current !== runKey) {
+        lastAutoRunKey.current = runKey;
+        void run(fromUrl, faults, language);
+      }
     }
   }, [params, run, faults, language]);
 
@@ -477,9 +481,9 @@ export function SimulatorView() {
             {activeRun.meta.isCrash ? (
               <>
                 <span>
-                  Δv {activeRun.meta.deltaVKmh !== null ? `${activeRun.meta.deltaVKmh.toFixed(1)} km/h` : "—"}
+                  Δv {activeRun.meta.deltaVKmh !== null ? `${activeRun.meta.deltaVKmh.toFixed(1)} km/h` : "-"}
                 </span>
-                <span>Peak {activeRun.meta.peakG !== null ? `${activeRun.meta.peakG.toFixed(1)} g` : "—"}</span>
+                <span>Peak {activeRun.meta.peakG !== null ? `${activeRun.meta.peakG.toFixed(1)} g` : "-"}</span>
                 <span>ANPR {activeRun.meta.anprVrn ?? "glare / hit-and-run"}</span>
                 {moiFlags.length > 0 ? <span className="font-sans text-ink-muted">{moiFlags.join(" · ")}</span> : null}
                 {activeRun.meta.veeraDispatched ? (

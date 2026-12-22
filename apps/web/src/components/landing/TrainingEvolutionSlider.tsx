@@ -82,7 +82,7 @@ export const TRAINING_METRICS_LOCK = {
   imuRuralDeadZoneRecall: 0.9833,
   imuInt8Accuracy: 0.9935,
   atlsLockedWavCount: 64,
-  redTeamPrompts: 184,
+  redTeamPrompts: 186,
   clinicalHallucinations: 0,
   pmRahatNationalTimeoutPct: 19.3,
   rahVeerRewardInr: 25000,
@@ -137,11 +137,11 @@ export const TRAINING_EVOLUTION_CARDS: readonly TrainingEvolutionCard[] = [
     step: "05",
     title: "05 · Zero-hallucination clinical lock (R-01) & RAM-only DPDP redaction",
     category: "LangGraph ATLS FSM · DPDP Sec 7(f)",
-    metricCallout: "64 ATLS WAVs · 0 / 184 hallucinations",
+    metricCallout: "64 ATLS WAVs · 0 / 186 hallucinations",
     whatChanged:
       "Banned free-form LLM medical chat so generative models can never improvise dangerous cervical-spine or airway instructions under noisy roadside chaos.",
     conclusion:
-      "Gemini 2.5 Flash is restricted to LiveSlotSchema (temperature=0.0, extra=\"forbid\") selecting strictly from 64 pre-audited Odia/Tamil/Hindi/English ATLS WAVs (0 hallucinations across 184 red-team prompts), while RFC 7578 video uploads blur in RAM with 0 /tmp disk spills.",
+      "Gemini 2.5 Flash is restricted to LiveSlotSchema (temperature=0.0, extra=\"forbid\") selecting strictly from 64 pre-audited Odia/Tamil/Hindi/English ATLS WAVs (0 hallucinations across 186 red-team prompts), while RFC 7578 video uploads blur in RAM with 0 /tmp disk spills.",
     links: [{ label: "Test 4-language ATLS coach", href: "/bystander" }],
   },
   {
@@ -310,7 +310,7 @@ function CardVisualPlate({ step }: { step: string }) {
       <div className="flex h-[156px] flex-col justify-between rounded-[20px] bg-surface-subtle p-5">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-sans text-[38px] leading-none font-[320] tracking-[-0.03em] tabular text-ink-black">
-            0 / 184
+            0 / 186
           </span>
           <span className="text-[12px] text-ink-muted">hallucinations</span>
         </div>
@@ -632,7 +632,7 @@ export function TrainingEvolutionSlider() {
               How we trained, modified, and arrived at this architecture
             </h2>
             <p className="mt-4 text-[16px] leading-[1.6] text-ink-2 sm:text-[17px]">
-              Six source-verified iterations under CoERS Rule 02 — every out-of-fold recall figure, missed-crash gap,
+              Six source-verified iterations under CoERS Rule 02 - every out-of-fold recall figure, missed-crash gap,
               and pothole false-positive test below directly shaped CHAKADOLA&apos;s multi-sensor and statutory design
             </p>
           </div>

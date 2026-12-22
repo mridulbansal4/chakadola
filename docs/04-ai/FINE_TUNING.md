@@ -1,4 +1,4 @@
-# REPRODUCIBLE FINE-TUNING & INT8 EDGE EXPORT PIPELINES — CHAKADOLA (`ଚକାଡୋଳା`)
+# REPRODUCIBLE FINE-TUNING & INT8 EDGE EXPORT PIPELINES - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Chief AI Scientist & Edge ML Systems Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [TECH_STACK](../03-engineering/TECH_STACK.md) · [HARDWARE](../03-engineering/HARDWARE.md) · [MODELS](./MODELS.md) · [AI_EVALS](./AI_EVALS.md) · [DATASETS_AND_CLIPS_MANIFEST](./DATASETS_AND_CLIPS_MANIFEST.md)
 
@@ -6,7 +6,7 @@
 
 ## 1. Training Infrastructure, Cost & Reproducibility Contract
 
-All three custom-trained models in **CHAKADOLA (`ଚକାଡୋଳା`)**—**`M-01` (`YOLO11s-RoadMOI-INT8`)**, **`M-03` (`CrashAudioIMU-1DTCN-INT8`, `85 KB`)**, and **`M-05` (`TraumaAcuity-Calibrated-GBM`)**—are 100% reproducible from public datasets listed in [DATASETS_AND_CLIPS_MANIFEST.md](./DATASETS_AND_CLIPS_MANIFEST.md) using **Python `3.12` + `uv`** on a single **GCP Vertex AI `g2-standard-8` (`1× NVIDIA L4 24 GB` in `asia-south1` Mumbai)** or free/Pro Google Colab `L4` instance:
+All three custom-trained models in **CHAKADOLA (`ଚକାଡୋଳା`)** - **`M-01` (`YOLO11s-RoadMOI-INT8`)**, **`M-03` (`CrashAudioIMU-1DTCN-INT8`, `85 KB`)**, and **`M-05` (`TraumaAcuity-Calibrated-GBM`)** - are 100% reproducible from public datasets listed in [DATASETS_AND_CLIPS_MANIFEST.md](./DATASETS_AND_CLIPS_MANIFEST.md) using **Python `3.12` + `uv`** on a single **GCP Vertex AI `g2-standard-8` (`1× NVIDIA L4 24 GB` in `asia-south1` Mumbai)** or free/Pro Google Colab `L4` instance:
 
 | Model ID | Target Artifact(s) | Training Hardware (`asia-south1`) | Wall-Clock Train + Quantize Time | Total Compute Cost (`₹`) | Random Seed & Determinism |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -89,9 +89,9 @@ uv run python scripts/training/verify_m01_int8_parity.py \
 ## 3. Pipeline B: `M-03` (`CrashAudioIMU-1DTCN-INT8`, `85 KB`) Hard-Negative Pothole Mining
 
 ### 3.1 Solving India's #1 Smartphone SOS Failure: South-Asian Potholes vs. Real Crashes (`R-08`)
-Naive crash apps fail in India because hitting an unpatched monsoon pothole on NH-16 or dropping an Android phone onto a dhaba cement floor generates peak accelerations of **`4.5g–9.2g`**—overlapping low-to-medium speed motorcycle skids (`5.0g–14.0g`). We solve this via **physics-informed window alignment and hard-negative mining**:
+Naive crash apps fail in India because hitting an unpatched monsoon pothole on NH-16 or dropping an Android phone onto a dhaba cement floor generates peak accelerations of **`4.5g–9.2g`** - overlapping low-to-medium speed motorcycle skids (`5.0g–14.0g`). We solve this via **physics-informed window alignment and hard-negative mining**:
 1. **Positive Class (`3: VEHICULAR_CRASH`):** `Kaggle Smartphone IMU Crash Dataset` + `CyclingSafety` 2W crash kinematics, cross-paired with `MIVIA Road Audio Events` (`32 kHz` $\rightarrow$ resampled `16 kHz` tire-skid + metallic impact WAVs mixed with `65–90 dBA` Indian highway traffic background SNR `-5 dB` to `+15 dB`).
-2. **Hard-Negative Class (`1: POTHOLE_OR_SPEEDBUMP`):** Mined directly from the ***Nature Scientific Data* South-Asian Road Anomaly Dataset (Figshare `25460755`)**—selecting the **top `15%` highest-G potholes, broken culvert edges, unpaved speed breakers, and harsh braking events (`>3.2g`)** where raw threshold detectors false-trigger!
+2. **Hard-Negative Class (`1: POTHOLE_OR_SPEEDBUMP`):** Mined directly from the ***Nature Scientific Data* South-Asian Road Anomaly Dataset (Figshare `25460755`)** - selecting the **top `15%` highest-G potholes, broken culvert edges, unpaved speed breakers, and harsh braking events (`>3.2g`)** where raw threshold detectors false-trigger!
 3. **Hard-Negative Class (`2: PHONE_DROP_HANDLING`):** Desk/pocket drops onto tile/asphalt (`zero` pre-impact `4–18 Hz` vehicle suspension/engine ride harmonic, followed by rapid multi-bounce decay or immediate hand pickup).
 
 ### 3.2 Asymmetric Focal Loss & Quantization-Aware Training (`QAT` $\rightarrow$ `85 KB` WASM & MCU)

@@ -1,4 +1,4 @@
-# MAP.md — Master Repository & Bible Navigation (`CHAKADOLA` · `ଚକାଡୋଳା`)
+# MAP.md - Master Repository & Bible Navigation (`CHAKADOLA` · `ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (Unstop `#1849206`, Theme 03) · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [README](./README.md) · [BENCHMARKS.md](./BENCHMARKS.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [DESIGN.md](./DESIGN.md) · [PROJECT_BRIEF](./docs/00-overview/PROJECT_BRIEF.md)
 
@@ -40,7 +40,7 @@ chakadola/
 │
 ├── docs/
 │   ├── 00-overview/
-│   │   ├── PROJECT_BRIEF.md                         # SINGLE SOURCE OF TRUTH (F-01..16, P-01..05, E-01..14, API-01..18, M-01..08, R-01..12)
+│   │   ├── PROJECT_BRIEF.md                         # SINGLE SOURCE OF TRUTH (F-01..16, P-01..05, E-01..14, API-01..18, M-01..10, R-01..12)
 │   │   ├── VISION.md                                # 1/5/10-yr trajectory, Jagannath Chakadola ethos & Bezos Working-Backwards PR/FAQ
 │   │   ├── PITCH.md                                 # Unstop Card 01 (8-pt Idea), 10-Slide Novelty-First Deck, 120s Video Script & 25 Q&As
 │   │   ├── DEMO_120S_LIVE_RUNBOOK.md                # Frame-accurate 120.0s (20s-70s-30s) live repository capture cue sheet
@@ -88,12 +88,12 @@ chakadola/
 │   │       └── ADR-0006-gcp-mumbai-cloudrun-edge-offline-cascade.md
 │   │
 │   ├── 04-ai/
-│   │   ├── MODELS.md                                # Model cards, latencies, ₹/1k calls & fallbacks for M-01..M-08
+│   │   ├── MODELS.md                                # Model cards, latencies, ₹/1k calls & fallbacks for M-01..M-10
 │   │   ├── PROMPTS.md                               # Versioned Google ADK 2.17.1 & LangGraph 1.3.4 prompts + hard ATLS 0%-hallucination lock
-│   │   ├── AI_EVALS.md                              # Promptfoo configs & Mandatory CoERS Rule 02 Night/Rain/Fog/Rural Failure Matrix
+│   │   ├── AI_EVALS.md                              # 186-case pytest red-team gate & Mandatory CoERS Rule 02 Night/Rain/Fog/Rural Failure Matrix
 │   │   ├── DATA_PIPELINE.md                         # In-RAM DPDP face/plate redaction, AIS-140 stream & statutory RAG grounding
 │   │   ├── RESPONSIBLE_AI.md                        # Odia/Tamil dialect equity, anti-dumping audit, SHO/CMO/EMT HITL & IndiaAI safety
-│   │   ├── FINE_TUNING.md                           # Vertex AI L4 recipes for YOLO11s (UVH-26+CADP), 1D-TCN (Pothole negative mining) & GBM
+│   │   ├── FINE_TUNING.md                           # Phase-2 Vertex AI L4 recipes for YOLO11 (UVH-26+CADP), 1D-TCN & GBM (MVP ships YOLO11n + M-02b)
 │   │   └── DATASETS_AND_CLIPS_MANIFEST.md           # Download URLs, licenses, 18 Odisha HFR hospitals & 6-Clip Demo Playlist
 │   │
 │   ├── 05-ops/
@@ -130,19 +130,19 @@ chakadola/
 │       └── GLOSSARY.md                              # 68-term Odia/CoERS/Trauma/DPI/Crypto authoritative dictionary
 │
 ├── apps/
-│   ├── web/                                         # Next.js 15.5 (:3000) — 9 routes (/, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
+│   ├── web/                                         # Next.js 15.5 (:3000) - 9 routes (/, /console, /er, /sho, /audit, /vision, /bystander, /simulator, /benchmarks + ⌘J Judge Verify)
 │   │   └── src/
 │   │       ├── app/page.tsx                         # / Antigravity platform overview, 3D architecture & Odisha DPI landing
 │   │       ├── app/console/page.tsx                 # /console Live NH-16 Golden-Hour Trauma Mesh command workstation
 │   │       └── components/landing/                  # LandingHeader, VortexParticleCanvas, HeroVortexSection, Chakadola3DOrbitalStage, ManifestoMeaningSection, OdishaEmblems, OdishaEcosystemSection, FeatureExplorerSection, TrainingEvolutionSlider, LaunchBannerFooter
-│   └── rakshak-pwa/                                 # Offline Vite React PWA (:3001, 5.69 MB precache) — 22.6 KB 1D-TCN WASM, 64-WAV 4-lang ATLS, CHK1 2G SMS, Ed25519 QR
+│   └── rakshak-pwa/                                 # Offline Vite React PWA (:3001, 5.69 MB precache) - 22.6 KB 1D-TCN WASM, 64-WAV 4-lang ATLS, CHK1 2G SMS, Ed25519 QR
 ├── crates/
-│   ├── chakadola-ingestor/                          # Rust Axum (:8081 + TCP :9140) — AIS-140 $EPB/$PVT, CHK1 SMS, 150m/90s fusion, SSE bus
-│   ├── chakadola-router/                            # Rust Axum (:8082) — M-08 survival solver + 8-min CHC pit-stop, Rakshak R*-tree, ATCS, UHI blood
-│   └── chakadola-crypto/                            # Rust library — RFC 6962 SHA-256 Merkle ledger, Ed25519 Zero-PII Rah-Veer, in-process PDF 1.4 BSA Sec 63
+│   ├── chakadola-ingestor/                          # Rust Axum (:8081 + TCP :9140) - AIS-140 $EPB/$PVT, CHK1 SMS, 150m/90s fusion, SSE bus
+│   ├── chakadola-router/                            # Rust Axum (:8082) - M-08 survival solver + 8-min CHC pit-stop, Rakshak R*-tree, ATCS, UHI blood
+│   └── chakadola-crypto/                            # Rust library - RFC 6962 SHA-256 Merkle ledger, Ed25519 Zero-PII Rah-Veer, in-process PDF 1.4 BSA Sec 63
 ├── services/
-│   ├── agent-orchestrator/                          # Python 3.12 FastAPI (:8080) — Google ADK + LangGraph ATLS & PM-RAHAT FSMs, M-09/M-10 ML, PostGIS sync
-│   └── vision-moi/                                  # Python 3.12 FastAPI (:8083) — YOLO11n ONNX, M-02b DashcamCrashNet 5-fold OOF, RapidOCR ANPR, RAM face blur
+│   ├── agent-orchestrator/                          # Python 3.12 FastAPI (:8080) - Google ADK + LangGraph ATLS & PM-RAHAT FSMs, M-09/M-10 ML, PostGIS sync
+│   └── vision-moi/                                  # Python 3.12 FastAPI (:8083) - YOLO11n ONNX, M-02b DashcamCrashNet 5-fold OOF, RapidOCR ANPR, RAM face blur
 ├── packages/
 │   ├── design-tokens/                               # Canonical DESIGN.md CSS custom properties (tokens.css, tailwind-theme.css, brand SVGs)
 │   └── shared-schemas/                              # TypeScript OpenAPI types generated from api/openapi.yaml
@@ -158,7 +158,9 @@ chakadola/
 ├── scripts/
 │   ├── seed_odisha_nh16.py                          # Deterministic NH-16 JSON + SQL seed generator
 │   ├── wait_for_stack.py                            # Health-poll barrier for docker compose stack
-│   └── package_unstop_submission.py                 # Clean-tree Unstop #1849206 repo zip + IDEA_CARD.md + SHA256SUMS packager
+│   ├── generate_unstop_pdfs.py                      # Fallback vector Card 01 / Card 04 PDF generator
+│   └── package_unstop_submission.py                 # Clean-tree Unstop #1849206 repo zip + Canva PDFs/PPTX + IDEA_CARD.md + SHA256SUMS packager
+├── submission/                                      # Final CoERS 2027 Card 01 PDF, Card 04 10-slide PDF/PPTX & verified SUBMISSION_LINKS.md
 └── tests/contract/                                  # Live 18-endpoint OpenAPI 3.1 JSON Schema contract suite (test_contract_flow.py)
 ```
 
@@ -169,7 +171,7 @@ chakadola/
 | Question | Exact Document |
 | :--- | :--- |
 | **Where are the measured benchmarks, Wilson 95% CIs, `oha` throughput, and 186-case red-team results?** | [`BENCHMARKS.md`](./BENCHMARKS.md) & [`docs/03-engineering/PERFORMANCE.md`](./docs/03-engineering/PERFORMANCE.md) |
-| **What are all locked IDs (`F-01..16`, `E-01..14`, `API-01..18`, `M-01..08`, `R-01..12`)?** | [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) |
+| **What are all locked IDs (`F-01..16`, `E-01..14`, `API-01..18`, `M-01..10`, `R-01..12`)?** | [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) |
 | **How did we fuse Sarvam AI `DESIGN.md` + Google Gemini `DESIGN.md` + Apple springs?** | [`DESIGN.md`](./DESIGN.md) & [`docs/02-design/DESIGN_SYSTEM.md`](./docs/02-design/DESIGN_SYSTEM.md) |
 | **Where are the exact crash video clips (`CADP`, `CCD`, `UVH-26`), `MIMIC-IV-ED Demo`, and 18 Odisha `HFR` hospitals?** | [`docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md`](./docs/04-ai/DATASETS_AND_CLIPS_MANIFEST.md) |
 | **Where is the mandatory CoERS Rule 02 Honest Night / Rain / Fog / Rural Failure Matrix?** | [`README.md` §6](./README.md) & [`docs/04-ai/AI_EVALS.md`](./docs/04-ai/AI_EVALS.md) |

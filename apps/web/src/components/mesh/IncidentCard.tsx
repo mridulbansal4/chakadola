@@ -77,7 +77,7 @@ const num = (o: Obj | null | undefined, k: string): number | null =>
   o && typeof o[k] === "number" && Number.isFinite(o[k] as number) ? (o[k] as number) : null;
 
 function formatShortTime(tsMs: number): string {
-  if (!tsMs) return "—";
+  if (!tsMs) return "-";
   const d = new Date(tsMs);
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
@@ -645,13 +645,13 @@ export function IncidentCard({
             <div className="min-w-0 pr-3">
               <dt className="truncate text-xs text-ink-muted">Impact Δv</dt>
               <dd className="mt-0.5 font-mono tabular text-[15px] font-medium whitespace-nowrap text-ink">
-                {dv !== null ? `${dv.toFixed(1)} km/h` : "—"}
+                {dv !== null ? `${dv.toFixed(1)} km/h` : "-"}
               </dd>
             </div>
             <div className="min-w-0 px-3">
               <dt className="truncate text-xs text-ink-muted">Peak g</dt>
               <dd className="mt-0.5 font-mono tabular text-[15px] font-medium whitespace-nowrap text-ink">
-                {g !== null ? `${g.toFixed(1)} g` : "—"}
+                {g !== null ? `${g.toFixed(1)} g` : "-"}
               </dd>
             </div>
             <div className="min-w-0 pl-3">
@@ -661,7 +661,7 @@ export function IncidentCard({
                   shockIdx !== null && shockIdx >= 1.0 ? "text-p1" : "text-ink"
                 }`}
               >
-                {shockIdx !== null ? shockIdx.toFixed(2) : "—"}
+                {shockIdx !== null ? shockIdx.toFixed(2) : "-"}
               </dd>
             </div>
           </dl>
@@ -785,9 +785,9 @@ export function IncidentCard({
               <div className="space-y-2 text-xs">
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-ink-muted">Euclidean: {eucName ?? "—"}</span>
+                    <span className="truncate text-ink-muted">Euclidean: {eucName ?? "-"}</span>
                     <span className="shrink-0 font-mono tabular text-ink-2">
-                      {pEuc !== null ? formatPct(pEuc) : "—"}
+                      {pEuc !== null ? formatPct(pEuc) : "-"}
                       {legMin !== null ? ` · ${legMin.toFixed(0)}m` : ""}
                     </span>
                   </div>
@@ -808,7 +808,7 @@ export function IncidentCard({
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium text-ink">Chakadola: {optName}</span>
                     <span className="shrink-0 font-mono tabular font-medium text-p3">
-                      {pChk !== null ? formatPct(pChk) : "—"}
+                      {pChk !== null ? formatPct(pChk) : "-"}
                       {chkMin !== null ? ` · ${chkMin.toFixed(0)}m` : ""}
                     </span>
                   </div>

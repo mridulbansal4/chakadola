@@ -20,7 +20,7 @@ All screenshots in this directory are captured directly from the live local **CH
 
 ## Sample Artifacts (`docs/assets/samples/`)
 
-- `bsa63-sample-certificate.pdf` — Sample **BSA 2023 Section 63(4)(c)** certificate rendered in-process by `crates/chakadola-crypto` (zero external PDF dependencies).
+- `bsa63-sample-certificate.pdf` - Sample **BSA 2023 Section 63(4)(c)** certificate rendered in-process by `crates/chakadola-crypto` (zero external PDF dependencies).
 
 ## Official Emblems & Brand Marks
 

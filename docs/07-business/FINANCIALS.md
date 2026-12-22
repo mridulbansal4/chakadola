@@ -1,4 +1,4 @@
-# ACTUARIAL UNIT ECONOMICS & 3-YEAR FINANCIALS — CHAKADOLA (`ଚକାଡୋଳା`)
+# ACTUARIAL UNIT ECONOMICS & 3-YEAR FINANCIALS - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Owner: Chief Financial Officer & Lead Casualty Actuary · Status: Audited Model v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BUSINESS_MODEL](./BUSINESS_MODEL.md) · [GTM](./GTM.md) · [IMPACT](./IMPACT.md) · [PROCUREMENT](./PROCUREMENT.md) · [COST](../05-ops/COST.md)
 
@@ -31,7 +31,7 @@ Consider **one** 31-year-old skilled technician / commercial driver (`₹22,000/
 | **4. Motor TP Insurer / `MACT` Payout** | Fatal `MACT` multiplier award (`₹2.64L × 1.40` *Pranay Sethi* future prospects `× 2/3` *Sarla Verma* `-1/3` personal deduction `× 16` multiplier `= ₹39.42L` + `₹1.82L` consortium/estate = `₹41.24L` principal; **`₹24.22L–₹29.80L`** for `₹12,500/mo` skilled cohort incl. 3-yr `8%` interest) | Injury rehabilitation + `PM-RAHAT` `MVAF` subrogation + temporary disability settlement = **`₹2.80 Lakh – ₹6.50 Lakh`** | **`₹18.0 Lakh – ₹24.5 Lakh` net insurer MACT liability saved** *(Range: `₹10L–₹25L` across income cohorts)* |
 | **5. Staged-Fraud Expected Leakage (`10%` base)** | Expected fraud/implant leakage across average `₹8.06L` claim = **`~₹80,600` / claim** | Multi-sensor `RFC 6962` Merkle + `BSA 2023 Sec 63` proof (`₹150` API fee) blocks staged vehicle implants | **`~₹65,000+` expected fraud loss averted / claim** |
 
-> **The Buffett Takeaway:** An entire **`120 km` NH-16 corridor** costs the State **`₹21.60 Lakh/year`** (`120 km × ₹18,000/km`). Converting **just ONE** fatal crash out of ~450 severe annual crashes on that `120 km` stretch into a Golden-Hour functional survival generates **`₹18L–₹25L` in direct Motor TP / MACT actuarial savings alone**—and across `15–25` averted corridor fatalities/year, delivers a **`15× to 25×` system-wide financial return**!
+> **The Buffett Takeaway:** An entire **`120 km` NH-16 corridor** costs the State **`₹21.60 Lakh/year`** (`120 km × ₹18,000/km`). Converting **just ONE** fatal crash out of ~450 severe annual crashes on that `120 km` stretch into a Golden-Hour functional survival generates **`₹18L–₹25L` in direct Motor TP / MACT actuarial savings alone** - and across `15–25` averted corridor fatalities/year, delivers a **`15× to 25×` system-wide financial return**!
 
 ---
 
@@ -45,7 +45,7 @@ Consider **one** 31-year-old skilled technician / commercial driver (`₹22,000/
 | **Vision `MOI` + Gemini 2.5 Flash Scene Verification (`M-01`, `M-04`)** | Edge ONNX (`₹0`) + `2,200` input / `180` output Vertex AI Flash tokens | Vertex AI `asia-south1` Gemini 2.5 Flash pricing | **`₹0.14`** |
 | **Indic Voice ATLS (`Opus` Tier 1 + `Sarvam` / `Bhashini` Tier 2, `M-06`)** | Outbound Opus (`₹0` static CDN) + `~42 sec` inbound `Saaras v3` / `Bhashini` ASR | `~₹30/hr` Sarvam audio (`Bhashini` ULCA ₹0 grant) | **`₹0.32`** |
 | **Multi-Channel Dispatch (`3 Rakshaks` + `SHO` + `ER` WhatsApp/DLT SMS)** | `1` DLT fallback SMS (`₹0.14`) + `2` WhatsApp utility alerts (`₹0.14` blended) | TRAI DLT + Meta Cloud Utility India tariff | **`₹0.28`** |
-| **Total Marginal Cloud + SMS Cost per Crash** | **Core 0–60 Minute Compute, Flash Verification, Indic ASR & SMS/WA** | — | **`₹0.78 / crash`** *(`₹1.82` all-in incl. 180d WORM archival & DPI gateway ops; see [`COST.md`](../05-ops/COST.md))* |
+| **Total Marginal Cloud + SMS Cost per Crash** | **Core 0–60 Minute Compute, Flash Verification, Indic ASR & SMS/WA** | - | **`₹0.78 / crash`** *(`₹1.82` all-in incl. 180d WORM archival & DPI gateway ops; see [`COST.md`](../05-ops/COST.md))* |
 
 ### 3.2 SaaS Unit Economics (`Corridor Cohort` = 1 Average `DDHI` District / `150 km` Highway Mesh)
 
@@ -80,7 +80,7 @@ Consider **one** 31-year-old skilled technician / commercial driver (`₹22,000/
 | **Total Operating Revenue** | **`₹607.8 L` (`₹6.08 Cr`)** | **`₹2,372.5 L` (`₹23.73 Cr`)** | **`₹5,807.0 L` (`₹58.07 Cr`)** | **`3.9×` YoY → `2.45×` YoY** |
 | *Less: Cloud Infra (`GCP Mumbai`), AI Tokens & SMS/WA* | `(₹34.2 L)` | `(₹128.4 L)` | `(₹312.0 L)` | `~5.4%` of revenue (`₹0.78/crash` + base HA) |
 | *Less: Corridor Onboarding, L2 Ops & CSR Hardware BOM* | `(₹76.8 L)` | `(₹264.0 L)` | `(₹605.5 L)` | Includes `Kavach-Tag`/edge pass-through BOM |
-| **Gross Profit** | **`₹496.8 L` (`₹4.97 Cr`)** | **`₹1,980.1 L` (`₹19.80 Cr`)** | **`₹4,889.5 L` (`₹48.90 Cr`)** | — |
+| **Gross Profit** | **`₹496.8 L` (`₹4.97 Cr`)** | **`₹1,980.1 L` (`₹19.80 Cr`)** | **`₹4,889.5 L` (`₹48.90 Cr`)** | - |
 | **Blended Gross Margin (`%`)** | **`81.7%`** | **`83.5%`** | **`84.2%`** | Pure SaaS/API margin reaches `87.1%` in Y3 |
 | *Engineering, Rust/AI R&D & Clinical Safety Evals* | `(₹215.0 L)` | `(₹540.0 L)` | `(₹1,080.0 L)` | Core 12 → 26 → 45 engineers & MD clinical leads |
 | *GovTech BD, CoERS Field Integration & Legal/Certs* | `(₹118.0 L)` | `(₹365.0 L)` | `(₹740.0 L)` | `STQC`, `ISO 27001/42001`, `ABDM` audits |
@@ -100,4 +100,4 @@ Because government receivables in India carry `45–90 day` treasury payment cyc
 | **3. Startup Odisha Product Development & Market Grant + `SISFS`** | **Startup Odisha (MSME Dept) & DPIIT Startup India Seed Fund** | **`₹15.0 L + ₹50.0 L`** | Bhubaneswar-domiciled DPIIT deep-tech impact startup solving Odisha's `50.7` crash severity (`₹15L` grant + `₹50L` `SISFS` debenture/grant). |
 | **4. `IndiaAI` Mission Application Development Initiative (`Safe Roads / Healthcare`)** | **MeitY `IndiaAI` IBD & `Bhashini` Sovereign Compute** | **`₹50.0 L` + GPU/API Credits** | Sovereign Odia/Tamil/Hindi voice + multimodal highway safety DPI built on `Bhashini` & Indian data residency (`asia-south1`). |
 | **5. MeitY `TIDE 2.0` (`G2/G3` Healthcare & IoT) + GCP for Startups** | **MeitY Startup Hub (KIIT-TBI / IITM Incubation Cell) + Google** | **`₹7.0 L – ₹30.0 L` + `$25k–$100k` GCP** | Covers `100%` of Year 1–2 Google Cloud `asia-south1` Mumbai `Cloud Run`, `PostGIS`, and `Vertex AI Gemini 2.5 Flash` compute costs! |
-| **Total Non-Dilutive + Paid Pilot Runway Unlocked** | — | **`₹1.40 Cr – ₹2.18 Cr` + Cloud Credits** | **Fully funds 18 months of NH-16 + `DDHI` rollout to cash-flow self-sufficiency.** |
+| **Total Non-Dilutive + Paid Pilot Runway Unlocked** | - | **`₹1.40 Cr – ₹2.18 Cr` + Cloud Credits** | **Fully funds 18 months of NH-16 + `DDHI` rollout to cash-flow self-sufficiency.** |

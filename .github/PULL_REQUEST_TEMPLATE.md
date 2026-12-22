@@ -11,11 +11,11 @@
 
 ## Verification
 
-- [ ] `just rust` (`cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace`) — if `crates/` or `hardware/` changed
-- [ ] `just py` (`ruff check`, `pytest`) — if `services/` changed
-- [ ] `just web` (`lint:design`, `typecheck`, `vitest`, `build`) — if `apps/` or `packages/` changed
-- [ ] `just evals` (clinical zero-hallucination, statutory `S.O. 2489(E)`, PII red-team) — if prompts, catalog, or FSM logic changed
-- [ ] `just contract` (`18/18` OpenAPI 3.1 endpoints) — if `api/openapi.yaml` or gateway handlers changed
+- [ ] `just rust` (`cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace`) - if `crates/` or `hardware/` changed
+- [ ] `just py` (`ruff check`, `pytest`) - if `services/` changed
+- [ ] `just web` (`lint:design`, `typecheck`, `vitest`, `build`) - if `apps/` or `packages/` changed
+- [ ] `just evals` (clinical zero-hallucination, statutory `S.O. 2489(E)`, PII red-team) - if prompts, catalog, or FSM logic changed
+- [ ] `just contract` (`18/18` OpenAPI 3.1 endpoints) - if `api/openapi.yaml` or gateway handlers changed
 
 ## Safety, Privacy & Compliance Checklist
 

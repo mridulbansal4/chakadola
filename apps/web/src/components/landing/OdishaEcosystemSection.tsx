@@ -264,7 +264,7 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
     ],
     probeLabel: "Probe Sanjaya/RATH GeoJSON",
     invariantMetric: "18 / 18 DPI APIs",
-    invariantDetail: "OpenAPI 3.1 contract verified across all 18 core DPI operations (41 routes)",
+    invariantDetail: "OpenAPI 3.1 contract verified across all 18 core DPI operations (47 public paths)",
     workstationHref: "/benchmarks",
     workstationLabel: "Inspect CoERS Rule 02 evals",
     secondaryHref: "/er",
@@ -303,7 +303,7 @@ export const ODISHA_BODIES: readonly OdishaBodyDossier[] = [
     invariantDetail: "Zero upfront deposit for 7 days of definitive trauma stabilization",
     workstationHref: "/sho",
     workstationLabel: "Verify PM-RAHAT pre-auth",
-    secondaryHref: "/er",
+    secondaryHref: "/er?blood=1",
     secondaryLabel: "Inspect e-RaktKosh stock",
   },
   {
@@ -491,7 +491,7 @@ async function executeAuthorityProbe(id: OdishaBodyId): Promise<ProbeReadout> {
     if (err instanceof ApiError && err.unreachable) {
       return {
         ok: false,
-        summary: `Gateway offline (:8080 · ${ms} ms) — run just demo for live probe`,
+        summary: `Gateway offline (:8080 · ${ms} ms) - run just demo for live probe`,
       };
     }
     const code = err instanceof ApiError && err.status ? `HTTP ${err.status}` : "Error";
@@ -590,7 +590,7 @@ export function OdishaEcosystemSection() {
             </h2>
 
             <p className="mt-3 text-[16px] leading-6 text-ink-2 sm:text-[17px] sm:leading-7">
-              Zero rip-and-replace overlay across 8 state and central authorities — aligned with
+              Zero rip-and-replace overlay across 8 state and central authorities - aligned with
               PanIIT Odisha Summit 2027 &amp; Odisha AI Policy-2025 (Res. 3227/E&amp;IT).
             </p>
           </div>

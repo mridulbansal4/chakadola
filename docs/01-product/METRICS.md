@@ -1,4 +1,4 @@
-# Product, Clinical & Operational Metrics Specification — CHAKADOLA (`ଚକାଡୋଳା`)
+# Product, Clinical & Operational Metrics Specification - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Owner: Clinical Outcomes, Data Science & Observability Lead · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](./PRD.md) · [FEATURES](./FEATURES.md) · [PERFORMANCE](../03-engineering/PERFORMANCE.md) · [AI_EVALS](../04-ai/AI_EVALS.md) · [OBSERVABILITY](../05-ops/OBSERVABILITY.md) · [IMPACT](../07-business/IMPACT.md)
 

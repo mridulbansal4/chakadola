@@ -1,4 +1,4 @@
-# INTEGRATIONS — CHAKADOLA (`ଚକାଡୋଳା`)
+# INTEGRATIONS - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal DPI Protocol & External Integrations Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [TECH_STACK](./TECH_STACK.md) · [API_SPEC](./API_SPEC.md) · [OpenAPI 3.1](../../api/openapi.yaml) · [COST](../05-ops/COST.md) · [ADR-0004](./adr/ADR-0004-hybrid-opus-sarvam-bhashini-voice.md)
 
@@ -37,7 +37,7 @@
 
 ## 3. Detailed Specification per Integration
 
-### 3.1 CoERS `eDAR` (electronic Detailed Accident Report — MoRTH / NIC / IITM CoERS)
+### 3.1 CoERS `eDAR` (electronic Detailed Accident Report - MoRTH / NIC / IITM CoERS)
 - **Purpose:** Pre-populates a cryptographically verified provisional Accident & Victim Dossier within seconds of crash detection (`F-07`) so the jurisdictional Police SHO (`P-04`) signs off an **`eDAR Victim ID` in `<5 minutes`** instead of timing out past 24 hours (`19.3%` national failure rate), and logs the Good Samaritan's Zero-PII `SHA-256(pk_B)` (`F-08`).
 - **Portal & Reference:** `https://edashboard.nic.in/` · MoRTH Gazette `S.O. 2489(E)` (`PM-RAHAT` `eDAR ↔ TMS 2.0` linkage).
 - **Auth:** Mutual TLS (`TLS 1.3` client certificate issued via NICSI) + Police SHO OAuth2 Bearer token on `API-11` (`police-approve`).
@@ -46,7 +46,7 @@
   - *Inbound (`eDAR -> CHAKADOLA`):* `edar_accident_id`, `edar_victim_id` (e.g., `EDAR-OD-2026-88412-V1`), `jurisdiction_ps_code` (`OD_KHD_014`), verifying officer rank/badge digest.
 - **Failure Handling:** Exponential backoff outbox queue in PostgreSQL (`max_attempts=12`); if NIC endpoint is unreachable, hospital ER retains immediate `S.O. 2489(E)` stabilization pre-auth and local `BSA Sec 63` PDF can be uploaded via QR into the SHO's offline `eDAR` mobile app.
 
-### 3.2 CoERS `TPL` (`tpl.coers.in` — Trauma Care Facility Assessment)
+### 3.2 CoERS `TPL` (`tpl.coers.in` - Trauma Care Facility Assessment)
 - **Purpose:** Provides baseline trauma-tier classification (`LEVEL_1` to `LEVEL_4_CHC`) across highway hospitals, augmented by CHAKADOLA's live 8-hour shift heartbeat (`API-07`, `F-10`).
 - **Reference:** `https://tpl.coers.in/` (CoERS Trauma System Capability Registry).
 - **Data Exchanged:** `hfr_id`, `tpl_tier`, baseline CT/OT/Blood-Bank presence, dynamically overlaid with `ct_functional`, `neurosurgeon_on_call`, `icu_ventilators_free`, and `ot_available` (`E-05`).
@@ -56,7 +56,7 @@
 - **Purpose:** Exports a standardized `RFC 7946` GeoJSON `FeatureCollection` via `API-16` comparing **predicted kinematic `MOI` vs. actual ER clinical survival outcome**, allowing CoERS `Sanjaya` (`https://sanjaya.coers.in/`) and Odisha's `RATH` cell to pinpoint forgiving-roadside barrier defects (e.g., exposed concrete culvert headwalls turning `40 km/h` run-offs into fatal `ISS ≥ 25` TBI).
 - **Privacy Guarantee:** Zero victim/bystander identifiers; coordinates snapped to `10 m` highway chainage markers.
 
-### 3.4 NHA `TMS 2.0` (`PM-RAHAT` ₹1.5-Lakh Cashless Scheme — Gazette `S.O. 2489(E)`)
+### 3.4 NHA `TMS 2.0` (`PM-RAHAT` ₹1.5-Lakh Cashless Scheme - Gazette `S.O. 2489(E)`)
 - **Purpose:** Unlocks the statutory **₹1,50,000 cashless trauma care package (up to 7 days)** by bridging `eDAR Victim ID` + `VAHAN` Motor Vehicle Accident Fund (`MVAF`, Section 164B MV Act) bucket classification directly into NHA Transaction Management System `2.0` (`F-07`).
 - **Statutory Reference:** MoRTH Notification `S.O. 2489(E)` (`Clauses 6.3, 6.8, 7.9`) & Lok Sabha Replies `AU3077/AU3230` (31 July 2026).
 - **MVAF Sub-Account Routing Logic (`E-11`):**
@@ -92,7 +92,7 @@ $,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,
 ```
 *(Fields: Header `$`, Packet `EPB`, Vendor, FW, Emergency `EMR`, `15-digit IMEI`, `VRN`, GPS Fix `1`, Date, UTC Time, Lat/N, Lon/E, Pre-impact Speed `78.4 km/h`, `Alert ID 19` = Collision/Rollover, MCC `404`, MNC `73`, LAC `4182`, CellID `29110`, Ignition, `*CRC-16`).*
 
-### 3.7 Sarvam AI (`Saaras v3` STT & `Bulbul v2` TTS) — Online Indic Speech (`M-06`)
+### 3.7 Sarvam AI (`Saaras v3` STT & `Bulbul v2` TTS) - Online Indic Speech (`M-06`)
 - **Purpose:** High-accuracy noisy highway speech-to-text for **Odia (`or-IN`), Tamil (`ta-IN`), Hindi (`hi-IN`), and Indian English (`en-IN`)** code-mixed bystander responses (`F-05`), plus natural regional TTS for non-clinical status updates (e.g., *"108 ambulance is 4 minutes away near Tangi petrol pump"*).
 - **Endpoints & Docs:** `https://docs.sarvam.ai/`
   - Speech-to-Text (`Saaras v3`): `POST https://api.sarvam.ai/speech-to-text` (`model: "saaras:v3"`, `language_code: "od-IN"` / `"ta-IN"` / `"hi-IN"`)
@@ -108,7 +108,7 @@ $,EPB,ODSTA140,1.0,EMR,864209051128491,OD05AW7721,1,18122026,145812,20.048112,N,
   2. **Inference Call:** `POST https://dhruva-api.bhashini.gov.in/services/inference/pipeline` with header `Authorization: ${BHASHINI_INFERENCE_API_KEY}` requesting `asr` (`ai4bharat/conformer-multilingual-indo_aryan-gpu--t4` for `or`/`hi` or `dravidian` for `ta`) and `tts` (`Bhashini/IITM/TTS`).
 - **Failure Handling:** Automatic `1,800 ms` timeout failover between Sarvam AI and Bhashini Dhruva, and offline fallback to local `sherpa-onnx` (`IndicConformer-600M` INT8 CPU).
 
-### 3.9 Google Cloud Vertex AI — Gemini 2.5 Flash & Gemini Live (`asia-south1` Mumbai)
+### 3.9 Google Cloud Vertex AI - Gemini 2.5 Flash & Gemini Live (`asia-south1` Mumbai)
 - **Purpose:** Powers `google-adk 2.17.1` `CrashVerificationAgent` (multi-frame confirmation of rider ejection, fire/hazmat placards, ditch entrapment) and `ERPreArrivalSummarizer` (`M-04`, `F-11`).
 - **SDK & Endpoint:** `google-genai==3.11.1` + `google-adk==2.17.1` configured with `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_LOCATION=asia-south1` (`https://asia-south1-aiplatform.googleapis.com`).
 - **Auth:** GCP Workload Identity Service Account (zero long-lived JSON keys in production; `GOOGLE_API_KEY` supported for quick judge local runs).

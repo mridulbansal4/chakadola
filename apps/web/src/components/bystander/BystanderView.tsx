@@ -65,7 +65,7 @@ interface FrameBootState {
   lang: PwaLang;
 }
 
-/** Derives strict origin for cross-frame postMessage (SEC-09 — never "*"). */
+/** Derives strict origin for cross-frame postMessage (SEC-09 - never "*"). */
 export function resolvePwaOrigin(rawUrl: string, fallbackBase = "http://localhost:3000"): string {
   try {
     const base = typeof window !== "undefined" ? window.location.origin : fallbackBase;
@@ -259,12 +259,12 @@ export function BystanderView() {
     };
     audio.onerror = () => {
       setPlayingVoice(false);
-      setVoiceErrorNote(`Audio bank offline at :8080 — showing verified ${lang} catalog script`);
+      setVoiceErrorNote(`Audio bank offline at :8080 - showing verified ${lang} catalog script`);
       audioRef.current = null;
     };
     void audio.play().catch(() => {
       setPlayingVoice(false);
-      setVoiceErrorNote(`Playback blocked or offline — showing verified ${lang} catalog script`);
+      setVoiceErrorNote(`Playback blocked or offline - showing verified ${lang} catalog script`);
       audioRef.current = null;
     });
   }, []);
@@ -281,7 +281,7 @@ export function BystanderView() {
 
   /**
    * Switching tab, language, fast countdown, or incident binding never mutates `frameBoot`
-   * (zero iframe reloads — preserving Night Command theme, active SOS countdown, and Ed25519 keys).
+   * (zero iframe reloads - preserving Night Command theme, active SOS countdown, and Ed25519 keys).
    */
   const selectTab = useCallback(
     (nextTab: PwaTab) => {

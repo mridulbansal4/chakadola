@@ -1,6 +1,12 @@
-# Changelog — CHAKADOLA (`ଚକାଡୋଳା`)
+# Changelog - CHAKADOLA (`ଚକାଡୋଳା`)
 
 All notable changes to **CHAKADOLA** follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+
+## [1.1.0] - 2026-12-21
+### Added & Verified
+- Strict 5-fold stratified out-of-fold evaluation on `58` real `Australian_Roads_Dashcam_Driving` (`CC BY-NC 4.0`) clips via `YOLO11n` ONNX + `M-02b DashcamCrashNet` (`47.1%` recall `8/17`, `12.2%` FPR `5/41`, `5.56 ms` ONNX head / `9,887.2 ms` 4-thread CPU E2E) and `0/797` (`0.0%`) real negative IMU validation across `STRIDE` + `warstad11/pothole` on the `22.6 KB` INT8 `1D-TCN`.
+- `186/186` clinical, statutory (`S.O. 2489(E)`), and Zero-PII (`Rah-Veer`) red-team & fuzz suite (`0` hallucinations, `0` PII leaks, `100%` clause accuracy), `47` public OpenAPI 3.1 paths (`18/18` live contract pass), and `114 µs` zero-dependency in-process Rust PDF 1.4 `BSA 2023 Sec 63` generator.
+- Full alignment of `README.md` (`§1–§8` sequential Card 02 contract + Software-Track PoC declaration), Canva Card 01 Idea Dossier (`01_Idea_Submission_Card01.pdf`), Canva Card 04 10-Slide Novelty-First Pitch Deck (`04_Pitch_Deck_Card04_10slides.pdf`/`.pptx`), live web/PWA submission links, and `dist-submission/` packager with the Official IIT Madras CoERS 2027 Online Hackathon Submission Guidelines.
 
 ## [1.0.0] - 2026-12-19
 ### Added

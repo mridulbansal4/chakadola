@@ -1,4 +1,4 @@
-# API SPECIFICATION — CHAKADOLA (`ଚକାଡୋଳା`)
+# API SPECIFICATION - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Distributed Systems & DPI API Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DATA_MODEL](./DATA_MODEL.md) · [INTEGRATIONS](./INTEGRATIONS.md) · [OpenAPI 3.1](../../api/openapi.yaml) · [SECURITY_ARCHITECTURE](../06-security-compliance/SECURITY_ARCHITECTURE.md)
 
@@ -57,7 +57,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ## 4. Complete Endpoint Catalog (`API-01` through `API-18`)
 
-### `API-01` — `POST /api/v1/ingest/rtsp-moi`
+### `API-01` - `POST /api/v1/ingest/rtsp-moi`
 - **Feature / Entity:** `F-01`, `F-14` → `E-01`, `E-02`, `E-12`, `E-13` · **Auth:** `mTLS + EdgeHMAC` (`edge:rtsp`) · **SLO:** `p95 < 18 ms`
 - **Purpose:** Submits edge/CCTV `YOLO11s` + homography crash kinematics (`M-01`, `M-02`), `PP-OCRv4` ANPR (`M-07`), and GCS WORM URI of the RAM-redacted clip.
 
@@ -99,7 +99,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-02` — `POST /api/v1/ingest/ais140`
+### `API-02` - `POST /api/v1/ingest/ais140`
 - **Feature / Entity:** `F-02` → `E-03`, `E-01`, `E-12` · **Auth:** `mTLS + EdgeHMAC` (`vltd:ais140`) · **SLO:** `p99 < 1.8 ms` (Rust `:8081`)
 - **Purpose:** Ingests raw Odisha STA `AIS-140` `$EPB`/`$PVT` ASCII frames; fuses into an existing `CrashIncident` if within `150m × 90s`.
 
@@ -126,7 +126,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-03` — `POST /api/v1/ingest/mobile-sos`
+### `API-03` - `POST /api/v1/ingest/mobile-sos`
 - **Feature / Entity:** `F-03` → `E-01`, `E-12`, `E-13` · **Auth:** `Ed25519DetachedSig` or SMS Gateway HMAC · **SLO:** `p95 < 25 ms`
 - **Purpose:** Accepts offline PWA `1D-TCN` `IMU + Acoustic` crash detections (`M-03`) after the 15-second cancel window, or decoded `160-byte` 2G GSM SMS payloads.
 
@@ -158,7 +158,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-04` — `POST /api/v1/incidents/{incident_id}/triage/voice`
+### `API-04` - `POST /api/v1/incidents/{incident_id}/triage/voice`
 - **Feature / Entity:** `F-05` (`M-05`, `M-06`) → `E-04` · **Auth:** `Ed25519DetachedSig` / Signed Session Link · **SLO:** `p95 < 520 ms` (ASR) / `<18 ms` (Button Tap)
 - **Purpose:** Advances the `LangGraph` deterministic 4-question ATLS state machine via Odia/Tamil/Hindi voice audio OR bloody-hand `YES / NO / REPEAT` button tap; returns **only** a pre-verified Opus prompt ID (0% LLM-generated clinical advice, `R-01`).
 
@@ -195,7 +195,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-05` — `POST /api/v1/incidents/{incident_id}/route`
+### `API-05` - `POST /api/v1/incidents/{incident_id}/route`
 - **Feature / Entity:** `F-06` (`M-08`) → `E-08` · **Auth:** `BearerJWT` (`cmd:ops` / `emt:108` / internal) · **SLO:** `p99 < 4.0 ms` (Rust `:8082`)
 - **Purpose:** Runs `CapacitatedSurvivalSolver` over NH-16 `OSRM` travel times + live `CoERS TPL` (`E-05`) + `e-RaktKosh` blood (`E-06`), evaluating the **Two-Tier 8-Min Airway Stabilize-and-Roll Pit-Stop** (`R-02`).
 
@@ -235,7 +235,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-06` — `POST /api/v1/incidents/{incident_id}/rakshak-dispatch`
+### `API-06` - `POST /api/v1/incidents/{incident_id}/rakshak-dispatch`
 - **Feature / Entity:** `F-04` → `E-09` · **Auth:** `BearerJWT` (`cmd:ops` / auto-trigger) · **SLO:** `p95 < 35 ms`
 - **Purpose:** Queries `rstar` in-memory spatial index for the 3 nearest active Odisha `Rakshaks` within `≤1.5 km` and dispatches zero-login PWA deep links.
 
@@ -264,7 +264,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-07` — `POST /api/v1/hospitals/{hfr_id}/tpl-heartbeat`
+### `API-07` - `POST /api/v1/hospitals/{hfr_id}/tpl-heartbeat`
 - **Feature / Entity:** `F-10` (`R-03`) → `E-05`, `E-12` · **Auth:** `BearerJWT` (`er:cmo`) · **SLO:** `p95 < 25 ms`
 - **Purpose:** 1-tap 8-hour ER nursing/CMO shift `CoERS TPL` status update; any diversion (`ct_functional=false` or `icu_ventilators_free=0`) appends a SHA-audited `HOSPITAL_DIVERSION_LOGGED` Merkle leaf.
 
@@ -293,7 +293,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-08` — `POST /api/v1/hospitals/{hfr_id}/pre-alert`
+### `API-08` - `POST /api/v1/hospitals/{hfr_id}/pre-alert`
 - **Feature / Entity:** `F-10` → `E-05`, `E-06`, `E-08`, `E-12` · **Auth:** `BearerJWT` (`cmd:ops` / `emt:108`) · **SLO:** `p95 < 40 ms`
 - **Purpose:** Atomically places a 30-minute Trauma-Bay + `O-Negative` / `PRBC` blood soft-lock (`SELECT ... FOR UPDATE SKIP LOCKED`) and pushes the 15-min-ahead Gemini structured MIST clinical brief to the ER Trauma Desk.
 
@@ -323,7 +323,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-09` — `POST /api/v1/uhi/blood-stock/search`
+### `API-09` - `POST /api/v1/uhi/blood-stock/search`
 - **Feature / Entity:** `F-06` → `E-06` · **Auth:** `BearerJWT` (`cmd:ops` / `er:cmo`) · **SLO:** `p95 < 450 ms`
 - **Purpose:** Executes ABDM UHI `nic2008:86906` (`e-RaktKosh`) signed Beckn `Ed25519` discovery across corridor blood banks.
 
@@ -353,7 +353,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-10` — `POST /api/v1/pm-rahat/preauth`
+### `API-10` - `POST /api/v1/pm-rahat/preauth`
 - **Feature / Entity:** `F-07` (`R-05`) → `E-11` · **Auth:** `BearerJWT` (`er:cmo` / `cmd:ops`) · **SLO:** `p95 < 350 ms`
 - **Purpose:** Verifies physical sensor quorum ($\ge 2$ proofs), queries `VAHAN` for MVAF bucket (`INSURED | HIT_AND_RUN | UNINSURED`), registers provisional `S.O. 2489(E)` stabilization cover on NHA `TMS 2.0`, and dispatches the 90-second 1-tap approval card to the jurisdictional Police SHO (`P-04`).
 
@@ -386,7 +386,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-11` — `POST /api/v1/pm-rahat/{case_id}/police-approve`
+### `API-11` - `POST /api/v1/pm-rahat/{case_id}/police-approve`
 - **Feature / Entity:** `F-07` → `E-11`, `E-12` · **Auth:** `BearerJWT` (`police:sho`) · **SLO:** `p95 < 180 ms`
 - **Purpose:** 1-tap Police SHO cryptographic sign-off minting the verified `eDAR Victim ID` and unlocking the full ₹1,50,000 7-day surgical package on NHA `TMS 2.0` in `<5 minutes`.
 
@@ -415,7 +415,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-12` — `POST /api/v1/rah-veer/poa-handshake`
+### `API-12` - `POST /api/v1/rah-veer/poa-handshake`
 - **Feature / Entity:** `F-08` (`R-06`) → `E-10`, `E-12` · **Auth:** `BearerJWT` (`emt:108`) + `Ed25519` Payload Sigs · **SLO:** `p95 < 12 ms` (Rust `:8082`)
 - **Purpose:** Verifies the dual `Ed25519` scene handover handshake between Bystander (`P-01`) and arriving `108` EMT (`P-02`), storing **only** `SHA-256(pk_B)` (`0` PII exposed to police!).
 
@@ -445,7 +445,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-13` — `POST /api/v1/rah-veer/verify-claim`
+### `API-13` - `POST /api/v1/rah-veer/verify-claim`
 - **Feature / Entity:** `F-08` → `E-10` · **Auth:** `Ed25519DetachedSig` (DM / PFMS DBT Portal) · **SLO:** `p95 < 15 ms`
 - **Purpose:** Cryptographically verifies `sk_B` ownership via domain-separated challenge-response (`CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{pfms_challenge_nonce}`) after the hospital CMO confirms life-threatening trauma admission, authorizing the **₹25,000 `Rah-Veer` DBT payout** without police station letterhead harassment.
 
@@ -473,7 +473,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-14` — `GET /api/v1/incidents/{incident_id}/merkle-proof`
+### `API-14` - `GET /api/v1/incidents/{incident_id}/merkle-proof`
 - **Feature / Entity:** `F-09` → `E-12` · **Auth:** `BearerJWT` (`police:sho` / `er:cmo` / `cmd:ops`) · **SLO:** `p95 < 20 ms`
 - **Purpose:** Returns the full **RFC 6962 `SHA-256` Merkle audit chain** (`T0 -> T4`), inclusion proof hashes, and signed **`BSA 2023 Section 63(4)(c)` Part A & B statutory PDF 1.4** URL rendered in `<1 ms` (`114 µs`) by `crates/chakadola-crypto`.
 
@@ -496,7 +496,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-15` — `POST /api/v1/corridor/preempt`
+### `API-15` - `POST /api/v1/corridor/preempt`
 - **Feature / Entity:** `F-12` (`R-09`) → `E-14` · **Auth:** `BearerJWT` (`emt:108` / `cmd:ops`) · **SLO:** `p95 < 15 ms`
 - **Purpose:** Requests a bounded `45s` `ATCS` traffic-signal green-wave extension (`300m` ambulance lookahead) + optional CoERS `VEERA` hydraulic extrication trigger.
 
@@ -526,12 +526,12 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-16` — `GET /api/v1/export/sanjaya-geojson`
+### `API-16` - `GET /api/v1/export/sanjaya-geojson`
 - **Feature / Entity:** `F-15` → `E-01`, `E-02`, `E-08` · **Auth:** `BearerJWT` (`cmd:ops`) · **Query:** `?corridor=NH-16&days=30`
 - **Purpose:** Exports anonymized `RFC 7946` GeoJSON comparing kinematic `MOI` vs. clinical survival delta for CoERS `Sanjaya` & Odisha `RATH`.
 
 ```json
-// Response (200 OK — application/geo+json)
+// Response (200 OK - application/geo+json)
 {
   "type": "FeatureCollection",
   "metadata": {"schema": "COERS_SANJAYA_RATH_MOI_V1", "corridor": "NH-16"},
@@ -554,7 +554,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-17` — `POST /api/v1/simulator/replay`
+### `API-17` - `POST /api/v1/simulator/replay`
 - **Feature / Entity:** `F-13` (`R-10`, CoERS Rule 03) → Full Pipeline · **Auth:** `BearerJWT` (`judge:sim` / local open in `just demo`)
 - **Purpose:** Triggers a deterministic split-screen replay of bundled `CADP` crash clips + NH-16 blackspots comparing **Legacy Euclidean `108` + 24h `PM-RAHAT` Timeout** vs. **CHAKADOLA Capacitated `TPL` + `<5-Min` Pre-Auth**.
 
@@ -591,7 +591,7 @@ All `4xx` / `5xx` responses conform to **RFC 9457 (`application/problem+json`)**
 
 ---
 
-### `API-18` — `GET /api/v1/stream/events`
+### `API-18` - `GET /api/v1/stream/events`
 - **Feature / Entity:** Real-Time Command Bus · **Auth:** `BearerJWT` or Signed Session Query Token · **SLO:** `<5 ms` Rust fan-out
 - **Purpose:** Server-Sent Events (`text/event-stream`) + WebSocket upgrade (`ws://localhost:8081/api/v1/stream/events`) streaming live operational state transitions (`incident.created`, `triage.updated`, `route.solved`, `pm_rahat.police_verified`, `corridor.green_wave`).
 

@@ -1,4 +1,4 @@
-# TESTING, DETERMINISTIC CONTRACTS & DEMO VERIFICATION — CHAKADOLA (`ଚକାଡୋଳା`)
+# TESTING, DETERMINISTIC CONTRACTS & DEMO VERIFICATION - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Staff Quality, Verification & Safety Engineering Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BACKEND](./BACKEND.md) · [FRONTEND](./FRONTEND.md) · [MOBILE](./MOBILE.md) · [PERFORMANCE](./PERFORMANCE.md) · [AI_EVALS](../04-ai/AI_EVALS.md)
 
@@ -55,7 +55,7 @@ Run via `cargo nextest run --workspace` (`3.5x` faster process-per-test isolatio
 1. **Bypassing Unready Nearest PHC:** Victim at NH-16 Tangi (`p_tbi = 0.88`, `p_hemorrhage = 0.75`); nearest CHC (`4.2 km`, `7 min`) has `ct_functional = false, o_neg_prbc_units = 0`; AIIMS Bhubaneswar (`26 min`) has `ct_functional = true, neurosurgeon_on_call = true, o_neg_prbc_units = 6`. Asserts solver selects AIIMS Bhubaneswar and populates `bypass_reasons = ["CT_UNAVAILABLE", "NEUROSURGEON_OFF_CALL", "O_NEG_STOCK_ZERO"]`.
 2. **Hard Two-Tier "8-Min Airway Stabilize-and-Roll" Trigger (`R-02`):** Same NH-16 crash, except `airway_status = OBSTRUCTED` and definitive Level-1 center is `34 min` away while an intermediate `PM-RAHAT` CHC sits `9 min` ahead (`+5 min` corridor detour). Asserts `stabilize_pitstop_hfr = Some("IN-OD-HFR-KHD-CHC01")` AND definitive `selected_optimal_hfr = "IN-OD-HFR-BBS-AIIMS01"`.
 3. **Concurrent Soft-Lock Contention:** Fires 3 concurrent `API-05`/`API-08` requests against a hospital with `icu_ventilators_free = 1`; asserts atomic reservation routes Incident #1 to that hospital and cleanly diverts Incidents #2 and #3 to the next survival-optimal `TPL` facility without race conditions.
-4. **Total Corridor Degradation Graceful Fallback:** If all hospitals report `ct_functional = false` or stale heartbeats `> 12h`, solver never returns `None`—it selects the highest-tier `PM-RAHAT` stabilization hospital with an explicit `DEGRADED_CAPACITY_ALERT` flag for `108` Medical Direction.
+4. **Total Corridor Degradation Graceful Fallback:** If all hospitals report `ct_functional = false` or stale heartbeats `> 12h`, solver never returns `None` - it selects the highest-tier `PM-RAHAT` stabilization hospital with an explicit `DEGRADED_CAPACITY_ALERT` flag for `108` Medical Direction.
 
 ---
 
@@ -77,7 +77,7 @@ Run via `uv run pytest services/` using virtualized deterministic clocks (`freez
 
 ## 4. Layer 3: `hurl` (`Rustyard 0.18.0`) Deterministic API Contract Suite (`API-01..API-18`)
 
-All 18 canonical endpoints in `api/openapi.yaml` are verified end-to-end in `tests/contract/` using **`hurl` (`v6.0+`)**—zero flaky JavaScript test harnesses, plain-text readable HTTP assertions, chained variable captures, and sub-millisecond `duration` checks!
+All 18 canonical endpoints in `api/openapi.yaml` are verified end-to-end in `tests/contract/` using **`hurl` (`v6.0+`)** - zero flaky JavaScript test harnesses, plain-text readable HTTP assertions, chained variable captures, and sub-millisecond `duration` checks!
 
 ### Contract Coverage Matrix
 - `01_ingest_fusion.hurl` → Covers `API-01` (`rtsp-moi`), `API-02` (`ais140`), `API-03` (`mobile-sos`), verifying spatio-temporal deduplication into one `incident_id` and `Idempotency-Key` replay safety.
@@ -170,7 +170,7 @@ Run this exact 10-step checklist before recording the 2-minute (`20s-70s-30s`) s
 | **2. Live Mesh Inspect** | Open `http://localhost:3000` (`Day Civic` `#FCFCFC`, then toggle `Night Command` `#0B0D12`) | `MapLibre` renders NH-16 Khordha–Bhubaneswar–Cuttack vector corridor with `18` real `ABDM HFR` pins, live `TPL` tiers, and `e-RaktKosh` `O-Neg` badges. | `60 FPS`, zero Mapbox key prompt |
 | **3. Trigger Multi-Sensor Crash** | Click **`Trigger NH-16 Tangi CADP + AIS-140 Crash`** in the `64px` Floating Pill Omnibox | `vision-moi` processes real `CADP` clip (`Δv = 62.4 km/h`, rider ejection, bystander faces Gaussian-blurred in RAM) + `chakadola-ingestor` fuses `$EPB` packet into `inc_01J...`. | Incident appears on map in `< 150 ms` |
 | **4. `Rakshak` Mobilization** | Observe `1.5 km` concentric pulse ring & open `http://localhost:3001` (`Rakshak` PWA) | Nearest 3 certified `Rakshaks` (`Bikash Swain`, `P-01`) dispatched via R*-tree (`< 0.2 ms`); zero login wall. | 3 vectors drawn on NH-16 |
-| **5. Odia Hands-Free ATLS Triage** | Select **`ଓଡ଼ିଆ (Odia)`** in `Rakshak` PWA; tap/speak `"Victim unconscious, heavy leg bleeding"` | Pre-verified Odia Opus prompt plays in `< 18 ms` (*"ହେଲମେଟ୍ ଖୋଲନ୍ତୁ ନାହିଁ..."* — Do NOT remove helmet; apply direct clean-cloth pressure); `E-04` updates live on Command Console. | `0` free-gen LLM advice; `>= 64px` buttons |
+| **5. Odia Hands-Free ATLS Triage** | Select **`ଓଡ଼ିଆ (Odia)`** in `Rakshak` PWA; tap/speak `"Victim unconscious, heavy leg bleeding"` | Pre-verified Odia Opus prompt plays in `< 18 ms` (*"ହେଲମେଟ୍ ଖୋଲନ୍ତୁ ନାହିଁ..."* - Do NOT remove helmet; apply direct clean-cloth pressure); `E-04` updates live on Command Console. | `0` free-gen LLM advice; `>= 64px` buttons |
 | **6. Capacitated `TPL` + Blood Solve** | Watch automatic `API-05` route solve on console (or toggle Khordha DHH `CT Down` via ER Desk) | Dashed slate arc marks Khordha DHH **BYPASSED (`CT Down / 0u O-Neg`)**; solid Indigo route + `300m` `ATCS` green wave locks onto **AIIMS Bhubaneswar** (`CT UP + Neuro + 4u O-Neg`). | Rust solve time badge reads `< 4.0 ms` |
 | **7. ER Pre-Alert & Soft-Lock** | Switch to `/er-desk/IN-OD-HFR-BBS-AIIMS01` (`Dr. Ipsita Mohanty`, `P-03`) | Displays 15-min-ahead kinematic `MOI` card, `30-min` Trauma Bay + `2u O-Neg PRBC` soft-lock, and 1-tap shift `TPL` heartbeat pill. | Soft-lock countdown active |
 | **8. 90-Second SHO `PM-RAHAT` Unlock** | Switch to `/police-edar` (`Inspector R. K. Patra`, `P-04`) and click **`1-Tap Approve eDAR Victim ID`** | Multi-sensor dossier (`MVAF` bucket + redacted clip + `SHA-256(pk_B)`) verifies; `PM-RAHAT` status flips from `23:58:40 Risk` to Sealed Teal **`₹1,50,000 CASHLESS UNLOCKED`**. | Total crash-to-preauth `< 4 min` |

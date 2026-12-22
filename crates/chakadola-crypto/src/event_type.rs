@@ -1,4 +1,4 @@
-//! Ledger event types — mirrors the `merkle_audit_leaves.event_type` CHECK list in
+//! Ledger event types - mirrors the `merkle_audit_leaves.event_type` CHECK list in
 //! `db/migrations/0001_chakadola_core.sql`.
 
 use serde::{Deserialize, Serialize};

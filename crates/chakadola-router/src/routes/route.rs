@@ -1,4 +1,4 @@
-//! `POST /internal/route` — M-08 survival solver + 30-min soft-lock.
+//! `POST /internal/route` - M-08 survival solver + 30-min soft-lock.
 
 use crate::error::{ApiJson, ApiPath, AppError};
 use crate::eta::{ETA_SOURCE_MODEL, ETA_SOURCE_OSRM, model_minutes};
@@ -347,7 +347,7 @@ pub async fn route(
     Ok(Json(decision))
 }
 
-/// `POST /internal/incidents/{incident_id}/release` — drop every soft-lock held for an
+/// `POST /internal/incidents/{incident_id}/release` - drop every soft-lock held for an
 /// incident (scenario finished, patient handed over, or replay complete).
 pub async fn release(
     State(state): State<AppState>,

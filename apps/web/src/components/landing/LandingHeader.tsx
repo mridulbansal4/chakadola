@@ -4,6 +4,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   ClipboardCheck,
+  Code2,
+  Globe,
   Menu,
   Terminal,
   X,
@@ -24,6 +26,7 @@ import { trapModalTabKey } from "@/components/shell/focus-trap";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
 import { OMNIBOX_OPEN_EVENT } from "@/components/shell/Omnibox";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { SUBMISSION_LINKS } from "@/lib/config";
 import { isCriticalP1 } from "@/lib/live-state";
 
 interface NavItem {
@@ -38,6 +41,7 @@ const LANDING_NAV_ITEMS: readonly NavItem[] = [
   { href: "#odisha-dpi", sectionId: "odisha-dpi", label: "Odisha & DPI" },
   { href: "#surfaces", sectionId: "surfaces", label: "Platform" },
   { href: "#training", sectionId: "training", label: "ML & training" },
+  { href: "#team", sectionId: "team", label: "Team" },
 ] as const;
 
 /** SSR-safe read so standalone server rendering works without <LiveProvider>. */
@@ -296,22 +300,31 @@ export function LandingHeader() {
           })}
         </nav>
 
-        {/* Right Command & Studio Actions (Gated cleanly so 1024px–1280px laptops never clip) */}
+        {/* Right Command & Studio Actions (Gated cleanly so 1024px-1280px laptops never clip) */}
         <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
-          <Link
-            href="/vision"
-            className={`press h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-3 text-[13px] leading-5 font-medium text-ink-2 whitespace-nowrap transition-colors duration-150 hover:bg-chip hover:text-ink-black ${
-              isCompressed ? "hidden" : "hidden 2xl:inline-flex"
+          <a
+            href={SUBMISSION_LINKS.liveWebApp}
+            target="_blank"
+            rel="noreferrer"
+            title="Live deployed web app - chakadola.duckdns.org"
+            className={`press h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-[12.5px] leading-5 font-medium text-ink-2 whitespace-nowrap transition-colors duration-150 hover:bg-chip hover:text-ink-black ${
+              isCompressed ? "hidden xl:inline-flex" : "hidden xl:inline-flex"
             }`}
           >
-            <span>Launch ML studio</span>
-            <ArrowUpRight
-              size={16}
-              strokeWidth={1.5}
-              aria-hidden="true"
-              className="text-ink-icon"
-            />
-          </Link>
+            <Globe size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+            <span>chakadola.duckdns.org</span>
+          </a>
+
+          <a
+            href={SUBMISSION_LINKS.card02GithubRepo}
+            target="_blank"
+            rel="noreferrer"
+            title="GitHub repository - github.com/mridulbansal4/chakadola"
+            className="press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-[12.5px] leading-5 font-medium text-ink-2 whitespace-nowrap transition-colors duration-150 hover:bg-chip hover:text-ink-black md:inline-flex"
+          >
+            <Code2 size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+            <span>GitHub</span>
+          </a>
 
           <Link
             href="/console"
@@ -328,7 +341,7 @@ export function LandingHeader() {
           <button
             type="button"
             onClick={() => openJudgeVerify(false)}
-            title="Judge ⌘J — open 8-point CoERS jury rubric checklist"
+            title="Judge ⌘J - open 8-point CoERS jury rubric checklist"
             className={`press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill border border-border-subtle bg-chip leading-5 font-medium text-ink whitespace-nowrap transition-colors duration-150 hover:bg-surface md:inline-flex ${
               isCompressed ? "px-2.5 text-[12.5px]" : "px-2.5 text-[13px] 2xl:px-3"
             }`}
@@ -442,6 +455,28 @@ export function LandingHeader() {
                     className="text-ink-icon"
                   />
                 </Link>
+
+                <span
+                  aria-hidden="true"
+                  className="hidden shrink-0 text-ink-muted lg:inline"
+                >
+                  ·
+                </span>
+
+                <a
+                  href={SUBMISSION_LINKS.card03DemoVideoDrive}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="press hidden min-h-[36px] shrink-0 items-center gap-1 rounded-pill px-2 text-[13px] font-medium text-ink-black underline-offset-4 transition-colors duration-150 hover:bg-chip lg:inline-flex"
+                >
+                  <span>2-min demo video</span>
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="text-ink-icon"
+                  />
+                </a>
               </div>
 
               <button
@@ -538,6 +573,26 @@ export function LandingHeader() {
                     className="text-ink-icon"
                   />
                 </Link>
+
+                <a
+                  href={SUBMISSION_LINKS.liveWebApp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill border border-hairline bg-surface-subtle px-4 text-[13.5px] leading-5 font-medium text-ink transition-colors duration-150 hover:bg-chip"
+                >
+                  <Globe size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  <span>chakadola.duckdns.org</span>
+                </a>
+
+                <a
+                  href={SUBMISSION_LINKS.card02GithubRepo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill border border-hairline bg-surface-subtle px-4 text-[13.5px] leading-5 font-medium text-ink transition-colors duration-150 hover:bg-chip"
+                >
+                  <Code2 size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  <span>GitHub repo</span>
+                </a>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

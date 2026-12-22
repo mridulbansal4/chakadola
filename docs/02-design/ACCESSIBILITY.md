@@ -1,4 +1,4 @@
-# ACCESSIBILITY SPECIFICATION — CHAKADOLA (`ଚକାଡୋଳା`)
+# ACCESSIBILITY SPECIFICATION - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Competition: IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027 (Unstop `#1849206`, Theme 03) · Owner: Principal Design Systems & Indic UX Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [DESIGN.md](../../DESIGN.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [DESIGN_SYSTEM](./DESIGN_SYSTEM.md) · [UI_SPEC](./UI_SPEC.md) · [LOCALIZATION](./LOCALIZATION.md) · [COMPLIANCE](../06-security-compliance/COMPLIANCE.md)
 
@@ -35,7 +35,7 @@ Every foreground/background pair in `packages/design-tokens/tokens.css` is mathe
 | `--state-rahat-ink` on `--state-rahat-surface` | `#115E59` on `#F0FDFA` | **`7.12:1` (AAA)** | `#5EEAD4` on `#0C2D2B` | **`10.21:1` (AAA)** | `RFC 6962` Merkle Root & `PM-RAHAT` ₹1.5L Unlocked |
 | `--ring-focus` (`2px` outline) on `--bg-canvas` | `#4250D5` on `#FCFCFC` | **`6.31:1` (>3:1 UI)** | `#7C88FF` on `#0B0D12` | **`6.72:1` (>3:1 UI)** | Instant `:focus-visible` ring (`WCAG 2.4.13` AAA ready) |
 
-### 2.1 Color-Blindness Independence (`WCAG 1.4.1` — Protanopia / Deuteranopia / Tritanopia)
+### 2.1 Color-Blindness Independence (`WCAG 1.4.1` - Protanopia / Deuteranopia / Tritanopia)
 CHAKADOLA **never communicates clinical or statutory status through hue alone**. Every semantic state combines **three orthogonal encodings**:
 1. **Distinct Shape / Stroke Pattern:** Solid `4px` line (`CHAKADOLA` optimal route) vs. dashed `2px` line (`Bypassed Euclidean facility`); solid filled pill (`P1 Critical`) vs. `1.5px` outlined warning banner (`P2 Pit-Stop`).
 2. **Explicit `Lucide` `1.75px` Icon:** `AlertTriangle` (`P1`), `Clock` (`P2 Timeout/Pit-Stop`), `CheckCircle2` (`P3 TPL Verified`), `ShieldCheck` (`Merkle Sealed`), `XCircle` (`Bypassed: CT Down`).
@@ -168,7 +168,7 @@ All stylesheets in `packages/design-tokens/tokens.css` implement mandatory OS-le
 
 ## 7. Statutory Alignment: RPwD Act 2016, BIS `IS 17802` & MeitY GIGW 3.0
 
-Because CHAKADOLA integrates directly into state emergency infrastructure (Odisha Health & IT Dept, `108 EMAS`, Police `eDAR`, NHA `PM-RAHAT`), accessibility is a statutory requirement under **Sections 40 & 46 of the Rights of Persons with Disabilities (RPwD) Act, 2016** and **RPwD Rules 2017 (Rule 15 — ICT Accessibility via `IS 17802`)**:
+Because CHAKADOLA integrates directly into state emergency infrastructure (Odisha Health & IT Dept, `108 EMAS`, Police `eDAR`, NHA `PM-RAHAT`), accessibility is a statutory requirement under **Sections 40 & 46 of the Rights of Persons with Disabilities (RPwD) Act, 2016** and **RPwD Rules 2017 (Rule 15 - ICT Accessibility via `IS 17802`)**:
 
 | Statutory Standard & Clause | Official Requirement | CHAKADOLA MVP (Hackathon Live) | v1 (State Production Deployment) |
 | :--- | :--- | :--- | :--- |
@@ -182,6 +182,6 @@ Because CHAKADOLA integrates directly into state emergency infrastructure (Odish
 ## 8. Automated & Manual Accessibility CI Gate
 
 Every frontend build (`just test-a11y`) executes three deterministic checks before merge:
-1. **`@axe-core/playwright` Zero-Violation Gate:** Runs against all 7 routes (`/command`, `/i/demo`, `/cab/OD02-14`, `/er/AIIMS-BBSR`, `/sho/verify/demo`, `/ledger/demo`, `/replay`) in both **Day Civic** and **Night-Command** modes (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa` tags — **0 violations allowed**).
+1. **`@axe-core/playwright` Zero-Violation Gate:** Runs against all 7 routes (`/command`, `/i/demo`, `/cab/OD02-14`, `/er/AIIMS-BBSR`, `/sho/verify/demo`, `/ledger/demo`, `/replay`) in both **Day Civic** and **Night-Command** modes (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa` tags - **0 violations allowed**).
 2. **Bounding-Box Target Size Assert (`Playwright`):** Programmatically asserts `rect.width >= 64 && rect.height >= 64` on every `.triage-pill` in `apps/rakshak-pwa` at `360×800` viewport.
 3. **Screen-Reader & Outdoor Field Checklist:** Manual keyboard-only walkthrough of the entire Golden-Hour loop (`Crash -> Rakshak -> 108 -> ER -> SHO Approve -> BSA Sec 63 PDF`) in `<3 minutes` without touching a mouse, plus Android TalkBack verification in Odia (`or-IN`) and Hindi (`hi-IN`).

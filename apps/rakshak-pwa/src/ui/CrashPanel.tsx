@@ -146,7 +146,7 @@ export function CrashPanel({
 
           {sensor && (
             <p className="note">
-              Mic {sensor.micActive ? 'active — RMS envelope only' : 'unavailable — IMU only'}
+              Mic {sensor.micActive ? 'active - RMS envelope only' : 'unavailable - IMU only'}
             </p>
           )}
           {sensorErr && <p className="note">Sensors unavailable: {sensorErr}</p>}
@@ -403,7 +403,7 @@ function Chk1GatewayPreview({
   const testGateway = async () => {
     if (testing) return;
     if (!online) {
-      setGwRes({ ok: false, msg: 'Device offline — tap Send SMS to 112 for native GSM carrier transport' });
+      setGwRes({ ok: false, msg: 'Device offline - tap Send SMS to 112 for native GSM carrier transport' });
       return;
     }
     setTesting(true);

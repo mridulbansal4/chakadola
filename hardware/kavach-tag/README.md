@@ -1,8 +1,11 @@
-# `F-16` Open-Hardware Dead-Zone Pack — `Kavach-Tag` (`₹690`) & `Rakshak-Box` (`₹1,450`)
+# `F-16` Open-Hardware Dead-Zone Pack - `Kavach-Tag` (`₹690`) & `Rakshak-Box` (`₹1,450`)
 
 > **Project:** **CHAKADOLA (`ଚକାଡୋଳା`)** · **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (`Unstop #1849206`, Theme 03)
 > **Hardware License:** [`CERN-OHL-P-2.0`](./LICENSE) (`SPDX-License-Identifier: CERN-OHL-P-2.0`)
 > **Canonical Specs:** [`docs/03-engineering/HARDWARE.md`](../../docs/03-engineering/HARDWARE.md) · [`crates/chakadola-ingestor/src/sms_codec.rs`](../../crates/chakadola-ingestor/src/sms_codec.rs) · [`docs/00-overview/HACKATHON_PLAN.md`](../../docs/00-overview/HACKATHON_PLAN.md)
+
+> [!NOTE]
+> **Card 02 PoC Track Scope Declaration (Software-Track PoC):** CHAKADOLA's official **Card 02 Proof of Concept** submission is a **Software PoC** (`100%` runnable offline via `docker compose up --build -d` / `just demo` with zero custom hardware required). This `hardware/kavach-tag/` directory is included strictly as an optional Phase-2 (`F-16` *Could*) open-hardware companion reference design (`kicad_pinout_netlist.json`, ASCII circuit/wiring diagram, `bom_robu_inr690.csv`, and host-bench-tested C++17 `src/main.cpp` via `-DKAVACH_HOST_SELFTEST`); no physical PCB build is claimed for the Card 02 software submission, with physical enclosure fabrication scheduled for Phase-2 CSR ghat trials.
 
 ---
 
@@ -11,7 +14,7 @@
 **CHAKADOLA** requires zero custom hardware for its core corridor deployment, fusing existing roadside RTSP cameras (`F-01`), commercial `AIS-140` boxes (`F-02`), and zero-install smartphones (`F-03`). However, **`66.1%` of Odisha highway fatalities involve two-wheelers**, creating a fatal rural blind spot (`Persona P-05`):
 
 - Motorcycles are exempt from `AIS-140` mandates.
-- Unlit ghat culverts and forest stretches (`NH-59` Kalinga Ghat, `NH-55` Angul–Sambalpur, `NH-16` Tangi–Khordha cuttings) lack CCTV coverage and drop 4G LTE down inside `4 m` concrete/vegetated drainage ditches (`-124 dBm` RSRP — completely detached).
+- Unlit ghat culverts and forest stretches (`NH-59` Kalinga Ghat, `NH-55` Angul–Sambalpur, `NH-16` Tangi–Khordha cuttings) lack CCTV coverage and drop 4G LTE down inside `4 m` concrete/vegetated drainage ditches (`-124 dBm` RSRP - completely detached).
 - Budget smartphones frequently shatter on tarmac impact or sit locked inside pockets while the rider lies unconscious (`GCS <= 8`).
 
 This open-hardware pack closes that physical gap with two Indian-climate-hardened nodes that emit the **exact same 8-field `CHK1` ASCII wire frame** consumed by `crates/chakadola-ingestor` (`API-03`, `<1.8 ms` decode):
@@ -77,7 +80,7 @@ Scenario: Motorcycle skids off a wet Kalinga Ghat (`NH-59` Kandhamal–Ganjam es
 | **Net Ghat Ditch Link Margin (`4.5 km` NLOS)** | **$M_{\text{link}}$** | **`+16.9 dB`** | **`>99.2%` packet delivery (`4–7 km` dense NLOS; `8+ km` semi-LOS)** |
 
 **Multi-Rail Dead-Zone Comparison Inside the Same `4 m` Ditch:**
-- **`4G LTE B40 (2300 MHz)` / `B3 (1800 MHz)`:** `-124 dBm` (`< -118 dBm` attach floor — **fails**).
+- **`4G LTE B40 (2300 MHz)` / `B3 (1800 MHz)`:** `-124 dBm` (`< -118 dBm` attach floor - **fails**).
 - **`2G GSM 900 MHz` (`A7670C` Class-4 `+33 dBm` / `2W` burst):** `-108 dBm` (`1 dB` above `-109 dBm` `SDCCH` `AT+CMGS="112"` SMS sensitivity where a rural BSNL/Airtel macro cell has ghat coverage).
 - **`865.4 MHz` `SX1262` `SF10` LoRa:** `-115.1 dBm` against a **`-132.0 dBm`** spread-spectrum floor (**`+16.9 dB` margin**), bridging the final granite-shadowed stretches via roadside `Rakshak-Box` units or passing `108` ambulance LoRa gateways.
 

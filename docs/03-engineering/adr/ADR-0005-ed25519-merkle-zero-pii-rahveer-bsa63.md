@@ -16,7 +16,7 @@
 ## Context and Problem Statement
 CHAKADOLA must solve two high-stakes trust and privacy problems simultaneously:
 1. **Defeating Staged-Accident Fraud & Admitting Digital Crash Proofs in Court (`F-09`, `R-05`):** NHA's National Anti-Fraud Unit (`NAFU` for ₹1.5L `PM-RAHAT`), Police SHOs (`eDAR`), and Motor Accident Claims Tribunals (`MACT`) require tamper-evident proof that `T0 Crash -> T1 Rakshak -> T2 108 -> T3 ER -> T4 Police Sign-Off` occurred at real physical coordinates and timestamps, certified under **Section 63(4)(c) of the Bharatiya Sakshya Adhiniyam (BSA), 2023** (which replaced Section 65B of the Indian Evidence Act).
-2. **Eliminating the `Rah-Veer` Clause 7.1 Bystander PII Trap (`F-08`, `R-06`):** MoRTH's April 2025 `Rah-Veer` scheme offers ₹25,000 to Good Samaritans, yet Clause 7.1's police-letterhead form records the bystander's full name, phone, and address—deterring `33%` of Indian bystanders who fear police station summonses or blame.
+2. **Eliminating the `Rah-Veer` Clause 7.1 Bystander PII Trap (`F-08`, `R-06`):** MoRTH's April 2025 `Rah-Veer` scheme offers ₹25,000 to Good Samaritans, yet Clause 7.1's police-letterhead form records the bystander's full name, phone, and address - deterring `33%` of Indian bystanders who fear police station summonses or blame.
 
 ## Decision Drivers
 - Sub-millisecond signing on ₹8,000 offline smartphones and Rust Cloud Run nodes with **`₹0` per-transaction fee**.
@@ -40,7 +40,7 @@ Chosen option: **Option 3 (`RFC 6962` `SHA-256` Merkle Ledger + `Ed25519` Zero-P
 
 ### Consequences
 - **Good:** `₹0` gas cost, `<0.3 ms` latency, works 100% offline during QR handover, directly satisfies Indian courtroom & NAFU statutory formats.
-- **Bad / Trade-offs:** If a bystander factory-resets their phone before claiming ₹25,000, `sk_B` could be lost — mitigated by allowing an optional 1-tap encrypted local `.poa` passkey/PDF download at handover.
+- **Bad / Trade-offs:** If a bystander factory-resets their phone before claiming ₹25,000, `sk_B` could be lost - mitigated by allowing an optional 1-tap encrypted local `.poa` passkey/PDF download at handover.
 
 ## Verification & Compliance Check
 - `just verify-merkle` (`cargo nextest -p chakadola-crypto`) mutates 1 byte in a historical `E-12` payload and asserts `RFC 6962` inclusion verification fails (`Err(TamperedLeafDigest)`) and `PostgreSQL` trigger `trg_immutable_merkle_leaves` blocks `UPDATE/DELETE`.

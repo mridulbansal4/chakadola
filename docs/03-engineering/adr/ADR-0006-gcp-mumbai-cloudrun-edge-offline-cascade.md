@@ -39,7 +39,7 @@ Chosen option: **Option 3 (GCP `asia-south1` Mumbai Cloud Run + 1:1 Local `docke
 
 ### Consequences
 - **Good:** Ready for Odisha Electronics & IT / Health Department pilot procurement on Day 1 while remaining 100% runnable offline on any CoERS judge's laptop in `<90 seconds`.
-- **Bad / Trade-offs:** Maintaining env-driven storage/queue abstractions (`GCS vs MinIO`, `Pub/Sub vs local broker`) — isolated behind clean repository traits (`BlobStore`, `EventBus`) tested in CI on every push.
+- **Bad / Trade-offs:** Maintaining env-driven storage/queue abstractions (`GCS vs MinIO`, `Pub/Sub vs local broker`) - isolated behind clean repository traits (`BlobStore`, `EventBus`) tested in CI on every push.
 
 ## Verification & Compliance Check
 - CI workflow runs `docker compose up -d --wait` on a clean network-isolated runner (with external internet blocked after build) and passes the full `hurl` (`API-01..API-18`) + `Playwright` Golden-Hour E2E suite.

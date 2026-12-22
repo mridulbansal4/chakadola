@@ -1,4 +1,4 @@
-# CODING STANDARDS & OXIDIZED TOOLCHAIN (`Rustyard 0.18.0`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# CODING STANDARDS & OXIDIZED TOOLCHAIN (`Rustyard 0.18.0`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Toolchain & Code Quality Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [DESIGN.md](../../DESIGN.md) · [FRONTEND](./FRONTEND.md) · [BACKEND](./BACKEND.md) · [TESTING](./TESTING.md) · [GIT_WORKFLOW](./GIT_WORKFLOW.md)
 
@@ -8,7 +8,7 @@
 
 CHAKADOLA is life-safety emergency infrastructure. Every line of Rust, Python, and TypeScript obeys the **Karpathy Minimalist & Surgical Engineering Rules**:
 
-1. **Think Before Coding — Zero Speculative Abstractions:** Never build generic "plugin factories", abstract repository layers over 1-implementation services, or unused configuration knobs. Write the simplest, most transparent data transformation that satisfies the clinical, statutory (`S.O. 2489(E)`, `BSA Sec 63`, `DPDP Sec 7(f)`), and latency (`<2 ms` ingest, `<5 ms` route) invariants.
+1. **Think Before Coding - Zero Speculative Abstractions:** Never build generic "plugin factories", abstract repository layers over 1-implementation services, or unused configuration knobs. Write the simplest, most transparent data transformation that satisfies the clinical, statutory (`S.O. 2489(E)`, `BSA Sec 63`, `DPDP Sec 7(f)`), and latency (`<2 ms` ingest, `<5 ms` route) invariants.
 2. **Make Invalid Clinical & Statutory States Unrepresentable in Types:**
    - An outbound ATLS triage instruction **cannot** be an arbitrary `String`; it must be a closed enum `AtlsVerifiedPromptId` mapped 1:1 to clinician-audited Opus files (`R-01`).
    - A `GoodSamaritanPoAToken` (`E-10`) **cannot** contain a `phone_number` or `name` field in its struct/schema (`R-06`).
@@ -156,7 +156,7 @@ All services emit single-line JSON logs to `stdout` conforming to OpenTelemetry 
 
 ---
 
-## 8. `just check` — Pre-Commit Gate (< 5 Seconds via `Rustyard 0.18.0`)
+## 8. `just check` - Pre-Commit Gate (< 5 Seconds via `Rustyard 0.18.0`)
 
 Every developer and AI agent runs `just check` before committing:
 

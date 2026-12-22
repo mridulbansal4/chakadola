@@ -1,4 +1,4 @@
-# End-to-End User Journeys & Failure-Mode Flows — CHAKADOLA (`ଚକାଡୋଳା`)
+# End-to-End User Journeys & Failure-Mode Flows - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Owner: Clinical Systems & Service Design Lead · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](./PRD.md) · [PERSONAS](./PERSONAS.md) · [USER_STORIES](./USER_STORIES.md) · [UI_SPEC](../02-design/UI_SPEC.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md)
 
@@ -9,7 +9,7 @@
 To illustrate why every component of CHAKADOLA (`ଚକାଡୋଳା`) is essential, we trace an authentic, recurring **NH-16 Tangi–Khordha–Bhubaneswar** nighttime hit-and-run crash involving all five personas (`P-01` through `P-05`):
 - **Incident Anchor:** `11:32 PM` on NH-16 near Tangi median cut. **Debasis Behera (`P-05`)**, age `26`, riding a 125cc motorcycle, is side-swiped by a speeding commercial container truck (`Δv = 51 km/h`), sustaining closed severe TBI (`GCS 6`) and active lower-limb arterial hemorrhage.
 
-### 1.1 Current-State Journey (Without CHAKADOLA — `58–118 Min` Double-Transfer + `24h` `PM-RAHAT` Timeout + Police Harassment)
+### 1.1 Current-State Journey (Without CHAKADOLA - `58–118 Min` Double-Transfer + `24h` `PM-RAHAT` Timeout + Police Harassment)
 
 ```mermaid
 sequenceDiagram
@@ -38,7 +38,7 @@ sequenceDiagram
     P04--xP03: T+24h01m: TMS 2.0 AUTO-TIMEOUT (19.3% national failure) -> ₹1.5L Cashless Cover REVOKED!
 ```
 
-### 1.2 Future-State Journey (With CHAKADOLA — `24-Min` Definitive CT/OT Admission + `3-Min` `PM-RAHAT` Unlock + Zero-PII `Rah-Veer`)
+### 1.2 Future-State Journey (With CHAKADOLA - `24-Min` Definitive CT/OT Admission + `3-Min` `PM-RAHAT` Unlock + Zero-PII `Rah-Veer`)
 
 ```mermaid
 sequenceDiagram
@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## 2. Per-Persona Journey Maps, Emotional Curves & Moments of Truth
 
-### 2.1 `P-01` (Bikash Swain — *Rakshak* / Good Samaritan) Journey & Emotional Curve
+### 2.1 `P-01` (Bikash Swain - *Rakshak* / Good Samaritan) Journey & Emotional Curve
 
 ```mermaid
 journey
@@ -90,12 +90,12 @@ journey
 ```
 
 - **Moments of Truth (`MoT` for `P-01`):**
-  - **`MoT-01` (The First 3 Seconds on Wet Glass):** Bikash taps the alert link with wet fingers. Because `apps/rakshak-pwa` requires **zero login/OTP** and plays the pre-cached Odia Opus prompt (*"ଘବରାଅ ନାହିଁ । ହେଲମେଟ୍ ଖୋଲନ୍ତୁ ନାହିଁ..."* — *"Do not panic. Do NOT remove the helmet..."*) in **`<18 ms`**, his panic immediately converts into focused muscle action.
-  - **`MoT-02` (The Zero-PII Handover):** When `108` arrives, nobody asks Bikash's name or mobile number. One `3-second` QR scan flashes a green Odia confirmation tick (`"ଆପଣଙ୍କ ଗୋପନୀୟତା ସୁରକ୍ଷିତ — Rah-Veer Token Saved"`).
+  - **`MoT-01` (The First 3 Seconds on Wet Glass):** Bikash taps the alert link with wet fingers. Because `apps/rakshak-pwa` requires **zero login/OTP** and plays the pre-cached Odia Opus prompt (*"ଘବରାଅ ନାହିଁ । ହେଲମେଟ୍ ଖୋଲନ୍ତୁ ନାହିଁ..."* - *"Do not panic. Do NOT remove the helmet..."*) in **`<18 ms`**, his panic immediately converts into focused muscle action.
+  - **`MoT-02` (The Zero-PII Handover):** When `108` arrives, nobody asks Bikash's name or mobile number. One `3-second` QR scan flashes a green Odia confirmation tick (`"ଆପଣଙ୍କ ଗୋପନୀୟତା ସୁରକ୍ଷିତ - Rah-Veer Token Saved"`).
 
 ---
 
-### 2.2 `P-02` (Santosh Nayak — `108 EMAS` Pilot & EMT) Journey & Emotional Curve
+### 2.2 `P-02` (Santosh Nayak - `108 EMAS` Pilot & EMT) Journey & Emotional Curve
 
 | Phase | Legacy `108` Experience (Emotion: `1/5` Frustrated & Blamed) | CHAKADOLA `108` Experience (Emotion: `5/5` Guided & Empowered) |
 | :--- | :--- | :--- |
@@ -104,11 +104,11 @@ journey
 | **Urban Approach (`T+20m`)** | Trapped behind 40 idling trucks/cars at Rasulgarh red signal for 6 minutes. | `300m` lookahead (`F-12`) requests `ATCS` green extension; intersection flushes clear before ambulance arrives. |
 | **ER Bay Roll-In (`T+24m`)** | Argues at ER triage desk for 15 minutes waiting for stretcher/bed release. | Trauma team + `O-Neg` blood already waiting at Bay 2; 30-second digital handover appends `T3` Merkle leaf (`F-09`). |
 
-- **Moment of Truth (`MoT-03`):** Seeing **`HOSPITAL PRE-ACCEPTED · BAY 2 & 2u O-NEG LOCKED (26:14 remaining)`** on his cab tablet *before* pulling onto NH-16—ending "hospital rejection roulette" forever.
+- **Moment of Truth (`MoT-03`):** Seeing **`HOSPITAL PRE-ACCEPTED · BAY 2 & 2u O-NEG LOCKED (26:14 remaining)`** on his cab tablet *before* pulling onto NH-16 - ending "hospital rejection roulette" forever.
 
 ---
 
-### 2.3 `P-03` (Dr. Ipsita Mohanty — Hospital CMO) & `P-04` (Inspector R. K. Patra — Police SHO) Parallel Financial/Clinical Journey
+### 2.3 `P-03` (Dr. Ipsita Mohanty - Hospital CMO) & `P-04` (Inspector R. K. Patra - Police SHO) Parallel Financial/Clinical Journey
 
 ```mermaid
 flowchart LR
@@ -141,15 +141,15 @@ flowchart LR
 
 - **Moments of Truth (`MoT-04` & `MoT-05`):**
   - **`MoT-04` (`P-03` CMO):** Private/tertiary hospital administration sees **`eDAR VICTIM ID VERIFIED · MVAF ₹1,50,000 LOCKED`** *20 minutes before the ambulance even arrives*, eliminating all billing hesitation to open the neurosurgery OT.
-  - **`MoT-05` (`P-04` SHO):** Inspector Patra clicks **`Download BSA 2023 Sec 63(4)(c) Certificate`** (`F-09`) and sees an immutable court-grade cryptographic digest proving 3 independent sensors recorded the highway impact—giving him 100% legal confidence to approve `eDAR` from his phone at `11:36 PM`.
+  - **`MoT-05` (`P-04` SHO):** Inspector Patra clicks **`Download BSA 2023 Sec 63(4)(c) Certificate`** (`F-09`) and sees an immutable court-grade cryptographic digest proving 3 independent sensors recorded the highway impact - giving him 100% legal confidence to approve `eDAR` from his phone at `11:36 PM`.
 
 ---
 
 ## 3. Shadow Journeys & Critical Edge-Case Flows (CoERS Rule 02 Radical Honesty)
 
-Real Indian highways fail constantly: `4G` towers drop, hospital CT scanners overheat mid-shift, and victims arrest mid-transit. CHAKADOLA treats these shadow journeys as first-class deterministic state transitions—all interactive in the Judge Replay Simulator (`F-13`).
+Real Indian highways fail constantly: `4G` towers drop, hospital CT scanners overheat mid-shift, and victims arrest mid-transit. CHAKADOLA treats these shadow journeys as first-class deterministic state transitions - all interactive in the Judge Replay Simulator (`F-13`).
 
-### 3.1 Edge Case 1 — Rural `4G` Data Blackout (`2G-Only` Ditch / Forest Stretch, `R-07`)
+### 3.1 Edge Case 1 - Rural `4G` Data Blackout (`2G-Only` Ditch / Forest Stretch, `R-07`)
 - **Trigger:** Victim (`P-05`) or arriving `Rakshak` (`P-01`) is in a low-lying NH culvert where LTE/4G packet data drops to `0 kbps` (`navigator.onLine == false` or `API-03` `2,500 ms` timeout), leaving only basic `900 MHz` `2G GSM` voice/SMS bars (or zero cellular on Kalinga Ghat).
 - **Deterministic Recovery Flow:**
   1. **Offline Detection & Cancel Gate (`F-03`):** `apps/rakshak-pwa` runs `M-03` (`CrashAudioIMU-1DTCN-INT8`) locally in WASM SIMD with zero network dependency. After the 15-second `105 dB` local siren goes uncancelled, the PWA encodes a compact `138-byte` CRC-8 + HMAC-truncated GSM SMS (`CHK1|tunb8k2q|14.8G|49KMH|1766071920|9F3A1C`) and invokes the native `sms:112` / gateway short-code URI (or auto-transmits via `Kavach-Tag` `865 MHz` LoRa to the nearest dhaba `Rakshak-Box` `A7670C` modem per `F-16`).
@@ -168,15 +168,15 @@ flowchart TD
 
 ---
 
-### 3.2 Edge Case 2 — Target Hospital CT Scanner Fails Mid-Route (`T+14m` Dynamic Re-Route, `R-03`)
+### 3.2 Edge Case 2 - Target Hospital CT Scanner Fails Mid-Route (`T+14m` Dynamic Re-Route, `R-03`)
 - **Trigger:** `108` ALS ambulance (`P-02`) is `10 minutes` into a `24-minute` run toward Hospital A (Capital / Private Trauma Hospital) with a `GCS 6` TBI patient when Hospital A's CT tube overheats and the shift nurse taps **`CT DOWN`** on CHAKADOLA's 1-Tap Heartbeat (`API-07`, `F-10`).
 - **Deterministic Recovery Flow:**
-  1. `API-07` writes `ct_functional = false` on `E-05` `HospitalFacilityTPL`, appends a SHA-256 diversion audit leaf to `F-09` (preventing fake "CT down" excuses—all diversions are reportable to the State Health Dept), and immediately releases Soft-Lock `#SL-904`.
-  2. Within **`<4 ms`**, `crates/chakadola-router` (`F-06`) re-solves from the ambulance's **live current GPS coordinate**, selects **AIIMS Bhubaneswar** (`CT UP`, `Neurosurgeon On-Call`, `6u O-Neg`, `+4 mins` delta), acquires a fresh 30-minute soft-lock (`API-08`), and pushes an urgent voice + visual route swap (`"HOSPITAL A CT OFFLINE — RE-ROUTED TO AIIMS TRAUMA BAY 1"`) over `API-18` SSE to `P-02` in **`<500 ms` total wall-clock time**—saving `35+ minutes` of wasted arrival and rejection at Hospital A's gate.
+  1. `API-07` writes `ct_functional = false` on `E-05` `HospitalFacilityTPL`, appends a SHA-256 diversion audit leaf to `F-09` (preventing fake "CT down" excuses - all diversions are reportable to the State Health Dept), and immediately releases Soft-Lock `#SL-904`.
+  2. Within **`<4 ms`**, `crates/chakadola-router` (`F-06`) re-solves from the ambulance's **live current GPS coordinate**, selects **AIIMS Bhubaneswar** (`CT UP`, `Neurosurgeon On-Call`, `6u O-Neg`, `+4 mins` delta), acquires a fresh 30-minute soft-lock (`API-08`), and pushes an urgent voice + visual route swap (`"HOSPITAL A CT OFFLINE - RE-ROUTED TO AIIMS TRAUMA BAY 1"`) over `API-18` SSE to `P-02` in **`<500 ms` total wall-clock time** - saving `35+ minutes` of wasted arrival and rejection at Hospital A's gate.
 
 ---
 
-### 3.3 Edge Case 3 — Uncontrolled Airway Obstruction When Level-1 `TPL` Centre Is `38 Minutes` Away (Two-Tier "8-Minute Stabilize-and-Roll" Pit-Stop, `R-02`)
+### 3.3 Edge Case 3 - Uncontrolled Airway Obstruction When Level-1 `TPL` Centre Is `38 Minutes` Away (Two-Tier "8-Minute Stabilize-and-Roll" Pit-Stop, `R-02`)
 - **Trigger:** During `F-05` voice triage (or initial EMT pickup), `airway_status == OBSTRUCTED` (blood/vomitus blocking airway, `SpO2 < 85%`) is recorded on a rural stretch `38 minutes` from SCB Medical College Cuttack (`TPL` Level-1), while a `PM-RAHAT`-empanelled Sub-Divisional Hospital / CHC with an airway-capable Medical Officer is `9 minutes` ahead along NH-16.
 - **Why Both Naive Extremes Kill:**
   - *Extreme A (Legacy Euclidean):* Dropping the patient permanently at the 9-minute CHC leaves them without a CT scanner or neurosurgeon, triggering Odisha's `27-minute` secondary referral ambulance wait (`total > 85 mins`).
@@ -184,12 +184,12 @@ flowchart TD
 - **CHAKADOLA's Two-Tier "8-Minute Stabilize-and-Roll" Solution (`F-06`):**
   1. `crates/chakadola-router` sets **both** `pitstop_hfr_id = CHC_TANGI` (`ETA 9m`) **and** `target_hfr_id = SCB_CUTTACK_TRAUMA` (`Definitive Soft-Lock held`).
   2. CHC Tangi receives an urgent **`8-MINUTE AIRWAY PIT-STOP PRE-ALERT`**: the duty MO stands at the ambulance ramp ready for rapid suction / endotracheal intubation / IV Tranexamic Acid (`TXA`).
-  3. **Crucial Operational Lock:** Santosh's **`108` ALS ambulance is contractually locked in `PITSTOP_HOLD` (`8:00` countdown) and NEVER released back to the dispatch pool**—eliminating the `27-minute` secondary referral wait and rolling out toward SCB Cuttack at `T+17m` with a secured airway and definitive CT/OT bay pre-warmed.
+  3. **Crucial Operational Lock:** Santosh's **`108` ALS ambulance is contractually locked in `PITSTOP_HOLD` (`8:00` countdown) and NEVER released back to the dispatch pool** - eliminating the `27-minute` secondary referral wait and rolling out toward SCB Cuttack at `T+17m` with a secured airway and definitive CT/OT bay pre-warmed.
 
 ---
 
-### 3.4 Edge Case 4 — Staged / Collusive Fraud Attempt for ₹1.5L `PM-RAHAT` + ₹25k `Rah-Veer` (`R-05`)
+### 3.4 Edge Case 4 - Staged / Collusive Fraud Attempt for ₹1.5L `PM-RAHAT` + ₹25k `Rah-Veer` (`R-05`)
 - **Trigger:** Two colluding individuals attempt to fake a midnight road accident claim from an indoor domestic fall by manually hitting SOS on `rakshak-pwa` and generating a `Rah-Veer` QR code without an actual vehicle collision.
 - **Deterministic Anti-Fraud Barrier:**
   1. `M-03` (`1D-TCN`) rejects the non-vehicular motion envelope (`no pre-impact >20 km/h ride harmonic + no acoustic crash transient`).
-  2. Even if forced via manual emergency call, `PMRahatComplianceAgent` (`F-07`, `F-11`) sees **`<2` orthogonal physical entropy sources** (no `RTSP` `MOI`, no `AIS-140` frame, off-road indoor GPS accuracy drift) and marks the dossier **`MANUAL_IO_INSPECTION_REQUIRED`**—disabling 1-tap `eDAR` auto-readiness and blocking `Rah-Veer` eligibility (`rah_veer_eligible = false`) unless both `108` on-highway pickup AND tertiary surgeon major-trauma `TMS 2.0` admission are cryptographically signed in the `RFC 6962` Merkle chain (`F-09`).
+  2. Even if forced via manual emergency call, `PMRahatComplianceAgent` (`F-07`, `F-11`) sees **`<2` orthogonal physical entropy sources** (no `RTSP` `MOI`, no `AIS-140` frame, off-road indoor GPS accuracy drift) and marks the dossier **`MANUAL_IO_INSPECTION_REQUIRED`** - disabling 1-tap `eDAR` auto-readiness and blocking `Rah-Veer` eligibility (`rah_veer_eligible = false`) unless both `108` on-highway pickup AND tertiary surgeon major-trauma `TMS 2.0` admission are cryptographically signed in the `RFC 6962` Merkle chain (`F-09`).

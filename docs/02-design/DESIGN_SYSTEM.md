@@ -1,4 +1,4 @@
-# DESIGN SYSTEM — CHAKADOLA (`ଚକାଡୋଳା`)
+# DESIGN SYSTEM - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Competition: IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027 (Unstop `#1849206`, Theme 03) · Owner: Principal Design Systems & Indic UX Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [DESIGN.md](../../DESIGN.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](../01-product/PRD.md) · [UI_SPEC](./UI_SPEC.md) · [ACCESSIBILITY](./ACCESSIBILITY.md) · [LOCALIZATION](./LOCALIZATION.md) · [FRONTEND](../03-engineering/FRONTEND.md)
 
@@ -11,11 +11,11 @@ When a two-wheeler rider skids off **NH-16 near Tangi–Khordha at 2:14 AM**, ev
 Following Jony Ive's principle that *true simplicity is not the absence of clutter, it is bringing exact order to unavoidable complexity*, CHAKADOLA enforces **seven foundational design laws**:
 
 1. **Zero Cognitive Noise in the Golden Hour:** One dominant operational action per viewport (~80 words max on primary decision surfaces). No marketing chrome, no decorative sparklines, no nested cards-inside-cards, and no glowing cyberpunk dashboards.
-2. **Sovereign Indic Authority Over Generic SaaS:** Rooted in **Sarvam AI's** editorial typography and warm **Snow (`#FCFCFC`)** daylight clarity, native **Odia (`ଚକାଡୋଳା`), Tamil (`சக்கடோலா`), and Devanagari (`चकाडोला`)** scripts sit as first-class citizens alongside English—never clipped, cramped, or treated as fallback translations.
+2. **Sovereign Indic Authority Over Generic SaaS:** Rooted in **Sarvam AI's** editorial typography and warm **Snow (`#FCFCFC`)** daylight clarity, native **Odia (`ଚକାଡୋଳା`), Tamil (`சக்கடோலா`), and Devanagari (`चकाडोला`)** scripts sit as first-class citizens alongside English - never clipped, cramped, or treated as fallback translations.
 3. **Product-Shell Effortlessness:** Inspired by **Google Gemini's** borderless workspace (`288px` navigation rail + floating `64px` rounded-pill Multimodal Command/Voice Omnibox + `9999px` tactile pill controls), the application *is* the live NH-16 trauma mesh.
-4. **Physical Directness & Zero-Bounce Restraint:** Applying **Apple WWDC Fluid Interfaces**, every control acknowledges touch on `pointerdown` within `<16 ms` (`scale(0.97)` over `100ms`), and every drawer settles on a **critically damped spring (`damping = 1.0`, `bounce = 0`, `duration = 0.35s`)**—never bouncing playfully during a medical emergency.
+4. **Physical Directness & Zero-Bounce Restraint:** Applying **Apple WWDC Fluid Interfaces**, every control acknowledges touch on `pointerdown` within `<16 ms` (`scale(0.97)` over `100ms`), and every drawer settles on a **critically damped spring (`damping = 1.0`, `bounce = 0`, `duration = 0.35s`)** - never bouncing playfully during a medical emergency.
 5. **Dual-Shift Photobiological Adaptation:** **Day Civic Mode (`#FCFCFC` Snow / `#1F1F1F` Charcoal, `16.07:1` AAA)** defeats harsh Odisha afternoon highway glare; **Night-Command Mode (`#0B0D12` Obsidian)** preserves dark-adapted rod vision inside 2:00 AM ambulance cabs, PCR vans, and dimmed ER resuscitation bays.
-6. **Single-Job Semantic Color Discipline:** Chromatic saturation is reserved strictly for clinical acuity and statutory truth—Crimson (`#DC2626`) means P1 life threat or live crash pulse; Amber (`#D97706`) means `<6h` `PM-RAHAT` timeout warning or 8-min stabilization pit-stop; Emerald (`#15803D`) means verified `CoERS TPL` + `e-RaktKosh` readiness; Deep Teal (`#0F766E`) means `RFC 6962` Merkle / `BSA Section 63` cryptographic seal.
+6. **Single-Job Semantic Color Discipline:** Chromatic saturation is reserved strictly for clinical acuity and statutory truth - Crimson (`#DC2626`) means P1 life threat or live crash pulse; Amber (`#D97706`) means `<6h` `PM-RAHAT` timeout warning or 8-min stabilization pit-stop; Emerald (`#15803D`) means verified `CoERS TPL` + `e-RaktKosh` readiness; Deep Teal (`#0F766E`) means `RFC 6962` Merkle / `BSA Section 63` cryptographic seal.
 7. **Deterministic Safety Over Generative Theatrics (`R-01`):** AI capabilities (`M-04` Gemini 2.5 Flash, `M-06` Sarvam/Bhashini) illuminate evidence and capture voice slots, while life-critical ATLS instructions (`F-05`) and statutory `S.O. 2489(E)` states (`F-07`) render inside locked, deterministic state-machine cards.
 
 ---
@@ -55,7 +55,7 @@ flowchart LR
 | **Canvas & Elevation** | **Sarvam AI** | Replaces heavy drop-shadowed SaaS cards with crisp tonal steps (`#FCFCFC → #FFFFFF → #F5F5F5 → #F0F0F0`) and `1px` `#E6E6E6` hairlines so dense `TPL` hospital matrices (`E-05`) and blood counts (`E-06`) scan in `<400 ms`. |
 | **Typography & Atmosphere** | **Sarvam AI** | Pairs editorial `Instrument Serif` (`400`, `-0.025em`) for authority headlines with `Plus Jakarta Sans` + `Noto Sans Oriya/Tamil/Devanagari` and a whisper-soft sky-indigo-saffron top radial aura (`6%` `#FDE4D8` Puri dawn). |
 | **Workspace Topology** | **Google Gemini** | Eliminates multi-level navbar mazes: a single `288px` borderless rail anchors active incidents, `108` fleet, `TPL` hospitals, and `PM-RAHAT` cases while a `64px` floating pill Omnibox accepts voice/text/replay commands (`F-11`, `F-13`). |
-| **Control Geometry** | **Google Gemini** | Standardizes every interactive button, filter chip, `1-Tap SHO Approve` (`API-11`), and `Rakshak` triage response (`F-05`) to **`9999px` full pills**—maximizing Fitts's Law target acquisition under stress. |
+| **Control Geometry** | **Google Gemini** | Standardizes every interactive button, filter chip, `1-Tap SHO Approve` (`API-11`), and `Rakshak` triage response (`F-05`) to **`9999px` full pills** - maximizing Fitts's Law target acquisition under stress. |
 | **Kinematics & Haptics** | **Apple WWDC (`apple-design`)** | `setPointerCapture` 1:1 sheet tracking, velocity handoff on release, spatial origin expansion from map markers into detail drawers, and instant `pointerdown` feedback. |
 
 ---
@@ -283,31 +283,31 @@ Odia (`ଚକାଡୋଳା`, sub-baseline *phala* ligatures like `୍ୟ`, `�
 - **4px Base Rhythm:** `4px` (`xxs`), `8px` (`xs`), `12px` (`sm`), `16px` (`md`), `24px` (`lg`), `32px` (`xl`), `48px` (`xxl`), `80px` (`section`).
 - **Gemini Product-Shell Grid (`apps/web`):**
   - **Left Navigation Rail:** Fixed `288px` (`--rail-width`) on `≥1024px` viewports (`--bg-canvas-warm`), borderless (separated by tonal shift `#FAF9F9` vs. `#FCFCFC`, or `#0E1118` vs. `#0B0D12` at night), collapsing into a gesture-interruptible spring drawer on `<1024px`.
-  - **Primary Operational Canvas:** Fluid `minmax(0, 1fr)` workspace housing the live `MapLibre GL JS 4.7` vector trauma mesh, `14px` Bento grids (capped and centered at `1400px` max-width on `1920px+` ultra-wide command monitors so gutters expand rather than stretching cards—`Hallmark` #14).
+  - **Primary Operational Canvas:** Fluid `minmax(0, 1fr)` workspace housing the live `MapLibre GL JS 4.7` vector trauma mesh, `14px` Bento grids (capped and centered at `1400px` max-width on `1920px+` ultra-wide command monitors so gutters expand rather than stretching cards - `Hallmark` #14).
   - **Floating Multimodal Command Omnibox:** Centered along the bottom (or top-center command dock) at **`64px` height (`--omnibox-height`)**, `max-width: 760px`, `border-radius: 32px` (`--radius-omnibox`), `1px solid var(--border-hairline)`, backed by `--glow-atmosphere`.
 - **Field Mobile Ergonomic Zone (`apps/rakshak-pwa`):**
   - Single-column thumb-zone stack (`100dvh`, safe-area-inset padded), pinning all primary tactile actions (`YES / NO / REPEAT / CALL 108`) in the **bottom 45% of the viewport** with **`64px × 64px` minimum touch targets** and `16px` inter-pill spacing (`R-01`, bloody-hand safe).
 
 ### 5.2 Shadow-Free Bento & Translucent Chrome Elevation
 CHAKADOLA **forbids heavy drop shadows (`box-shadow: 0 10px 25px...`) on data cards**. Visual hierarchy uses three strict layers:
-1. **Layer 0 — Ground Canvas (`--bg-canvas` / `--bg-canvas-warm`):** Base shell and `MapLibre` land polygons.
-2. **Layer 1 — Hairline Bento Surface (`--bg-surface` + `1px solid var(--border-hairline)` + `border-radius: 14px`):** All `TPL` hospital cards, `MOI` telemetry panels, `PM-RAHAT` case rows, and `Merkle` leaf inspectors. Zero shadow.
-3. **Layer 2 — Floating Translucent Chrome (`--bg-glass-chrome` + `backdrop-filter: blur(20px) saturate(180%)` + `1px solid var(--border-hairline)`):** Reserved strictly for elements physically floating *over* live map/video feeds (the `64px` Omnibox, RTSP HUD bar, and `24px`-radius Police SHO slide-over drawer), using a subtle `1px` crisp rim rather than muddy blur shadows.
+1. **Layer 0 - Ground Canvas (`--bg-canvas` / `--bg-canvas-warm`):** Base shell and `MapLibre` land polygons.
+2. **Layer 1 - Hairline Bento Surface (`--bg-surface` + `1px solid var(--border-hairline)` + `border-radius: 14px`):** All `TPL` hospital cards, `MOI` telemetry panels, `PM-RAHAT` case rows, and `Merkle` leaf inspectors. Zero shadow.
+3. **Layer 2 - Floating Translucent Chrome (`--bg-glass-chrome` + `backdrop-filter: blur(20px) saturate(180%)` + `1px solid var(--border-hairline)`):** Reserved strictly for elements physically floating *over* live map/video feeds (the `64px` Omnibox, RTSP HUD bar, and `24px`-radius Police SHO slide-over drawer), using a subtle `1px` crisp rim rather than muddy blur shadows.
 
 ---
 
-## 6. Brand Emblem — Minimalist Geometric Chakadola Unblinking Eye SVG Specification
+## 6. Brand Emblem - Minimalist Geometric Chakadola Unblinking Eye SVG Specification
 
 The name **`CHAKADOLA` (`ଚକାଡୋଳା`)** honors Mahaprabhu Shree Jagannath's iconic round, eyelid-less eyes (*Chaka* = round wheel/disc, *Dola* = pupil/eye) that never blink over the Grand Road (*Bada Danda* / NH-16).
 
-To maintain sovereign clinical restraint before government secretaries, hospital CMOs, and IIT Madras professors, the emblem uses **pure Swiss-Indic sacred geometry**—zero literal deity illustrations, zero clipart, and zero gradients:
+To maintain sovereign clinical restraint before government secretaries, hospital CMOs, and IIT Madras professors, the emblem uses **pure Swiss-Indic sacred geometry** - zero literal deity illustrations, zero clipart, and zero gradients:
 
 ### 6.1 Sacred Geometric Ratios (`64 × 64` Coordinate Grid, Center `(32, 32)`)
 1. **Outer Sentinel Ring (`r = 28`, `stroke-width = 2.5`):**
    - *Idle / Watch State:* `--border-hairline` (`#E6E6E6` Day / `#262E40` Night) with four cardinal highway-compass micro-ticks (`E09F1F` Puri Gold, `2px` stroke) at `0°`, `90°`, `180°`, `270°`.
    - *Live P1 Crash State:* Transitions to **Jagannath Vermilion (`#D9381E`)** with a GPU-composited radial ripple (`transform: scale(1 -> 1.18)`, `opacity: 0.55 -> 0`, `1.8s` critically damped pulse, disabled under `prefers-reduced-motion`).
 2. **Sclera Disc (`r = 22`):** Pure warm white (`#FFFFFF`) even in Night-Command Mode, forming the unmistakable luminous round *Chaka* disc.
-3. **Unblinking Iris Ring (`r = 14`, `fill = #1F1F1F`):** Deep obsidian pupil disc—perfectly circular, with zero upper/lower eyelid clipping (symbolizing `24×7×365` autonomous RTSP + `AIS-140` vigilance).
+3. **Unblinking Iris Ring (`r = 14`, `fill = #1F1F1F`):** Deep obsidian pupil disc - perfectly circular, with zero upper/lower eyelid clipping (symbolizing `24×7×365` autonomous RTSP + `AIS-140` vigilance).
 4. **Optical Core & Telemetry Glint (`r = 5` center `#FCFCFC` aperture + `r = 2` `#D9381E` / `#4250D5` focal point at `(36, 28)`):** Gives precision optical-sensor depth at `16px` favicon scale up to `512px` PWA splash scale.
 
 ### 6.2 Production Inline SVG Blueprint (`ChakadolaEyeMark`)
@@ -422,7 +422,7 @@ Translating Apple's *Designing Fluid Interfaces* directly into `apps/web` and `a
 | **Pill Press (`pointerdown`)** | `transform: scale(0.97)`, `100ms ease-out` (CSS `:active` + Pointer Events) | Zero-lag tactile confirmation under wet/bloody thumb pressure (`apple-design` §1). |
 | **Drawer / Sheet Open & Snap (`SHOCryptoDossierDrawer`, `Rakshak` Sheet)** | `{ type: "spring", bounce: 0, duration: 0.35 }` (Critically damped, `dampingRatio = 1.0`) | Fast, decisive arrival with **zero playful overshoot** (`apple-design` §4). |
 | **Gesture-Driven Sheet Flick Release** | `{ type: "spring", bounce: 0.08, duration: 0.32, velocity: releaseVelocityPxPerSec }` | Preserves exact finger release velocity (`velocity handoff`, `apple-design` §5) so there is zero seam between drag and settle. |
-| **Map Pin → Detail Card Expansion** | Shared `layoutId="incident-${id}"` with `{ type: "spring", bounce: 0, duration: 0.35 }` | Spatial origin continuity—users never lose where a hospital or crash lives on NH-16. |
+| **Map Pin → Detail Card Expansion** | Shared `layoutId="incident-${id}"` with `{ type: "spring", bounce: 0, duration: 0.35 }` | Spatial origin continuity - users never lose where a hospital or crash lives on NH-16. |
 | **Live Telemetry Counter / Timer Tick** | Instant DOM swap with `font-variant-numeric: tabular-nums` (`0ms` blur) | Blurring or rolling numbers during a Golden-Hour countdown wastes reading milliseconds. |
 
 ### 9.1 Interruptibility & GPU Compositor Rules
@@ -443,9 +443,9 @@ Every pull request touching `apps/web` or `apps/rakshak-pwa` is audited against 
 5. **Resilient Grid Tracks:** Media/video/map grid columns use `minmax(0, 1fr)`; display headlines carry `overflow-wrap: break-word; min-width: 0`.
 6. **Instant `:focus-visible`:** Every interactive control exposes an instant `2px` `--ring-focus` outline (`0ms` transition delay).
 7. **Reduced-Motion & No-JS Fallback:** Core emergency phone/SMS links (`tel:108`, `tel:112`, `sms:112`) render in SSR/static HTML and function even before JS hydration completes.
-8. **Zero Invented Metrics (`Rule 02` Alignment):** Every statistic displayed in UI (`36.7` national severity, `50.7` Odisha severity, `19.3%` `PM-RAHAT` timeout, `1.9%` corridor readiness) cites real MoRTH / Lok Sabha / peer-reviewed sources or live solver telemetry—never fabricated numbers.
+8. **Zero Invented Metrics (`Rule 02` Alignment):** Every statistic displayed in UI (`36.7` national severity, `50.7` Odisha severity, `19.3%` `PM-RAHAT` timeout, `1.9%` corridor readiness) cites real MoRTH / Lok Sabha / peer-reviewed sources or live solver telemetry - never fabricated numbers.
 9. **Sentence-Case Labels Only:** Zero tracked `ALL-CAPS` eyebrows, table headers, or pill buttons.
-10. **Clean Metadata Separation:** Use structured flex gaps (`gap-2`) and semantic hairline badges—never decorative glowing status dots without text labels or arrows glued (`->`) to link strings.
+10. **Clean Metadata Separation:** Use structured flex gaps (`gap-2`) and semantic hairline badges - never decorative glowing status dots without text labels or arrows glued (`->`) to link strings.
 11. **Zero AI-Slop Clichés:** Zero purple-to-cyan gradients, zero nested card-in-card borders, zero emojis as icons, zero fake macOS browser window frames.
 12. **Above-the-Fold Command Clarity:** At `1280 × 800` (standard judge laptop) and `360 × 800` (₹8,000 Android), the primary operational status, headline context, and 1-tap action pill are 100% visible without scrolling.
 13. **80-Word Decision Budget:** Action drawers (`Screen 2` ATLS step, `Screen 5` SHO approval) stay under ~80 words of primary prose so decisions happen in seconds.

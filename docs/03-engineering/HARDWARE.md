@@ -1,4 +1,4 @@
-# EMBEDDED HARDWARE POC & DEAD-ZONE EXPANSION (`F-16`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# EMBEDDED HARDWARE POC & DEAD-ZONE EXPANSION (`F-16`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Embedded IoT, RF Telemetry & Rugged Hardware Architect · Status: Locked v1.0 (`Could` Expansion `F-16`) · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [MOBILE](./MOBILE.md) · [BACKEND](./BACKEND.md) · [PERFORMANCE](./PERFORMANCE.md) · [COMPLIANCE](../06-security-compliance/COMPLIANCE.md)
 
@@ -6,7 +6,7 @@
 
 ## 1. Why Optional Hardware? Solving the `2:00 AM` Ghat Ditch & Smartphone-Less Gap (`F-16`)
 
-**CHAKADOLA's** core MVP requires **zero custom hardware**—fusing existing roadside RTSP cameras (`F-01`), mandated commercial `AIS-140` boxes (`F-02`), and zero-install smartphones (`F-03`). However, **`66.1%` of Odisha highway fatalities involve two-wheelers**, and one deadly edge case remains (`Persona P-05`):
+**CHAKADOLA's** core MVP requires **zero custom hardware** - fusing existing roadside RTSP cameras (`F-01`), mandated commercial `AIS-140` boxes (`F-02`), and zero-install smartphones (`F-03`). However, **`66.1%` of Odisha highway fatalities involve two-wheelers**, and one deadly edge case remains (`Persona P-05`):
 
 > *A rural commuter on a ₹55,000 100cc motorcycle skids off an unlit culvert on NH-16 / NH-55 at `2:00 AM` into a `4-meter` vegetated drainage ditch. There is no CCTV camera, motorcycles are exempt from `AIS-140`, his budget phone shattered on the tarmac, and 4G LTE down inside the concrete ditch is `-124 dBm` (dead).*
 
@@ -18,7 +18,7 @@ To close this final physical gap for CSR / State Transport Authority (`STA`) / i
 | Scope | Hardware Deliverables |
 | :--- | :--- |
 | **MVP (Hackathon Repo)** | Complete verified Dec 2026 Indian BOMs (`Robu.in` / `Probots.co.in` in [`hardware/kavach-tag/bom_robu_inr690.csv`](../../hardware/kavach-tag/bom_robu_inr690.csv)), pin-level netlist ([`kicad_pinout_netlist.json`](../../hardware/kavach-tag/kicad_pinout_netlist.json)), CERN-OHL-P-2.0 [`LICENSE`](../../hardware/kavach-tag/LICENSE), and host-selftested `ESP-IDF` / PlatformIO firmware ([`src/main.cpp`](../../hardware/kavach-tag/src/main.cpp)) running a zero-heap deterministic 5-term physics+kinematic crash gate (calibrated to `M-03`'s `>=0.82` trigger threshold with live `L76K` NavIC NMEA + `INMP441` I2S acoustic RMS + GNSS-denied IMU horizontal `Δv` fallback) & 8-field `CHK1|` CRC-16 packet encoder into `chakadola-ingestor`. |
-| **v1 (Field Pilot — 250 NH-16 Blackspot Bikes & 25 Dhabas)** | `2-layer FR4` JLCPCB/LionCircuits PCBs in IP67 conformal-coated enclosures, WPC ETA-certified RF modules, and Odisha STA `Rakshak` dhaba wall-mounts every `4 km` along the Tangi–Cuttack corridor. |
+| **v1 (Field Pilot - 250 NH-16 Blackspot Bikes & 25 Dhabas)** | `2-layer FR4` JLCPCB/LionCircuits PCBs in IP67 conformal-coated enclosures, WPC ETA-certified RF modules, and Odisha STA `Rakshak` dhaba wall-mounts every `4 km` along the Tangi–Cuttack corridor. |
 
 ---
 
@@ -26,15 +26,15 @@ To close this final physical gap for CSR / State Transport Authority (`STA`) / i
 
 Before listing the BOMs, three non-negotiable component choices separate a highway-survivable Indian trauma device from a hobby breadboard that fails 100% in Odisha's field conditions:
 
-### 2.1 Why `SIMCom A7670C` (4G LTE Cat-1 + 2G Fallback) — and Why `SIM800L` Fails 100% on Jio!
-- **The `SIM800L` Trap:** `90%` of Indian student/hackathon crash projects wire a `₹280` `SIM800L` (`2G GSM-only` quad-band modem). **Reliance Jio (`~48%` of Odisha rural subscribers) operates a pure all-IP 4G/5G LTE network with ZERO 2G GSM spectrum anywhere in India**—a Jio SIM in a `SIM800L` gets `0%` registration (`AT+CREG? -> 0,0`) 100% of the time! Furthermore, Airtel and Vi are actively refarming `900/1800 MHz` 2G carriers into 4G LTE along NH corridors.
-- **Our Fix (`SIMCom A7670C-LASS`):** Native **4G LTE Cat-1 across all Indian bands (`B1 / B3 / B5 / B8 / B40 / B41` — Jio, Airtel, Vi, BSNL 4G)** for `<200 ms` `API-03` HTTPS SOS, **PLUS automatic `2G GSM/GPRS` fallback (`900/1800 MHz` BSNL/Airtel)** for `<=160-byte` `CHK1|...|<crc16>` SMS in deep forest ghats!
+### 2.1 Why `SIMCom A7670C` (4G LTE Cat-1 + 2G Fallback) - and Why `SIM800L` Fails 100% on Jio!
+- **The `SIM800L` Trap:** `90%` of Indian student/hackathon crash projects wire a `₹280` `SIM800L` (`2G GSM-only` quad-band modem). **Reliance Jio (`~48%` of Odisha rural subscribers) operates a pure all-IP 4G/5G LTE network with ZERO 2G GSM spectrum anywhere in India** - a Jio SIM in a `SIM800L` gets `0%` registration (`AT+CREG? -> 0,0`) 100% of the time! Furthermore, Airtel and Vi are actively refarming `900/1800 MHz` 2G carriers into 4G LTE along NH corridors.
+- **Our Fix (`SIMCom A7670C-LASS`):** Native **4G LTE Cat-1 across all Indian bands (`B1 / B3 / B5 / B8 / B40 / B41` - Jio, Airtel, Vi, BSNL 4G)** for `<200 ms` `API-03` HTTPS SOS, **PLUS automatic `2G GSM/GPRS` fallback (`900/1800 MHz` BSNL/Airtel)** for `<=160-byte` `CHK1|...|<crc16>` SMS in deep forest ghats!
 
-### 2.2 Why Genuine `STMicro LSM6DS3TR-C` — and Why Cheap `MPU-6050` Clones Cause False-Alarm Hell!
+### 2.2 Why Genuine `STMicro LSM6DS3TR-C` - and Why Cheap `MPU-6050` Clones Cause False-Alarm Hell!
 - **The `MPU-6050` Clone Trap:** InvenSense discontinued the `MPU-6050` years ago; virtually every `₹75–₹110` `GY-521` board sold online today uses remarked counterfeit/reject dies exhibiting `> 180 mg` zero-g bias drift between `25°C` and `55°C`, missing hardware FIFO tap/free-fall state machines, and `3.6 mA` active current drain that kills parked motorcycle batteries.
 - **Our Fix (Genuine `STMicroelectronics LSM6DS3TR-C`):** Tape-and-reel industrial MEMS (`±16g` XL, `±2000 dps` gyro, `8 KB` smart hardware FIFO, `< 0.45 mA` high-performance / `24 µA` wake-on-motion interrupt, `-40°C to +85°C` automotive-grade thermal stability).
 
-### 2.3 Why `32650 LiFePO4` in `Rakshak-Box` — NEVER Explosive `18650` Li-Ion in `58°C` Odisha Sun!
+### 2.3 Why `32650 LiFePO4` in `Rakshak-Box` - NEVER Explosive `18650` Li-Ion in `58°C` Odisha Sun!
 - **The `18650` Roadside Fire Hazard:** In May/June (`Kalbaishakhi` pre-monsoon peak), ambient air in Khordha/Bhubaneswar/Titlagarh reaches **`45°C–48°C`**, driving a pole-mounted solar enclosure's internal temperature to **`56°C–62°C`**. Charging standard `4.2V 18650` NMC/LiCoO2 lithium-ion cells above `45°C–50°C` plates metallic lithium, decomposes the SEI layer, and risks **explosive `>600°C` thermal runaway**.
 - **Our Fix (`3.2V 6000mAh 32650 LiFePO4`):** Lithium Iron Phosphate's covalent `P–O` olivine bond has a thermal-runaway onset above **`270°C`** (virtually non-combustible even under nail puncture), safely charges/discharges up to **`60°C–65°C`**, and delivers **`2,000+` deep cycles (`6–8 years` maintenance-free dhaba life)** vs. `350` cycles for `18650` NMC.
 
@@ -53,7 +53,7 @@ Before listing the BOMs, three non-negotiable component choices separate a highw
 | **WPC-Legal India LoRa Radio** | Semtech `SX1262` (`865–867 MHz` Module) | `+22 dBm` sub-GHz LoRa locked to `865.0–867.0 MHz` India ISM (`4–7 km` NLOS ditch-to-dhaba range) | `₹95` |
 | **Ditch-Locator Siren & Strobe** | `105 dB` `4 kHz` Piezo + `3W` Vermilion LED | Guides `Rakshaks`/`108` EMTs to unconscious rider thrown into dark tall grass + `15s` false-alarm cancel alert | `₹28` |
 | **Power, Backup & IP67 Case** | `ISO 7637-2` TVS `12V->4V` Buck + `3.2V` Supercap/LiFePO4 (`300mAh`) + Potted ABS + Cancel Button | Survives `12V` motorcycle battery shear-off during crash for `45+ mins` of strobe + LoRa/4G bursts | `₹67` |
-| **TOTAL `KAVACH-TAG` BOM** | — | **Complete 4G + 2G + `865 MHz` LoRa + NavIC + IMU/Audio Two-Wheeler Ditch Beacon** | **`₹690`** |
+| **TOTAL `KAVACH-TAG` BOM** | - | **Complete 4G + 2G + `865 MHz` LoRa + NavIC + IMU/Audio Two-Wheeler Ditch Beacon** | **`₹690`** |
 
 ---
 
@@ -68,10 +68,10 @@ Mounted on highway dhabas, OMC petrol pumps, and NH-16 blackspot guardhouses:
 | **India ISM LoRa Receiver** | Semtech `SX1262` (`865–867 MHz`) + `866 MHz` Dipole | Always-listening `SF10 / BW125` ditch-beacon gateway covering `5 km` highway radius | `₹135` |
 | **`60°C`-Safe Battery** | **`32650 LiFePO4` (`3.2V`, `6,000 mAh` / `19.2 Wh`)** + `1S` LiFePO4 BMS | **Zero explosion risk in `58°C` roadside sun**; `7 days` autonomy with zero sunlight (monsoon cyclone) | `₹240` |
 | **Solar Panel & MPPT** | `6V 5W` Tempered-Glass Poly Solar + `CN3058E` IC | Dedicated `3.60V` float `LiFePO4` solar MPPT charger + reverse-polarity protection | `₹235` |
-| **3 Bloody-Hand Buttons** | `3 × 30mm` IP65 Industrial Mushroom Pushbuttons | **RED (`CRASH/BLEED`)** · **AMBER (`FIRE/TRAPPED`)** · **GREEN (`SPEAK/CANCEL`)** — operable with elbow/palm | `₹135` |
+| **3 Bloody-Hand Buttons** | `3 × 30mm` IP65 Industrial Mushroom Pushbuttons | **RED (`CRASH/BLEED`)** · **AMBER (`FIRE/TRAPPED`)** · **GREEN (`SPEAK/CANCEL`)** - operable with elbow/palm | `₹135` |
 | **Loud Highway Voice Out** | `MAX98357A` `3W` I2S Amp + `50mm` IP65 Mylar Speaker | Projects crystal-clear `92 dB` Odia/Hindi ATLS instructions over highway truck traffic | `₹110` |
 | **Enclosure & Mounting** | UV-Stabilized IP65 Polycarbonate Box + Pole Clamp | High-visibility `#FCFCFC` face with `#D9381E` *Chakadola* reflective retro-reflective ring | `₹125` |
-| **TOTAL `RAKSHAK-BOX` BOM** | — | **Complete Solar `LiFePO4` LoRa-to-4G Dhaba Trauma Station** | **`₹1,450`** |
+| **TOTAL `RAKSHAK-BOX` BOM** | - | **Complete Solar `LiFePO4` LoRa-to-4G Dhaba Trauma Station** | **`₹1,450`** |
 
 ---
 
@@ -148,4 +148,4 @@ stateDiagram-v2
 | **WPC (DoT) Sub-GHz ISM Rules** (`G.S.R. 564(E)`) | License-exempt LoRa in India is strictly **`865.0–867.0 MHz`** (`<= 1W` / `+30 dBm` ERP, `<= 1%` duty cycle). *(`433 MHz` & US `915 MHz` / EU `868 MHz` are ILLEGAL in India!)* | Firmware frequency table hard-locks `SX1262` channels to **`865.0625`, `865.4025`, and `865.9850 MHz`** at `+20 dBm` (`100 mW`) with `0.4%` emergency duty-cycle limiter; v1 uses WPC ETA pre-certified `SX1262` stamp module. |
 | **BIS Battery Safety (`IS 16046-2 / IEC 62133-2`)** | Secondary lithium cells sold/deployed in India require BIS CRS registration & thermal abuse protection. | Uses BIS-registered `32650 LiFePO4` cells with hardware `NTC` `63°C` charge cutoff, `3.65V` over-voltage & `2.50V` under-voltage BMS protection. |
 | **TEC `MTCTE` & `IMEI` Registration (DoT)** | All cellular modems on Indian telecom networks require valid GSMA TAC/IMEI and TEC approval. | `SIMCom A7670C-LASS` ships with factory-programmed GSMA IMEI and Indian carrier VoLTE/Cat-1 certification across Jio, Airtel, Vi, and BSNL. |
-| **ARAI Automotive Non-Interference (`AIS-004-3` / `AIS-140`)** | Aftermarket 2W accessories must not splice OEM ABS/ECU CAN wiring or induce voltage spikes. | `Kavach-Tag` uses **zero CAN/ECU splicing**—attaches completely standalone via `2-wire` fused (`1A` blade fuse) ring-lug to `12V` battery terminals (or pure internal `LiFePO4` swap-pack). |
+| **ARAI Automotive Non-Interference (`AIS-004-3` / `AIS-140`)** | Aftermarket 2W accessories must not splice OEM ABS/ECU CAN wiring or induce voltage spikes. | `Kavach-Tag` uses **zero CAN/ECU splicing** - attaches completely standalone via `2-wire` fused (`1A` blade fuse) ring-lug to `12V` battery terminals (or pure internal `LiFePO4` swap-pack). |

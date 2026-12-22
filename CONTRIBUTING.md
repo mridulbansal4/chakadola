@@ -1,6 +1,6 @@
 # Contributing to CHAKADOLA (`ଚକାଡୋଳା`)
 
-Thank you for contributing to **CHAKADOLA** — an open-source, safety-critical Golden-Hour trauma orchestration system. Every change should preserve clinical safety (`R-01`), Good Samaritan unlinkability (`Sec 134A`), statutory accuracy (`S.O. 2489(E)`), and honest benchmark reporting (**CoERS Rule 02**).
+Thank you for contributing to **CHAKADOLA** - an open-source, safety-critical Golden-Hour trauma orchestration system. Every change should preserve clinical safety (`R-01`), Good Samaritan unlinkability (`Sec 134A`), statutory accuracy (`S.O. 2489(E)`), and honest benchmark reporting (**CoERS Rule 02**).
 
 ---
 
@@ -75,5 +75,5 @@ Before opening a pull request, run the gates matching your changes:
 
 - Use the structured forms under [`.github/ISSUE_TEMPLATE/`](./.github/ISSUE_TEMPLATE/) for bugs, clinical/statutory safety discrepancies, and proposals.
 - Complete every checklist item in [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md).
-- For **security vulnerabilities, PII exposure, or cryptographic defects**, do **not** open a public issue — follow [`SECURITY.md`](./SECURITY.md).
+- For **security vulnerabilities, PII exposure, or cryptographic defects**, do **not** open a public issue - follow [`SECURITY.md`](./SECURITY.md).
 - All contributors agree to uphold [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md).

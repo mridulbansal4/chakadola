@@ -1,4 +1,4 @@
-# TECH STACK — CHAKADOLA (`ଚକାଡୋଳା`)
+# TECH STACK - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Distributed Systems, Rust & AI Platform Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DATA_MODEL](./DATA_MODEL.md) · [API_SPEC](./API_SPEC.md) · [INTEGRATIONS](./INTEGRATIONS.md) · [MODELS](../04-ai/MODELS.md) · [ADR-0001](./adr/ADR-0001-rust-python-polyglot-hotpath.md) · [ADR-0002](./adr/ADR-0002-google-adk-langgraph-hybrid-agents.md)
 
@@ -6,7 +6,7 @@
 
 ## 1. Andrej Karpathy Software `1.0 / 2.0 / 3.0` Architectural Split
 
-Emergency trauma systems fail when engineers use probabilistic LLMs (**Software 3.0**) where deterministic physics, cryptography, or statutory medical protocols (**Software 1.0**) are mandatory—or conversely, when brittle rule scripts try to parse chaotic Indian highway CCTV frames and noisy Odia speech (**Software 2.0**).
+Emergency trauma systems fail when engineers use probabilistic LLMs (**Software 3.0**) where deterministic physics, cryptography, or statutory medical protocols (**Software 1.0**) are mandatory - or conversely, when brittle rule scripts try to parse chaotic Indian highway CCTV frames and noisy Odia speech (**Software 2.0**).
 
 **CHAKADOLA (`ଚକାଡୋଳା`)** assigns every subsystem to the exact Karpathy paradigm whose failure envelope matches clinical and legal reality:
 
@@ -50,7 +50,7 @@ Every dependency below is **100% permitted under CoERS Road Safety Hackathon 202
 | **Indic Speech & Voice AI (`M-06`)** | **Opus Prompt Bank + Sarvam AI (`Saaras v3` / `Bulbul v2`) + MeitY `Bhashini` (`IndicConformer` + `Bhashini/IITM/TTS`) + `sherpa-onnx`** | `Opus 1.5` / `Sarvam API v2026` / `Dhruva ULCA v2` / `sherpa-onnx 1.10.35` | **3-Tier Voice (`ADR-0004`):** `<18 ms` 0%-hallucination outbound Odia/Tamil/Hindi ATLS instructions + code-mixed highway ASR online + `IndicConformer-600M` INT8 offline fallback. | *OpenAI Whisper-Large cloud-only* (poor noisy Odia code-mix accuracy vs Sarvam/Bhashini and fails completely offline). | BSD-3 / Sovereign API / Apache-2.0 |
 | **Primary Spatial & ACID Database** | **Cloud SQL for PostgreSQL + `PostGIS`** | `PostgreSQL 16.6` / `PostGIS 3.4.3` | **SW 1.0 System of Record:** Spatial GiST queries, `SELECT ... FOR UPDATE SKIP LOCKED` trauma-bay soft-locks, and append-only `MerkleAuditLeaf` storage (`E-01..E-14`). | *MongoDB* (weaker spatial relational constraints and multi-table transactional pre-auth integrity). | PostgreSQL / GPL-2.0 |
 | **Realtime State, Queue & WORM Storage** | **Firestore + Cloud Pub/Sub + GCS Object-Lock WORM** *(Local: Redis `7.4` + NATS `2.10` + MinIO)* | `GCP Managed (asia-south1)` | `<30 ms` real-time snapshot push to ER/ambulance tablets (`ADR-0003`), decoupled at-least-once event bus, and tamper-proof redacted clip retention (`BSA Sec 63`). | *Kafka* (heavy operational ZooKeeper/KRaft footprint for scale-to-zero hackathon & state deployment). | Apache-2.0 / Managed |
-| **Road Routing Engine** | **`OSRM` (Open Source Routing Machine — MLD)** | `5.27.1` | Pre-contracted Odisha NH-16 road graph serving `$1 \times 18$` ambulance-to-hospital travel-time tables in `<1.2 ms` locally with zero external API quota. | *Google Routes API on hot loop* (`120 ms` network RTT + per-element billing prohibits `1,000`-run Monte-Carlo replay in `F-13`). | BSD-2-Clause |
+| **Road Routing Engine** | **`OSRM` (Open Source Routing Machine - MLD)** | `5.27.1` | Pre-contracted Odisha NH-16 road graph serving `$1 \times 18$` ambulance-to-hospital travel-time tables in `<1.2 ms` locally with zero external API quota. | *Google Routes API on hot loop* (`120 ms` network RTT + per-element billing prohibits `1,000`-run Monte-Carlo replay in `F-13`). | BSD-2-Clause |
 | **Cloud & Sovereign Hosting** | **Google Cloud Run + Vertex AI + Secret Manager** | `asia-south1` (Mumbai) | 100% Indian data residency (`DPDP Act 2023`, `CERT-In`), scale-to-zero container economics, native IAM workload identity to Vertex AI Gemini 2.5 Flash. | *US-only PaaS hosts (Render US / Heroku)* (violate Indian health & police telemetry residency mandates). | Managed Cloud |
 | **Auth & Cryptographic Identity** | **`Ed25519` (`ed25519-dalek` / `tweetnacl`) + OIDC JWT (`RS256`) + mTLS** | `RFC 8032` / `RFC 7519` / `TLS 1.3` | Zero-PII bystander proofs (`F-08`), Beckn `Authorization` headers for `e-RaktKosh` UHI (`nic2008:86906`), role-scoped JWTs for ER/SHO desks, and mTLS for state VLTD/`eDAR` webhooks. | *Mandatory SMS OTP for Bystanders* (fatal 45-second friction + PII exposure kills Good Samaritan participation). | Open Standards |
 | **India Public & DPI Rails** | **CoERS (`eDAR`, `TPL`, `Sanjaya`, `RATH`, `VEERA`) + NHA (`TMS 2.0`, `ABDM HFR`, `e-RaktKosh` UHI) + `AIS-140` + `VAHAN` + `112/108`** | `2026 Current Specs` | Plugs directly into existing MoRTH, Odisha STA, and NHA production schemas rather than inventing isolated silos (`INTEGRATIONS.md`). | *Standalone consumer hospital directory* (untrusted by `PM-RAHAT` and Police SHOs). | Sovereign DPI |
@@ -59,7 +59,7 @@ Every dependency below is **100% permitted under CoERS Road Safety Hackathon 202
 
 ## 3. Oxidized Developer, Build, Load & AI Eval Toolchain (`Rustyard 0.18.0`)
 
-To guarantee sub-second incremental feedback across a polyglot Rust + Python + TypeScript monorepo, **CHAKADOLA** standardizes on the **`Rustyard 0.18.0`** oxidized developer toolchain—replacing legacy interpreted linters, package managers, and HTTP runners with Rust-native equivalents:
+To guarantee sub-second incremental feedback across a polyglot Rust + Python + TypeScript monorepo, **CHAKADOLA** standardizes on the **`Rustyard 0.18.0`** oxidized developer toolchain - replacing legacy interpreted linters, package managers, and HTTP runners with Rust-native equivalents:
 
 | Tool (`Rustyard 0.18.0` Suite) | Pinned Version | Replaces | Exact Role in CHAKADOLA CI & Local Workflow |
 | :--- | :--- | :--- | :--- |
@@ -85,6 +85,6 @@ To guarantee sub-second incremental feedback across a polyglot Rust + Python + T
 
 | Ecosystem Pillar | Technologies Used | Strategic Value for Odisha & CoERS Post-Hackathon Pilot (`Rule 04`) |
 | :--- | :--- | :--- |
-| **IIT Madras CoERS & MeitY Indic Stack** | `eDAR` / `iRAD` schema, `CoERS TPL` (`tpl.coers.in`), `Sanjaya` & Odisha `RATH` GeoJSON, `VEERA` extrication trigger, **MeitY `Bhashini` (`Bhashini/IITM/TTS` — IIT Madras Speech Lab!)** | Direct native compatibility with Prof. Venkatesh Balasubramanian's CoERS stack and IIT Madras Indic TTS research—ready to plug into Odisha's existing `RATH` & `eDAR` rollout on Day 1. |
+| **IIT Madras CoERS & MeitY Indic Stack** | `eDAR` / `iRAD` schema, `CoERS TPL` (`tpl.coers.in`), `Sanjaya` & Odisha `RATH` GeoJSON, `VEERA` extrication trigger, **MeitY `Bhashini` (`Bhashini/IITM/TTS` - IIT Madras Speech Lab!)** | Direct native compatibility with Prof. Venkatesh Balasubramanian's CoERS stack and IIT Madras Indic TTS research - ready to plug into Odisha's existing `RATH` & `eDAR` rollout on Day 1. |
 | **Google Cloud & Agentic AI Stack** | **Google ADK `2.17.1`**, **`google-genai 3.11.1`**, **Gemini 2.5 Flash & Gemini Live** on **Vertex AI (`asia-south1` Mumbai)**, **Cloud Run**, **Cloud SQL PostGIS**, **Firestore**, **Pub/Sub**, **GCS WORM** | Enterprise sovereign hosting in Mumbai with scale-to-zero economics (`<₹1.95` cloud + AI cost per verified crash incident; see `COST.md`). |
 | **Indian Sovereign DPI & Sarvam AI** | **NHA `TMS 2.0` (`PM-RAHAT` S.O. 2489(E))**, **`ABDM HFR`**, **`e-RaktKosh` UHI (`nic2008:86906`)**, **`AIS-140`**, **`VAHAN`**, **Sarvam AI (`Saaras v3` / `Bulbul v2`)** | Solves Odisha's documented October 2026 `eDAR ↔ PM-RAHAT` police delay crisis while empowering `30,000+` Odia-speaking `Rakshaks`. |

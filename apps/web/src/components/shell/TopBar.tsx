@@ -1,9 +1,10 @@
 "use client";
-import { ClipboardCheck, Menu } from "lucide-react";
+import { ClipboardCheck, Code2, Globe, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type RefObject } from "react";
 import { useLive } from "@/components/live/LiveProvider";
+import { SUBMISSION_LINKS } from "@/lib/config";
 import { countTplReady } from "@/lib/hospitals";
 import { EyeEmblem } from "./EyeEmblem";
 import { Omnibox } from "./Omnibox";
@@ -141,6 +142,28 @@ export function TopBar({
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2">
+          <a
+            href={SUBMISSION_LINKS.liveWebApp}
+            target="_blank"
+            rel="noreferrer"
+            title="Live deployed web app - chakadola.duckdns.org"
+            className="press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-xs font-medium whitespace-nowrap text-ink-2 hover:bg-chip hover:text-ink-black 2xl:inline-flex"
+          >
+            <Globe size={14} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+            <span>chakadola.duckdns.org</span>
+          </a>
+
+          <a
+            href={SUBMISSION_LINKS.card02GithubRepo}
+            target="_blank"
+            rel="noreferrer"
+            title="GitHub repository - github.com/mridulbansal4/chakadola"
+            className="press hidden h-9 min-h-[36px] shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-xs font-medium whitespace-nowrap text-ink-2 hover:bg-chip hover:text-ink-black xl:inline-flex"
+          >
+            <Code2 size={14} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+            <span>GitHub</span>
+          </a>
+
           <span className="hidden font-mono tabular text-xs text-ink-muted whitespace-nowrap xl:inline">
             {effectiveNowMs !== null
               ? `${formatIstClock(effectiveNowMs)} IST${

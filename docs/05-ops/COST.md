@@ -1,4 +1,4 @@
-# CLOUD, AI & TELECOM UNIT ECONOMICS (`₹ INR` COST MODEL) — CHAKADOLA (`ଚକାଡୋଳା`)
+# CLOUD, AI & TELECOM UNIT ECONOMICS (`₹ INR` COST MODEL) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal FinOps, Cloud Infrastructure & B2G Procurement Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [INFRASTRUCTURE](./INFRASTRUCTURE.md) · [PERFORMANCE](../03-engineering/PERFORMANCE.md) · [ADR-0001](../03-engineering/adr/ADR-0001-rust-python-polyglot-hotpath.md) · [ADR-0004](../03-engineering/adr/ADR-0004-hybrid-opus-sarvam-bhashini-voice.md) · [SLA](./SLA.md)
 
@@ -31,7 +31,7 @@ Traditional "AI-wrapper" emergency prototypes fail government procurement becaus
 | **Firestore Live Sync (`108` Telemetry + ER Pre-Alert)** | `~180` document writes (`30 min` ambulance corridor tracking @ `10s` interval + `TPL` soft-lock) & `~540` console reads | Mumbai Firestore (`₹15.30 / 100k` writes, `₹5.10 / 100k` reads) | **`₹0.06`** |
 | **GCS `BSA 2023 Sec 63` 7-Year WORM Storage** | `3.5 MB` face-redacted MP4 clip + `140 KB` signed `BSA Sec 63` PDF (`90d` Standard Mumbai → `6.75 yr` Archive WORM tier, upfront 7-year NPV!) | Standard `₹1.95/GB/mo` (`3 mo`) + Archive `₹0.11/GB/mo` (`81 mo`) | **`₹0.06`** |
 | **VAHAN / DPI Gateway & 180-Day CERT-In Log Slice** | `1` VAHAN/MVAF insurance lookup + `48 KB` structured audit logs stored 180 days in Mumbai WORM bucket | NICSI/NHA B2G zero-fee rail + GCS log sink + NAT egress | **`₹0.66`** |
-| **TOTAL VARIABLE COST PER REAL CRASH DISPATCH** | **Full End-to-End Golden-Hour + `PM-RAHAT` + `BSA Sec 63` Loop** | — | **`₹1.82 / crash`** |
+| **TOTAL VARIABLE COST PER REAL CRASH DISPATCH** | **Full End-to-End Golden-Hour + `PM-RAHAT` + `BSA Sec 63` Loop** | - | **`₹1.82 / crash`** |
 
 ---
 
@@ -50,7 +50,7 @@ Traditional "AI-wrapper" emergency prototypes fail government procurement becaus
 | **TOTAL MONTHLY RUN-RATE (`₹ INR / month`)** | **`₹17,375 / mo`** | **`₹1,08,680 / mo`** *(`~₹1.09 Lakhs/mo`)* | **`₹27,75,000 / mo`** *(`~₹27.75 Lakhs/mo`)* |
 | **Blended All-In Cost (Fixed HA Infra + Variable) per Crash** | `₹173.75 / crash` *(pilot base amortized over 100 crashes)* | **`₹10.87 / crash`** *(statewide Odisha full HA!)* | **`₹2.78 / crash`** *(national scale all-in; **`₹1.82` marginal**!)* |
 
-> **Perspective Check for Odisha Finance & Health Department (`Tier 2`):** Running **CHAKADOLA** across the **entire state of Odisha** (`30` districts, `~1,000–1,200` serious crashes/month + `9,000` minor/SOS events) costs **`₹1.09 Lakhs/month` (`₹13.04 Lakhs/year`)**—less than the cost of **a single ambulance** or **nine `PM-RAHAT` ICU claims**, while preventing hundreds of double-transfer deaths and unlocking crores in Motor Insurance / `PM-RAHAT` settlements!
+> **Perspective Check for Odisha Finance & Health Department (`Tier 2`):** Running **CHAKADOLA** across the **entire state of Odisha** (`30` districts, `~1,000–1,200` serious crashes/month + `9,000` minor/SOS events) costs **`₹1.09 Lakhs/month` (`₹13.04 Lakhs/year`)** - less than the cost of **a single ambulance** or **nine `PM-RAHAT` ICU claims**, while preventing hundreds of double-transfer deaths and unlocking crores in Motor Insurance / `PM-RAHAT` settlements!
 
 ---
 

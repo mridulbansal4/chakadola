@@ -100,7 +100,7 @@ export function CopyHashRow({
         type="button"
         onClick={() => void copy()}
         aria-label={`Copy ${label.toLowerCase()}`}
-        className="press inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink"
+        className="press inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-pill bg-chip text-ink-icon hover:bg-surface-subtle hover:text-ink sm:size-8"
       >
         {copied ? (
           <Check {...ICON} className="text-sealed" />
@@ -457,7 +457,7 @@ export function ProofViewer({
                     ) : ed === "failed" ? (
                       <Verdict ok={false} label="Invalid" />
                     ) : (
-                      <span className="text-xs text-ink-muted">—</span>
+                      <span className="text-xs text-ink-muted">-</span>
                     )}
                   </td>
                 </tr>

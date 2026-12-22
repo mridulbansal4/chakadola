@@ -1,4 +1,4 @@
-# User Stories & Gherkin Acceptance Backlog (`US-01` to `US-24`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# User Stories & Gherkin Acceptance Backlog (`US-01` to `US-24`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Owner: Product Management & QA Engineering Lead · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](./PRD.md) · [PERSONAS](./PERSONAS.md) · [USER_JOURNEYS](./USER_JOURNEYS.md) · [FEATURES](./FEATURES.md) · [TESTING](../03-engineering/TESTING.md) · [BACKLOG](../08-project/BACKLOG.md)
 
@@ -43,7 +43,7 @@ Every user story (`US-01` through `US-24`) maps 1:1 to canonical features (`F-01
 
 ### Epic 1 (`EP-01`): Multi-Sensor Zero-Blindspot Crash Detection (`F-01`, `F-02`, `F-03`, `F-16`)
 
-#### `US-01` — RTSP Crash Kinematics, $\Delta v$ Homography & Hit-and-Run ANPR
+#### `US-01` - RTSP Crash Kinematics, $\Delta v$ Homography & Hit-and-Run ANPR
 - **Mapped Feature:** `F-01` · **Models:** `M-01`, `M-02`, `M-07` · **Endpoint:** `API-01` · **Entities:** `E-01`, `E-02` · **Priority:** `Must` · **Estimate:** `L`
 - **Story:** *As an unconscious highway crash victim (`P-05`) and receiving trauma CMO (`P-03`), I want nearby fuel-station or highway RTSP cameras to automatically detect vehicle collisions, compute impact $\Delta v$ and rider ejection kinematics, and capture fleeing offending license plates so that rescue begins within seconds and ER teams know the exact Mechanism of Injury (`MOI`).*
 ```gherkin
@@ -57,7 +57,7 @@ Feature: F-01 RTSP Crash Kinematics and MOI Extraction
     And sets predicted_iss_tier to "SEVERE" or "CRITICAL" based on delta_v_kmh, ejection_flag, and rollover_flag
 ```
 
-#### `US-02` — Multimodal Scene Verification for Entrapment, Fire & False-Alarm Filtering
+#### `US-02` - Multimodal Scene Verification for Entrapment, Fire & False-Alarm Filtering
 - **Mapped Feature:** `F-01` (`+ F-11`) · **Model:** `M-04` · **Endpoint:** `API-01` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As an `108` EMT (`P-02`) and ER CMO (`P-03`), I want a secondary multimodal AI verifier (`Gemini 2.5 Flash`) to inspect redacted pre/post-impact keyframes for cabin entrapment, fire/smoke, or non-crash false positives (e.g., parked broken-down lorry) so that hydraulic extrication (`VEERA`) is only mobilized for genuine crashes.*
 ```gherkin
@@ -69,7 +69,7 @@ Feature: F-01 Secondary Multimodal Crash Verification
     And suppresses dispatch if the frames depict a voluntary roadside stop with zero impact deformation
 ```
 
-#### `US-03` — Sub-2ms Rust `AIS-140` `$EPB`/`$PVT` Collision & SOS Packet Ingestion
+#### `US-03` - Sub-2ms Rust `AIS-140` `$EPB`/`$PVT` Collision & SOS Packet Ingestion
 - **Mapped Feature:** `F-02` · **Endpoint:** `API-02` · **Entities:** `E-01`, `E-03` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As a commercial vehicle occupant or highway victim struck by an `AIS-140`-equipped truck (`P-05`), I want CHAKADOLA's Rust ingestor to parse Odisha STA `AIS-140` emergency, tilt/collision, and harsh-deceleration + battery-cut packets in under 2 milliseconds so that severe crashes trigger emergency response even when the driver is knocked unconscious.*
 ```gherkin
@@ -81,9 +81,9 @@ Feature: F-02 Rust AIS-140 High-Throughput Collision Ingestion
     And an E-01 CrashIncident is created or merged with co-located RTSP triggers within a 150-meter, 30-second spatiotemporal window
 ```
 
-#### `US-04` — On-Device `1D-TCN` `IMU + Acoustic` Crash Detection with Pothole Rejection
+#### `US-04` - On-Device `1D-TCN` `IMU + Acoustic` Crash Detection with Pothole Rejection
 - **Mapped Feature:** `F-03` · **Model:** `M-03` · **Endpoint:** `API-03` · **Priority:** `Must` · **Estimate:** `M`
-- **Story:** *As a lone two-wheeler commuter (`P-05`), I want my phone's zero-install PWA to fuse accelerometer/gyroscope kinematics and crash acoustics locally in WASM while rejecting Indian potholes and accidental phone drops—and give me a 15-second loud siren cancel window—so `112`/`108` is alerted only when I am genuinely incapacitated.*
+- **Story:** *As a lone two-wheeler commuter (`P-05`), I want my phone's zero-install PWA to fuse accelerometer/gyroscope kinematics and crash acoustics locally in WASM while rejecting Indian potholes and accidental phone drops - and give me a 15-second loud siren cancel window - so `112`/`108` is alerted only when I am genuinely incapacitated.*
 ```gherkin
 Feature: F-03 On-Device IMU + Acoustic Crash Detection and Pothole Filter
   Scenario: Indian pothole spike while riding continues is rejected without false alarm
@@ -97,7 +97,7 @@ Feature: F-03 On-Device IMU + Acoustic Crash Detection and Pothole Filter
     Then apps/rakshak-pwa dispatches an E-01 trigger payload to /api/v1/ingest/mobile-sos (API-03)
 ```
 
-#### `US-05` — Dead-Zone `160-Byte` `2G` GSM SMS & BLE Store-Carry-Forward Cascade
+#### `US-05` - Dead-Zone `160-Byte` `2G` GSM SMS & BLE Store-Carry-Forward Cascade
 - **Mapped Feature:** `F-03` · **Endpoint:** `API-03` · **Risk:** `R-07` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As a rural two-wheeler rider lying in a `4G`-dead highway ditch (`P-05`), I want my phone to automatically degrade from HTTPS to a compact `160-byte` `2G` GSM SMS and BLE beacon when mobile data fails so that my GPS coordinates and crash severity still reach CHAKADOLA.*
 ```gherkin
@@ -109,7 +109,7 @@ Feature: F-03 Offline 2G-SMS and BLE Transport Cascade
     And invokes the sms: emergency gateway URI plus local BLE emergency advertisement packet
 ```
 
-#### `US-06` — `₹690` `Kavach-Tag` 2W Crash Beacon & `₹1,450` `Rakshak-Box` LoRa Relay
+#### `US-06` - `₹690` `Kavach-Tag` 2W Crash Beacon & `₹1,450` `Rakshak-Box` LoRa Relay
 - **Mapped Feature:** `F-16` · **Endpoint:** `API-03` · **Priority:** `Could` · **Estimate:** `M`
 - **Story:** *As a rural motorcyclist riding without a smartphone or through zero-cellular forest ghats (`P-05`), I want an ultra-low-cost `₹690` `ESP32-C3 + SX1262 865 MHz LoRa` crash beacon on my bike that relays crash alerts up to `4 km` to a dhaba/petrol-pump `Rakshak-Box` so no dead zone leaves me stranded.*
 ```gherkin
@@ -124,7 +124,7 @@ Feature: F-16 Kavach-Tag LoRa Hardware Spec and Protocol Compatibility
 
 ### Epic 2 (`EP-02`): Platinum-10 Community Mobilization & Zero-Hallucination Voice ATLS Triage (`F-04`, `F-05`)
 
-#### `US-07` — `<15s` R-Tree Geo-Mobilization of 3 Nearest Odisha `Rakshaks` (`≤1.5 km`)
+#### `US-07` - `<15s` R-Tree Geo-Mobilization of 3 Nearest Odisha `Rakshaks` (`≤1.5 km`)
 - **Mapped Feature:** `F-04` · **Endpoint:** `API-06` · **Entities:** `E-01`, `E-09` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As a certified Odisha `Rakshak` running a highway dhaba (`P-01`), I want to receive an immediate alert with a zero-login magic link whenever a crash happens within `1.5 km` of my stall so I can reach the victim within the Platinum 10 Minutes without wasting time on login screens.*
 ```gherkin
@@ -136,9 +136,9 @@ Feature: F-04 Sub-Second Spatial Rakshak Dispatch
     And clicking the signed magic link loads apps/rakshak-pwa directly into the incident's Odia triage view with zero OTP, password, or Play Store install
 ```
 
-#### `US-08` — `<18ms` Deterministic Opus ATLS Voice First-Aid Coach (Zero Hallucination)
+#### `US-08` - `<18ms` Deterministic Opus ATLS Voice First-Aid Coach (Zero Hallucination)
 - **Mapped Feature:** `F-05` · **Models:** `M-05`, `M-06` · **Risk:** `R-01` · **Priority:** `Must` · **Estimate:** `L`
-- **Story:** *As a stressed roadside Good Samaritan (`P-01`), I want CHAKADOLA to speak clear, pre-verified trauma surgeon instructions in Odia (or Tamil, Hindi, English) starting in under 18 milliseconds—explicitly warning me not to pull off a full-face helmet and showing how to compress severe bleeding—so an AI never hallucinates harmful medical advice.*
+- **Story:** *As a stressed roadside Good Samaritan (`P-01`), I want CHAKADOLA to speak clear, pre-verified trauma surgeon instructions in Odia (or Tamil, Hindi, English) starting in under 18 milliseconds - explicitly warning me not to pull off a full-face helmet and showing how to compress severe bleeding - so an AI never hallucinates harmful medical advice.*
 ```gherkin
 Feature: F-05 Zero-Hallucination Deterministic Outbound ATLS Audio
   Scenario: Bystander opens triage or asks unsafe helmet removal question
@@ -149,7 +149,7 @@ Feature: F-05 Zero-Hallucination Deterministic Outbound ATLS Audio
     And 0 characters of free-form LLM-generated medical treatment text or TTS are emitted
 ```
 
-#### `US-09` — Multilingual Voice Slot Capture & Bloody-Hand `YES/NO/REPEAT` Acuity Scoring
+#### `US-09` - Multilingual Voice Slot Capture & Bloody-Hand `YES/NO/REPEAT` Acuity Scoring
 - **Mapped Feature:** `F-05` · **Models:** `M-05`, `M-06` · **Endpoint:** `API-04` · **Entity:** `E-04` · **Priority:** `Must` · **Estimate:** `L`
 - **Story:** *As a bloody-handed `Rakshak` (`P-01`), I want to answer 4 simple triage questions either by speaking naturally in Odia/Tamil/Hindi or tapping giant `72 px` `YES / NO / REPEAT` buttons so that CHAKADOLA computes a calibrated clinical shock/acuity vector (`E-04`) for the ambulance and ER without making me type.*
 ```gherkin
@@ -166,7 +166,7 @@ Feature: F-05 Hands-Free Multilingual Triage Slot Capture and Acuity Vector
 
 ### Epic 3 (`EP-03`): Capacitated Golden-Hour Trauma Routing, ER Soft-Lock & Green Corridor (`F-06`, `F-10`, `F-12`)
 
-#### `US-10` — `<4ms` `CoERS TPL` + `e-RaktKosh` Survival-Maximizing Hospital Routing
+#### `US-10` - `<4ms` `CoERS TPL` + `e-RaktKosh` Survival-Maximizing Hospital Routing
 - **Mapped Feature:** `F-06` · **Model:** `M-08` · **Endpoints:** `API-05`, `API-09` · **Entities:** `E-05`, `E-06`, `E-08` · **Priority:** `Must` · **Estimate:** `L`
 - **Story:** *As a `108` ambulance pilot (`P-02`) carrying a severe TBI and hemorrhagic shock victim (`P-05`), I want CHAKADOLA's Rust solver to match the patient's injury vector against live `CoERS TPL` capabilities (`CT`, `Neurosurgeon`, `Ventilator`) and `e-RaktKosh` `O-Negative` blood units in under 4 milliseconds so we bypass unequipped PHCs and eliminate double-transfer deaths.*
 ```gherkin
@@ -181,7 +181,7 @@ Feature: F-06 Capacitated TPL + e-RaktKosh Survival Routing
     And reports survival_prob_chakadola > survival_prob_euclidean
 ```
 
-#### `US-11` — Two-Tier "8-Minute Airway Stabilize-and-Roll" CHC Pit-Stop Constraint
+#### `US-11` - Two-Tier "8-Minute Airway Stabilize-and-Roll" CHC Pit-Stop Constraint
 - **Mapped Feature:** `F-06` · **Model:** `M-08` · **Endpoint:** `API-05` · **Risk:** `R-02` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As an `108` EMT (`P-02`), when my patient has an acute obstructed airway and the nearest Level-1 `TPL` neurosurgery center is `>20 minutes` away, I want CHAKADOLA to insert an authorized 8-minute airway-stabilization pit-stop at an en-route `PM-RAHAT` CHC while holding my ALS ambulance at the door so the patient neither suffocates en route nor suffers a 27-minute referral wait.*
 ```gherkin
@@ -194,9 +194,9 @@ Feature: F-06 Two-Tier 8-Minute Airway Stabilize-and-Roll Pit-Stop
     And places the assigned E-07 AmbulanceUnit into PITSTOP_RETENTION_LOCK so it cannot be reassigned during the 8-minute airway stabilization
 ```
 
-#### `US-12` — 15-Minute ER Kinematic Pre-Alert & 30-Minute Trauma-Bay + Blood Soft-Lock
+#### `US-12` - 15-Minute ER Kinematic Pre-Alert & 30-Minute Trauma-Bay + Blood Soft-Lock
 - **Mapped Feature:** `F-10` · **Endpoint:** `API-08` · **Entities:** `E-05`, `E-08` · **Priority:** `Must` · **Estimate:** `M`
-- **Story:** *As a receiving Hospital CMO (`P-03`), I want an audible 15-minute pre-arrival trauma card showing impact $\Delta v$, ATLS shock vector, and live `108` ETA—paired with an automatic 30-minute soft-lock on 1 ventilator bay and 2 `O-Negative` blood units—so my OT and blood bank are warm before the stretcher arrives.*
+- **Story:** *As a receiving Hospital CMO (`P-03`), I want an audible 15-minute pre-arrival trauma card showing impact $\Delta v$, ATLS shock vector, and live `108` ETA - paired with an automatic 30-minute soft-lock on 1 ventilator bay and 2 `O-Negative` blood units - so my OT and blood bank are warm before the stretcher arrives.*
 ```gherkin
 Feature: F-10 ER Pre-Alert and 30-Minute Resource Soft-Lock
   Scenario: Routing assignment places 30-minute soft-lock and alerts ER console
@@ -206,9 +206,9 @@ Feature: F-10 ER Pre-Alert and 30-Minute Resource Soft-Lock
     And the Hospital ER Console (apps/web/hospital) receives a real-time SSE event via API-18 within <100 milliseconds displaying delta_v_kmh, syndromic_vector, blood crossmatch alert, and live ambulance ETA
 ```
 
-#### `US-13` — 1-Tap 8-Hour Nursing Shift `TPL` Heartbeat & Instant Mid-Route Re-Routing
+#### `US-13` - 1-Tap 8-Hour Nursing Shift `TPL` Heartbeat & Instant Mid-Route Re-Routing
 - **Mapped Feature:** `F-10` · **Endpoint:** `API-07` · **Risk:** `R-03` · **Priority:** `Must` · **Estimate:** `S`
-- **Story:** *As an ER CMO or shift nurse (`P-03`), I want to update my hospital's live `TPL` status (`ALL GREEN / CT DOWN / ICU FULL`) in a single 2-second tap so no ambulance brings a head-injury patient to a broken CT scanner—and any en-route ambulance is automatically diverted within 1 second.*
+- **Story:** *As an ER CMO or shift nurse (`P-03`), I want to update my hospital's live `TPL` status (`ALL GREEN / CT DOWN / ICU FULL`) in a single 2-second tap so no ambulance brings a head-injury patient to a broken CT scanner - and any en-route ambulance is automatically diverted within 1 second.*
 ```gherkin
 Feature: F-10 One-Tap Shift TPL Heartbeat and Dynamic Ambulance Diversion
   Scenario: Hospital taps CT DOWN while TBI ambulance is en route
@@ -218,9 +218,9 @@ Feature: F-10 One-Tap Shift TPL Heartbeat and Dynamic Ambulance Diversion
     And F-06 automatically recomputes a new optimal CT-ready hospital and pushes the updated route to AMB-108-KHD via API-18 in <500 milliseconds
 ```
 
-#### `US-14` — `300m` `ATCS` Green-Corridor Preemption & CoERS `VEERA` Extrication Trigger
+#### `US-14` - `300m` `ATCS` Green-Corridor Preemption & CoERS `VEERA` Extrication Trigger
 - **Mapped Feature:** `F-12` · **Endpoint:** `API-15` · **Entities:** `E-07`, `E-14` · **Risk:** `R-09` · **Priority:** `Should` · **Estimate:** `M`
-- **Story:** *As an `108` ALS ambulance pilot (`P-02`), I want urban traffic junctions `300 meters` ahead of my ambulance to receive bounded green-extension requests—and CoERS `VEERA` extrication units to auto-dispatch when cabin entrapment is detected—so we shave off fatal urban gridlock and entrapment minutes.*
+- **Story:** *As an `108` ALS ambulance pilot (`P-02`), I want urban traffic junctions `300 meters` ahead of my ambulance to receive bounded green-extension requests - and CoERS `VEERA` extrication units to auto-dispatch when cabin entrapment is detected - so we shave off fatal urban gridlock and entrapment minutes.*
 ```gherkin
 Feature: F-12 ATCS Green-Corridor Signal Lease and VEERA Dispatch
   Scenario: Ambulance enters 300m junction approach geofence
@@ -234,9 +234,9 @@ Feature: F-12 ATCS Green-Corridor Signal Lease and VEERA Dispatch
 
 ### Epic 4 (`EP-04`): Statutory `PM-RAHAT` Cashless Pre-Auth, Zero-PII `Rah-Veer` & Court-Grade Trust (`F-07`, `F-08`, `F-09`, `F-14`)
 
-#### `US-15` — Auto-Drafted `S.O. 2489(E)` `PM-RAHAT` Dossier & `VAHAN` `MVAF` Bucket Routing
+#### `US-15` - Auto-Drafted `S.O. 2489(E)` `PM-RAHAT` Dossier & `VAHAN` `MVAF` Bucket Routing
 - **Mapped Feature:** `F-07` · **Endpoint:** `API-10` · **Entity:** `E-11` · **Priority:** `Must` · **Estimate:** `L`
-- **Story:** *As a Hospital `PM-RAHAT` Nodal Officer (`P-03`), I want CHAKADOLA to automatically compile a statutory `S.O. 2489(E)` Provisional Crash Evidence Dossier—including multi-sensor proof hashes, PostGIS police-station jurisdiction mapping, and `VAHAN` insurer / Hit-and-Run `MVAF` account classification—within 2 seconds of hospital routing so cashless pre-authorization starts immediately.*
+- **Story:** *As a Hospital `PM-RAHAT` Nodal Officer (`P-03`), I want CHAKADOLA to automatically compile a statutory `S.O. 2489(E)` Provisional Crash Evidence Dossier - including multi-sensor proof hashes, PostGIS police-station jurisdiction mapping, and `VAHAN` insurer / Hit-and-Run `MVAF` account classification - within 2 seconds of hospital routing so cashless pre-authorization starts immediately.*
 ```gherkin
 Feature: F-07 Automated PM-RAHAT S.O. 2489(E) Pre-Auth Dossier Generation
   Scenario: Hit-and-run crash with ANPR or unknown vehicle is mapped to MVAF bucket and jurisdictional PS
@@ -246,7 +246,7 @@ Feature: F-07 Automated PM-RAHAT S.O. 2489(E) Pre-Auth Dossier Generation
     And schedules automated T+6h Circle Inspector and T+18h District Collector escalation timers
 ```
 
-#### `US-16` — 90-Second 1-Tap Police SHO `eDAR Victim ID` Sign-Off & `T+18h` Escalation
+#### `US-16` - 90-Second 1-Tap Police SHO `eDAR Victim ID` Sign-Off & `T+18h` Escalation
 - **Mapped Feature:** `F-07` · **Endpoint:** `API-11` · **Entity:** `E-11` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As a jurisdictional Police SHO (`P-04`), I want to review multi-sensor crash proof (`RTSP` redacted clip, `AIS-140` frame, `108` GPS pickup, Merkle hash) on my phone and issue a cryptographically signed `eDAR Victim ID` in one tap so genuine crash victims never lose their ₹1.5-Lakh `PM-RAHAT` cashless cover to the 24-hour timeout cliff.*
 ```gherkin
@@ -257,9 +257,9 @@ Feature: F-07 One-Tap Police SHO eDAR Victim ID Approval
     Then edar_victim_id and police_verified_at are recorded, T4 Merkle leaf is appended, and Hospital Console (P-03) immediately updates PM-RAHAT ₹1,50,000 status to "CASHLESS_UNLOCKED" via API-18
 ```
 
-#### `US-17` — Offline `Ed25519` EMT-to-Bystander `Rah-Veer` QR Handshake with Zero `eDAR` PII
+#### `US-17` - Offline `Ed25519` EMT-to-Bystander `Rah-Veer` QR Handshake with Zero `eDAR` PII
 - **Mapped Feature:** `F-08` · **Endpoint:** `API-12` · **Entity:** `E-10` · **Risk:** `R-06` · **Priority:** `Must` · **Estimate:** `M`
-- **Story:** *As a Good Samaritan bystander (`P-01`), I want the arriving `108` EMT (`P-02`) to scan a locally generated `Ed25519` QR code on my phone so that my life-saving intervention is cryptographically recorded on `eDAR` as an anonymous public-key hash `H(pk_B)`—exposing zero name, phone number, or address to the local police station.*
+- **Story:** *As a Good Samaritan bystander (`P-01`), I want the arriving `108` EMT (`P-02`) to scan a locally generated `Ed25519` QR code on my phone so that my life-saving intervention is cryptographically recorded on `eDAR` as an anonymous public-key hash `H(pk_B)` - exposing zero name, phone number, or address to the local police station.*
 ```gherkin
 Feature: F-08 Zero-PII Ed25519 Good Samaritan Proof-of-Assistance Handshake
   Scenario: Arriving 108 EMT scans bystander's offline QR code at crash scene
@@ -269,7 +269,7 @@ Feature: F-08 Zero-PII Ed25519 Good Samaritan Proof-of-Assistance Handshake
     And inspecting the SQL row and police eDAR payload confirms 0 bytes of bystander name, mobile number, or address
 ```
 
-#### `US-18` — Selective Cryptographic `Rah-Veer` ₹25,000 Claim Verification for DM / `PFMS`
+#### `US-18` - Selective Cryptographic `Rah-Veer` ₹25,000 Claim Verification for DM / `PFMS`
 - **Mapped Feature:** `F-08` · **Endpoint:** `API-13` · **Entity:** `E-10` · **Priority:** `Must` · **Estimate:** `S`
 - **Story:** *As a Good Samaritan (`P-01`), once the hospital certifies major trauma admission, I want to prove ownership of my anonymous `PoA` token using a cryptographic signature directly to the District Magistrate / STA `PFMS` portal so I receive my ₹25,000 `Rah-Veer` reward via Direct Benefit Transfer without ever visiting a police station.*
 ```gherkin
@@ -281,7 +281,7 @@ Feature: F-08 Selective Zero-PII Rah-Veer Claim Verification
     And marks the token ready for District Magistrate PFMS ₹25,000 disbursement while rejecting any replay or invalid signature
 ```
 
-#### `US-19` — `RFC 6962` `SHA-256` Merkle Audit Chain & `BSA 2023 Sec 63(4)(c)` PDF Export
+#### `US-19` - `RFC 6962` `SHA-256` Merkle Audit Chain & `BSA 2023 Sec 63(4)(c)` PDF Export
 - **Mapped Feature:** `F-09` · **Endpoint:** `API-14` · **Entity:** `E-12` · **Risk:** `R-05` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As a Police SHO (`P-04`), `NAFU` fraud auditor, or `MACT` tribunal officer, I want every incident lifecycle event hashed into an append-only `RFC 6962` Merkle ledger and downloadable as a statutory **Bharatiya Sakshya Adhiniyam (`BSA`) 2023 Section 63(4)(c)** certificate PDF so staged-crash fraud is mathematically defeated and electronic evidence is court-admissible.*
 ```gherkin
@@ -292,7 +292,7 @@ Feature: F-09 RFC 6962 Merkle Proof and BSA 2023 Section 63 PDF Generation
     Then it returns a verifiable RFC 6962 SHA-256 inclusion path, Ed25519 signed tree head, and a downloadable Typst-rendered BSA 2023 Section 63(4)(c) Part A & Part B PDF certificate in <50 milliseconds
 ```
 
-#### `US-20` — In-RAM Face/Plate Privacy Blur & `DPDP Act 2023 Sec 7(f)` Vital-Interest Ledger
+#### `US-20` - In-RAM Face/Plate Privacy Blur & `DPDP Act 2023 Sec 7(f)` Vital-Interest Ledger
 - **Mapped Feature:** `F-14` · **Entity:** `E-13` · **Risk:** `R-06` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As an unconscious crash victim (`P-05`) and roadside bystander (`P-01`), I want non-involved faces and plates blurred in RAM before storage and every emergency data processing step logged under **DPDP Act 2023 Section 7(f)** with an auto-purge schedule and post-stabilization `ABDM` consent handover so emergency rescue never turns into mass surveillance.*
 ```gherkin
@@ -308,7 +308,7 @@ Feature: F-14 DPDP Section 7(f) Vital-Interest Ledger and Edge Redaction
 
 ### Epic 5 (`EP-05`): Multi-Agent Command Orchestration, Judge Replay Simulator & CoERS Ecosystem Sink (`F-11`, `F-13`, `F-15`)
 
-#### `US-21` — Coordinated Google ADK + LangGraph Multi-Agent Command Co-Pilot over SSE
+#### `US-21` - Coordinated Google ADK + LangGraph Multi-Agent Command Co-Pilot over SSE
 - **Mapped Feature:** `F-11` · **Models:** `M-04`, `M-05` · **Endpoint:** `API-18` · **Priority:** `Must` · **Estimate:** `L`
 - **Story:** *As an emergency command operator or ER CMO (`P-03`), I want CHAKADOLA's Google ADK (`v2.17.1`) and LangGraph (`v1.3.4`) multi-agent orchestrator to asynchronously enrich crash verification, clinical triage state, and `PM-RAHAT` statutory compliance over a `<5 ms` Rust SSE event bus without ever blocking sub-4ms Rust ambulance routing.*
 ```gherkin
@@ -320,7 +320,7 @@ Feature: F-11 Asynchronous ADK + LangGraph Multi-Agent Command Bus
     And services/agent-orchestrator streams verified LangGraph clinical and PM-RAHAT enrichment events asynchronously as each checkpoint completes
 ```
 
-#### `US-22` — Split-Screen Live Judge Replay ("Euclidean 58m vs. CHAKADOLA 24m Proof")
+#### `US-22` - Split-Screen Live Judge Replay ("Euclidean 58m vs. CHAKADOLA 24m Proof")
 - **Mapped Feature:** `F-13` · **Endpoint:** `API-17` · **Risk:** `R-10` · **Priority:** `Must` · **Estimate:** `L`
 - **Story:** *As a CoERS Hackathon Judge or State Health Secretary, I want a 1-click split-screen replay simulator running real `CADP` crash clips on the real NH-16 Bhubaneswar–Cuttack `OSM` network that compares Legacy Euclidean `108` (`58-min` double-transfer + `24h` `PM-RAHAT` timeout) against CHAKADOLA (`24-min` definitive CT/OT + `3-min` `PM-RAHAT` unlock) using live backend code.*
 ```gherkin
@@ -332,7 +332,7 @@ Feature: F-13 Live Split-Screen Euclidean vs CHAKADOLA Replay Simulator
     And the Right Pane renders the live CHAKADOLA path (Rakshak <15s alert -> TPL+e-RaktKosh bypass -> 24m CT/OT arrival + 3m PM-RAHAT ₹1.5L unlock) with live computed survival probability gain
 ```
 
-#### `US-23` — Interactive Chaos Fault Injection (4G Cut, CT Breakdown, Airway Arrest)
+#### `US-23` - Interactive Chaos Fault Injection (4G Cut, CT Breakdown, Airway Arrest)
 - **Mapped Feature:** `F-13` · **Endpoints:** `API-07`, `API-17` · **Priority:** `Must` · **Estimate:** `M`
 - **Story:** *As a CoERS Hackathon Judge testing **Rule 02 & Rule 03** resilience, I want interactive fault-injection toggles inside the simulator (`Simulate 4G Blackout`, `Break Hospital CT Mid-Route`, `Inject Airway Obstruction`) so I can verify live that CHAKADOLA gracefully switches to `2G` SMS, diverts mid-route in `<500 ms`, or inserts an 8-minute CHC stabilization pit-stop.*
 ```gherkin
@@ -343,7 +343,7 @@ Feature: F-13 Interactive Chaos Fault Injection
     Then API-07 fires live, crates/chakadola-router recomputes in <4ms, and the MapLibre trajectory visibly re-routes to Backup_TPL_Hospital with an audited Merkle leaf
 ```
 
-#### `US-24` — Post-Incident `MOI`-to-Outcome GeoJSON Sink for CoERS `Sanjaya` & Odisha `RATH`
+#### `US-24` - Post-Incident `MOI`-to-Outcome GeoJSON Sink for CoERS `Sanjaya` & Odisha `RATH`
 - **Mapped Feature:** `F-15` · **Endpoint:** `API-16` · **Priority:** `Should` · **Estimate:** `S`
 - **Story:** *As an IIT Madras CoERS `Sanjaya` researcher or Odisha STA `RATH` highway engineer, I want CHAKADOLA to export anonymized RFC 7946 GeoJSON linking crash kinematics ($\Delta v$, rollover, ejection) with clinical Golden-Hour outcomes so we can prioritize barrier/culvert engineering fixes by actual physiological lethality rather than raw crash counts.*
 ```gherkin

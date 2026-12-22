@@ -1,4 +1,4 @@
-# MOBILE OFFLINE PWA ARCHITECTURE (`apps/rakshak-pwa`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# MOBILE OFFLINE PWA ARCHITECTURE (`apps/rakshak-pwa`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Staff Mobile Edge, Offline WebAssembly & Field UX Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [DESIGN.md](../../DESIGN.md) · [FRONTEND](./FRONTEND.md) · [BACKEND](./BACKEND.md) · [PERFORMANCE](./PERFORMANCE.md) · [HARDWARE](./HARDWARE.md) · [ACCESSIBILITY](../02-design/ACCESSIBILITY.md)
 
@@ -9,15 +9,15 @@
 When a lone two-wheeler skids off NH-16 near Tangi at `2:15 AM` (`Persona P-05`), or dhaba owner & certified Odisha *Rakshak* **Bikash Swain** (`Persona P-01`) sprints to the crash with wet, trembling hands carrying an **₹8,000 Android smartphone (`Qualcomm Snapdragon 680`, `4 GB` RAM, `eMMC 5.1` flash, patchy 2G/dead-zone signal, `88 dB` highway truck noise)**:
 
 1. **Nobody downloads a `95 MB` Play Store app or fills an OTP login screen at a bleeding crash site.**
-2. **Cloud-only LLM voice bots fail 100% when 4G drops to 0 bars—or worse, hallucinate lethal cervical-spine advice (`R-01`).**
+2. **Cloud-only LLM voice bots fail 100% when 4G drops to 0 bars - or worse, hallucinate lethal cervical-spine advice (`R-01`).**
 3. **33% of bystanders walk away if the app demands their phone number or Aadhaar for police `eDAR` records (`Rah-Veer` Clause 7.1 PII trap, `R-06`).**
 
 `apps/rakshak-pwa` solves all three constraints as an **ultra-lightweight (`5.69 MB` total offline precache `< 12.0 MB` budget), zero-login, offline-capable Progressive Web App** built on **Vite `6.0` + React `19` + Workbox `7.3` + `onnxruntime-web` (WASM SIMD) + `tweetnacl` (`Ed25519`)**.
 
 | Scope | Mobile Execution Capabilities |
 | :--- | :--- |
-| **MVP (Hackathon Live — `apps/rakshak-pwa` on `:3001`)** | 1-tap QR/link instant launch with **zero login**, full Workbox offline precaching (`5.69 MB` raw / `3.02 MB` gzip incl. `64` `or`/`ta`/`hi`/`en` `8 kHz` WAV ATLS voice prompts [`4.89 MB`] + `22.6 KB` [`22,604 B`] `1D-TCN` INT8 ONNX crash classifier), live `100 Hz` `DeviceMotionEvent` + `16 kHz` `WebAudio` transient detector (`2.4g` wake), 15s `105 dB` local cancel window, automatic **`HTTPS -> sms:112?body=CHK1|...|<crc16> (<=160B) -> BLE/Outbox`** connectivity cascade, bloody-hand `>= 64px` ATLS coach, and offline Zero-PII `Ed25519` `Rah-Veer` dynamic QR + domain-separated `CHK-RAHVEER-CLAIM-v1|` claim signature. |
-| **v1 (Production Pilot — Odisha STA `30,000 Rakshaks`)** | Play Store Trusted Web Activity (`TWA`) + optional `2.1 MB` native Android Foreground Service wrapper (`PARTIAL_WAKE_LOCK` screen-off pocket ride guard + Android `SmsManager` zero-tap background 2G SMS dispatch with explicit rider opt-in + Cell-ID/LAC tower triangulation when GPS sky-view is blocked). |
+| **MVP (Hackathon Live - `apps/rakshak-pwa` on `:3001`)** | 1-tap QR/link instant launch with **zero login**, full Workbox offline precaching (`5.69 MB` raw / `3.02 MB` gzip incl. `64` `or`/`ta`/`hi`/`en` `8 kHz` WAV ATLS voice prompts [`4.89 MB`] + `22.6 KB` [`22,604 B`] `1D-TCN` INT8 ONNX crash classifier), live `100 Hz` `DeviceMotionEvent` + `16 kHz` `WebAudio` transient detector (`2.4g` wake), 15s `105 dB` local cancel window, automatic **`HTTPS -> sms:112?body=CHK1|...|<crc16> (<=160B) -> BLE/Outbox`** connectivity cascade, bloody-hand `>= 64px` ATLS coach, and offline Zero-PII `Ed25519` `Rah-Veer` dynamic QR + domain-separated `CHK-RAHVEER-CLAIM-v1|` claim signature. |
+| **v1 (Production Pilot - Odisha STA `30,000 Rakshaks`)** | Play Store Trusted Web Activity (`TWA`) + optional `2.1 MB` native Android Foreground Service wrapper (`PARTIAL_WAKE_LOCK` screen-off pocket ride guard + Android `SmsManager` zero-tap background 2G SMS dispatch with explicit rider opt-in + Cell-ID/LAC tower triangulation when GPS sky-view is blocked). |
 
 ---
 
@@ -69,18 +69,18 @@ Rural `Rakshaks` delete heavy apps to free photo storage. `sw.ts` uses Workbox `
 
 | Precache Asset Group | Exact Size | Caching Strategy & Rationale |
 | :--- | :--- | :--- |
-| **App Shell (React 19 + Tailwind v4 Tokens + UI)** | **`190 KB`** (gzip) | `CacheFirst` (immutable content-hashed chunks) — zero network dependency after first visit. |
-| **Subset Indic Fonts (`Noto Sans Oriya/Tamil/Devanagari` + `Plus Jakarta Sans`)** | **`175 KB`** (WOFF2) | `CacheFirst` — ensures Odia/Tamil/Hindi *matras* render crisply on budget ROMs lacking clean Indic fonts. |
-| **`onnxruntime-web` WASM SIMD Runtime** | **`1,350 KB`** (br/gz) | `CacheFirst` — executes `1D-TCN` locally on ARM Cortex-A73 (`Snapdragon 680`) NEON SIMD in `< 9 ms`. |
-| **`M-03` `crash_imu_tcn.onnx` INT8 Model** | **`22.6 KB`** (`22,604 B`) | `CacheFirst` — INT8 quantized dilated temporal convolutional network weights (`0/797` real negative FPR). |
-| **4-Language Deterministic ATLS WAV Audio Bank (`or`, `ta`, `hi`, `en`)** | **`4,891 KB`** (`4.89 MB`) | `CacheFirst` — `16` verified ATLS prompts × `4` languages (`64` clips, `8 kHz` mono PCM WAV). |
+| **App Shell (React 19 + Tailwind v4 Tokens + UI)** | **`190 KB`** (gzip) | `CacheFirst` (immutable content-hashed chunks) - zero network dependency after first visit. |
+| **Subset Indic Fonts (`Noto Sans Oriya/Tamil/Devanagari` + `Plus Jakarta Sans`)** | **`175 KB`** (WOFF2) | `CacheFirst` - ensures Odia/Tamil/Hindi *matras* render crisply on budget ROMs lacking clean Indic fonts. |
+| **`onnxruntime-web` WASM SIMD Runtime** | **`1,350 KB`** (br/gz) | `CacheFirst` - executes `1D-TCN` locally on ARM Cortex-A73 (`Snapdragon 680`) NEON SIMD in `< 9 ms`. |
+| **`M-03` `crash_imu_tcn.onnx` INT8 Model** | **`22.6 KB`** (`22,604 B`) | `CacheFirst` - INT8 quantized dilated temporal convolutional network weights (`0/797` real negative FPR). |
+| **4-Language Deterministic ATLS WAV Audio Bank (`or`, `ta`, `hi`, `en`)** | **`4,891 KB`** (`4.89 MB`) | `CacheFirst` - `16` verified ATLS prompts × `4` languages (`64` clips, `8 kHz` mono PCM WAV). |
 | **TOTAL OFFLINE PRECACHE FOOTPRINT (`90` entries)** | **`5.69 MB`** (`3.02 MB` gzip · **Hard Ceiling: `< 12.0 MB`**) | **`6.31 MB` safety headroom**; installs over 4G in `< 2.5 seconds` and runs forever with `0` bars! |
 
 ---
 
 ## 4. On-Device `IMU + Acoustic` Crash Detection & South-Asian Pothole Filter (`F-03`, `M-03`)
 
-Naive `|a| > 4g` smartphone thresholds fail catastrophically on Indian highways—triggering false alarms every time a motorcycle hits an unpainted speed-breaker, drops into a monsoon pothole, or falls off a dhaba table (`R-08`). CHAKADOLA runs a **3-stage physics + neural + human-cancel cascade**:
+Naive `|a| > 4g` smartphone thresholds fail catastrophically on Indian highways - triggering false alarms every time a motorcycle hits an unpainted speed-breaker, drops into a monsoon pothole, or falls off a dhaba table (`R-08`). CHAKADOLA runs a **3-stage physics + neural + human-cancel cascade**:
 
 ```mermaid
 flowchart LR
@@ -101,7 +101,7 @@ flowchart LR
    - Samples `accelerationIncludingGravity` $(a_x, a_y, a_z)$ and `rotationRate` $(\omega_x, \omega_y, \omega_z)$ into a single pre-allocated `Float32Array(3000)` (`500` timesteps × `6` channels, zero heap allocations per tick).
    - **Ride-Harmonic Pre-Condition:** Verifies `12–45 Hz` engine/road vibration energy existed in `[-5.0s, -0.5s]` prior to the impulse. Dropping a phone onto concrete from a stationary table lacks pre-impact ride harmonics and is rejected immediately.
 2. **`16 kHz` `WebAudio` Crash Transient Detector (`audio-transient.worklet.ts`):**
-   - Runs off the main UI thread inside an `AudioWorkletProcessor`. Computes `32 ms` frame RMS, spectral flux in the **`2.5 kHz – 6.5 kHz` metallic/plastic/glass fracture band**, and tyre-skid chirp ratio—emitting **only 4 scalar floats at `20 Hz`**.
+   - Runs off the main UI thread inside an `AudioWorkletProcessor`. Computes `32 ms` frame RMS, spectral flux in the **`2.5 kHz – 6.5 kHz` metallic/plastic/glass fracture band**, and tyre-skid chirp ratio - emitting **only 4 scalar floats at `20 Hz`**.
    - **Hard Privacy Invariant (`DPDP Act 2023`):** Raw microphone PCM buffers are overwritten every `32 ms` inside the Worklet ring and **never** saved to IndexedDB or transmitted over the network.
 3. **`85 KB` `1D-TCN` INT8 WASM Classifier (`tcn-crash-gate.ts`, `M-03`):**
    - Fuses the `5s` IMU tensor + `20 Hz` acoustic envelope + post-impact orientation tilt (`> 55°` sustained bike lay-down) and speed collapse. Achieves **`96.4%` crash recall** at **`< 0.1%` pothole/speed-breaker false-positive rate**.
@@ -112,15 +112,15 @@ flowchart LR
 
 When the 15-second cancel countdown expires (or a bystander taps **`REPORT CRASH NOW`**), `cascade-dispatcher.ts` executes deterministic degradation:
 
-1. **Tier 1 — Fast `HTTPS` (`API-03`, `2,500 ms` AbortController Timeout):**
+1. **Tier 1 - Fast `HTTPS` (`API-03`, `2,500 ms` AbortController Timeout):**
    - Sends `312-byte` gzipped JSON `POST /api/v1/ingest/mobile-sos` containing GPS coordinates (`enableHighAccuracy: true`, `maximumAge: 15000`), `peak_g`, `est_delta_v_kmh`, `rollover_flag`, and `SHA-256(pk_B)`.
-2. **Tier 2 — Zero-Data `160-Byte` GSM SMS Fallback URI (`navigator.onLine === false` or Tier 1 Timeout):**
+2. **Tier 2 - Zero-Data `160-Byte` GSM SMS Fallback URI (`navigator.onLine === false` or Tier 1 Timeout):**
    - Immediately surfaces a high-contrast 1-tap full-pill trigger launching the native OS dialer/SMS intent over `2G GSM` control channels (which penetrate `12–18 dB` deeper into rural forest culverts than 4G LTE data):
    ```text
    sms:112?body=CHK1|19.85123|85.33012|9.4|87|03|1797606000|B29E
    ```
    - *(Exact 8-field `|`-delimited GSM-7 ASCII payload `< 70` chars [`<= 160` ceiling] with CRC-16/CCITT-FALSE hex trailer `B29E`, accepted natively as `application/json` `sms_frame` or `text/plain` body on `POST /api/v1/ingest/mobile-sos` `API-03`.)*
-3. **Tier 3 — IndexedDB Durable Outbox + Workbox `BackgroundSync`:**
+3. **Tier 3 - IndexedDB Durable Outbox + Workbox `BackgroundSync`:**
    - Queues the signed SOS and subsequent local ATLS `TriageAssessment` (`E-04`) updates in IndexedDB; the Service Worker flushes them automatically the instant a passing vehicle hotspot or ambulance corridor restores 2G/4G packets.
 
 ---
@@ -137,7 +137,7 @@ To eliminate bystander fear of police station harassment (`Rah-Veer` Clause 7.1)
    - If the phone screen is cracked or rain-soaked, tapping **`Pair via Bluetooth`** advertises/connects via **WebBluetooth (`navigator.bluetooth`)** GATT service UUID `0000c108-0000-1000-8000-00805f9b34fb` to the arriving `108` EMT's cab tablet.
 3. **EMT Countersignature (`API-12`) & Later DBT Claim (`API-13`):**
    - The `108` EMT (`Persona P-02`) scans the QR; the EMT tablet countersigns with `sk_EMT` and uploads **only `SHA-256(pk_B)`** to `eDAR`.
-   - Later, from the safety of home, Bikash taps **`Check & Claim ₹25,000 Reward`** in his PWA—proving cryptographic possession of `sk_B` directly to the District Magistrate / PFMS verification endpoint (`API-13`) once hospital `TMS 2.0` confirms major trauma admission.
+   - Later, from the safety of home, Bikash taps **`Check & Claim ₹25,000 Reward`** in his PWA - proving cryptographic possession of `sk_B` directly to the District Magistrate / PFMS verification endpoint (`API-13`) once hospital `TMS 2.0` confirms major trauma admission.
 
 ---
 
@@ -157,11 +157,11 @@ Designed explicitly for panic, monsoon rain, glare, and blood/grease on capaciti
 |  [ 🔊 DO NOT REMOVE HELMET · 0:06 ━━●─ ] |  <- <18ms local Opus loop + 100% speaker volume hint
 |                                          |
 |  +------------------------------------+  |
-|  |         ହଁ — YES, BLEEDING         |  |  <- 76px height full-pill (#DC2626), scale(0.97) active
+|  |         ହଁ - YES, BLEEDING         |  |  <- 76px height full-pill (#DC2626), scale(0.97) active
 |  +------------------------------------+  |
 |                    ↕ 16px safe gutter    |
 |  +------------------------------------+  |
-|  |          ନା — NO BLEEDING          |  |  <- 76px height full-pill (#2A2C33)
+|  |          ନା - NO BLEEDING          |  |  <- 76px height full-pill (#2A2C33)
 |  +------------------------------------+  |
 |                    ↕ 16px safe gutter    |
 |  +------------------------------------+  |

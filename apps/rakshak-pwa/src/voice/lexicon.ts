@@ -1,6 +1,6 @@
 /**
  * Deterministic yes/no/repeat lexicon for hands-free mode (or/ta/hi/en + romanised code-mix).
- * Output is only ever YES / NO / REPEAT / UNCLEAR for the current question — never text.
+ * Output is only ever YES / NO / REPEAT / UNCLEAR for the current question - never text.
  * Symptom keywords are strictly scoped to their matching ATLS question node so e.g. "ବେହୋସ୍"
  * ("unconscious") can never invert Q1_AIRWAY ("breathing normally?").
  */

@@ -1,10 +1,10 @@
-# CLAUDE.md — CHAKADOLA (`ଚକାଡୋଳା`)
+# CLAUDE.md - CHAKADOLA (`ଚକାଡୋଳା`)
 
 ## Context
 **CHAKADOLA** is an autonomous Golden-Hour Trauma Orchestration, Capacitated `CoERS TPL` + `e-RaktKosh` Routing, `<5-Min` `eDAR ↔ PM-RAHAT` (`₹1.5L` cashless) Pre-Authorization, and Zero-PII `Ed25519` `Rah-Veer` (`₹25,000` Good Samaritan) OS built for **IIT Madras CoERS Road Safety Hackathon 2027 (Theme 03, Unstop `#1849206`)**.
 Read [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) for canonical IDs (`F-01..F-16`, `E-01..E-14`, `API-01..API-18`, `M-01..M-10` incl. `M-02b`/`M-09`/`M-10`, `R-01..R-12`), [`DESIGN.md`](./DESIGN.md) before ANY UI work, [`NOTICE.md`](./NOTICE.md) for third-party attribution, and [`MAP.md`](./MAP.md) to locate any specification.
 
-## Commands (`Justfile` Polyglot Toolchain — Linux/macOS & Windows PowerShell)
+## Commands (`Justfile` Polyglot Toolchain - Linux/macOS & Windows PowerShell)
 - Bootstrap tools & datasets: `just setup` (uses `uv`, `pnpm`, `cargo`)
 - Full local stack (`CoERS Rule 03` parity): `just demo` (or `docker compose up --build -d`)
 - Rust workspace tests & lints: `just rust` (`cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`; auto-selects `+stable-x86_64-pc-windows-gnu` on Windows when MSVC `cl.exe` is absent)
@@ -31,7 +31,7 @@ Read [`docs/00-overview/PROJECT_BRIEF.md`](./docs/00-overview/PROJECT_BRIEF.md) 
 - **Naming:** Product is exclusively **`CHAKADOLA` (`ଚକାଡୋଳା`)**. Never introduce legacy working titles or collide with CoERS tool names (`RATH`, `SANJAYA`, `VEERA`, `THINNAI`).
 - **Clinical Zero-Hallucination Lock (`R-01`):** LLMs (`Gemini`, etc.) are **FORBIDDEN** from generating free-form first-aid instructions. Outbound medical instructions MUST select strictly from pre-verified deterministic ATLS audio/text catalog nodes (`M-05` -> `M-06` Tier 1).
 - **Design Lock (`DESIGN.md`):** Zero inline hex colors outside `packages/design-tokens/tokens.css` (`#FAF9F9` Day Civic / `#090B10` Night Command), zero `transition: all`, zero purple-to-blue gradients, zero emojis as UI icons, `9999px` sentence-case pill actions, `64×64px` touch targets on `rakshak-pwa`.
-- **Privacy & Security (`DPDP Sec 7(f)` & `Sec 134A`):** Blur bystander faces/non-offending plates in RAM *before* writing to disk/GCS. Never store or transmit a Good Samaritan's phone/name/address to `eDAR`—only log `SHA256(pk_B)`. Never commit `.env` or GCP credentials.
+- **Privacy & Security (`DPDP Sec 7(f)` & `Sec 134A`):** Blur bystander faces/non-offending plates in RAM *before* writing to disk/GCS. Never store or transmit a Good Samaritan's phone/name/address to `eDAR` - only log `SHA256(pk_B)`. Never commit `.env` or GCP credentials.
 - **Rust Quality:** Zero `.unwrap()` or `.expect()` in `Axum` request handlers; return typed `AppError` mapped to RFC 9457 `application/problem+json`.
 - **CoERS Rule 02 & 03:** Never inflate accuracy claims; keep night/rain/fog/rural failure metrics honest, and ensure every feature shown in the demo video runs from `just demo`.
 

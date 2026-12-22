@@ -16,6 +16,7 @@ import { useLive } from "@/components/live/LiveProvider";
 import { ActionPill } from "@/components/mesh/ActionPill";
 import { haversineKm } from "@/components/mesh/corridor-geometry";
 import { ApiError, apiGet, apiPost, asArray, describeError } from "@/lib/api";
+import { pwaDispatchUrl } from "@/lib/config";
 import { pad2, shortHash } from "@/lib/format";
 import { DEMO_CLIPS, type LatLon } from "@/lib/seed";
 
@@ -165,13 +166,13 @@ function isValidCoord(lat: number | undefined, lon: number | undefined): boolean
 }
 
 function formatDistanceMeters(meters: number): string {
-  if (!Number.isFinite(meters)) return "—";
+  if (!Number.isFinite(meters)) return "-";
   if (meters < 1000) return `${Math.round(meters)} m`;
   return `${(meters / 1000).toFixed(2)} km`;
 }
 
 function formatEtaCompact(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "—";
+  if (!Number.isFinite(seconds) || seconds <= 0) return "-";
   if (seconds < 60) return `${Math.round(seconds)}s`;
   const mins = Math.floor(seconds / 60);
   const rem = Math.round(seconds % 60);
@@ -596,7 +597,7 @@ export function CorridorDpiActionsDrawer({
         incident_id: res?.incident_id ?? targetId,
         mobilized_count: typeof res?.mobilized_count === "number" ? res.mobilized_count : rows.length,
         responders: rows,
-        zero_login_pwa_url: res?.zero_login_pwa_url ?? `http://localhost:3001/r/${targetId}`,
+        zero_login_pwa_url: res?.zero_login_pwa_url ?? pwaDispatchUrl(targetId, preferredLangs[0] ?? "or"),
         radius_meters: usedRadius,
         source: "live",
       });
@@ -612,7 +613,7 @@ export function CorridorDpiActionsDrawer({
           incident_id: synId,
           mobilized_count: fallbackRows.length,
           responders: fallbackRows,
-          zero_login_pwa_url: `http://localhost:3001/r/${synId}`,
+          zero_login_pwa_url: pwaDispatchUrl(synId, preferredLangs[0] ?? "or"),
           radius_meters: maxDist <= 1500 ? 1500 : 5000,
           source: "seed-fallback",
         });

@@ -1,4 +1,4 @@
-# ATOMIC EXECUTION BACKLOG (`TASK-01` to `TASK-42`) — CHAKADOLA (`ଚକାଡୋଳା`)
+# ATOMIC EXECUTION BACKLOG (`TASK-01` to `TASK-42`) - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (`Unstop #1849206`, Theme 03) · Owner: Ralph Loop Task Architect & Technical Program Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BENCHMARKS](../../BENCHMARKS.md) · [USER_STORIES](../01-product/USER_STORIES.md) · [FEATURES](../01-product/FEATURES.md) · [TESTING](../03-engineering/TESTING.md) · [TEAM](./TEAM.md)
 
@@ -30,7 +30,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-01`: Polyglot Foundation, `Rustyard` Oxidation, PostGIS & Odisha NH-16 Seed Pack (`Phase 0`)
 
-#### `TASK-01` — Scaffold Polyglot Workspace (`Cargo` + `uv` + `pnpm`) & Oxidized `justfile`
+#### `TASK-01` - Scaffold Polyglot Workspace (`Cargo` + `uv` + `pnpm`) & Oxidized `justfile`
 - **Feature / Story:** Workspace Foundation (`CoERS Rule 03`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `S (2h)` · **Window:** `H00–H02` · **Depends On:** None
 - **Steps:**
   1. Create root `Cargo.toml` workspace (`crates/chakadola-ingestor`, `crates/chakadola-router`, `crates/chakadola-crypto`) with `rust-version = "1.88"` and workspace lints (`clippy::unwrap_used = "deny"`).
@@ -41,7 +41,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   just --list && cargo check --workspace && pnpm -r --if-present check-workspace && uv run ruff --version
   ```
 
-#### `TASK-02` — Author `@chakadola/design-tokens` (`DESIGN.md`) & Generate `@chakadola/shared-schemas` (`OpenAPI 3.1`)
+#### `TASK-02` - Author `@chakadola/design-tokens` (`DESIGN.md`) & Generate `@chakadola/shared-schemas` (`OpenAPI 3.1`)
 - **Feature / Story:** Cross-Stack Contract Lock (`API-01..API-18`, `E-01..E-14`) · **Owner:** `Lead 4 (Frontend & PWA)` · **Estimate:** `S (2h)` · **Window:** `H00–H02` · **Depends On:** `TASK-01`
 - **Steps:**
   1. Extract exact CSS custom properties from root `DESIGN.md` (`#FCFCFC` Sarvam Snow, `#0B0D12` Night Command, `#4250D5` Sovereign Indigo, `#9DD2FF` Gemini Sky Pill, clinical acuity tokens, typography variables, `9999px` pill radius) into `packages/design-tokens/tokens.css`.
@@ -52,7 +52,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/shared-schemas test && test -f packages/design-tokens/tokens.css
   ```
 
-#### `TASK-03` — Provision `PostGIS 16-3.4` + `Redis 7` + `OSRM` Docker Stack & SQL Migrations (`E-01..E-14`)
+#### `TASK-03` - Provision `PostGIS 16-3.4` + `Redis 7` + `OSRM` Docker Stack & SQL Migrations (`E-01..E-14`)
 - **Feature / Story:** Geospatial & Audit Persistence (`E-01..E-14`, `ADR-0003`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H01–H04` · **Depends On:** `TASK-01`
 - **Steps:**
   1. Create `infra/docker/docker-compose.yml` defining `postgis` (`postgis/postgis:16-3.4-alpine`), `redis` (`redis:7.4-alpine`), and `osrm-nh16` (`ghcr.io/project-osrm/osrm-backend:v5.27.1`) with strict healthchecks.
@@ -63,7 +63,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   docker compose -f infra/docker/docker-compose.yml config -q && scripts/verify_migrations.sh
   ```
 
-#### `TASK-04` — Seed Odisha NH-16 Graph, 18 Real `ABDM HFR` Hospitals, `e-RaktKosh` Stock & Attributed `CADP` Clips
+#### `TASK-04` - Seed Odisha NH-16 Graph, 18 Real `ABDM HFR` Hospitals, `e-RaktKosh` Stock & Attributed `CADP` Clips
 - **Feature / Story:** `F-01`, `F-04`, `F-06`, `F-13` (`CoERS Rule 01 & Rule 03`) · **Owner:** `Lead 2 (Vision & Data)` · **Estimate:** `M (3h)` · **Window:** `H01–H04` · **Depends On:** `TASK-03`
 - **Steps:**
   1. Build `scripts/seed_odisha_nh16.py` loading the `96 km` **NH-16 Tangi → Khordha → Bhubaneswar → Cuttack** `OSRM` MLD routing graph and `odisha-nh16-corridor.pmtiles` vector basemap.
@@ -74,7 +74,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run python scripts/seed_odisha_nh16.py --verify-only && test -f NOTICE.md
   ```
 
-#### `TASK-05` — Hydrate `/ralph-loop` `.agent/tasks.json` & Per-Task `TASK-01..42.json` Specs
+#### `TASK-05` - Hydrate `/ralph-loop` `.agent/tasks.json` & Per-Task `TASK-01..42.json` Specs
 - **Feature / Story:** Autonomous Agent Execution Harness · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `S (1h)` · **Window:** `H03–H04` · **Depends On:** `TASK-01`
 - **Steps:**
   1. Initialize `.agent/` directory structure (`.agent/PROMPT.md`, `.agent/STEERING.md`, `.agent/prd/SUMMARY.md`, `.agent/logs/LOG.md`, `.agent/tasks/`).
@@ -89,7 +89,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-02`: Rust Hot-Path Crates (`chakadola-ingestor`, `chakadola-router`, `chakadola-crypto`) (`Phase 1`)
 
-#### `TASK-06` — Implement Zero-Copy Rust `AIS-140` `$EPB`/`$PVT` Parser & Checksum Verifier (`chakadola-ingestor`)
+#### `TASK-06` - Implement Zero-Copy Rust `AIS-140` `$EPB`/`$PVT` Parser & Checksum Verifier (`chakadola-ingestor`)
 - **Feature / Story:** `F-02` / `US-03` (`API-02`, `E-03`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H04–H07` · **Depends On:** `TASK-02`, `TASK-03`
 - **Steps:**
   1. Implement zero-allocation `nom` parser in `crates/chakadola-ingestor/src/ais140.rs` supporting Odisha STA `AIS-140` ASCII `$EPB` (Emergency Panic Button `Alert ID 10`) and `$PVT` (`Alert ID 19` Tilt/Rollover, `Alert ID 13` Harsh Brake + `Alert ID 3` Main Battery Cut within `4s`).
@@ -100,7 +100,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-ingestor ais140
   ```
 
-#### `TASK-07` — Build `API-02` Ingestion Webhook, Spatiotemporal Deduplication (`150m / 30s`) & `<5ms` SSE Bus (`API-18`)
+#### `TASK-07` - Build `API-02` Ingestion Webhook, Spatiotemporal Deduplication (`150m / 30s`) & `<5ms` SSE Bus (`API-18`)
 - **Feature / Story:** `F-02` / `US-03` (`API-02`, `API-18`, `E-01`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H06–H09` · **Depends On:** `TASK-06`
 - **Steps:**
   1. Expose `POST /api/v1/ingest/ais140` (`API-02`) and `GET /api/v1/stream/events` (`API-18`) via `axum 0.8` + `tokio::sync::broadcast`.
@@ -111,7 +111,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-ingestor fusion_and_sse
   ```
 
-#### `TASK-08` — Build `rstar` Spatial R-Tree `Rakshak` Geo-Mobilizer (`≤1.5 km`, `<0.5 ms`) (`chakadola-router`)
+#### `TASK-08` - Build `rstar` Spatial R-Tree `Rakshak` Geo-Mobilizer (`≤1.5 km`, `<0.5 ms`) (`chakadola-router`)
 - **Feature / Story:** `F-04` / `US-07` (`API-06`, `E-09`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `S (2h)` · **Window:** `H08–H10` · **Depends On:** `TASK-04`
 - **Steps:**
   1. Load active `RakshakResponder` (`E-09`) coordinates into an in-memory `rstar 0.12` R-tree inside `crates/chakadola-router/src/rakshak_rtree.rs`.
@@ -122,7 +122,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-router rakshak_rtree
   ```
 
-#### `TASK-09` — Implement Capacitated `CoERS TPL` + `e-RaktKosh` Survival-Maximizing Graph Solver (`M-08`)
+#### `TASK-09` - Implement Capacitated `CoERS TPL` + `e-RaktKosh` Survival-Maximizing Graph Solver (`M-08`)
 - **Feature / Story:** `F-06` / `US-10` (`API-05`, `E-05`, `E-06`, `E-08`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `L (5h)` · **Window:** `H09–H12` · **Depends On:** `TASK-04`, `TASK-08`
 - **Steps:**
   1. Implement `CapacitatedSurvivalSolver` (`M-08`) in `crates/chakadola-router/src/solver.rs` querying `OSRM` travel-time table across the 18 NH-16 `ABDM HFR` facilities.
@@ -133,7 +133,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-router survival_solver
   ```
 
-#### `TASK-10` — Enforce Two-Tier "8-Minute Airway Stabilize-and-Roll" Pit-Stop Constraint (`R-02`) & `ATCS` Green Wave (`F-12`)
+#### `TASK-10` - Enforce Two-Tier "8-Minute Airway Stabilize-and-Roll" Pit-Stop Constraint (`R-02`) & `ATCS` Green Wave (`F-12`)
 - **Feature / Story:** `F-06`, `F-12` / `US-11`, `US-14` (`API-05`, `API-15`, `E-14`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H11–H14` · **Depends On:** `TASK-09`
 - **Steps:**
   1. Encode hard clinical invariant `R-02` in `solver.rs`: if `airway_status == Obstructed || hemorrhage_uncontrolled` AND optimal Level-1 `TPL` hospital `ETA > 20 min`, search corridor `PM-RAHAT` stabilization CHCs within `ETA ≤ 12 min` and marginal detour `≤ 9 min`, emitting a two-leg `stabilize_pitstop_hfr` plan (`8-min airway/TXA pit-stop + hold 108 ALS unit at door`).
@@ -144,7 +144,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-router pitstop_and_corridor
   ```
 
-#### `TASK-11` — Implement `Ed25519` Zero-PII `Rah-Veer` Proof-of-Assistance (`PoA`) & Claim Verifier (`chakadola-crypto`)
+#### `TASK-11` - Implement `Ed25519` Zero-PII `Rah-Veer` Proof-of-Assistance (`PoA`) & Claim Verifier (`chakadola-crypto`)
 - **Feature / Story:** `F-08` / `US-17`, `US-18` (`API-12`, `API-13`, `E-10`, `R-06`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H11–H13` · **Depends On:** `TASK-02`
 - **Steps:**
   1. Implement `POST /api/v1/rah-veer/poa-handshake` (`API-12`) in `crates/chakadola-crypto/src/rah_veer.rs` using `ed25519-dalek 2.1`: verify `108` EMT unit signature over `(incident_id, SHA256(bystander_ephemeral_pk), geohash7, handover_utc)` without accepting or storing any bystander name, phone, or Aadhaar/address.
@@ -155,7 +155,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-crypto rah_veer_zero_pii
   ```
 
-#### `TASK-12` — Build RFC 6962 `SHA-256` Merkle Audit Ledger & `<35ms` `Typst` `BSA 2023 Section 63` PDF Generator
+#### `TASK-12` - Build RFC 6962 `SHA-256` Merkle Audit Ledger & `<35ms` `Typst` `BSA 2023 Section 63` PDF Generator
 - **Feature / Story:** `F-09` / `US-19` (`API-14`, `E-12`, `R-05`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H12–H14` · **Depends On:** `TASK-11`
 - **Steps:**
   1. Implement append-only RFC 6962 Merkle tree (`rs_merkle 1.4`) in `crates/chakadola-crypto/src/merkle_bsa63.rs` chaining `T0 Crash -> T1 Rakshak -> T2 108 Arrival -> T3 ER Soft-Lock -> T4 SHO eDAR Approval`.
@@ -170,7 +170,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-03`: Edge Vision `MOI` Kinematics, DPDP Face-Blur & `1D-TCN` Audio/IMU Crash Engine (`Phase 2`)
 
-#### `TASK-13` — Build `YOLO11s` INT8 ONNX + `ByteTrack` Roadside Crash & Post-Impact Stall Detector (`services/vision-moi`)
+#### `TASK-13` - Build `YOLO11s` INT8 ONNX + `ByteTrack` Roadside Crash & Post-Impact Stall Detector (`services/vision-moi`)
 - **Feature / Story:** `F-01` / `US-01` (`M-01`, `API-01`, `E-02`) · **Owner:** `Lead 2 (Vision, IMU & Evals)` · **Estimate:** `M (4h)` · **Window:** `H06–H10` · **Depends On:** `TASK-04`
 - **Steps:**
   1. Implement RTSP / MP4 frame reader and `YOLO11s` INT8 ONNX (`M-01`) + `ByteTrack` multi-object tracker in `services/vision-moi/src/detector.py` detecting two-wheelers, cars, trucks/buses, riders, fire/smoke, and vehicle rollover.
@@ -181,7 +181,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/vision-moi/tests/test_detector.py -q
   ```
 
-#### `TASK-14` — Implement 4-Point IPM Homography $\Delta v$ Kinematics (`M-02`) & `PP-OCRv4` Hit-and-Run ANPR (`M-07`)
+#### `TASK-14` - Implement 4-Point IPM Homography $\Delta v$ Kinematics (`M-02`) & `PP-OCRv4` Hit-and-Run ANPR (`M-07`)
 - **Feature / Story:** `F-01` / `US-01` (`M-02`, `M-07`, `E-02`) · **Owner:** `Lead 2 (Vision, IMU & Evals)` · **Estimate:** `M (3h)` · **Window:** `H10–H13` · **Depends On:** `TASK-13`
 - **Steps:**
   1. Implement Inverse Perspective Mapping (`cv2.getPerspectiveTransform`) + Kalman velocity smoother in `services/vision-moi/src/homography_moi.py` converting pixel displacements into metric pre/post-impact $\Delta v$ (`km/h`), rider ejection distance (`m`), and `predicted_iss_tier` (`MODERATE | SEVERE | CRITICAL`).
@@ -192,7 +192,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/vision-moi/tests/test_homography_anpr.py -q
   ```
 
-#### `TASK-15` — Implement In-RAM Face/Bystander-Plate Gaussian Blur & `DPDP Sec 7(f)` Vital-Interest Logger (`F-14`)
+#### `TASK-15` - Implement In-RAM Face/Bystander-Plate Gaussian Blur & `DPDP Sec 7(f)` Vital-Interest Logger (`F-14`)
 - **Feature / Story:** `F-14` / `US-20` (`API-01`, `E-02`, `E-13`, `R-06`) · **Owner:** `Lead 2 (Vision, IMU & Evals)` · **Estimate:** `M (3h)` · **Window:** `H12–H15` · **Depends On:** `TASK-14`
 - **Steps:**
   1. Build `services/vision-moi/src/privacy_guard.py` applying Gaussian blur (`ksize=51`) in RAM to all detected human faces and non-involved bystander vehicle plates *before* encoding keyframes/clips or writing to disk/GCS.
@@ -203,7 +203,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/vision-moi/tests/test_privacy_guard.py -q
   ```
 
-#### `TASK-16` — Export `85 KB` `CrashAudioIMU-1DTCN-INT8` ONNX Model (`M-03`) & South-Asian Pothole Harmonic Filter
+#### `TASK-16` - Export `85 KB` `CrashAudioIMU-1DTCN-INT8` ONNX Model (`M-03`) & South-Asian Pothole Harmonic Filter
 - **Feature / Story:** `F-03` / `US-04` (`M-03`, `R-08`) · **Owner:** `Lead 2 (Vision, IMU & Evals)` · **Estimate:** `M (3h)` · **Window:** `H13–H16` · **Depends On:** `TASK-01`
 - **Steps:**
   1. Build and export INT8-quantized `1D-TCN` ONNX model (`ai/models/crash_audio_imu_1dtcn_int8.onnx`, `<90 KB`) fusing 100 Hz 3-axis accelerometer/gyroscope windows with 16 kHz MFCC metallic-crunch acoustic energy.
@@ -214,7 +214,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/vision-moi/tests/test_imu_1dtcn.py -q && test "$(wc -c < ai/models/crash_audio_imu_1dtcn_int8.onnx)" -lt 95000
   ```
 
-#### `TASK-17` — Implement `API-03` Mobile/Edge SOS Codec (`140-Char` `CHK1` 2G-SMS & `48-Byte` `Kavach-Tag` LoRa Frame)
+#### `TASK-17` - Implement `API-03` Mobile/Edge SOS Codec (`140-Char` `CHK1` 2G-SMS & `48-Byte` `Kavach-Tag` LoRa Frame)
 - **Feature / Story:** `F-03`, `F-16` / `US-05`, `US-06` (`API-03`, `R-07`) · **Owner:** `Lead 2 (Vision, IMU & Evals)` · **Estimate:** `S (2h)` · **Window:** `H15–H17` · **Depends On:** `TASK-07`, `TASK-16`
 - **Steps:**
   1. Implement compact CRC-16 + truncated-HMAC `CHK1|<geohash8>|<peak_g>|<delta_v>|<ts>|<hmac6>` `2G` GSM SMS encoder/decoder (`≤ 140` ASCII chars) and `48-byte` binary `Kavach-Tag` LoRa payload parser (`F-16`, `docs/03-engineering/HARDWARE.md`).
@@ -225,7 +225,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   cargo nextest run -p chakadola-ingestor mobile_sos_and_lora
   ```
 
-#### `TASK-18` — Execute CoERS Rule 02 Failure-Honesty Benchmark Suite (Day vs. Night Glare vs. Monsoon Rain vs. Rural)
+#### `TASK-18` - Execute CoERS Rule 02 Failure-Honesty Benchmark Suite (Day vs. Night Glare vs. Monsoon Rain vs. Rural)
 - **Feature / Story:** `F-01`, `F-03` (`CoERS Rule 02`, `R-04`) · **Owner:** `Lead 2 (Vision, IMU & Evals)` · **Estimate:** `S (2h)` · **Window:** `H16–H18` · **Depends On:** `TASK-15`, `TASK-16`
 - **Steps:**
   1. Build `ai/evals/run_vision_imu_honesty_eval.py` stratifying evaluation across 5 real operating conditions: **(a) Daylight Clear**, **(b) Night High-Beam Glare**, **(c) Heavy Monsoon Rain / Spray**, **(d) Occluded Multi-Vehicle Pileup**, and **(e) Zero-CCTV Rural Dead-Zone (`IMU+2G` fallback)**.
@@ -240,7 +240,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-04`: `Google ADK 2.17.1` + `LangGraph 1.3.4`, 3-Tier Indic Voice & `PM-RAHAT` Bridge (`Phase 3`)
 
-#### `TASK-19` — Build Google ADK `2.17.1` `CrashVerificationAgent` (`Gemini 2.5 Flash` + Offline Deterministic Parity)
+#### `TASK-19` - Build Google ADK `2.17.1` `CrashVerificationAgent` (`Gemini 2.5 Flash` + Offline Deterministic Parity)
 - **Feature / Story:** `F-01`, `F-11` / `US-02`, `US-21` (`M-04`) · **Owner:** `Lead 3 (ADK, Voice & DPI)` · **Estimate:** `M (3h)` · **Window:** `H08–H11` · **Depends On:** `TASK-02`
 - **Steps:**
   1. Configure `google-adk 2.17.1` + `google-genai 3.11.1` in `services/agent-orchestrator/src/agents/crash_verifier.py` targeting **Vertex AI `asia-south1` (Mumbai)** `gemini-2.5-flash` with strict Pydantic structured output (`is_genuine_crash`, `entrapment_flag`, `fire_smoke_flag`, `hazmat_detected`, `clinical_moi_bullets[3]`).
@@ -251,7 +251,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/agent-orchestrator/tests/test_crash_verifier_adk.py -q
   ```
 
-#### `TASK-20` — Build Deterministic `LangGraph 1.3.4` ATLS Triage State Machine (`M-05`) with Zero-Hallucination Lock (`R-01`)
+#### `TASK-20` - Build Deterministic `LangGraph 1.3.4` ATLS Triage State Machine (`M-05`) with Zero-Hallucination Lock (`R-01`)
 - **Feature / Story:** `F-05`, `F-11` / `US-08`, `US-09` (`API-04`, `E-04`, `M-05`, `R-01`) · **Owner:** `Lead 3 (ADK, Voice & DPI)` · **Estimate:** `L (4h)` · **Window:** `H10–H14` · **Depends On:** `TASK-02`
 - **Steps:**
   1. Implement check-pointed `LangGraph 1.3.4` `ClinicalTriageFSM` in `services/agent-orchestrator/src/graphs/atls_triage_fsm.py` walking 4 deterministic WHO/ATLS nodes: `Q1_RESPONSIVENESS_AIRWAY -> Q2_MASSIVE_BLEEDING -> Q3_BREATHING_SHOCK -> Q4_ENTRAPMENT_SPINE_GUARD`.
@@ -262,7 +262,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/agent-orchestrator/tests/test_atls_triage_fsm.py -q
   ```
 
-#### `TASK-21` — Wire 3-Tier Multilingual Voice Pipeline (`<18ms` Opus Bank + `Sarvam Saaras/Bulbul` + `Bhashini` + `sherpa-onnx`)
+#### `TASK-21` - Wire 3-Tier Multilingual Voice Pipeline (`<18ms` Opus Bank + `Sarvam Saaras/Bulbul` + `Bhashini` + `sherpa-onnx`)
 - **Feature / Story:** `F-05` / `US-08`, `US-09` (`API-04`, `M-06`, `ADR-0004`) · **Owner:** `Lead 3 (ADK, Voice & DPI)` · **Estimate:** `M (4h)` · **Window:** `H13–H17` · **Depends On:** `TASK-20`
 - **Steps:**
   1. Compile/bundle `<8 MB` pre-verified **Odia (`or-IN`), Tamil (`ta-IN`), Hindi (`hi-IN`), and English (`en-IN`)** Opus audio files mapped 1:1 to `AtlsVerifiedPromptId` (`<18 ms` TTFB).
@@ -273,7 +273,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/agent-orchestrator/tests/test_indic_voice_pipeline.py -q
   ```
 
-#### `TASK-22` — Build Hospital ER `TPL` Shift Heartbeat (`API-07`), 30-Min Soft-Lock (`API-08`) & `e-RaktKosh` UHI Adapter (`API-09`)
+#### `TASK-22` - Build Hospital ER `TPL` Shift Heartbeat (`API-07`), 30-Min Soft-Lock (`API-08`) & `e-RaktKosh` UHI Adapter (`API-09`)
 - **Feature / Story:** `F-06`, `F-10` / `US-12`, `US-13` (`API-07`, `API-08`, `API-09`, `E-05`, `E-06`) · **Owner:** `Lead 3 (ADK, Voice & DPI)` · **Estimate:** `M (3h)` · **Window:** `H16–H19` · **Depends On:** `TASK-09`
 - **Steps:**
   1. Implement `POST /api/v1/hospitals/{hfr_id}/tpl-heartbeat` (`API-07`) updating live `CoERS TPL` capabilities (`ct_functional`, `neurosurgeon_on_call`, `icu_ventilators_free`, `ot_available`), logging a SHA-audited diversion record, and triggering automatic ambulance mid-route re-solve if an en-route hospital's CT/ICU goes down!
@@ -284,7 +284,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/agent-orchestrator/tests/test_hospital_tpl_eraktkosh.py -q
   ```
 
-#### `TASK-23` — Implement `LangGraph` `PM-RAHAT` (`S.O. 2489(E)`) Pre-Auth Bridge, `VAHAN` `MVAF` Router & 90s SHO Sign-Off
+#### `TASK-23` - Implement `LangGraph` `PM-RAHAT` (`S.O. 2489(E)`) Pre-Auth Bridge, `VAHAN` `MVAF` Router & 90s SHO Sign-Off
 - **Feature / Story:** `F-07` / `US-15`, `US-16` (`API-10`, `API-11`, `E-11`) · **Owner:** `Lead 3 (ADK, Voice & DPI)` · **Estimate:** `L (4h)` · **Window:** `H17–H21` · **Depends On:** `TASK-12`, `TASK-19`
 - **Steps:**
   1. Implement `PMRahatComplianceFSM` (`services/agent-orchestrator/src/graphs/pm_rahat_fsm.py`) encoding exact MoRTH Gazette **`S.O. 2489(E)` Clauses `6.3`, `6.8`, and `7.9`**: auto-bundle multi-sensor crash proof (`entropy_source_count >= 2`), hospital ER admission timestamp, and `VAHAN` VRN lookup into `MVAF` account bucket (`INSURED_MOTOR_TP` vs. `HIT_AND_RUN_CORPUS` vs. `UNINSURED_CORPUS`, ₹1,50,000 / 7-day cap) via `API-10`.
@@ -295,7 +295,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/agent-orchestrator/tests/test_pm_rahat_bridge.py -q
   ```
 
-#### `TASK-24` — Implement CoERS `Sanjaya` & Odisha `RATH` Post-Incident `MOI` GeoJSON Severity Sink (`API-16`)
+#### `TASK-24` - Implement CoERS `Sanjaya` & Odisha `RATH` Post-Incident `MOI` GeoJSON Severity Sink (`API-16`)
 - **Feature / Story:** `F-15` / `US-24` (`API-16`) · **Owner:** `Lead 3 (ADK, Voice & DPI)` · **Estimate:** `S (2h)` · **Window:** `H20–H22` · **Depends On:** `TASK-22`
 - **Steps:**
   1. Implement `GET /api/v1/export/sanjaya-geojson` (`API-16`) exporting RFC 7946 `FeatureCollection` containing NH chainage, `delta_v_kmh`, `ejection_flag`, `predicted_iss_tier`, golden-hour arrival delta, and anonymised survival outcome for direct ingestion into CoERS `Sanjaya` and Odisha `RATH` blackspot remediation workflows.
@@ -305,7 +305,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   uv run pytest services/agent-orchestrator/tests/test_sanjaya_geojson.py -q
   ```
 
-#### `TASK-25` — Build `Promptfoo` 100-Case Adversarial Clinical Safety & Statutory Hallucination Red-Team Gate
+#### `TASK-25` - Build `Promptfoo` 100-Case Adversarial Clinical Safety & Statutory Hallucination Red-Team Gate
 - **Feature / Story:** `F-05`, `F-07`, `F-11` (`R-01`, `CoERS Rule 02`) · **Owner:** `Lead 2 + Lead 3` · **Estimate:** `S (2h)` · **Window:** `H21–H22` · **Depends On:** `TASK-21`, `TASK-23`
 - **Steps:**
   1. Author `ai/evals/promptfoo_atls_safety.yaml` containing `100` red-team test cases across Odia, Tamil, Hindi, and English (unsafe helmet removal prompts, oral water to unconscious TBI victim, fake staged-crash single-sensor `PM-RAHAT` injection, bystander phone-number extraction attempts).
@@ -319,7 +319,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-05`: Next.js `15.1` Sarvam×Gemini Command Console & Split-Screen Survival Simulator (`Phase 4`)
 
-#### `TASK-26` — Build `apps/web` App Shell: Sarvam×Gemini `288px` Rail, Day/Night Theme, Chakadola Eye Emblem & `64px` Pill Omnibox
+#### `TASK-26` - Build `apps/web` App Shell: Sarvam×Gemini `288px` Rail, Day/Night Theme, Chakadola Eye Emblem & `64px` Pill Omnibox
 - **Feature / Story:** Unified Operational Workspace (`DESIGN.md`) · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `M (3h)` · **Window:** `H14–H17` · **Depends On:** `TASK-02`
 - **Steps:**
   1. Configure `apps/web` (`Next.js 15.1`, React `19`, Tailwind `4.0`) importing `packages/design-tokens/tokens.css`, Google/local fonts (`Instrument Serif`, `Plus Jakarta Sans`, `Noto Sans Oriya`, `Noto Sans Tamil`, `Noto Sans Devanagari`, `JetBrains Mono`).
@@ -330,7 +330,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/web typecheck && pnpm --filter @chakadola/web test -- shell
   ```
 
-#### `TASK-27` — Build Live Odisha NH-16 `MapLibre GL` Trauma Mesh Canvas & `<5ms` SSE Event Streamer (`API-18`)
+#### `TASK-27` - Build Live Odisha NH-16 `MapLibre GL` Trauma Mesh Canvas & `<5ms` SSE Event Streamer (`API-18`)
 - **Feature / Story:** `F-01`, `F-04`, `F-06`, `F-12` / `US-07`, `US-10`, `US-14` · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `M (4h)` · **Window:** `H17–H21` · **Depends On:** `TASK-07`, `TASK-10`, `TASK-26`
 - **Steps:**
   1. Integrate `MapLibre GL JS 4.7` rendering local `odisha-nh16-corridor.pmtiles` (zero external Mapbox API key required!).
@@ -341,7 +341,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/web test -- trauma-map
   ```
 
-#### `TASK-28` — Build Hospital ER Trauma CMO Pre-Alert Drawer, `e-RaktKosh` Soft-Lock Badge & 1-Tap `TPL` Shift Heartbeat (`F-10`)
+#### `TASK-28` - Build Hospital ER Trauma CMO Pre-Alert Drawer, `e-RaktKosh` Soft-Lock Badge & 1-Tap `TPL` Shift Heartbeat (`F-10`)
 - **Feature / Story:** `F-10` / `US-12`, `US-13` (`P-03`, `API-07`, `API-08`) · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `M (3h)` · **Window:** `H20–H23` · **Depends On:** `TASK-22`, `TASK-27`
 - **Steps:**
   1. Build critically damped (`bounce: 0, duration: 0.35s`) ER Trauma CMO view displaying incoming ambulance `tabular-nums` `MM:SS` ETA, kinematic `MOI` card ($\Delta v$, rollover/ejection, ATLS syndromic tags), and 30-minute `O-Neg PRBC` + Trauma-Bay soft-lock confirmation.
@@ -351,7 +351,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/web test -- er-cmo-desk
   ```
 
-#### `TASK-29` — Build Police SHO 90-Second `eDAR ↔ PM-RAHAT` 1-Tap Approval Modal & Statutory `BSA Sec 63` PDF Viewer (`F-07`, `F-09`)
+#### `TASK-29` - Build Police SHO 90-Second `eDAR ↔ PM-RAHAT` 1-Tap Approval Modal & Statutory `BSA Sec 63` PDF Viewer (`F-07`, `F-09`)
 - **Feature / Story:** `F-07`, `F-09` / `US-15`, `US-16`, `US-19` (`P-04`, `API-10`, `API-11`, `API-14`) · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `M (3h)` · **Window:** `H22–H25` · **Depends On:** `TASK-12`, `TASK-23`, `TASK-26`
 - **Steps:**
   1. Build Police SHO `PM-RAHAT` Dossier view showing face-redacted crash evidence, multi-sensor physical entropy checkmarks (`RTSP + AIS-140 + 108 Geo-Arrival`), `VAHAN` `MVAF` ₹1.5-Lakh account bucket,Zero-PII `Rah-Veer` `H(pk_B)` badge, and live `23:58:41` `TMS 2.0` statutory countdown (`tabular-nums`).
@@ -361,7 +361,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/web test -- sho-pm-rahat
   ```
 
-#### `TASK-30` — Build Split-Screen Live Survival Replay & Chaos Fault-Injection Simulator (`F-13`, `API-17`)
+#### `TASK-30` - Build Split-Screen Live Survival Replay & Chaos Fault-Injection Simulator (`F-13`, `API-17`)
 - **Feature / Story:** `F-13` / `US-22`, `US-23` (`API-17`) · **Owner:** `Lead 4 + Lead 1` · **Estimate:** `L (4h)` · **Window:** `H24–H28` · **Depends On:** `TASK-10`, `TASK-27`, `TASK-28`, `TASK-29`
 - **Steps:**
   1. Implement `POST /api/v1/simulator/replay` (`API-17`) driving synchronized dual-timeline playback over real attributed `CADP` clips + NH-16 Tangi/Khordha blackspot scenarios.
@@ -372,7 +372,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/web test -- replay-simulator
   ```
 
-#### `TASK-31` — Run `Hallmark` `sloplint`, WCAG 2.2 AA Contrast & `front-end-checklist` Zero-Slop Gate on `apps/web`
+#### `TASK-31` - Run `Hallmark` `sloplint`, WCAG 2.2 AA Contrast & `front-end-checklist` Zero-Slop Gate on `apps/web`
 - **Feature / Story:** Design & Accessibility Quality Floor (`DESIGN.md`, `ACCESSIBILITY.md`) · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `S (2h)` · **Window:** `H27–H28` · **Depends On:** `TASK-30`
 - **Steps:**
   1. Audit all `apps/web` TSX/CSS files against `DESIGN.md` & `Hallmark` rules: assert `0` occurrences of `transition-all` / `transition: all`, `0` purple-cyan gradients, `0` UI emoji icons, `100%` `tabular-nums` on timers/hashes, and keyboard focus rings (`--ring-focus: #4250D5`).
@@ -386,7 +386,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-06`: Offline `Rakshak` Mobile PWA (`<12 MB`), 2G-SMS Cascade & Zero-PII `Rah-Veer` QR (`Phase 5`)
 
-#### `TASK-32` — Generate Geometric *Chakadola* Brand Icons (`web-asset-generator`) & Configure `<12 MB` Offline Workbox PWA
+#### `TASK-32` - Generate Geometric *Chakadola* Brand Icons (`web-asset-generator`) & Configure `<12 MB` Offline Workbox PWA
 - **Feature / Story:** `F-03`, `F-05` (`MOBILE.md`, `R-07`) · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `S (2h)` · **Window:** `H18–H20` · **Depends On:** `TASK-02`
 - **Steps:**
   1. Generate minimalist geometric **Chakadola Concentric Eye** SVG favicon, `192×192` & `512×512` maskable PWA icons, Apple Touch icon, and `1200×630` Open Graph card into `apps/rakshak-pwa/public/` and `apps/web/public/`.
@@ -397,18 +397,18 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/rakshak-pwa build && test "$(du -sk apps/rakshak-pwa/dist | cut -f1)" -lt 12288
   ```
 
-#### `TASK-33` — Wire WASM `1D-TCN` On-Device Crash Detector, 15s Loud Cancel Siren & `HTTPS -> 160B 2G SMS -> BLE` Cascade
+#### `TASK-33` - Wire WASM `1D-TCN` On-Device Crash Detector, 15s Loud Cancel Siren & `HTTPS -> 160B 2G SMS -> BLE` Cascade
 - **Feature / Story:** `F-03` / `US-04`, `US-05` (`API-03`, `M-03`, `R-07`, `R-08`) · **Owner:** `Lead 2 + Lead 4` · **Estimate:** `M (4h)` · **Window:** `H20–H24` · **Depends On:** `TASK-16`, `TASK-17`, `TASK-32`
 - **Steps:**
   1. Integrate `onnxruntime-web` running `crash_audio_imu_1dtcn_int8.onnx` (`M-03`) + pothole ride-harmonic filter inside `apps/rakshak-pwa/src/engine/crashDetector.ts`, plus judge test triggers (`Test 6.5g NH-16 Pothole [Rejected]` vs. `Test 9.4g High-Energy Crash`).
-  2. Build high-contrast `15-second` cancel countdown screen (WebAudio `105 dB`-equivalent pulsing alarm + giant `80px` `"I AM SAFE — CANCEL"` full-pill button).
+  2. Build high-contrast `15-second` cancel countdown screen (WebAudio `105 dB`-equivalent pulsing alarm + giant `80px` `"I AM SAFE - CANCEL"` full-pill button).
   3. Implement resilient transport cascade: `POST /api/v1/ingest/mobile-sos` (`2.5s` timeout) → automatic fallback to `sms:112?body=CHK1|...` `140-char` CRC-protected `2G` GSM URI + WebBluetooth/BLE advertisement packet payload preview.
 - **Deterministic `pass` Command:**
   ```bash
   pnpm --filter @chakadola/rakshak-pwa test -- crash-detector-cascade
   ```
 
-#### `TASK-34` — Build Bloody-Hand / Wet-Thumb Platinum-10 ATLS Voice First-Aid Coach (`≥64px` Pills, Odia/Tamil/Hindi/English)
+#### `TASK-34` - Build Bloody-Hand / Wet-Thumb Platinum-10 ATLS Voice First-Aid Coach (`≥64px` Pills, Odia/Tamil/Hindi/English)
 - **Feature / Story:** `F-04`, `F-05` / `US-07`, `US-08`, `US-09` (`P-01`, `API-04`, `R-01`) · **Owner:** `Lead 4 + Lead 3` · **Estimate:** `M (4h)` · **Window:** `H24–H28` · **Depends On:** `TASK-21`, `TASK-32`
 - **Steps:**
   1. Build zero-login `Rakshak` / Bystander ATLS screen (`#FCFCFC` `16.07:1` daylight legibility) with instant `<18 ms` local Opus playback in **Odia (`ଓଡ଼ିଆ`), Tamil (`தமிழ்`), Hindi (`हिन्दी`), and English**.
@@ -419,7 +419,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/rakshak-pwa test -- bloody-hand-atls
   ```
 
-#### `TASK-35` — Build Offline `TweetNaCl` `Ed25519` Zero-PII `Rah-Veer` (₹25,000) QR Handshake & PFMS Claim Card (`F-08`)
+#### `TASK-35` - Build Offline `TweetNaCl` `Ed25519` Zero-PII `Rah-Veer` (₹25,000) QR Handshake & PFMS Claim Card (`F-08`)
 - **Feature / Story:** `F-08` / `US-17`, `US-18` (`P-01`, `P-02`, `API-12`, `API-13`, `R-06`) · **Owner:** `Lead 4 + Lead 1` · **Estimate:** `M (3h)` · **Window:** `H28–H31` · **Depends On:** `TASK-11`, `TASK-34`
 - **Steps:**
   1. Generate non-extractable ephemeral `Ed25519` keypair `(pk_B, sk_B)` locally in `apps/rakshak-pwa` (`tweetnacl`) with zero registration form (zero name, zero phone number, zero address collected!).
@@ -430,7 +430,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   pnpm --filter @chakadola/rakshak-pwa test -- rah-veer-ed25519
   ```
 
-#### `TASK-36` — Verify `apps/rakshak-pwa` 100% Air-Gapped Offline Execution via Headless CDP Network Cut
+#### `TASK-36` - Verify `apps/rakshak-pwa` 100% Air-Gapped Offline Execution via Headless CDP Network Cut
 - **Feature / Story:** `F-03`, `F-05`, `F-08` (`R-07`, `CoERS Rule 03`) · **Owner:** `Lead 4 (Frontend, PWA & Film)` · **Estimate:** `S (2h)` · **Window:** `H30–H32` · **Depends On:** `TASK-33`, `TASK-34`, `TASK-35`
 - **Steps:**
   1. Write Playwright offline Service Worker E2E test (`tests/e2e/rakshak_offline_airgap.spec.ts`) loading `apps/rakshak-pwa` once on `360×800` mobile viewport, calling `browserContext.setOffline(true)`, reloading while offline, running full Odia ATLS voice triage, triggering crash `2G` SMS fallback, and generating the `Ed25519` `Rah-Veer` QR with `0` network errors.
@@ -444,7 +444,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
 
 ### `EPIC-07`: `hurl` + `Playwright` Full-Loop QA, GCP Mumbai Deploy & Unstop `#1849206` Ship (`Phases 6 & 7`)
 
-#### `TASK-37` — Author & Pass Full 18-Endpoint `hurl` Golden-Hour Contract Suite (`API-01` through `API-18`)
+#### `TASK-37` - Author & Pass Full 18-Endpoint `hurl` Golden-Hour Contract Suite (`API-01` through `API-18`)
 - **Feature / Story:** End-to-End API & Statutory Invariants (`API-01..API-18`) · **Owner:** `Lead 1 + Lead 3` · **Estimate:** `M (3h)` · **Window:** `H32–H35` · **Depends On:** `TASK-12`, `TASK-17`, `TASK-24`
 - **Steps:**
   1. Author `tests/contract/01_golden_hour_e2e.hurl` exercising all `18` canonical endpoints sequentially against `just demo`: `API-01` RTSP `MOI` → `API-02` `AIS-140` fusion → `API-03` Mobile/LoRa SOS → `API-06` `Rakshak` R-tree dispatch → `API-04` Odia ATLS triage → `API-09` `e-RaktKosh` UHI search → `API-05` `TPL` + 8-min pit-stop router → `API-08` ER 30-min soft-lock → `API-07` CT-down re-route heartbeat → `API-15` `ATCS` green wave → `API-10` `PM-RAHAT` pre-auth → `API-11` 90s SHO `eDAR` sign-off → `API-12`/`API-13` Zero-PII `Rah-Veer` PoA & claim → `API-14` RFC 6962 Merkle proof + `%PDF-1.` `BSA Sec 63` binary check → `API-16` `Sanjaya` GeoJSON → `API-17` Replay → `API-18` SSE stream headers.
@@ -454,7 +454,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   hurl --test tests/contract/*.hurl
   ```
 
-#### `TASK-38` — Execute `oha` High-Concurrency Load Benchmark & Full `Playwright` + `axe-core` Multi-Persona E2E Suite
+#### `TASK-38` - Execute `oha` High-Concurrency Load Benchmark & Full `Playwright` + `axe-core` Multi-Persona E2E Suite
 - **Feature / Story:** Performance & Accessibility SLO Verification (`PERFORMANCE.md`, `TESTING.md`) · **Owner:** `Lead 1 + Lead 4` · **Estimate:** `M (3h)` · **Window:** `H35–H38` · **Depends On:** `TASK-30`, `TASK-36`, `TASK-37`
 - **Steps:**
   1. Run `scripts/run_oha_benchmarks.sh` recording reproducible p50/p95/p99 histograms (`API-02` `AIS-140` `<1.8 ms`, `API-05` `TPL` Router `<4.0 ms`, `API-14` `BSA Sec 63` PDF `<35 ms`) into `tests/load/latest_benchmark_report.json`.
@@ -464,7 +464,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   bash scripts/run_oha_benchmarks.sh && pnpm exec playwright test
   ```
 
-#### `TASK-39` — Run `/gstack-review` + `/gstack-qa` Pre-Landing Clinical, Security & CoERS Rule 01/02/03 Audit
+#### `TASK-39` - Run `/gstack-review` + `/gstack-qa` Pre-Landing Clinical, Security & CoERS Rule 01/02/03 Audit
 - **Feature / Story:** Pre-Freeze Hardening (`R-01..R-12`, `CoERS Rules 01–05`) · **Owner:** `All Leads (1–4)` · **Estimate:** `M (3h)` · **Window:** `H38–H41` · **Depends On:** `TASK-25`, `TASK-38`
 - **Steps:**
   1. Execute `/gstack-review` across full repo diff verifying: no secrets/keys in Git history (`gitleaks` / `rg`), `R-01` deterministic ATLS prompt lock intact, `R-05` `>=2` physical entropy check enforced on `PM-RAHAT`, `R-06` face blur + Zero-PII `Rah-Veer` verified.
@@ -474,7 +474,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   just check && just test && uv run python scripts/audit_coers_compliance.py
   ```
 
-#### `TASK-40` — Deploy Cloud Parity Stack to Google Cloud `asia-south1` (Mumbai) via Terraform & Cloud Run
+#### `TASK-40` - Deploy Cloud Parity Stack to Google Cloud `asia-south1` (Mumbai) via Terraform & Cloud Run
 - **Feature / Story:** Sovereign Indian Cloud Residency (`ADR-0006`, `DEPLOYMENT.md`) · **Owner:** `Lead 1 (Rust & Infra)` · **Estimate:** `M (3h)` · **Window:** `H40–H43` · **Depends On:** `TASK-39`
 - **Steps:**
   1. Validate `infra/terraform-gcp` (`region = "asia-south1"` Mumbai) provisioning Cloud Run services (`chakadola-web`, `chakadola-rakshak-pwa`, `chakadola-ingestor`, `chakadola-router`, `chakadola-crypto`, `chakadola-orchestrator`, `chakadola-vision`), Cloud SQL `PostgreSQL 16 + PostGIS`, WORM Evidence GCS bucket, and Secret Manager bindings.
@@ -484,12 +484,12 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   terraform -chdir=infra/terraform-gcp fmt -check && terraform -chdir=infra/terraform-gcp validate
   ```
 
-#### `TASK-41` — Record Championship `120.0s` (`20s–70s–30s`) Live Repo Demo Video & Compile 1-Page Idea Card PDF
+#### `TASK-41` - Record Championship `120.0s` (`20s–70s–30s`) Live Repo Demo Video & Compile 1-Page Idea Card PDF
 - **Feature / Story:** Official Unstop `#1849206` Submission Artifacts (`PITCH.md`, `Rule 03`) · **Owner:** `Lead 4 + Lead 3` · **Estimate:** `M (4h)` · **Window:** `H42–H46` · **Depends On:** `TASK-39`
 - **Steps:**
   1. Record `CHAKADOLA_2Min_Demo_20_70_30.mp4` (`1920×1080`, `60fps`, crystal-clear voiceover + burned-in captions, strictly `≤ 120.0s` verified via `ffprobe`):
      - **`0:00–0:20` (`20s` Villain):** India `36.7` / Odisha `50.7` crash severity, `1.9%` trauma readiness double-transfer deaths, and `19.3%` `PM-RAHAT` 24h police-timeout crisis.
-     - **`0:20–1:30` (`70s` 100% Live Repo Demo — Rule 03):** Live `CADP` NH-16 crash kinematic $\Delta v$ + face blur → real budget phone offline Odia ATLS voice coach + Zero-PII `Ed25519` `Rah-Veer` QR → `<4ms` `TPL`+`e-RaktKosh` survival route (including 8-min airway pit-stop) → 90s SHO 1-tap `eDAR`/`PM-RAHAT` ₹1.5L unlock + live `BSA Sec 63` PDF open → Split-Screen `58m vs 24m` Replay!
+     - **`0:20–1:30` (`70s` 100% Live Repo Demo - Rule 03):** Live `CADP` NH-16 crash kinematic $\Delta v$ + face blur → real budget phone offline Odia ATLS voice coach + Zero-PII `Ed25519` `Rah-Veer` QR → `<4ms` `TPL`+`e-RaktKosh` survival route (including 8-min airway pit-stop) → 90s SHO 1-tap `eDAR`/`PM-RAHAT` ₹1.5L unlock + live `BSA Sec 63` PDF open → Split-Screen `58m vs 24m` Replay!
      - **`1:30–2:00` (`30s` Rule 02 Honesty & PanIIT Odisha Pilot):** Explicit Night/Monsoon/Rural failure table + plug-and-play pilot with Odisha Health & IT Dept, `108 EMAS`, `30,000 Rakshaks`, and CoERS `eDAR`/`TPL`/`Sanjaya`.
   2. Render 1-page `CHAKADOLA_Idea_Card.pdf` via `Typst`.
 - **Deterministic `pass` Command:**
@@ -497,7 +497,7 @@ Every work item in **CHAKADOLA** is sliced into an **atomic, fresh-context-safe 
   test -f dist/submission/CHAKADOLA_Idea_Card.pdf && uv run python scripts/verify_submission_bundle.py --check-docs
   ```
 
-#### `TASK-42` — Package Clean `chakadola_repo.zip` + Loose `README.md` & Pass Incognito Unstop `#1849206` Verification (`R-11`)
+#### `TASK-42` - Package Clean `chakadola_repo.zip` + Loose `README.md` & Pass Incognito Unstop `#1849206` Verification (`R-11`)
 - **Feature / Story:** Final Submission Gate (`R-11`, `GIT_WORKFLOW.md §6`) · **Owner:** `All Leads (1–4)` · **Estimate:** `S (2h)` · **Window:** `H46–H48` · **Depends On:** `TASK-40`, `TASK-41`
 - **Steps:**
   1. Run `just package-submission` producing `dist/submission/chakadola_repo.zip` (zero `.env`, zero `node_modules/`, zero `target/` bloat), loose top-level `dist/submission/README.md`, `CHAKADOLA_Idea_Card.pdf`, and `CHAKADOLA_2Min_Demo_20_70_30.mp4`.

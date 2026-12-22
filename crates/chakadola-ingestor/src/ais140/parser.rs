@@ -20,7 +20,7 @@
 //! | 14 | alert id | `19` |
 //! | 15..18 | MCC, MNC, LAC, cell id (optional) | `404,73,4182,29110` |
 //!
-//! Everything borrows from the input — no allocation on the hot path.
+//! Everything borrows from the input - no allocation on the hot path.
 
 use super::checksum::xor_checksum;
 

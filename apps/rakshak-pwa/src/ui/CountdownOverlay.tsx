@@ -24,7 +24,7 @@ export function CountdownOverlay({
   const voiceAvailable = speechRecognitionAvailable();
 
   // Announce ONLY discrete milestones (initial, 10s, 5s) so TalkBack/VoiceOver never floods at 1Hz
-  // and never interrupts reading the primary "I am safe — cancel SOS" button.
+  // and never interrupts reading the primary "I am safe - cancel SOS" button.
   const milestoneAnnouncement = useMemo(() => {
     if (clamped === totalSeconds) {
       return `${t('crashDetected', lang)}. ${clamped} seconds until SOS. ${t('cancel', lang)}.`;

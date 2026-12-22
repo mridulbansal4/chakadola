@@ -99,17 +99,17 @@ export const OPERATIONAL_SURFACES: readonly OperationalSurface[] = [
     id: "pwa",
     index: "04",
     title: "Offline Rakshak field PWA",
-    routeBadge: ":3001 · /bystander",
+    routeBadge: "PWA · /bystander",
     summary:
-      "Zero-install Workbox field companion engineered for ₹8,000 highway phones: 5.67 MB offline precache, 64 deterministic Indic ATLS voice WAVs, 160-byte 2G SMS + Kavach-Tag LoRa cascade, and Zero-PII Rah-Veer handshakes.",
+      "Zero-install Workbox field companion engineered for ₹8,000 highway phones: 5.69 MB offline precache, 64 deterministic Indic ATLS voice WAVs, 160-byte 2G SMS + Kavach-Tag LoRa cascade, and Zero-PII Rah-Veer handshakes.",
     highlights: [
-      "5.67 MB / 12.00 MB precache with 64 Odia/Tamil/Hindi/English WAVs",
+      "5.69 MB / 12.00 MB precache with 64 Odia/Tamil/Hindi/English WAVs",
       "0% LLM hallucination lock (R-01) + 160B CHK1 2G SMS & ₹690 Kavach-Tag LoRa",
       "Non-exportable Ed25519 Rah-Veer (₹25,000) QR · SHA-256(pk_B) only",
     ],
     ctas: [
       { label: "Open bystander stage", href: "/bystander", primary: true },
-      { label: "Launch standalone :3001", href: pwaUrl({ fast: true, lang: "or" }), external: true },
+      { label: "Launch standalone PWA", href: pwaUrl({ fast: true, lang: "or" }), external: true },
     ],
   },
 ] as const;
@@ -561,7 +561,7 @@ function OfflinePwaStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
                 <div className="flex items-center justify-between gap-2 py-3 font-mono tabular text-[11px]">
                   <span className="inline-flex items-center gap-1.5 font-medium text-p3">
                     <span aria-hidden="true" className="size-1.5 rounded-pill bg-p3" />
-                    <span>5.67 / 12.00 MB</span>
+                    <span>5.69 / 12.00 MB</span>
                   </span>
                   <span className="text-ink-muted">Airplane ready</span>
                 </div>
@@ -605,9 +605,9 @@ function OfflinePwaStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
             <div className="flex items-start gap-3 pb-4">
               <Cpu size={18} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-icon" />
               <div>
-                <p className="text-[14.5px] font-medium text-ink">5.67 MB Workbox + ₹690 Kavach-Tag (F-16)</p>
+                <p className="text-[14.5px] font-medium text-ink">5.69 MB Workbox + ₹690 Kavach-Tag (F-16)</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                  22.6 KB INT8 1D-TCN crash gate, 4.70 MB 4-language ATLS voice bank (64×64 px controls), and optional ESP32-C3 + SX1262 LoRa beacon
+                  22.6 KB INT8 1D-TCN crash gate, 4.89 MB 4-language ATLS voice bank (64×64 px controls), and optional ESP32-C3 + SX1262 LoRa beacon
                 </p>
               </div>
             </div>
@@ -617,7 +617,7 @@ function OfflinePwaStage({ ctas }: { ctas: readonly SurfaceCta[] }) {
               <div>
                 <p className="text-[14.5px] font-medium text-ink">Zero-PII Ed25519 Rah-Veer (₹25,000) QR</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                  Per-incident non-exportable WebCrypto keypair co-signed by arriving 108 EMT — zero name, phone, or address sent to police eDAR
+                  Per-incident non-exportable WebCrypto keypair co-signed by arriving 108 EMT - zero name, phone, or address sent to police eDAR
                 </p>
               </div>
             </div>
@@ -685,7 +685,7 @@ export function FeatureExplorerSection() {
             Four deployable surfaces, one closed golden-hour loop
           </h2>
           <p className="mt-4 text-[16px] leading-[1.6] text-ink-2 sm:text-[17px]">
-            Switch across every live workstation in the repository — from the 96 km NH-16 survival console and ONNX
+            Switch across every live workstation in the repository - from the 96 km NH-16 survival console and ONNX
             vision studio to statutory hospital-police desks and the offline field PWA
           </p>
         </div>

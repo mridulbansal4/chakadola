@@ -82,7 +82,7 @@ impl NodeKey {
                 "{SEED_ENV} must not be the all-zero DEV seed when DPI_ADAPTER_MODE={mode}"
             );
             tracing::warn!(
-                "node Ed25519 key uses the all-zero DEV seed — NOT for production (set {SEED_ENV} / use KMS)"
+                "node Ed25519 key uses the all-zero DEV seed - NOT for production (set {SEED_ENV} / use KMS)"
             );
         }
         key

@@ -4,7 +4,7 @@
  * bundles the current locked file and it overrides these entries id-by-id, so the shipped offline
  * catalog is always the locked one; this snapshot only guarantees a working offline coach if the
  * locked file is absent. Same ids as the orchestrator so API-04 prompt ids match.
- * Review status: PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW — Odia / Tamil / Hindi strings are
+ * Review status: PENDING_CLINICIAN_AND_NATIVE_SPEAKER_REVIEW - Odia / Tamil / Hindi strings are
  * pending native-speaker + clinician review. Nothing here is generated at runtime.
  */
 export const LANGS = ['or', 'ta', 'hi', 'en'] as const;

@@ -131,7 +131,7 @@ export function CorridorHeader({
       setSimState("done");
       setFeedback({
         tone: "ok",
-        text: `Fused P1 crash at ${clip.chainage_nh} — ATLS triage, CoERS TPL route & PM-RAHAT dossier active`,
+        text: `Fused P1 crash at ${clip.chainage_nh} - ATLS triage, CoERS TPL route & PM-RAHAT dossier active`,
       });
       if (simTimerRef.current !== null) window.clearTimeout(simTimerRef.current);
       simTimerRef.current = window.setTimeout(() => setSimState("idle"), 2600);

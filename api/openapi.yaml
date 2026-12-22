@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: CHAKADOLA (ଚକାଡୋଳା) — Golden-Hour Trauma Orchestration & PM-RAHAT DPI Bridge API
+  title: CHAKADOLA (ଚକାଡୋଳା) - Golden-Hour Trauma Orchestration & PM-RAHAT DPI Bridge API
   version: 1.0.0
   summary: Canonical OpenAPI 3.1 specification for API-01 through API-18, companion Vision/ML/Audio/Read routes, and entities E-01 through E-14.
   description: |
@@ -49,7 +49,7 @@ paths:
       operationId: ingestRtspMoi
       x-api-id: API-01
       tags: [Ingest]
-      summary: API-01 — Submit edge/CCTV crash kinematics & RAM-redacted evidence clip (F-01, F-14)
+      summary: API-01 - Submit edge/CCTV crash kinematics & RAM-redacted evidence clip (F-01, F-14)
       description: Ingests RAM-redacted roadside CCTV or dashcam crash kinematics (`E-02`), logs statutory DPDP Act 2023 Section 7(f) emergency processing (`E-13`), fuses within 150 m / 90 s (`R-05`), and commits the `T0_CRASH_DETECTED` RFC 6962 Merkle leaf (`E-12`).
       security:
         - EdgeMutualTLS: []
@@ -94,7 +94,7 @@ paths:
       operationId: ingestAis140Packet
       x-api-id: API-02
       tags: [Ingest]
-      summary: API-02 — High-speed Rust AIS-140 $EPB/$PVT TCP/HTTP/SMS webhook (<1.8 ms, F-02)
+      summary: API-02 - High-speed Rust AIS-140 $EPB/$PVT TCP/HTTP/SMS webhook (<1.8 ms, F-02)
       description: Zero-copy Rust parser verifying AIS-140 XOR checksums, GPS fix validity, and decimal/hex cell tower IDs (`E-03`), fusing crash alerts (`10`, `19`) and corroborating alerts (`3`, `13`) into active incidents.
       security:
         - EdgeMutualTLS: []
@@ -136,7 +136,7 @@ paths:
       operationId: ingestMobileSos
       x-api-id: API-03
       tags: [Ingest]
-      summary: API-03 — Offline/PWA IMU + Acoustic 1D-TCN or 2G-SMS gateway crash trigger (F-03)
+      summary: API-03 - Offline/PWA IMU + Acoustic 1D-TCN or 2G-SMS gateway crash trigger (F-03)
       description: Accepts either HTTPS JSON from the offline Rakshak PWA (`M-03` 22.6 KB INT8 1D-TCN) or an 8-field `|`-delimited `CHK1` 160-char GSM 2G SMS body with CRC-16/CCITT-FALSE verification (`R-07`).
       security:
         - Ed25519Signature: []
@@ -174,7 +174,7 @@ paths:
       operationId: submitVoiceTriageTurn
       x-api-id: API-04
       tags: [TriageAndDispatch]
-      summary: API-04 — Streaming/turn-based multilingual ATLS voice triage (Odia, Tamil, Hindi, English, F-05)
+      summary: API-04 - Streaming/turn-based multilingual ATLS voice triage (Odia, Tamil, Hindi, English, F-05)
       description: Advances the deterministic 4-question ATLS/START clinical finite-state machine (`R-01` zero generative LLM first-aid output) and selects a locked pre-verified prompt ID in `or`, `ta`, `hi`, or `en`.
       security:
         - Ed25519Signature: []
@@ -224,7 +224,7 @@ paths:
       operationId: computeCapacitatedTraumaRoute
       x-api-id: API-05
       tags: [TriageAndDispatch]
-      summary: API-05 — Execute Rust CoERS TPL + e-RaktKosh capacitated survival solver (<4 ms, F-06)
+      summary: API-05 - Execute Rust CoERS TPL + e-RaktKosh capacitated survival solver (<4 ms, F-06)
       description: Solves capacitated hospital survival routing (`M-08`) net of active 30-min soft-locks, enforcing `R-02` 8-minute CHC airway/exsanguination pit-stops, `R-03` 0.75x stale-heartbeat decay, and parallel `VEERA` extrication co-dispatch on entrapment/fire.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
@@ -260,7 +260,7 @@ paths:
       operationId: dispatchNearestRakshaks
       x-api-id: API-06
       tags: [TriageAndDispatch]
-      summary: API-06 — Mobilize nearest 3 certified Odisha Rakshaks within <=1.5 km & issue zero-login PWA link (F-04)
+      summary: API-06 - Mobilize nearest 3 certified Odisha Rakshaks within <=1.5 km & issue zero-login PWA link (F-04)
       description: Queries the R*-tree spatial index of active Odisha Rakshak community first-responders (`E-09`) ordered by language match and distance, issuing an Ed25519-signed zero-login PWA URL.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
@@ -306,7 +306,7 @@ paths:
       operationId: updateHospitalTplHeartbeat
       x-api-id: API-07
       tags: [HospitalAndBlood]
-      summary: API-07 — 1-tap 8-hour ER shift CoERS TPL capability update (F-10)
+      summary: API-07 - 1-tap 8-hour ER shift CoERS TPL capability update (F-10)
       description: Updates dynamic CoERS Trauma Proficiency Level (`TPL`) capability flags (`CT`, `Neurosurgeon`, `Ortho`, `ICU Ventilators`, `OT`) and appends `HOSPITAL_DIVERSION_LOGGED` to the RFC 6962 Merkle ledger whenever capability drops.
       parameters:
         - $ref: '#/components/parameters/HfrIdPath'
@@ -335,7 +335,7 @@ paths:
       operationId: placeHospitalPreAlertSoftLock
       x-api-id: API-08
       tags: [HospitalAndBlood]
-      summary: API-08 — Place 30-min Trauma-Bay + e-RaktKosh blood soft-lock & send ER MIST brief (F-10)
+      summary: API-08 - Place 30-min Trauma-Bay + e-RaktKosh blood soft-lock & send ER MIST brief (F-10)
       description: Atomically reserves ICU ventilator and O-negative PRBC soft-locks for 30 minutes, generates the structured MIST pre-arrival brief, and commits `T3_ER_SOFTLOCK_ADMITTED`.
       parameters:
         - $ref: '#/components/parameters/HfrIdPath'
@@ -365,7 +365,7 @@ paths:
       operationId: searchUhiBloodStock
       x-api-id: API-09
       tags: [HospitalAndBlood]
-      summary: API-09 — ABDM UHI nic2008:86906 e-RaktKosh signed Beckn blood discovery (F-06)
+      summary: API-09 - ABDM UHI nic2008:86906 e-RaktKosh signed Beckn blood discovery (F-06)
       description: Executes spatial e-RaktKosh blood stock discovery net of active 30-min soft-locks under Beckn domain `nic2008:86906`, signed with the node Ed25519 key bound to `beckn_transaction_id` and `timestamp`.
       requestBody:
         required: true
@@ -421,7 +421,7 @@ paths:
       operationId: createPmRahatPreAuth
       x-api-id: API-10
       tags: [PMRahatAndRahVeer]
-      summary: API-10 — Auto-draft provisional Crash Evidence Dossier for eDAR <-> NHA TMS 2.0 (F-07)
+      summary: API-10 - Auto-draft provisional Crash Evidence Dossier for eDAR <-> NHA TMS 2.0 (F-07)
       description: Enforces `R-05` multi-sensor physical quorum and `R-06` Zero-PII checks, classifies the Section 164B MVAF bucket (`INSURED`, `HIT_AND_RUN`, `UNINSURED`), and starts the Gazette S.O. 2489(E) 24h/48h verification clock (`E-11`).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -464,7 +464,7 @@ paths:
       operationId: approvePmRahatByPoliceSho
       x-api-id: API-11
       tags: [PMRahatAndRahVeer]
-      summary: API-11 — 1-tap Police SHO eDAR Victim ID cryptographic approval unlocking ₹1.5L TMS 2.0 (F-07)
+      summary: API-11 - 1-tap Police SHO eDAR Victim ID cryptographic approval unlocking ₹1.5L TMS 2.0 (F-07)
       description: Records jurisdictional Police SHO eDAR Victim ID approval (`T4_EDAR_POLICE_VERIFIED`), unlocking the ₹1,50,000 cashless surgical stabilization package on NHA TMS 2.0 with zero bystander PII bytes.
       parameters:
         - name: case_id
@@ -511,7 +511,7 @@ paths:
       operationId: mintRahVeerPoaHandshake
       x-api-id: API-12
       tags: [PMRahatAndRahVeer]
-      summary: API-12 — Mint Ed25519 Zero-PII EMT-to-Bystander Proof-of-Assistance token (F-08)
+      summary: API-12 - Mint Ed25519 Zero-PII EMT-to-Bystander Proof-of-Assistance token (F-08)
       description: Rejects any payload containing name/phone/address/Aadhaar PII (`422 PII_FORBIDDEN`), verifies both bystander and 108 EMT Ed25519 signatures, and persists only `SHA-256(pk_B)` (`E-10`, `T2B_POA_HANDSHAKE_MINTED`).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -542,7 +542,7 @@ paths:
       operationId: verifyRahVeerClaim
       x-api-id: API-13
       tags: [PMRahatAndRahVeer]
-      summary: API-13 — Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08)
+      summary: API-13 - Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08)
       description: "Verifies proof-of-possession of `sk_B` matching `SHA-256(pk_B)` over domain-separated `CHK-RAHVEER-CLAIM-v1|{poa_token_id}|{pfms_challenge_nonce}` plus EMT and node Ed25519 countersignatures, issuing a 15-min EdDSA `settlement_jwt` (`aud: pfms-dbt-rah-veer`) for ₹25,000 DBT."
       security:
         - Ed25519Signature: []
@@ -606,7 +606,7 @@ paths:
       operationId: getIncidentMerkleProofAndBsa63
       x-api-id: API-14
       tags: [AuditCorridorAndSim]
-      summary: API-14 — Fetch RFC 6962 SHA-256 inclusion proof & statutory BSA 2023 Section 63 PDF (F-09)
+      summary: API-14 - Fetch RFC 6962 SHA-256 inclusion proof & statutory BSA 2023 Section 63 PDF (F-09)
       description: Returns the complete RFC 6962 / RFC 9162 inclusion and consistency proof bundle for all incident leaves alongside the signed BSA 2023 Section 63(4)(c) PDF URI.
       parameters:
         - $ref: '#/components/parameters/IncidentIdPath'
@@ -645,7 +645,7 @@ paths:
       operationId: requestGreenCorridorPreemption
       x-api-id: API-15
       tags: [AuditCorridorAndSim]
-      summary: API-15 — Request 300m lookahead ATCS traffic-signal green wave & VEERA extrication (F-12)
+      summary: API-15 - Request 300m lookahead ATCS traffic-signal green wave & VEERA extrication (F-12)
       description: Issues a bounded `10..90s` ATCS `GREEN_EXTENSION_REQUEST` lease within `<= 300 m` of a registered corridor junction (`R-09` hardware PLC Conflict Monitor Unit enforced) and optionally co-dispatches nearest `VEERA` unit.
       requestBody:
         required: true
@@ -699,7 +699,7 @@ paths:
       operationId: exportSanjayaRathGeoJson
       x-api-id: API-16
       tags: [AuditCorridorAndSim]
-      summary: API-16 — Export CoERS Sanjaya & Odisha RATH compatible MOI vs Survival GeoJSON (F-15)
+      summary: API-16 - Export CoERS Sanjaya & Odisha RATH compatible MOI vs Survival GeoJSON (F-15)
       description: Exports RFC 7946 GeoJSON `FeatureCollection` pairing crash kinematics (`MOI`) with Euclidean vs CHAKADOLA survival routing gains for IIT Madras CoERS Sanjaya and Odisha RATH analytics.
       parameters:
         - name: corridor
@@ -736,7 +736,7 @@ paths:
       operationId: triggerJudgeSimulatorReplay
       x-api-id: API-17
       tags: [AuditCorridorAndSim]
-      summary: API-17 — Trigger live judge replay (dashcam clip + Euclidean 108 vs CHAKADOLA survival proof, F-13)
+      summary: API-17 - Trigger live judge replay (dashcam clip + Euclidean 108 vs CHAKADOLA survival proof, F-13)
       description: Runs end-to-end vision MOI analysis, multi-sensor fusion, `M-08` Euclidean vs CHAKADOLA routing counterfactuals, and provisional `PM-RAHAT` dossier creation for bundled clips `A..F`.
       requestBody:
         required: true
@@ -785,7 +785,7 @@ paths:
       operationId: streamOperationalEvents
       x-api-id: API-18
       tags: [AuditCorridorAndSim]
-      summary: API-18 — Rust SSE / WebSocket real-time operational command bus (<5 ms fan-out)
+      summary: API-18 - Rust SSE / WebSocket real-time operational command bus (<5 ms fan-out)
       description: Streams real-time operational envelopes (`incident.detected`, `ais140.packet`, `route.decided`, `hospital.prealert`, `pmrahat.*`, `poa.minted`, `merkle.appended`) with `Last-Event-ID` hot-ring replay support.
       parameters:
         - name: incident_id
@@ -1366,7 +1366,7 @@ paths:
     post:
       operationId: evaluateSurvivalCurveM09
       tags: [VisionAndML]
-      summary: M-09 CompetingRisksTraumaHazardEngine — 0..60 min survival curves, occult shock index & MTP telemetry
+      summary: M-09 CompetingRisksTraumaHazardEngine - 0..60 min survival curves, occult shock index & MTP telemetry
       description: Mechanistic 3-compartment competing-risks Weibull physiological hazard engine parameterized from ATLS 10th Ed / CRASH-2 relationships (decision-support telemetry only; `R-01`).
       requestBody:
         required: false
@@ -1460,7 +1460,7 @@ paths:
     post:
       operationId: solveCorridorStagingM10
       tags: [VisionAndML]
-      summary: M-10 HawkesCorridorStagingEngine — Self-exciting 96 km NH-16 risk intensity & exact k-medoids 108 staging
+      summary: M-10 HawkesCorridorStagingEngine - Self-exciting 96 km NH-16 risk intensity & exact k-medoids 108 staging
       description: Spatio-temporal Gaussian-kernel + self-exciting Hawkes intensity and exact 1D dynamic-programming k-medoids ALS + VEERA staging solver across the seeded 96 km NH-16 corridor.
       requestBody:
         required: false

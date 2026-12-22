@@ -493,7 +493,7 @@ def main() -> None:
             ],
             "class_provenance": {
                 "CRASH": (
-                    "SYNTHETIC physics-based (vision_moi/imu_synth.py) — "
+                    "SYNTHETIC physics-based (vision_moi/imu_synth.py) - "
                     "no open real 6-axis smartphone crash corpus bundled"
                 ),
                 "POTHOLE_OR_SPEEDBUMP": (
@@ -501,7 +501,7 @@ def main() -> None:
                     "SYNTHETIC physics-based high-g coverage"
                 ),
                 "PHONE_DROP": (
-                    "SYNTHETIC physics-based (vision_moi/imu_synth.py) — "
+                    "SYNTHETIC physics-based (vision_moi/imu_synth.py) - "
                     "no open real 6-axis smartphone drop corpus bundled"
                 ),
                 "NORMAL": (

@@ -596,8 +596,8 @@ export function RahVeerPanel({
                   </div>
                   <CopyHashRow label="Recorded SHA256(pk_B)" value={hashVal} tone="sealed" />
                   <p className="mt-1 text-ink-2">
-                    {String(p.emt_unit_id ?? "—")} · geohash7{" "}
-                    <span className="font-mono text-ink">{String(p.handover_geohash7 ?? "—")}</span> ·{" "}
+                    {String(p.emt_unit_id ?? "-")} · geohash7{" "}
+                    <span className="font-mono text-ink">{String(p.handover_geohash7 ?? "-")}</span> ·{" "}
                     <span className="font-medium text-ink">
                       {p.rah_veer_eligible === true ? "Eligible for ₹25,000" : "Awaiting CMO sign-off"}
                     </span>

@@ -45,7 +45,7 @@ function summary(ev: SseEnvelope): string {
     return root ? `${evt} · root ${root}` : evt;
   }
   if (ev.type === "route.decided") {
-    const opt = typeof p.selected_optimal_hfr === "string" ? p.selected_optimal_hfr : "—";
+    const opt = typeof p.selected_optimal_hfr === "string" ? p.selected_optimal_hfr : "-";
     const pit = typeof p.stabilize_pitstop_hfr === "string" ? ` via ${p.stabilize_pitstop_hfr}` : "";
     return `optimal ${opt}${pit}`;
   }
@@ -206,7 +206,7 @@ export function EventFeed({
       ) : null}
 
       {events.length === 0 ? (
-        <EmptyState title={stream === "live" ? "Listening — zero frames yet" : "Awaiting SSE connection"}>
+        <EmptyState title={stream === "live" ? "Listening - zero frames yet" : "Awaiting SSE connection"}>
           {stream === "live"
             ? "Real-time frames from /api/v1/stream/events stream here with RFC 6962 Merkle tags."
             : "The SSE command bus reconnects automatically when the gateway answers."}

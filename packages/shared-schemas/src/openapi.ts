@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-01 — Submit edge/CCTV crash kinematics & RAM-redacted evidence clip (F-01, F-14) */
+        /** API-01 - Submit edge/CCTV crash kinematics & RAM-redacted evidence clip (F-01, F-14) */
         post: operations["ingestRtspMoi"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-02 — High-speed Rust AIS-140 $EPB/$PVT TCP/HTTP/SMS webhook (<1.8 ms, F-02) */
+        /** API-02 - High-speed Rust AIS-140 $EPB/$PVT TCP/HTTP/SMS webhook (<1.8 ms, F-02) */
         post: operations["ingestAis140Packet"];
         delete?: never;
         options?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-03 — Offline/PWA IMU + Acoustic 1D-TCN or 2G-SMS gateway crash trigger (F-03) */
+        /** API-03 - Offline/PWA IMU + Acoustic 1D-TCN or 2G-SMS gateway crash trigger (F-03) */
         post: operations["ingestMobileSos"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-04 — Streaming/turn-based multilingual ATLS voice triage (Odia, Tamil, Hindi, English, F-05) */
+        /** API-04 - Streaming/turn-based multilingual ATLS voice triage (Odia, Tamil, Hindi, English, F-05) */
         post: operations["submitVoiceTriageTurn"];
         delete?: never;
         options?: never;
@@ -81,7 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-05 — Execute Rust CoERS TPL + e-RaktKosh capacitated survival solver (<4 ms, F-06) */
+        /** API-05 - Execute Rust CoERS TPL + e-RaktKosh capacitated survival solver (<4 ms, F-06) */
         post: operations["computeCapacitatedTraumaRoute"];
         delete?: never;
         options?: never;
@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-06 — Mobilize nearest 3 certified Odisha Rakshaks within <=1.5 km & issue zero-login PWA link (F-04) */
+        /** API-06 - Mobilize nearest 3 certified Odisha Rakshaks within <=1.5 km & issue zero-login PWA link (F-04) */
         post: operations["dispatchNearestRakshaks"];
         delete?: never;
         options?: never;
@@ -115,7 +115,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-07 — 1-tap 8-hour ER shift CoERS TPL capability update (F-10) */
+        /** API-07 - 1-tap 8-hour ER shift CoERS TPL capability update (F-10) */
         post: operations["updateHospitalTplHeartbeat"];
         delete?: never;
         options?: never;
@@ -132,7 +132,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-08 — Place 30-min Trauma-Bay + e-RaktKosh blood soft-lock & send ER MIST brief (F-10) */
+        /** API-08 - Place 30-min Trauma-Bay + e-RaktKosh blood soft-lock & send ER MIST brief (F-10) */
         post: operations["placeHospitalPreAlertSoftLock"];
         delete?: never;
         options?: never;
@@ -149,7 +149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-09 — ABDM UHI nic2008:86906 e-RaktKosh signed Beckn blood discovery (F-06) */
+        /** API-09 - ABDM UHI nic2008:86906 e-RaktKosh signed Beckn blood discovery (F-06) */
         post: operations["searchUhiBloodStock"];
         delete?: never;
         options?: never;
@@ -166,7 +166,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-10 — Auto-draft provisional Crash Evidence Dossier for eDAR <-> NHA TMS 2.0 (F-07) */
+        /** API-10 - Auto-draft provisional Crash Evidence Dossier for eDAR <-> NHA TMS 2.0 (F-07) */
         post: operations["createPmRahatPreAuth"];
         delete?: never;
         options?: never;
@@ -183,7 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-11 — 1-tap Police SHO eDAR Victim ID cryptographic approval unlocking ₹1.5L TMS 2.0 (F-07) */
+        /** API-11 - 1-tap Police SHO eDAR Victim ID cryptographic approval unlocking ₹1.5L TMS 2.0 (F-07) */
         post: operations["approvePmRahatByPoliceSho"];
         delete?: never;
         options?: never;
@@ -200,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-12 — Mint Ed25519 Zero-PII EMT-to-Bystander Proof-of-Assistance token (F-08) */
+        /** API-12 - Mint Ed25519 Zero-PII EMT-to-Bystander Proof-of-Assistance token (F-08) */
         post: operations["mintRahVeerPoaHandshake"];
         delete?: never;
         options?: never;
@@ -217,7 +217,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-13 — Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08) */
+        /** API-13 - Zero-PII cryptographic claim verification for DM / PFMS ₹25,000 DBT settlement (F-08) */
         post: operations["verifyRahVeerClaim"];
         delete?: never;
         options?: never;
@@ -232,7 +232,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-14 — Fetch RFC 6962 SHA-256 inclusion proof & statutory BSA 2023 Section 63 PDF (F-09) */
+        /** API-14 - Fetch RFC 6962 SHA-256 inclusion proof & statutory BSA 2023 Section 63 PDF (F-09) */
         get: operations["getIncidentMerkleProofAndBsa63"];
         put?: never;
         post?: never;
@@ -251,7 +251,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-15 — Request 300m lookahead ATCS traffic-signal green wave & VEERA extrication (F-12) */
+        /** API-15 - Request 300m lookahead ATCS traffic-signal green wave & VEERA extrication (F-12) */
         post: operations["requestGreenCorridorPreemption"];
         delete?: never;
         options?: never;
@@ -266,7 +266,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-16 — Export CoERS Sanjaya & Odisha RATH compatible MOI vs Survival GeoJSON (F-15) */
+        /** API-16 - Export CoERS Sanjaya & Odisha RATH compatible MOI vs Survival GeoJSON (F-15) */
         get: operations["exportSanjayaRathGeoJson"];
         put?: never;
         post?: never;
@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-17 — Trigger live judge replay (CADP clip + Euclidean 108 vs CHAKADOLA survival proof, F-13) */
+        /** API-17 - Trigger live judge replay (CADP clip + Euclidean 108 vs CHAKADOLA survival proof, F-13) */
         post: operations["triggerJudgeSimulatorReplay"];
         delete?: never;
         options?: never;
@@ -300,7 +300,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-18 — Rust SSE / WebSocket real-time operational command bus (<5 ms fan-out) */
+        /** API-18 - Rust SSE / WebSocket real-time operational command bus (<5 ms fan-out) */
         get: operations["streamOperationalEvents"];
         put?: never;
         post?: never;

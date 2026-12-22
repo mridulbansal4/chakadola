@@ -1,4 +1,4 @@
-# PRIVACY ARCHITECTURE & DPDP ACT 2023 GOVERNANCE — CHAKADOLA (`ଚକାଡୋଳା`)
+# PRIVACY ARCHITECTURE & DPDP ACT 2023 GOVERNANCE - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Data Protection Officer (DPO) & Indian GovTech Statutory Counsel · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [DATA_MODEL](../03-engineering/DATA_MODEL.md) · [ADR-0005](../03-engineering/adr/ADR-0005-ed25519-merkle-zero-pii-rahveer-bsa63.md) · [SECURITY_ARCHITECTURE](./SECURITY_ARCHITECTURE.md) · [THREAT_MODEL](./THREAT_MODEL.md) · [COMPLIANCE](./COMPLIANCE.md) · [MEDICAL_DEVICE](./MEDICAL_DEVICE.md)
 
@@ -19,9 +19,9 @@ In highway trauma response, naive privacy designs fail in one of two fatal ways:
 
 ## 2. Statutory Two-Phase Legal Basis Lifecycle (`Minutes 0–60` → `Post-Stabilization`)
 
-### 2.1 Phase 1 (`Minutes 0–60` Golden Hour): DPDP Act, 2023 — Section 7(f) Vital Medical Emergency Exemption
+### 2.1 Phase 1 (`Minutes 0–60` Golden Hour): DPDP Act, 2023 - Section 7(f) Vital Medical Emergency Exemption
 Under **Section 7(f) of the Digital Personal Data Protection Act, 2023**:
-> *"A Data Fiduciary may process personal data of a Data Principal for any of the following uses, namely:— ... **(f) for responding to a medical emergency involving a threat to the life or immediate threat to the health of the Data Principal or any other individual.**"*
+> *"A Data Fiduciary may process personal data of a Data Principal for any of the following uses, namely: -  ... **(f) for responding to a medical emergency involving a threat to the life or immediate threat to the health of the Data Principal or any other individual.**"*
 
 Simultaneously, **Section 7(c) & 7(d)** authorize processing by the State and its instrumentalities (`108 EMAS`, Odisha Police `eDAR`, NHA `TMS 2.0`) for fulfilling statutory obligations under **Sections 134A, 162, and 164B of the Motor Vehicles Act, 1988 (`PM-RAHAT` Gazette `S.O. 2489(E)`)**.
 
@@ -82,7 +82,7 @@ Aligned 1:1 with `DATA_MODEL.md` (`migrations/0001_chakadola_core.sql`):
 | **`E-09` `rakshak_responder`** | `rakshak_id`, `district`, `base_geom`, `languages[]`, `contact_cipher_aes256` (`BYTEA`) | **Consent-Enrolled Volunteer PII** (Encrypted mobile + coarse 500m base pin) | Mobilizing trained Odisha `Rakshaks` within `1.5 km` (`F-04`) | **Explicit `DPDP Sec 6` Consent** signed at Odisha STA `Rakshak` training | `contact_cipher_aes256` decrypted **only in-memory** inside SIP/WhatsApp dispatch worker; `base_geom` quantized to `500m` grid | Retained while `active_status = 'ACTIVE'`; **instant 1-tap erasure (`STOP`) within `<60 seconds`** | Automated dispatch worker only (**NEVER exposed to Police `eDAR` or public UI**) |
 | **`E-10` `good_samaritan_poa_token`** | `poa_token_id`, `incident_id`, `ephemeral_pubkey_hash`, `emt_unit_id`, `handover_geohash7`, `emt_ed25519_sig` | **Zero-PII Cryptographic Commitment** (`0` name, `0` phone, `0` address) | `Rah-Veer` ₹25,000 Good Samaritan proof (`F-08`) | `MV Act Sec 134A` (`G.S.R. 594(E)`) Anonymous Statutory Right | Stores only `SHA-256(pk_B)` (`256-bit` random key hash); mathematically unlinkable | `1 year` claim window | Hash visible on `eDAR`/`API-13` verifier; **zero human identity exists to view** |
 | **`E-11` `pm_rahat_preauth_case`** | `case_id`, `tms_patient_reg_id`, `edar_victim_id`, `jurisdiction_ps_code`, `mvaf_account_bucket`, `vahan_insurer_code` | **Pseudonymous Statutory Scheme Identifiers** (No raw Aadhaar stored in CHAKADOLA!) | `<5-min` ₹1.5L `PM-RAHAT` cashless unlock (`F-07`, `S.O. 2489(E)`) | `Sec 7(f)` Emergency + `Sec 7(c)` Statutory Benefit (`MV Act Sec 162`) | Stores opaque NHA `TMS 2.0` & NIC `eDAR` foreign reference tokens; **zero Aadhaar number storage** | `7 years` per MoRTH / CAG / `MVAF` financial audit rules (`DPDP Sec 17(1)(c)`) | Empanelled Hospital Nodal Desk (`hfr_id`), Jurisdictional SHO (`ps_code`), SHA/NAFU |
-| **`E-12` `merkle_audit_leaf`** | `leaf_index`, `event_type`, `payload_sha256`, `prev_root_hash`, `new_root_hash`, `ed25519_node_sig`, `bsa_sec63_cert_uri` | **Zero-PII Cryptographic Hash Digest** (`SHA-256` one-way hashes only) | Courtroom `BSA 2023 Sec 63(4)(c)` & NAFU tamper-evidence (`F-09`) | `BSA 2023 Sec 63` + `DPDP Sec 17(1)(a)` Judicial Claims | Contains **zero plaintext PII**—allowing off-chain PII erasure without breaking Merkle chain! | `7 years` (`MACT` limitation & appellate period) | Verifiable via `API-14` inclusion proof |
+| **`E-12` `merkle_audit_leaf`** | `leaf_index`, `event_type`, `payload_sha256`, `prev_root_hash`, `new_root_hash`, `ed25519_node_sig`, `bsa_sec63_cert_uri` | **Zero-PII Cryptographic Hash Digest** (`SHA-256` one-way hashes only) | Courtroom `BSA 2023 Sec 63(4)(c)` & NAFU tamper-evidence (`F-09`) | `BSA 2023 Sec 63` + `DPDP Sec 17(1)(a)` Judicial Claims | Contains **zero plaintext PII** - allowing off-chain PII erasure without breaking Merkle chain! | `7 years` (`MACT` limitation & appellate period) | Verifiable via `API-14` inclusion proof |
 | **`E-13` `dpdp_emergency_log`** | `log_id`, `incident_id`, `legal_basis`, `invoked_at`, `abdm_consent_artefact_id`, `auto_purge_scheduled_at` | **Privacy Accountability Metadata** | Demonstrating `DPDP Sec 7(f)` & `Sec 6` compliance to Data Protection Board | `DPDP Act Sec 8` Data Fiduciary Accountability | Append-only audit table | `3 years` regulatory compliance | DPO & Data Protection Board Auditor |
 | **`E-14` `green_corridor_signal_lease`** | `lease_id`, `ambulance_id`, `junction_id`, `phase_requested`, `ttl_seconds` | **Non-PII Infrastructure Control** | `ATCS` intersection preemption (`F-12`) | Municipal EMS Operations | `45s` ephemeral lease | `180 days` operational safety log | `ATCS` Adapter & Command Ops |
 
@@ -106,21 +106,21 @@ Aligned 1:1 with `DATA_MODEL.md` (`migrations/0001_chakadola_core.sql`):
               [Redacted H.264 10s Clip + SHA-256 Digest] ──► GCS WORM Bucket (asia-south1) & Gemini 2.5 Flash
 ```
 
-1. **Zero Disk Touch Before Redaction:** `services/vision-moi` mounts an in-memory `tmpfs` (`/dev/shm/chakadola_ring`, `256 MB`, `noexec,nosuid`). Decoded OpenCV frames never touch SSD/SD flash prior to redaction—eliminating forensic recovery of unblurred citizen faces from seized roadside edge boxes.
+1. **Zero Disk Touch Before Redaction:** `services/vision-moi` mounts an in-memory `tmpfs` (`/dev/shm/chakadola_ring`, `256 MB`, `noexec,nosuid`). Decoded OpenCV frames never touch SSD/SD flash prior to redaction - eliminating forensic recovery of unblurred citizen faces from seized roadside edge boxes.
 2. **Fail-Closed Blur Verification:** Before uploading `redacted_clip_gcs_uri` or dispatching 4 keyframes to `Gemini 2.5 Flash` (`M-04`), a post-blur verification pass re-runs the lightweight face detector at `conf_threshold = 0.20`; if any unblurred face bounding box survives, `vision-moi` applies a conservative whole-person upper-body Gaussian mask before transmission.
 3. **Zero Biometric / Facial Recognition:** CHAKADOLA **never** computes facial embeddings, **never** performs facial recognition, and **never** queries police watchlists.
 
 ---
 
-## 5. Pediatric Crash Victims (`<18 Years`) — DPDP Section 9 & Rules 2025 Protocol
+## 5. Pediatric Crash Victims (`<18 Years`) - DPDP Section 9 & Rules 2025 Protocol
 
-Road crashes frequently involve children (`<18 years` — school-bus collisions, pillion children on family two-wheelers). Under **Section 9(1) of the DPDP Act, 2023**, processing a child's personal data ordinarily requires **Verifiable Parental Consent (`VPC`)**. Waiting for VPC when an unaccompanied 12-year-old crash victim is unconscious on NH-16 would be fatal—and Indian law explicitly prevents that absurdity:
+Road crashes frequently involve children (`<18 years` - school-bus collisions, pillion children on family two-wheelers). Under **Section 9(1) of the DPDP Act, 2023**, processing a child's personal data ordinarily requires **Verifiable Parental Consent (`VPC`)**. Waiting for VPC when an unaccompanied 12-year-old crash victim is unconscious on NH-16 would be fatal - and Indian law explicitly prevents that absurdity:
 
 1. **Statutory Exemption During the Golden Hour (`Sec 7(f)` + `DPDP Rules 2025` Clinical Exemption):**
    - **Section 7 ("Certain Legitimate Uses")** operates independently of Section 6 consent during a **`Section 7(f)` life-threatening medical emergency**.
    - Furthermore, under the **DPDP Rules, 2025 (Fourth Schedule / Clinical Establishments & Healthcare Professionals Exemption)**, licensed clinical establishments, emergency medical services, and allied healthcare providers are expressly exempted from prior Section 9(1) VPC to the extent necessary for protecting the child's life and health.
 2. **Absolute Compliance with Section 9(2) & 9(3) Child Safeguards:**
-   - CHAKADOLA enforces **zero behavioral monitoring, zero profiling, zero ad-tech SDKs, zero third-party analytics pixels (no Google Analytics / Meta Pixel), and zero commercial targeting** across the entire stack—satisfying Section 9(3) unconditionally for all users regardless of age.
+   - CHAKADOLA enforces **zero behavioral monitoring, zero profiling, zero ad-tech SDKs, zero third-party analytics pixels (no Google Analytics / Meta Pixel), and zero commercial targeting** across the entire stack - satisfying Section 9(3) unconditionally for all users regardless of age.
 3. **Post-Stabilization Guardian Linkage:**
    - If the ER intake desk records `patient_age < 18`, CHAKADOLA sets `is_minor_flag = TRUE` on the hospital intake workflow: `Phase-2 ABDM HIE-CM` longitudinal consent requests are routed exclusively to the **verified Parent / Lawful Guardian** (verified via hospital medico-legal guardian attestation + DigiLocker / ABHA Guardian linkage under DPDP Rules 2025), and visual clips involving minor victims receive locked **`RESTRICTED_JUVENILE_SEAL`** ACLs forbidding even internal training/QA review.
 
@@ -141,13 +141,13 @@ Road crashes frequently involve children (`<18 years` — school-bus collisions,
 
 Displayed cleanly in `apps/rakshak-pwa` (non-blocking footer sheet during emergencies; explicit opt-in card during `Rakshak` registration and Phase-2 Hospital Stabilization):
 
-### English Notice (`DPDP Act, 2023 — Section 5 & Section 7(f)`)
+### English Notice (`DPDP Act, 2023 - Section 5 & Section 7(f)`)
 > **CHAKADOLA (`ଚକାଡୋଳା`) Emergency Privacy & Good Samaritan Protection Notice**
 > 1. **Zero Bystander Tracking (`Section 134A MV Act`):** If you are reporting a crash or helping a victim, CHAKADOLA collects **NO name, NO phone number, and NO home address**. Your ₹25,000 *Rah-Veer* Proof-of-Assistance uses an anonymous cryptographic key generated on your phone (`SHA-256` hash only). Police *eDAR* cannot identify or summon you.
 > 2. **What We Process in an Emergency (`DPDP Section 7(f)`):** Solely to dispatch `108` ambulances, guide trauma first-aid, unlock ₹1.5 Lakh *PM-RAHAT* cashless care, and investigate hit-and-run vehicles, we process crash GPS location, face-blurred scene kinematics, hit-and-run vehicle plate numbers, and anonymous clinical triage answers. Uninvolved faces and plates are blurred in memory, and raw voice audio is never stored.
 > 3. **Post-Stabilization Consent & Your Rights (`Sections 6, 11–14`):** Once stabilized at the hospital, any further health-record sharing requires your explicit *ABDM* consent. You (or your nominee) may request data access, correction, erasure of non-statutory data, or file a grievance at **`dpo@chakadola.in`** (resolved within 7 days), and escalate unresolved complaints to the **Data Protection Board of India**.
 
-### Odia Notice (`ଓଡ଼ିଆ ଗୋପନୀୟତା ଏବଂ ରାହ-ବୀର ସୁରକ୍ଷା ସୂଚନା — DPDP ଆଇନ ୨୦୨୩`)
+### Odia Notice (`ଓଡ଼ିଆ ଗୋପନୀୟତା ଏବଂ ରାହ-ବୀର ସୁରକ୍ଷା ସୂଚନା - DPDP ଆଇନ ୨୦୨୩`)
 > **ଚକାଡୋଳା (`CHAKADOLA`) ଜରୁରୀକାଳୀନ ଗୋପନୀୟତା ଓ ଉତ୍ତମ ସାହାଯ୍ୟକାରୀ ସୁରକ୍ଷା ସୂଚନା**
 > ୧. **ସାହାଯ୍ୟକାରୀଙ୍କ ସମ୍ପୂର୍ଣ୍ଣ ଗୋପନୀୟତା (`ମୋଟର ଯାନ ଆଇନ ଧାରା ୧୩୪-କ`):** ଦୁର୍ଘଟଣା ସୂଚନା ଦେବା କିମ୍ବା ଆହତଙ୍କୁ ସାହାଯ୍ୟ କରିବା ସମୟରେ ଚକାଡୋଳା ଆପଣଙ୍କର **ନାମ, ଫୋନ୍ ନମ୍ବର କିମ୍ବା ଘର ଠିକଣା ମାଗେ ନାହିଁ**। ₹୨୫,୦୦୦ *‘ରାହ-ବୀର’* ପୁରସ୍କାର ପାଇଁ ଆପଣଙ୍କ ଫୋନ୍‌ରେ ଏକ ଗୋପନୀୟ କ୍ରିପ୍ଟୋଗ୍ରାଫିକ୍ ପ୍ରମାଣ ତିଆରି ହୁଏ; ପୋଲିସ୍ *eDAR* ଆପଣଙ୍କୁ ଚିହ୍ନଟ କିମ୍ବା ଡକାଇ ପାରିବ ନାହିଁ।
 > ୨. **ଜୀବନ ରକ୍ଷା ପାଇଁ ତଥ୍ୟ ବ୍ୟବହାର (`DPDP ଧାରା ୭(ଚ)`):** କେବଳ `108` ଆମ୍ବୁଲାନ୍ସ ପଠାଇବା, ପ୍ରାଥମିକ ଚିକିତ୍ସା ସହାୟତା, ₹୧.୫ ଲକ୍ଷ *PM-RAHAT* କ୍ୟାସଲେସ୍ ଚିକିତ୍ସା ଓ ହିଟ୍-ଆଣ୍ଡ-ରନ୍ ଗାଡ଼ି ଚିହ୍ନଟ ପାଇଁ ଦୁର୍ଘଟଣା ସ୍ଥାନ (GPS), ମୁହଁ-ଝାପ୍ସା କରାଯାଇଥିବା ଭିଡିଓ ଏବଂ ଆଘାତ ତଥ୍ୟ ବ୍ୟବହୃତ ହୁଏ। ଆପଣଙ୍କ କଣ୍ଠସ୍ୱର ରେକର୍ଡିଂ ସଂରକ୍ଷିତ ହୁଏ ନାହିଁ।
@@ -172,7 +172,7 @@ If unauthorized exfiltration or integrity compromise of `E-02`, `E-04`, `E-09`, 
 
 ---
 
-## 9. Data Protection Impact Assessment (`DPIA` — DPDP Section 10 Ready)
+## 9. Data Protection Impact Assessment (`DPIA` - DPDP Section 10 Ready)
 
 Even prior to Significant Data Fiduciary (`SDF`) notification, CHAKADOLA maintains a pre-audited DPIA covering high-stakes clinical and AI processing:
 

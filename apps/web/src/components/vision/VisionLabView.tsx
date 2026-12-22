@@ -47,21 +47,30 @@ export function VisionLabView() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const t = sp.get("tab")?.toLowerCase();
-    if (t === "yolo" || t === "imu" || t === "survival") {
-      selectTab(t);
-    } else if (t === "staging") {
-      selectTab("survival");
-    }
-    const clipParam = sp.get("clip")?.toUpperCase();
-    if (clipParam && VISION_CLIPS.some((c) => c.id === clipParam)) {
-      setInitialClip(clipParam as ClipId);
-    }
-    if (window.location.hash === "#kavach") {
-      const el = document.getElementById("kavach");
-      el?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-    }
+    const syncFromUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const t = sp.get("tab")?.toLowerCase();
+      if (t === "yolo" || t === "imu" || t === "survival") {
+        selectTab(t);
+      } else if (t === "staging") {
+        selectTab("survival");
+      }
+      const clipParam = sp.get("clip")?.toUpperCase();
+      if (clipParam && VISION_CLIPS.some((c) => c.id === clipParam)) {
+        setInitialClip(clipParam as ClipId);
+      }
+      if (window.location.hash === "#kavach") {
+        const el = document.getElementById("kavach");
+        el?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      }
+    };
+    syncFromUrl();
+    window.addEventListener("hashchange", syncFromUrl);
+    window.addEventListener("popstate", syncFromUrl);
+    return () => {
+      window.removeEventListener("hashchange", syncFromUrl);
+      window.removeEventListener("popstate", syncFromUrl);
+    };
   }, [reducedMotion]);
 
   const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {

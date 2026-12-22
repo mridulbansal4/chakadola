@@ -39,3 +39,8 @@ packages/design-tokens/brand/png/*-2400w.png
 .agent/
 .21st/
 design-system/
+.hypothesis/
+research_notes/
+reports/
+video-studio/
+

@@ -16,7 +16,7 @@ INK, MUTED, HAIRLINE, SKY = (0.122, 0.122, 0.122), (0.267, 0.278, 0.275), (0.902
 BLUE, TEAL, RED, AMBER = (0.043, 0.341, 0.816), (0.059, 0.463, 0.431), (0.784, 0.118, 0.118), (0.631, 0.275, 0.027)
 
 
-def card01_sections(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184) -> list[tuple[str, list[tuple[str | None, str]]]]:
+def card01_sections(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 186) -> list[tuple[str, list[tuple[str | None, str]]]]:
     oof, st = ev["overall_vision_oof"], ev["strata"]
     rec_pct, fpr_pct = oof["recall"] * 100, oof["fpr"] * 100
     return [
@@ -63,7 +63,7 @@ def card01_sections(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 
     ]
 
 
-def build_card_01(ev: dict, out_path: Path, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184) -> tuple[int, int]:
+def build_card_01(ev: dict, out_path: Path, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 186) -> tuple[int, int]:
     doc = PdfDocument(A4, title="CHAKADOLA - Card 01 Idea Submission (Unstop #1849206)")
     oof, st = ev["overall_vision_oof"], ev["strata"]
 
@@ -127,16 +127,16 @@ def build_card_01(ev: dict, out_path: Path, n_amb: int = 12, n_rak: int = 30, rt
 
     tot = len(doc.pages)
     for idx, pg in enumerate(doc.pages, start=1):
-        pg.draw_footer("CHAKADOLA  \u00b7  CoERS Rule 01-05 Synced with stratified_eval.json & Odisha AI Policy-2025 (Res. 3227/E&IT)",
+        pg.draw_footer("CHAKADOLA  \u00b7  Live: https://chakadola.duckdns.org/  \u00b7  GitHub: https://github.com/mridulbansal4/chakadola",
                        f"Page {idx} of {tot}", 818.0, rule_color=HAIRLINE, text_color=MUTED, margin_x=36.0)
     return doc.save(out_path), tot
 
 
-def deck_slides(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184) -> list[dict]:
+def deck_slides(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 186) -> list[dict]:
     oof = ev["overall_vision_oof"]
     r_str = f"{oof['recall']*100:.1f}% ({oof['tp']}/{oof['n_crash']})"
     return [
-        {"t": "Slide 01: Novelty First — Four First-in-India Breakthroughs",
+        {"t": "Slide 01: Novelty First - Four First-in-India Breakthroughs",
          "sub": "Connecting CoERS TPL, eDAR, VEERA & NHA PM-RAHAT in Minutes 0-60 with sub-4ms Rust & deterministic clinical AI",
          "k": [("<4 ms (4 us)", "M-08 Survival Solver", "18 NH-16 HFR hospitals", BLUE), ("<90s Tap", "PM-RAHAT eDAR Unlock", "Kills 19.3% 24h cliff", TEAL),
                ("0 Bytes PII", "Ed25519 Rah-Veer QR", "Sec 134A + Rs. 25,000", INK), ("0.0% LLM", "Locked 64-WAV ATLS", "Odia/Tamil/Hindi/Eng", RED)],
@@ -159,10 +159,10 @@ def deck_slides(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184)
          "ct": "Empirical Severity & Post-Crash System Loss Rates",
          "bars": [("Odisha Crash Fatality Severity", 0.507, "50.7 deaths / 100 crashes", RED), ("India National Crash Severity", 0.367, "36.7 deaths / 100 crashes", AMBER),
                   ("PM-RAHAT Cashless Loss Rate", 0.193, "19.3% (4,332 / 22,481)", RED), ("Full Corridor Trauma Readiness", 0.04, "1.9% of highway clinics", BLUE)],
-         "p": "Citations: MoRTH Road Accidents 2024/2025 · Gazette S.O. 2489(E) · Lok Sabha AU3077/AU3230 (31 Jul 2026)"},
-        {"t": "Slide 03: Closed-Loop Rust + ADK + LangGraph Architecture",
+         "p": "Citations: MoRTH Road Accidents 2024/2025 · Gazette S.O. 2489(E) · Lok Sabha AU3077/AU3230 (06 Aug 2026)"},
+        {"t": "Slide 03: The Solution & Working PoC Architecture (Software Track · Rule 03)",
          "sub": "Polyglot hot-path micro-crates (<5 ms) paired with guardrailed clinical/statutory FSMs & PostGIS WORM persistence",
-         "k": [("117,848/s", "AIS-140 oha Load", "p50 0.80ms · p99 1.89ms", BLUE), ("18 / 18", "OpenAPI 3.1 Core", "41 public routes verified", TEAL),
+         "k": [("117,848/s", "AIS-140 oha Load", "p50 0.80ms · p99 1.89ms", BLUE), ("18 / 18", "OpenAPI 3.1 Core", "47 public paths verified", TEAL),
                ("114 us", "BSA Sec 63 PDF 1.4", "In-process Rust signer", INK), ("14 Tables", "PostGIS 3.4 E-01..14", "Immutable Merkle trigger", BLUE)],
          "b": ["chakadola-ingestor (:8081 + TCP :9140): Parses AIS-140 $EPB/$PVT (~3-4 us), 8-field CHK1 2G SMS, 150m/90s spatial-temporal fusion, and <5 ms SSE fan-out.",
                "chakadola-router & crypto (:8082): M-08 survival solver, R*-tree Rakshak lookup, RFC 6962 SHA-256 Merkle proofs, Ed25519 Rah-Veer & BSA Sec 63 PDF.",
@@ -171,24 +171,24 @@ def deck_slides(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184)
          "ct": "Measured End-to-End Hot-Path Latency Budget",
          "bars": [("M-08 Survival Graph Solve", 0.08, "4 us mean (<4 ms SLA)", TEAL), ("BSA Sec 63 PDF 1.4 Render", 0.14, "114 us in-process", BLUE),
                   ("AIS-140 HTTP Ingest p99", 0.38, "1.89 ms @ 100c oha", BLUE), ("Gateway Triage / Route Turn", 0.68, "16-17 ms E2E", INK)],
-         "p": "Gates: 80 Rust + 168 Python + 131 Web/PWA + 18/18 OpenAPI contract + 24/24 WCAG 2.2 AA tests green"},
-        {"t": "Slide 04: M-08 + M-09 Survival Routing & 8-Min CHC Airway Pit-Stop",
+         "p": "Gates: 80 Rust + 164 Python + 113 Web/PWA + 18/18 OpenAPI contract + 24/24 WCAG 2.2 AA tests green"},
+        {"t": "Slide 04: Road Safety Impact - M-08 Survival Routing & 8-Min CHC Airway Pit-Stop",
          "sub": "Dynamic CoERS TPL shift heartbeats + ABDM UHI e-RaktKosh blood locks across 96 km NH-16 (18 HFR hospitals)",
          "k": [("96 km NH-16", "Seeded Odisha Mesh", f"18 HFR · {n_amb} Amb · {n_rak} Rakshak", BLUE), ("8-Min Rule", "Airway CHC Pit-Stop", "Stabilize-and-Roll R-02", RED),
                ("8 us Chaos", "CT-Down Live Reroute", "Atomic 30m bay/blood lock", TEAL), ("+20% P(surv)", "NH-16 Replay Delta", "Clip A 0.50->0.70 / C 0.59->0.79", TEAL)],
          "b": ["M-08 Constrained Solver: Maximizes survival over ETA, live 8h ER TPL heartbeat (CT, Neuro, Vent, OT; 0.75x R-03 staleness penalty) & e-RaktKosh O-Neg units.",
                "Two-Tier 8-Min Airway Pit-Stop (R-02): On obstructed airway / exsanguination far from Level-1 care, inserts an 8-min CHC stabilization stop while holding the ALS van.",
                "M-09 Competing-Risks & M-10 Hawkes Staging: Computes syndrome-specific hazard curves (58m->24m peri-urban curve) and pre-stages 108/VEERA units along blackspots.",
-               "Live Chaos Resilience: Toggling SCB CT Down (API-07) re-solves active ambulances in 8 us with in-RAM 30-min bay + 4-unit O-Neg soft-locks (API-08)."],
+               "Live Chaos Resilience: Toggling CT Down (API-07) re-solves active ambulances in 8 us with atomic 30-min bay + 4-unit O-Neg soft-locks (API-08)."],
          "ct": "Live Judge Replay ETA Compression (API-17, Seeded NH-16)",
          "bars": [("Clip A Day Rear-End (AIIMS)", 0.60, "59.2m vs 98.6m legacy (-39.4m)", TEAL), ("Clip B Tangi 2W Pit-Stop", 0.80, "120.5m vs 150.5m legacy (-30.0m)", BLUE),
                   ("Clip C Night Glare (KIMS)", 0.48, "38.3m vs 79.3m legacy (-41.0m)", TEAL), ("Clip E/F Hard Negatives", 0.03, "0 false dispatches (rejected)", INK)],
          "p": "Note (Rule 02): Survival curves & circuity ETAs are illustrative parametric models pending Phase-1 CoERS fit"},
-        {"t": "Slide 05: CoERS Rule 02 Radical Failure Honesty (47.1% OOF Vision & 0/47 STRIDE)",
-         "sub": "Byte-for-byte sync with data/models/stratified_eval.json & crash_imu_tcn.metrics.json — why multi-sensor quorum wins",
+        {"t": "Slide 05: CoERS Rule 02 Radical Failure Honesty (47.1% OOF Vision & 0/797 Real Neg IMU)",
+         "sub": "Byte-for-byte sync with data/models/stratified_eval.json & crash_imu_tcn.metrics.json - why multi-sensor quorum wins",
          "k": [(r_str, "Vision 5-Fold OOF", "58 real CC BY-NC 4.0 clips", RED), ("12.2% (5/41)", "Vision Overall FPR", "DAY 25% on near-crashes", AMBER),
-               ("0 / 47 (0.0%)", "STRIDE Pothole FPR", "0/797 unique real negs", TEAL), ("22.6 KB INT8", "M-03 1D-TCN ONNX", "2.15 ms · 97.8% synth recall", BLUE)],
-         "b": ["Strict 5-Fold OOF Vision (M-02b DashcamCrashNet): 47.1% recall (8/17; 9/17 = 52.9% subtle crashes missed), p50 1081.8 ms; uncalibrated fixed-CCTV baseline scored 0/17.",
+               ("0 / 797 (0.0%)", "Real Negative FPR", "STRIDE + warstad11", TEAL), ("22.6 KB INT8", "M-03 1D-TCN ONNX", "4.22 ms · 97.8% synth recall", BLUE)],
+         "b": [f"Strict 5-Fold OOF Vision (M-02b DashcamCrashNet): 47.1% recall (8/17; 9/17 = 52.9% subtle crashes missed), ONNX head p50 5.56 ms (4-thread CPU E2E p50 {oof['latency_ms_p50']} ms).",
                "Stratified Breakdown: DAY 50.0% recall / 25.0% FPR (5/20 near-crash FPs); NIGHT_GLARE 33.3% / 0.0%; MONSOON_RAIN 50.0% / 0.0%; DENSE_FOG = N/A (0 open clips).",
                "Real Road-Anomaly Negative Proof: Fused M-03 + physics gate scores 0.0% FPR across 797 unique real negatives (47 STRIDE potholes + 597 normal [incl. 65 >=2g] + 153 warstad11).",
                "Architectural Consequence (R-04/R-05): Single-camera misses & near-crash FPs mandate non-visual AIS-140 / 1D-TCN 2G SMS failover and >=2-sensor fraud quorum."],
@@ -196,7 +196,7 @@ def deck_slides(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184)
          "bars": [("Vision Overall 5-Fold OOF Recall", oof["recall"], f"{r_str} detected", AMBER), ("Vision NIGHT_GLARE OOF Recall", 0.333, "33.3% (1/3) · 0/18 FPR", RED),
                   ("M-03 Synth Crash Recall (IMU)", 0.978, "97.8% (real crash unmeasured)", BLUE), ("STRIDE + warstad11 Fused Specificity", 1.00, "100% (0/797 real neg FPs)", TEAL)],
          "p": "Inspect all 9 missed & 5 false-alarm filenames in data/models/stratified_eval.json or live at /benchmarks"},
-        {"t": "Slide 06: <90s PM-RAHAT S.O. 2489(E) + BSA Sec 63 PDF + Zero-PII Ed25519 Rah-Veer",
+        {"t": "Slide 06: Statutory Feasibility - <90s PM-RAHAT S.O. 2489(E), BSA Sec 63 & Zero-PII Rah-Veer",
          "sub": "Statutory cryptographic bridge closing the 19.3% cashless timeout while shielding Good Samaritans & blocking fraud",
          "k": [("<90s 1-Tap", "SHO eDAR Sign-Off", "vs 24h/48h S.O. 2489(E) cliff", TEAL), ("Rs. 1,50,000", "NHA TMS 2.0 Unlock", "MVAF Insured/Hit&Run buckets", BLUE),
                ("RFC 6962", "SHA-256 Merkle Tree", "Inclusion + consistency proof", INK), ("Rs. 25,000", "Zero-PII Rah-Veer", "SHA256(pk_B) only in eDAR", TEAL)],
@@ -208,58 +208,58 @@ def deck_slides(ev: dict, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184)
          "bars": [("S.O. 2489(E) Clause Accuracy", 1.00, "100% across statutory evals", TEAL), ("Police eDAR Verification Speed", 0.97, "~3m demo vs 19.4h median", BLUE),
                   ("Bystander PII Exposed to Police", 0.02, "0 bytes (only H(pk_B))", TEAL), ("Merkle Tamper Detection", 1.00, "100% proptest + WORM trigger", INK)],
          "p": "Endpoints: POST /api/v1/pm-rahat/preauth · /police-approve · /rah-veer/poa-handshake · GET /merkle-proof"},
-        {"t": "Slide 07: 5.69 MB Offline Rakshak PWA (64 ATLS WAVs) & Rs. 690 Kavach-Tag",
+        {"t": "Slide 07: 5.69 MB Offline Rakshak PWA (64 ATLS WAVs) & Optional Kavach-Tag Spec",
          "sub": "Built for Rs. 8,000 highway Androids, bloody/wet hands (64x64px targets), and zero-4G rural ghat blackouts",
          "k": [("5.69 / 12 MB", "Offline PWA Precache", "Workbox airplane-mode E2E", TEAL), ("64 WAVs", "4-Lang ATLS Bank", "4.89 MB · or/ta/hi/en", BLUE),
-               ("CHK1 160B", "8-Field 2G SMS URI", "Works at -108 dBm GSM", AMBER), ("Rs. 690 BOM", "Kavach-Tag Beacon", "ESP32-C3 + IMU + 2G + LoRa", INK)],
+               ("CHK1 160B", "8-Field 2G SMS URI", "Works at -108 dBm GSM", AMBER), ("Rs. 690 BOM", "Optional Kavach-Tag", "ESP32-C3 + IMU + 2G + LoRa", INK)],
          "b": ["Zero-Install Offline Rakshak PWA (:3001): Runs 22.6 KB WASM 1D-TCN crash gate + 15s 105 dB cancel window + 64px bloody-hand YES/NO/REPEAT pills offline.",
                "Clinical Zero-Hallucination Audio (F-05): First Odia prompt locks c-spine (Do NOT remove helmet or move neck unless fire/smoke); 0 generative LLM speech.",
                "3-Tier Rural Connectivity Cascade (R-07): Degrades gracefully from HTTPS JSON -> sms:112 pipe-delimited CHK1|... 160-byte 2G frame -> BLE/865MHz LoRa relay.",
-               "Open Hardware Specs (F-16, hardware/kavach-tag/): Complete KiCad schematic, CERN-OHL-P-2.0 BOM & firmware for Rs. 690 vehicle tag & Rs. 1,450 dhaba Rakshak-Box."],
+               "Optional Phase-2 Hardware Spec (F-16, hardware/kavach-tag/): KiCad netlist, ASCII circuit, Rs. 690 BOM & host-tested C++17 firmware (Software-Track PoC)."],
          "ct": "Offline Rakshak PWA Asset Budget (5.69 MB of 12.0 MB Cap)",
          "bars": [("64 Locked 4-Lang ATLS WAVs", 0.78, "4.89 MB (Odia/Tamil/Hindi/Eng)", BLUE), ("App Shell + Workbox + ONNX WASM", 0.16, "0.78 MB UI + runtime", TEAL),
                   ("M-03 INT8 1D-TCN Crash Model", 0.04, "22.6 KB (22,604 bytes)", INK), ("Remaining Headroom Under 12 MB", 0.53, "6.31 MB free margin", TEAL)],
          "p": "Verified by Playwright offline Service-Worker E2E (pnpm --filter @chakadola/rakshak-pwa test:e2e)"},
-        {"t": "Slide 08: CoERS TPL, eDAR, VEERA, Sanjaya & RATH Amplification",
-         "sub": "Zero duplication of IIT Madras CoERS platforms — CHAKADOLA is the real-time Minute 0-60 operational bridge",
-         "k": [("CoERS TPL", "Live 8h Shift Pulse", "API-07 -> M-08 routing", BLUE), ("CoERS eDAR", "<90s Merkle Dossier", "API-10/11 -> TMS 2.0", TEAL),
-               ("CoERS VEERA", "Auto Co-Dispatch", "Entrapment / fire interlock", RED), ("Sanjaya+RATH", "MOI GeoJSON Sink", "API-16 blackspot delta", INK)],
-         "b": ["Operationalizing CoERS TPL (tpl.coers.in): Turns static hospital assessments into live 1-tap 8-hour ER shift heartbeats (All Green / CT Down / ICU Full).",
-               "Accelerating CoERS eDAR -> NHA TMS 2.0: Feeds pre-verified multi-sensor crash dossiers so Police SHOs mint eDAR Victim IDs before PM-RAHAT's 24h cutoff.",
-               "Triggering CoERS VEERA & ATCS Green Wave: Co-dispatches OD-VEERA extrication vans on cabin entrapment/fire and requests 300m PLC-interlocked signal priority.",
-               "Feeding Sanjaya & Odisha RATH (API-16): Exports post-incident MOI-vs-survival GeoJSON (<=5 km NH-16 corridor filter) to pinpoint lethal barrier/culvert defects."],
-         "ct": "Sovereign Rail & CoERS Wire-Protocol Coverage",
-         "bars": [("CoERS TPL + ABDM HFR + UHI Blood", 1.00, "API-05 / 07 / 08 / 09 live", TEAL), ("CoERS eDAR <-> NHA PM-RAHAT", 1.00, "API-10 / 11 + BSA Sec 63", BLUE),
-                  ("CoERS VEERA + ATCS Preemption", 1.00, "API-05 / 15 PLC-safe lease", RED), ("Sanjaya & Odisha RATH GeoJSON", 1.00, "API-16 standards-compliant", INK)],
-         "p": "Press Cmd+J in console or GET /api/v1/export/sanjaya-geojson to inspect live CoERS wire payloads"},
-        {"t": "Slide 09: Rs. 18k/km/yr B2G + 15x-25x Motor TP Insurer Actuarial Economics",
-         "sub": "Zero highway pole capex, Rs. 0.78 marginal (Rs. 1.82 all-in) cost/crash & massive MACT liability savings",
-         "k": [("Rs. 18k/km/yr", "B2G Corridor SaaS", "<1% statewide 108 opex", TEAL), ("Rs. 0.78 / 1.82", "Marginal / All-In", "Compute+SMS / +WORM+DPI", BLUE),
-               ("Rs. 96,257 Cr", "Pending MACT Backlog", "10.73L claims (GI Council)", RED), ("15x - 25x", "Insurer Actuarial ROI", "Rs. 10L-25L saved / TBI life", TEAL)],
-         "b": ["Zero-Capex Corridor SaaS (B2G): Rs. 18,000/km/yr covers an entire 96-120 km killer NH-16 stretch for Rs. 17.3L-21.6L/yr with Rs. 0 cost to citizens or hospitals.",
-               "Sub-Rupee Marginal Economics: Scale-to-zero GCP asia-south1 Mumbai + Rust micro-crates cost Rs. 0.78 marginal compute/SMS (Rs. 1.82 all-in WORM/DPI) per crash.",
-               "B2B Motor TP Insurer Co-Funding: GI Council pays Rs. 32,422 Cr/yr; converting 1 fatal TBI (Pranay Sethi -1/3 MACT award) to survival saves Rs. 10L-25L.",
-               "NAFU Anti-Fraud API: Cryptographic BSA Sec 63 + multi-sensor Merkle verification deters staged PM-RAHAT & MACT claims at Rs. 150 per insurer verification."],
-         "ct": "Unit Economics & Per-Corridor Return Profile",
-         "bars": [("B2G SaaS Gross Margin", 0.842, "84.2% software gross margin", TEAL), ("Statewide 108 Opex Share", 0.05, "<1.0% of Odisha 108 opex", BLUE),
+        {"t": "Slide 08: Cost, Unit Economics & National Scalability Across CoERS DDHI 100 Districts",
+         "sub": "Rs. 0.78/crash · Rs. 18k/km/yr SaaS · 15x-25x MACT ROI · Zero-duplication CoERS TPL/eDAR/VEERA/Sanjaya/RATH scale",
+         "k": [("Rs. 18k/km/yr", "B2G Corridor SaaS", "<1.2% statewide 108 opex", TEAL), ("Rs. 0.78 / 1.82", "Marginal / All-In", "Compute+SMS / +WORM+DPI", BLUE),
+               ("15x - 25x", "Insurer Actuarial ROI", "vs Rs. 96,257 Cr MACT backlog", RED), ("100+ DDHI", "Multi-State Scale", "36 States/UTs uniform DPI", TEAL)],
+         "b": ["Zero-Capex Corridor SaaS (B2G): Rs. 18,000/km/yr covers a 96-120 km NH-16 stretch for Rs. 17.3L-21.6L/yr (84.2% gross margin; Rs. 0 to citizens/hospitals).",
+               "3-Year Trajectory (FINANCIALS.md): Y1 Rs. 6.08 Cr (+Rs. 1.02 Cr EBITDA) -> Y2 Rs. 23.73 Cr (+Rs. 9.00 Cr) -> Y3 Rs. 58.07 Cr (+Rs. 27.10 Cr across 24,000 km).",
+               "CoERS Amplification (Zero Duplication): Operationalizes TPL (API-07), feeds eDAR->TMS 2.0 (API-10/11), triggers VEERA (F-12) & exports Sanjaya/RATH GeoJSON (API-16).",
+               "Multi-State Scalability: Scales beyond NH-16 across CoERS DDHI 100+ high-burden districts via GeM GFR 170(i)/173 using national ABDM HFR, eDAR & AIS-140 rails."],
+         "ct": "Unit Economics & Multi-State Return Profile",
+         "bars": [("B2G SaaS Gross Margin", 0.842, "84.2% software gross margin", TEAL), ("Statewide 108 Opex Share", 0.05, "<1.2% of Odisha 108 opex", BLUE),
                   ("Secondary Transfer Saving", 0.75, "Rs. 1,800-2,500 / avoided hop", INK), ("Single Saved TBI vs Annual SaaS", 0.95, "1 life saved = ~100 km/yr paid", TEAL)],
          "p": "Full 3-year P&L, Pranay Sethi MACT & Odisha DFPR math in docs/07-business/{FINANCIALS,PROCUREMENT}.md"},
-        {"t": "Slide 10: 90-Day Odisha NH-16 Pilot & Odisha AI Policy-2025 Day-1 Sanction",
-         "sub": "Immediate post-finale rollout: Balugaon -> Tangi -> Khordha -> AIIMS BBSR -> SCB Cuttack with CoERS audit",
-         "k": [("Res. 3227/E&IT", "Odisha AI Policy-2025", "Guidelines 30.03.2026", BLUE), ("Rs. 8.40L PoC", "Rs. 9.91L incl. GST", "Within Rs. 10L PoC ceiling", TEAL),
-               ("Rs. 50 Lakh", "Post-Pilot Scale", "Upon 90d CoERS audit", TEAL), ("100% IP Kept", "Startup IP Retained", "Royalty-free Govt pilot right", INK)],
-         "b": ["Days 1-30 (Shadow + IEC Gate): Tap STA AIS-140 VLTD + 18 HFR TPL shadow pulse + NHAI 1033 MoU + AIIMS/SCB IEC & CC-BY-4.0 CCTV weight retraining.",
-               "Days 31-60 (Rakshak & Routing Live): Activate 500 STA Rakshaks on offline Odia PWA + live 108 cab tablet routing & 8-min CHC Tangi airway pit-stop protocol.",
-               "Days 61-90 (Statutory PM-RAHAT & CoERS Audit): Enable 8 NH-16 Police Stations for 1-tap eDAR/PM-RAHAT pre-auth; measure crash-to-CT & <1% timeout rate.",
-               "Post-Pilot Ownership (Rule 04): Jointly operated by Odisha Health/NHM (108), STA (AIS-140/Rakshak) & Odisha Police (eDAR), scaling to CoERS DDHI 100 districts."],
-         "ct": "Phased NH-16 Rollout & Odisha AI Policy-2025 Milestones",
+        {"t": "Slide 09: Roadmap, Day-1 Odisha AI Policy-2025 Pilot & Support Needed",
+         "sub": "Immediate 90-day NH-16 pilot (Balugaon -> Tangi -> Khordha -> AIIMS BBSR -> SCB Cuttack) + named operators",
+         "k": [("Res. 3227/E&IT", "Odisha AI Policy-2025", "Guidelines 30.03.2026", BLUE), ("Rs. 8.40L PoC", "Rs. 9.91L incl. GST", "Within Rs. 10L Clause 8.3 cap", TEAL),
+               ("Rs. 50 Lakh", "Post-Pilot Scale", "Upon 90d CoERS audit", TEAL), ("100% IP Kept", "Vendor IP Retained", "Clause 7.3.4 guarantee", INK)],
+         "b": ["Days 1-30 (Shadow + IEC): Read-only STA AIS-140 VLTD tap + 18 NH-16 HFR hospitals on 1-tap CoERS TPL pulse + AIIMS/SCB IEC & CTRI filing.",
+               "Days 31-60 (Field Live): Onboard 500 STA Rakshaks via WhatsApp PWA link + 108 cab tablets + 8-min CHC Tangi airway pit-stop protocol.",
+               "Days 61-90 (Statutory Live & Audit): Enable 8 NH-16 Police SHOs on 1-tap eDAR/PM-RAHAT; IITM CoERS TRISS/DiD audit -> Rs. 50L scale & DDHI 100 rollout.",
+               "Support Needed: OCAC/DHS Rs. 8.40L PoC sanction, AIIMS/SCB IEC sign-off, read-only STA VLTD socket, NHAI CCTV feed & OMC CSR Jetson edge units."],
+         "ct": "Phased NH-16 Rollout & Post-Pilot Operator Readiness",
          "bars": [("Phase 1 (Days 1-30 Shadow)", 0.33, "STA AIS-140 + 18 TPL + IEC", BLUE), ("Phase 2 (Days 31-60 Field)", 0.67, "500 Rakshaks + 108 cab PWA", TEAL),
-                  ("Phase 3 (Days 61-90 Statutory)", 1.00, "8 SHOs live + CoERS audit", TEAL), ("National Scale (Year 2)", 1.00, "CoERS DDHI 100 Districts", INK)],
-         "p": "Jay Jagannath · Unblinking command for every soul on Bharat's highways · Run locally: just demo"},
+                  ("Phase 3 (Days 61-90 Statutory)", 1.00, "8 SHOs live + CoERS audit", TEAL), ("Post-Pilot Operators (Rule 04)", 1.00, "NHM 108 + STA + Police + CoERS", INK)],
+         "p": "Named operators: Odisha H&FW/NHM (108), Odisha STA (Rakshak/VLTD), Odisha Police (eDAR) & IITM CoERS"},
+        {"t": "Slide 10: Team Chanakya (PICT Pune) - Skills, Ownership & Rs. 20.6L+ Across 6 National Wins",
+         "sub": "3-Founder full-stack systems, clinical AI, edge TinyML & Indian GovTech DPI team proven at state & ICU scale",
+         "k": [("Rs. 15.0 Lakh", "Pune Agri '26 (Govt MH)", "2,000+ teams · CM felicitated", TEAL), ("Rs. 2.50 Lakh", "IIT Bombay KCDH '26", "4,700+ entries · ICU bedside", BLUE),
+               ("Rs. 2.50 Lakh", "vivo x iQOO '26 Edge", "60,000+ entries · Android tuning", AMBER), ("YC + VOIS CSR", "YC x Bolna + VOIS + TF", "Voice AI Gold + 2x 1st Place", INK)],
+         "b": ["Mridul Bansal (Principal Systems & Cloud): Rust micro-crates (ingestor, router, crypto), PostGIS WORM schema, Ed25519/RFC 6962 Merkle, 114 us BSA-63 PDF & GCP.",
+               "Srujan Satav (Edge Vision, IMU TinyML, UI/PWA & HW): YOLO11n + M-02b 5-fold OOF, 22.6 KB INT8 1D-TCN, Next.js 15.5 Console, 5.69 MB PWA & Kavach-Tag spec.",
+               "Harshad Dhavane (Agentic AI, Indic Voice & Indian DPI): Google ADK + LangGraph ATLS/PM-RAHAT FSMs, 4-lang (or/ta/hi/en) voice & S.O. 2489(E)/DPDP compliance.",
+               "Why Ready Day 1: State-scale GovTech (Pune Agri Rs. 15L), ICU clinical safety (IITB Rs. 2.5L), Voice AI (YC Gold), mobile edge (iQOO Rs. 2.5L) & VOIS CSR Winner."],
+         "ct": "Verified Track Record Mapping Directly to CHAKADOLA Pillars",
+         "bars": [("GovTech State Scale (Pune Agri)", 1.00, "Rs. 15L Runner-up (2,000+ teams)", TEAL), ("Clinical ICU Rigor (IIT Bombay)", 0.94, "Rs. 2.5L Runner-up (4,700+ reg)", BLUE),
+                  ("Budget Android Edge (vivo x iQOO)", 0.96, "Rs. 2.5L Nat'l + City (60k+ reg)", AMBER), ("Indic Voice & CSR (YC + VOIS + TF)", 0.98, "YC Gold + VOIS CSR + TF 1st", INK)],
+         "p": "LinkedIn: in/mridulbansal4 · in/satavsrujan · in/harshad-dhavane-b60154310 | Live: chakadola.duckdns.org"},
     ]
 
 
-def build_card_04(ev: dict, out_path: Path, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 184) -> tuple[int, int]:
+def build_card_04(ev: dict, out_path: Path, n_amb: int = 12, n_rak: int = 30, rt_cases: int = 186) -> tuple[int, int]:
     doc = PdfDocument(SLIDE_16_9, title="CHAKADOLA - Card 04 Pitch Deck (10 Slides, Unstop #1849206)")
     slides = deck_slides(ev, n_amb=n_amb, n_rak=n_rak, rt_cases=rt_cases)
     for idx, s in enumerate(slides, start=1):
@@ -299,7 +299,7 @@ def build_card_04(ev: dict, out_path: Path, n_amb: int = 12, n_rak: int = 30, rt
         p.rect(50, 450, 82, 18, fill=SKY)
         p.text(58, 462, "VERIFY PROOF", size=7.5, font="F2", color=(0.0, 0.0, 0.0))
         p.text(142, 462.5, s["p"], size=8.2, font="F3", color=WHITE)
-        p.draw_footer("CHAKADOLA  \u00b7  Unblinking Command for India's Golden Hour  \u00b7  CoERS Card 04 Executive Pitch Deck",
+        p.draw_footer("CHAKADOLA  \u00b7  Live: https://chakadola.duckdns.org/  \u00b7  GitHub: https://github.com/mridulbansal4/chakadola  \u00b7  CoERS Card 04",
                       f"Slide {idx:02d} of 10", 516.0, rule_color=HAIRLINE, text_color=MUTED, margin_x=40.0)
     return doc.save(out_path), len(doc.pages)
 
@@ -312,7 +312,7 @@ def main() -> None:
     rt = json.loads(rt_p.read_text(encoding="utf-8")) if rt_p.is_file() else {}
     n_amb = len(seed.get("ambulances") or []) or 12
     n_rak = len(seed.get("rakshaks") or []) or 30
-    rt_cases = int((rt.get("gate") or {}).get("total_cases") or 184)
+    rt_cases = int((rt.get("gate") or {}).get("total_cases") or 186)
     out_dir = ROOT / "dist-submission"
     b1, p1 = build_card_01(ev, out_dir / "CARD_01_IDEA_SUBMISSION.pdf", n_amb=n_amb, n_rak=n_rak, rt_cases=rt_cases)
     b4, p4 = build_card_04(ev, out_dir / "CARD_04_PITCH_DECK_10_SLIDES.pdf", n_amb=n_amb, n_rak=n_rak, rt_cases=rt_cases)

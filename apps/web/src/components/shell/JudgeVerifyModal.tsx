@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { apiGet, apiPost, asArray, describeError } from "@/lib/api";
-import { API_BASE, PWA_URL } from "@/lib/config";
+import { apiUrl, pwaUrl, SUBMISSION_LINKS } from "@/lib/config";
 import { shortHash } from "@/lib/format";
 import { trapModalTabKey } from "./focus-trap";
 
@@ -47,6 +47,13 @@ const INITIAL_PROBE: ProbeSnapshot = {
   casesVerified: 0,
   evalRecallPct: null,
 };
+
+function readActiveTheme(): "day-civic" | "night-command" {
+  if (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "night-command") {
+    return "night-command";
+  }
+  return "day-civic";
+}
 
 export interface JudgeVerifyModalProps {
   open: boolean;
@@ -232,6 +239,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
   };
 
   const gateTone = (ready: boolean): BadgeTone => (!probe.checked ? "neutral" : ready ? "ready" : "urgent");
+  const activeTheme = readActiveTheme();
 
   return (
     <AnimatePresence>
@@ -258,7 +266,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
             aria-labelledby="judge-verify-title"
             tabIndex={-1}
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
-            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 6 }}
             transition={reducedMotion ? { duration: 0.1 } : { type: "spring", bounce: 0, duration: 0.32 }}
             className="bezel-card relative z-10 flex max-h-[88dvh] w-full max-w-4xl flex-col overflow-clip rounded-panel shadow-[var(--shadow-omnibox)] outline-none"
@@ -268,9 +276,9 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                 <div className="flex flex-wrap items-center gap-2">
                   <ClipboardCheck size={18} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                   <h2 id="judge-verify-title" className="text-[18px] leading-6 font-[540] tracking-[-0.01em] text-ink">
-                    CoERS 100-point jury quick-verify checklist
+                    Official CoERS 100% marking criteria &amp; Cards 01–04 verifier
                   </h2>
-                  <Badge tone="sealed">100 / 100 pts</Badge>
+                  <Badge tone="sealed">100% rubric</Badge>
                   <Badge tone={gateTone(probe.gatewayOk)}>
                     {!probe.checked
                       ? "Probing stack"
@@ -280,8 +288,8 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   </Badge>
                 </div>
                 <p className="mt-1 text-[13.5px] leading-relaxed text-ink-muted">
-                  All 8 evaluation criteria (25 + 20 + 10 + 10 + 10 + 10 + 10 + 5 = 100 pts) mapped to live endpoints,
-                  Rule 02 OOF honesty, and Rule 04 Odisha AI Policy-2025 (Res. 3227/E&amp;IT)
+                  All 8 official CoERS marking criteria (25% + 20% + 10% + 10% + 10% + 10% + 10% + 5% = 100%) &amp;
+                  submission cards verified live
                 </p>
               </div>
 
@@ -319,13 +327,78 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
               </div>
             </div>
 
+            {/* Official Cards 01-04 1-Click Submission Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle px-6 py-2.5">
+              <span className="font-mono text-xs text-ink-muted">Official Unstop #1849206 Cards 01–04:</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <a href={SUBMISSION_LINKS.card01IdeaCanva} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                  <span>Card 01 · Idea dossier</span>
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                </a>
+                <a href={SUBMISSION_LINKS.card02GithubRepo} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                  <span>Card 02 · PoC GitHub</span>
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                </a>
+                <a href={SUBMISSION_LINKS.card03DemoVideoDrive} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                  <span>Card 03 · 2-min demo video</span>
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                </a>
+                <a href={SUBMISSION_LINKS.card04PitchDeckCanva} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                  <span>Card 04 · 10-slide pitch deck</span>
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                </a>
+              </div>
+            </div>
+
             <ol className="divide-y divide-border-subtle overflow-y-auto overscroll-contain">
+              {/* 1. Road safety impact - 25% */}
               <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">01 · 25 pts</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">01 · 25%</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      Technical robustness &amp; reproducible Rust + ONNX PoC (Rule 03)
+                      Road safety impact - up to 41m double-transfer cut &amp; 19.3% → &lt;1% PM-RAHAT timeout
+                    </span>
+                    <span className="font-mono tabular text-xs text-ink-muted">{probe.incidentsTotal} logged</span>
+                  </div>
+                  {replayNote ? <p className="mt-1 font-mono tabular text-xs text-ink-2">{replayNote}</p> : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleRunScenario()}
+                    disabled={replayBusy}
+                    aria-busy={replayBusy || undefined}
+                    className="press inline-grid min-h-[44px] place-items-center rounded-pill bg-sky px-3 text-xs font-medium text-on-sky hover:brightness-[0.97] disabled:opacity-50 sm:min-h-[36px]"
+                  >
+                    <span
+                      className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "invisible" : ""}`}
+                      aria-hidden={replayBusy ? "true" : undefined}
+                    >
+                      <Play size={16} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Run Tangi 2W P1 replay</span>
+                    </span>
+                    <span
+                      className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "" : "invisible"}`}
+                      aria-hidden={replayBusy ? undefined : "true"}
+                    >
+                      <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={replayBusy ? "spin" : ""} />
+                      <span>Run Tangi 2W P1 replay</span>
+                    </span>
+                  </button>
+                  <button type="button" onClick={() => jump("/simulator")} className={PILL_BTN}>
+                    Open /simulator
+                  </button>
+                </div>
+              </li>
+
+              {/* 2. Proof of concept (software) - 20% */}
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono tabular text-xs text-ink-muted">02 · 20%</span>
+                    <span className="text-[14px] font-[500] text-ink">
+                      Proof of concept (Software Track · Rule 03) - reproducible Rust + ONNX + offline PWA
                     </span>
                     {aisFastOk ? (
                       <Badge tone="ready">Verified &lt;1.9 ms p99</Badge>
@@ -369,12 +442,13 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                 </div>
               </li>
 
+              {/* 3. Novelty and innovation - 10% */}
               <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">02 · 20 pts</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">03 · 10%</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      Novelty — 8-min airway pit-stop, CoERS TPL + e-RaktKosh &amp; 0% LLM ATLS
+                      Novelty - 8-min CHC airway pit-stop, CoERS TPL + e-RaktKosh, Zero-PII QR &amp; 0% LLM ATLS
                     </span>
                     <span className="font-mono tabular text-xs text-ink-muted">R-01 · R-02 · API-09</span>
                   </div>
@@ -383,146 +457,24 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   <button type="button" onClick={() => jump("/er")} className={PILL_BTN}>
                     Open /er
                   </button>
-                  <button type="button" onClick={() => jump("/")} className={PILL_BTN}>
-                    3D &amp; architecture (/)
-                  </button>
-                </div>
-              </li>
-
-              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">03 · 10 pts</span>
-                    <span className="text-[14px] font-[500] text-ink">
-                      Golden-hour survival impact (Clip B 150.5m → 120.5m · M-09 58m → 24m)
-                    </span>
-                    <span className="font-mono tabular text-xs text-ink-muted">{probe.incidentsTotal} logged</span>
-                  </div>
-                  {replayNote ? <p className="mt-1 font-mono tabular text-xs text-ink-2">{replayNote}</p> : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleRunScenario()}
-                    disabled={replayBusy}
-                    aria-busy={replayBusy || undefined}
-                    className="press inline-grid min-h-[44px] place-items-center rounded-pill bg-sky px-3 text-xs font-medium text-on-sky hover:brightness-[0.97] disabled:opacity-50 sm:min-h-[36px]"
-                  >
-                    <span
-                      className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "invisible" : ""}`}
-                      aria-hidden={replayBusy ? "true" : undefined}
-                    >
-                      <Play size={16} strokeWidth={1.5} aria-hidden="true" />
-                      <span>Run Tangi 2W P1 replay</span>
-                    </span>
-                    <span
-                      className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${replayBusy ? "" : "invisible"}`}
-                      aria-hidden={replayBusy ? undefined : "true"}
-                    >
-                      <Loader2 size={16} strokeWidth={1.5} aria-hidden="true" className={replayBusy ? "spin" : ""} />
-                      <span>Run Tangi 2W P1 replay</span>
-                    </span>
-                  </button>
-                  <button type="button" onClick={() => jump("/simulator")} className={PILL_BTN}>
-                    Open /simulator
-                  </button>
-                </div>
-              </li>
-
-              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">04 · 10 pts</span>
-                    <span className="text-[14px] font-[500] text-ink">
-                      Empirical evidence &amp; CoERS Rule 02 radical failure honesty
-                    </span>
-                    <span className="font-mono tabular text-xs text-ink-muted">
-                      {probe.evalRecallPct ?? "47.1% (8/17) 5-fold OOF · 0/797 real negs"}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => jump("/benchmarks")} className={PILL_BTN}>
-                    Open /benchmarks
-                  </button>
-                  <a href={`${API_BASE}/docs`} target="_blank" rel="noreferrer" className={EXT_LINK}>
-                    <span>OpenAPI :8080/docs</span>
-                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
-                  </a>
-                </div>
-              </li>
-
-              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">05 · 10 pts</span>
-                    <span className="text-[14px] font-[500] text-ink">
-                      Rule 04 Odisha AI Policy-2025 (Res. 3227/E&amp;IT · ₹8.40L PoC) &amp; &lt;12 MB PWA
-                    </span>
-                    <span className="font-mono tabular text-xs text-ink-muted">₹690 Kavach-Tag · F-16</span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => jump("/#odisha-dpi")} className={PILL_BTN}>
-                    Odisha AI Policy-2025
-                  </button>
                   <button type="button" onClick={() => jump("/bystander")} className={PILL_BTN}>
                     Open /bystander
                   </button>
-                  <a href={PWA_URL} target="_blank" rel="noreferrer" className={EXT_LINK}>
-                    <span>PWA :3001</span>
-                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
-                  </a>
                 </div>
               </li>
 
+              {/* 4. Solution and technical soundness - 10% */}
               <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">06 · 10 pts</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">04 · 10%</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      CoERS (TPL · eDAR · VEERA · Sanjaya · RATH) &amp; PM-RAHAT S.O. 2489(E)
-                    </span>
-                    {probe.casesTotal > 0 ? (
-                      <Badge tone={probe.casesPending > 0 ? "urgent" : "sealed"}>
-                        {probe.casesPending} pending · {probe.casesVerified} sealed
-                      </Badge>
-                    ) : (
-                      <span className="font-mono tabular text-xs text-ink-muted">0 cases</span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => jump("/sho")} className={PILL_BTN}>
-                    Open /sho
-                  </button>
-                  <a
-                    href={`${API_BASE}/api/v1/export/sanjaya-geojson?corridor=NH-16&days=30`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={EXT_LINK}
-                  >
-                    <span>Sanjaya/RATH GeoJSON</span>
-                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
-                  </a>
-                </div>
-              </li>
-
-              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">07 · 10 pts</span>
-                    <span className="text-[14px] font-[500] text-ink">
-                      Actuarial unit economics (₹0.78 marginal / ₹1.82 all-in · 15×–25× ROI) &amp; Merkle
+                      Technical soundness - 18/18 OpenAPI (47 paths), 186/186 red-team &amp; RFC 6962 Merkle
                     </span>
                     {probe.latestMerkleRoot ? (
                       <Badge tone="sealed">Root {shortHash(probe.latestMerkleRoot, 8)}</Badge>
-                    ) : probe.latestIncidentId ? (
-                      <span className="font-mono tabular text-xs text-ink-muted">
-                        Incident {shortHash(probe.latestIncidentId, 8)}
-                      </span>
                     ) : (
-                      <span className="font-mono tabular text-xs text-ink-muted">Ed25519 ready</span>
+                      <span className="font-mono tabular text-xs text-ink-muted">114 µs BSA-63 PDF</span>
                     )}
                   </div>
                 </div>
@@ -542,7 +494,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                   </button>
                   {probe.latestIncidentId ? (
                     <a
-                      href={`${API_BASE}/api/v1/incidents/${encodeURIComponent(probe.latestIncidentId)}/bsa63.pdf`}
+                      href={apiUrl(`/api/v1/incidents/${encodeURIComponent(probe.latestIncidentId)}/bsa63.pdf`)}
                       target="_blank"
                       rel="noreferrer"
                       className={EXT_LINK}
@@ -551,25 +503,115 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
                       <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
                     </a>
                   ) : null}
+                  <a href={apiUrl("/docs")} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                    <span>OpenAPI /docs</span>
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  </a>
                 </div>
               </li>
 
+              {/* 5. Problem understanding and evidence - 10% */}
               <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono tabular text-xs text-ink-muted">08 · 5 pts</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">05 · 10%</span>
                     <span className="text-[14px] font-[500] text-ink">
-                      Statutory compliance (DPDP Sec 7(f) · BSA Sec 63 · Zero-PII Rah-Veer)
+                      Problem &amp; evidence - MoRTH 2025 (50.7 Odisha) + CoERS Rule 02 failure honesty
                     </span>
-                    <span className="font-mono tabular text-xs text-ink-muted">SHA-256(pk_B) · 0 PII bytes</span>
+                    <span className="font-mono tabular text-xs text-ink-muted">
+                      {probe.evalRecallPct ?? "47.1% (8/17) 5-fold OOF · 0/797 real negs"}
+                    </span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => jump("/vision#kavach")} className={PILL_BTN}>
-                    Kavach-Tag (F-16)
+                  <button type="button" onClick={() => jump("/benchmarks")} className={PILL_BTN}>
+                    Open /benchmarks
                   </button>
-                  <button type="button" onClick={() => jump("/")} className={PILL_BTN}>
-                    Overview (/)
+                  <a href={apiUrl("/api/v1/eval/stratified")} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                    <span>OOF JSON</span>
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  </a>
+                </div>
+              </li>
+
+              {/* 6. Feasibility and pilot readiness - 10% */}
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono tabular text-xs text-ink-muted">06 · 10%</span>
+                    <span className="text-[14px] font-[500] text-ink">
+                      Feasibility &amp; pilot - Odisha AI Policy-2025 (₹8.40L PoC), SHO eDAR &amp; 5.69 MB PWA
+                    </span>
+                    {probe.casesTotal > 0 ? (
+                      <Badge tone={probe.casesPending > 0 ? "urgent" : "sealed"}>
+                        {probe.casesPending} pending · {probe.casesVerified} sealed
+                      </Badge>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => jump("/sho")} className={PILL_BTN}>
+                    Open /sho
+                  </button>
+                  <button type="button" onClick={() => jump("/#odisha-dpi")} className={PILL_BTN}>
+                    Odisha AI Policy-2025
+                  </button>
+                  <a
+                    href={pwaUrl({ fast: true, lang: "or", theme: activeTheme })}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={EXT_LINK}
+                  >
+                    <span>Rakshak PWA</span>
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  </a>
+                </div>
+              </li>
+
+              {/* 7. Demo video - 10% */}
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono tabular text-xs text-ink-muted">07 · 10%</span>
+                    <span className="text-[14px] font-[500] text-ink">
+                      Demo video &amp; pitch - ≤2 min live working product capture (20s–70s–30s) &amp; 10-slide deck
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a href={SUBMISSION_LINKS.card03DemoVideoDrive} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                    <span>Watch demo video</span>
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  </a>
+                  <a href={SUBMISSION_LINKS.card04PitchDeckCanva} target="_blank" rel="noreferrer" className={EXT_LINK}>
+                    <span>Pitch deck</span>
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  </a>
+                </div>
+              </li>
+
+              {/* 8. Scalability and cost - 5% */}
+              <li className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-subtle">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono tabular text-xs text-ink-muted">08 · 5%</span>
+                    <span className="text-[14px] font-[500] text-ink">
+                      Scalability &amp; cost - ₹0.78/crash, ₹18k/km/yr, 15×–25× MACT ROI &amp; CoERS DDHI 100+ districts
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={apiUrl("/api/v1/export/sanjaya-geojson?corridor=NH-16&days=30")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={EXT_LINK}
+                  >
+                    <span>Sanjaya/RATH GeoJSON</span>
+                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+                  </a>
+                  <button type="button" onClick={() => jump("/vision#kavach")} className={PILL_BTN}>
+                    Kavach-Tag (₹690)
                   </button>
                 </div>
               </li>
@@ -578,7 +620,7 @@ export function JudgeVerifyModal({ open, onClose, triggerRef }: JudgeVerifyModal
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-6 py-3 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" className="text-p3" />
-                Clinical R-01 lock: zero free-form LLM first-aid generation · DPDP Sec 7(f) RAM redaction
+                Clinical R-01 lock: 186/186 red-team pass (0% free-form LLM advice) · DPDP Sec 7(f) RAM redaction
               </span>
               <span className="font-mono tabular">Shortcuts: ⌘J verify · ⌘K omnibox</span>
             </div>

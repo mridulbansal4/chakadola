@@ -3,10 +3,11 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export const THEME_KEY = "chakadola.theme";
+export const PWA_THEME_KEY = "chakadola:theme";
 export type Theme = "day-civic" | "night-command";
 
 /** Inline pre-paint script: applies the persisted theme before hydration (no flash). */
-export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="night-command"){document.documentElement.setAttribute("data-theme","night-command")}}catch(e){}`;
+export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}")||localStorage.getItem("${PWA_THEME_KEY}");if(t==="night-command"){document.documentElement.setAttribute("data-theme","night-command")}}catch(e){}`;
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("day-civic");
@@ -22,6 +23,7 @@ export function ThemeToggle() {
     else document.documentElement.removeAttribute("data-theme");
     try {
       localStorage.setItem(THEME_KEY, next);
+      localStorage.setItem(PWA_THEME_KEY, next);
     } catch {
       /* storage unavailable: theme still applies for this session */
     }
@@ -50,7 +52,7 @@ export function ThemeToggle() {
         </span>
         <span className="col-start-1 row-start-1">{night ? "Night command" : "Day civic"}</span>
       </span>
-      <span className="sr-only"> — switch to {night ? "Day civic" : "Night command"}</span>
+      <span className="sr-only"> - switch to {night ? "Day civic" : "Night command"}</span>
     </button>
   );
 }

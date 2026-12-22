@@ -84,6 +84,13 @@ export function ShoView() {
   const api = useApi<unknown>("/api/v1/pm-rahat/cases", 15000);
   const healthApi = useApi<{ clock_offset_hours?: number }>("/health", 20000);
   const [selected, setSelected] = useState<string | null>(params.get("case"));
+  const urlCaseParam = params.get("case");
+
+  useEffect(() => {
+    if (urlCaseParam && urlCaseParam.trim().length > 0) {
+      setSelected(urlCaseParam.trim());
+    }
+  }, [urlCaseParam]);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [draftScenario, setDraftScenario] = useState<DraftScenarioId>("insured");
   const [window48h, setWindow48h] = useState(false);
@@ -403,7 +410,7 @@ export function ShoView() {
             {pendingCount === 0 && filter !== "verified" ? (
               <div className="mb-3 flex flex-col gap-2.5 border-t border-border-subtle pt-3.5 text-xs text-ink-2">
                 <span>
-                  Zero unverified dossiers waiting in queue — draft a provisional S.O. 2489(E) case to exercise 1-tap
+                  Zero unverified dossiers waiting in queue - draft a provisional S.O. 2489(E) case to exercise 1-tap
                   SHO sign-off
                 </span>
                 <div>

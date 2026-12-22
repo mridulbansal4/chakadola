@@ -1,4 +1,4 @@
-# TEAM TOPOLOGY, RACI MATRIX & `CAPTAIN` MERGE PROTOCOL — CHAKADOLA (`ଚକାଡୋଳା`)
+# TEAM TOPOLOGY, RACI MATRIX & `CAPTAIN` MERGE PROTOCOL - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA (`ଚକାଡୋଳା`)** · Competition: **IIT Madras CoERS & RBG Labs Road Safety Hackathon 2027** (`Unstop #1849206`, Theme 03) · Owner: Chief Execution Officer & Engineering Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [BENCHMARKS](../../BENCHMARKS.md) · [BACKLOG](./BACKLOG.md) · [GIT_WORKFLOW](../03-engineering/GIT_WORKFLOW.md) · [TESTING](../03-engineering/TESTING.md)
 
@@ -6,7 +6,7 @@
 
 ## 1. Championship Pod Philosophy: Zero-Handoff Vertical Ownership
 
-**CHAKADOLA** spans four deeply technical domains—sub-millisecond Rust systems/cryptography, edge computer vision + physics/IMU kinematics, clinical/statutory agentic AI + Indic voice, and fluid offline-capable interfaces. To ship at championship quality without merge-conflict gridlock:
+**CHAKADOLA** spans four deeply technical domains - sub-millisecond Rust systems/cryptography, edge computer vision + physics/IMU kinematics, clinical/statutory agentic AI + Indic voice, and fluid offline-capable interfaces. To ship at championship quality without merge-conflict gridlock:
 1. **Strict Directory Isolation:** Each Lead owns dedicated workspace directories (`crates/*`, `services/vision-moi`, `services/agent-orchestrator`, `apps/*`) joined purely over the version-locked `api/openapi.yaml` + `@chakadola/shared-schemas` contract (`TASK-02`).
 2. **Elastic 4-Person OR 2-Person Compression:** Per CoERS Road Safety Hackathon rules (`1–4` members per team), our architecture cleanly scales from a **4-Lead Pod** down to an ultra-high-leverage **2-Co-Founder Pod** (`You + Your Friend`) running parallel Cursor `/ralph-loop` agents!
 
@@ -29,7 +29,7 @@ flowchart TB
 
 ## 2. Four-Lead Pod Topology (Roles, Directories & Backlog Ownership)
 
-### Lead 1 — Principal Rust Systems, Cryptographic Ledger & Cloud Infrastructure Lead
+### Lead 1 - Principal Rust Systems, Cryptographic Ledger & Cloud Infrastructure Lead
 - **Owned Directories:** `crates/chakadola-ingestor/`, `crates/chakadola-router/`, `crates/chakadola-crypto/`, `infra/docker/`, `infra/migrations/`, `infra/terraform-gcp/`, `tests/load/`, `justfile`.
 - **Owned Backlog Tasks (`14` Tasks):** `TASK-01`, `TASK-03`, `TASK-05`, `TASK-06`, `TASK-07`, `TASK-08`, `TASK-09`, `TASK-10`, `TASK-11`, `TASK-12`, `TASK-37`, `TASK-38`, `TASK-40` (+ `TASK-39`/`TASK-42` joint).
 - **Core Deliverables & SLO Accountability:**
@@ -38,7 +38,7 @@ flowchart TB
   - `Ed25519` Zero-PII `Rah-Veer` Proof-of-Assistance (`F-08`), RFC 6962 `SHA-256` Merkle ledger, `<35 ms` `Typst` statutory **BSA 2023 Section 63(4)(c) PDF** (`F-09`), and Google Cloud `asia-south1` (Mumbai) deployment.
 - **Primary Cursor Skills:** `rustyard` MCP, `karpathy-guidelines`, `postgres`, `gstack-plan-eng-review`, `gstack-ship`, `captain`.
 
-### Lead 2 — Computer Vision Kinematics, Edge Audio/IMU Physics & CoERS Rule 02 Evals Lead
+### Lead 2 - Computer Vision Kinematics, Edge Audio/IMU Physics & CoERS Rule 02 Evals Lead
 - **Owned Directories:** `services/vision-moi/`, `ai/models/`, `ai/datasets/`, `ai/evals/`, `hardware/kavach-tag/`, `scripts/seed_odisha_nh16.py`, `NOTICE.md`.
 - **Owned Backlog Tasks (`8` Tasks):** `TASK-04`, `TASK-13`, `TASK-14`, `TASK-15`, `TASK-16`, `TASK-17`, `TASK-18`, `TASK-33` (paired with Lead 4).
 - **Core Deliverables & SLO Accountability:**
@@ -48,17 +48,17 @@ flowchart TB
   - **CoERS Rule 01 & Rule 02 Gatekeeper:** Complete dataset/model attribution (`NOTICE.md`) and uninflated Daylight / Night High-Beam Glare / Monsoon Rain / Rural Dead-Zone failure-honesty matrix (`TASK-18`).
 - **Primary Cursor Skills:** `karpathy-guidelines`, `vitest-best-practices`, `ralph-loop`, `benchmark-models`.
 
-### Lead 3 — Agentic Clinical/Statutory AI (`Google ADK` + `LangGraph`), Indic Voice & DPI Protocols Lead
+### Lead 3 - Agentic Clinical/Statutory AI (`Google ADK` + `LangGraph`), Indic Voice & DPI Protocols Lead
 - **Owned Directories:** `services/agent-orchestrator/`, `ai/prompts/`, `ai/evals/promptfoo_atls_safety.yaml`, `apps/rakshak-pwa/public/audio/atls-opus/`.
 - **Owned Backlog Tasks (`7` Tasks):** `TASK-19`, `TASK-20`, `TASK-21`, `TASK-22`, `TASK-23`, `TASK-24`, `TASK-25`.
 - **Core Deliverables & SLO Accountability:**
   - **Google ADK `2.17.1`** (`Gemini 2.5 Flash` on Vertex AI `asia-south1` + `local_deterministic` offline parity) `CrashVerificationAgent` (`F-11`, `M-04`).
-  - **LangGraph `1.3.4` Clinical & Statutory State Machines:** `ClinicalTriageFSM` (`F-05`, **100% hard-locked to enum-verified `AtlsVerifiedPromptId` outputs—0% free-form LLM medical generation `R-01`**) and `PMRahatComplianceFSM` (`F-07`, Gazette `S.O. 2489(E)` Clauses `6.3–7.9`, `VAHAN` `MVAF` bucket routing, `T+18h` DC escalation, `<90s` 1-tap SHO `eDAR Victim ID` unlock).
+  - **LangGraph `1.3.4` Clinical & Statutory State Machines:** `ClinicalTriageFSM` (`F-05`, **100% hard-locked to enum-verified `AtlsVerifiedPromptId` outputs - 0% free-form LLM medical generation `R-01`**) and `PMRahatComplianceFSM` (`F-07`, Gazette `S.O. 2489(E)` Clauses `6.3–7.9`, `VAHAN` `MVAF` bucket routing, `T+18h` DC escalation, `<90s` 1-tap SHO `eDAR Victim ID` unlock).
   - **3-Tier Indic Voice (`M-06`):** `<18 ms` Odia/Tamil/Hindi/English Opus ATLS bank + **Sarvam AI (`Saaras v3` / `Bulbul v2`)** + **MeitY `Bhashini` (`IndicConformer` / `IITM`)** + offline `sherpa-onnx`.
   - ABDM `e-RaktKosh` UHI `nic2008:86906` discovery (`API-09`), ER `TPL` soft-lock (`F-10`), CoERS `Sanjaya` / Odisha `RATH` GeoJSON sink (`F-15`), and `100-case` `Promptfoo` red-team suite.
 - **Primary Cursor Skills:** `karpathy-guidelines`, `gstack-plan-eng-review`, `agent-reach`, `ralph-loop`.
 
-### Lead 4 — Sovereign Fluid Design (`Sarvam × Gemini`), Offline `Rakshak` PWA & Championship Film Lead
+### Lead 4 - Sovereign Fluid Design (`Sarvam × Gemini`), Offline `Rakshak` PWA & Championship Film Lead
 - **Owned Directories:** `apps/web/`, `apps/rakshak-pwa/`, `packages/design-tokens/`, `packages/shared-schemas/`, `tests/e2e/`, `dist/submission/` (Video + Idea Card).
 - **Owned Backlog Tasks (`13` Tasks):** `TASK-02`, `TASK-26`, `TASK-27`, `TASK-28`, `TASK-29`, `TASK-30`, `TASK-31`, `TASK-32`, `TASK-34`, `TASK-35`, `TASK-36`, `TASK-41` (+ `TASK-39`/`TASK-42` joint).
 - **Core Deliverables & SLO Accountability:**
@@ -129,7 +129,7 @@ sequenceDiagram
 
 ### Hard Rules of the `captain` Merge Train
 1. **Contract Changes Land First, Alone:** Any modification to `api/openapi.yaml`, `packages/shared-schemas`, or `packages/design-tokens/tokens.css` is merged as a standalone `<50-line` PR and announced immediately so no branch builds against stale DTOs.
-2. **Never Break `CHAKADOLA_CLOUD_AI_MODE=local_deterministic`:** Every PR touching `services/agent-orchestrator` or `services/vision-moi` must pass `hurl` contract tests with external internet/GCP credentials **unset**—guaranteeing offline judge reproducibility at every single commit.
+2. **Never Break `CHAKADOLA_CLOUD_AI_MODE=local_deterministic`:** Every PR touching `services/agent-orchestrator` or `services/vision-moi` must pass `hurl` contract tests with external internet/GCP credentials **unset** - guaranteeing offline judge reproducibility at every single commit.
 3. **15-Minute Revert SLA:** If any post-merge smoke test or `just demo` boot regressions surface on `main`, `captain` reverts the squash commit within `15 minutes` rather than debugging live on `main`.
 4. **Feature Freeze at `T - 12 Hours` (`v0.9.0-rehearsal-freeze`):** Twelve hours before the Unstop `#1849206` deadline, `/gstack-freeze` locks feature merges; only bugfixes, documentation polish, `120.0s` video recording (`TASK-41`), and clean-unzip verification (`TASK-42`) are permitted.
 

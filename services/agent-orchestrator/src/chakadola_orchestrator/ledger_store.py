@@ -305,7 +305,7 @@ async def insert_leaf(pg: PostgresSink, leaf: dict[str, Any]) -> bool:
 
 
 async def insert_poa(pg: PostgresSink, tok: dict[str, Any]) -> bool:
-    """E-10: zero-PII by construction — only SHA-256(pk_B), the EMT unit, geohash7 and signatures."""
+    """E-10: zero-PII by construction - only SHA-256(pk_B), the EMT unit, geohash7 and signatures."""
     return await pg.exec(
         """INSERT INTO good_samaritan_poa_tokens (poa_token_id, incident_id, ephemeral_pubkey_hash, emt_unit_id,
              handover_geohash7, handover_timestamp_utc, emt_ed25519_sig, node_ed25519_sig,

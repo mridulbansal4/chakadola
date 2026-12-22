@@ -291,7 +291,7 @@ export function MeshView() {
                     type="button"
                     onClick={toggleTiles}
                     aria-pressed={tiles}
-                    title={tiles ? "Tiles — hide street raster" : "Tiles — show street raster"}
+                    title={tiles ? "Tiles - hide street raster" : "Tiles - show street raster"}
                     className="glass inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-pill border border-hairline px-2 text-xs font-medium text-ink outline-none transition-[transform,background-color,color] duration-150 hover:bg-surface hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:h-8 sm:px-2.5"
                   >
                     <Layers size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />
@@ -300,7 +300,7 @@ export function MeshView() {
                   <button
                     type="button"
                     onClick={() => setFitTrigger((n) => n + 1)}
-                    title="Fit NH-16 — reset zoom to full corridor"
+                    title="Fit NH-16 - reset zoom to full corridor"
                     className="glass inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-pill border border-hairline px-2 text-xs font-medium text-ink outline-none transition-[transform,background-color,color] duration-150 hover:bg-surface hover:text-ink-black active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] sm:min-h-0 sm:min-w-0 sm:h-8 sm:px-2.5"
                   >
                     <Compass size={16} strokeWidth={1.5} className="text-ink-icon" aria-hidden="true" />

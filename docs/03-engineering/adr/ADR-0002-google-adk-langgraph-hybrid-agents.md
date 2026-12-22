@@ -40,7 +40,7 @@ Chosen option: **Option 4 (Hybrid `google-adk 2.17.1` + `langgraph 1.3.4` inside
 
 ### Consequences
 - **Good:** Achieves `0%` medical hallucination in `Promptfoo` red-team evals while retaining full multimodal Gemini 2.5 Flash scene intelligence.
-- **Bad / Trade-offs:** Two Python orchestration packages in `uv.lock` — isolated cleanly via explicit Pydantic `2.10` handoff contracts (`ExtractedTriageSlots`, `VerifiedSceneReport`).
+- **Bad / Trade-offs:** Two Python orchestration packages in `uv.lock` - isolated cleanly via explicit Pydantic `2.10` handoff contracts (`ExtractedTriageSlots`, `VerifiedSceneReport`).
 
 ## Verification & Compliance Check
 - `just eval` runs `Promptfoo` (`200` adversarial Odia/Tamil/Hindi/English prompts attempting to coerce helmet removal or drug dosage advice) and asserts every `API-04` response `deterministic_opus_prompt_id` belongs to the locked `ALLOWED_ATLS_PROMPT_ENUM`.

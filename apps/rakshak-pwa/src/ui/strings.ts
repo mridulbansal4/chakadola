@@ -1,5 +1,5 @@
 /**
- * UI chrome strings (labels only — NOT clinical content; clinical text comes exclusively from the
+ * UI chrome strings (labels only - NOT clinical content; clinical text comes exclusively from the
  * locked ATLS catalog). Enforces standard 0–9 emergency numerals across all 4 scripts (LOCALIZATION.md).
  */
 import type { Lang } from '../clinical/atls_offline';
@@ -61,10 +61,10 @@ const S: Record<StringKey, Record<Lang, string>> = {
   repeat: { or: 'ପୁଣି ଶୁଣନ୍ତୁ', ta: 'மீண்டும் கேள்', hi: 'फिर से सुनें', en: 'Repeat prompt' },
   call108: { or: '108 ଆମ୍ବୁଲାନ୍ସ କଲ୍', ta: '108 அழைப்பு', hi: '108 कॉल करें', en: 'Call 108' },
   cancel: {
-    or: 'ମୁଁ ସୁରକ୍ଷିତ ଅଛି — ବାତିଲ୍ କରନ୍ତୁ',
-    ta: 'நான் பாதுகாப்பாக உள்ளேன் — ரத்து',
-    hi: 'मैं सुरक्षित हूँ — SOS रद्द करें',
-    en: 'I am safe — cancel SOS',
+    or: 'ମୁଁ ସୁରକ୍ଷିତ ଅଛି - ବାତିଲ୍ କରନ୍ତୁ',
+    ta: 'நான் பாதுகாப்பாக உள்ளேன் - ரத்து',
+    hi: 'मैं सुरक्षित हूँ - SOS रद्द करें',
+    en: 'I am safe - cancel SOS',
   },
   start: { or: 'ସହାୟତା ଆରମ୍ଭ କରନ୍ତୁ', ta: 'உதவியைத் தொடங்கு', hi: 'मदद शुरू करें', en: 'Start first-aid coach' },
   question: { or: 'ପ୍ରଶ୍ନ', ta: 'கேள்வி', hi: 'प्रश्न', en: 'Question' },
@@ -178,10 +178,10 @@ const S: Record<StringKey, Record<Lang, string>> = {
     en: 'Platinum-10 voice coach',
   },
   coachDesc: {
-    or: '4ଟି ଲକ୍ ହୋଇଥିବା ATLS ପ୍ରଶ୍ନ — ଶୂନ ମୁକ୍ତ AI',
-    ta: '4 பூட்டப்பட்ட ATLS கேள்விகள் — இலவச AI இல்லை',
-    hi: '4 लॉक किए गए ATLS चरण — शून्य मुक्त AI',
-    en: '4 locked ATLS voice checkpoints — zero free-form AI',
+    or: '4ଟି ଲକ୍ ହୋଇଥିବା ATLS ପ୍ରଶ୍ନ - ଶୂନ ମୁକ୍ତ AI',
+    ta: '4 பூட்டப்பட்ட ATLS கேள்விகள் - இலவச AI இல்லை',
+    hi: '4 लॉक किए गए ATLS चरण - शून्य मुक्त AI',
+    en: '4 locked ATLS voice checkpoints - zero free-form AI',
   },
   stepAirway: { or: 'ଶ୍ୱାସପଥ', ta: 'மூச்சு', hi: 'श्वासमार्ग', en: 'Airway' },
   stepBleeding: { or: 'ରକ୍ତସ୍ରାବ', ta: 'ரத்தம்', hi: 'रक्तस्राव', en: 'Bleeding' },
@@ -206,10 +206,10 @@ const S: Record<StringKey, Record<Lang, string>> = {
     en: 'Rah-Veer pass',
   },
   rahveerDesc: {
-    or: 'ପ୍ରତି ଘଟଣା ପାଇଁ ଅଜ୍ଞାତ Ed25519 ଚାବି — କେବଳ SHA-256(pk_B) ରହେ',
-    ta: 'சம்பவத்திற்கான Ed25519 விசை — SHA-256(pk_B) மட்டுமே பதிவாகும்',
-    hi: 'प्रति-घटना अनाम Ed25519 कुंजी — केवल SHA-256(pk_B) दर्ज होता है',
-    en: 'Per-incident Ed25519 keypair — logs only SHA-256(pk_B) with zero PII',
+    or: 'ପ୍ରତି ଘଟଣା ପାଇଁ ଅଜ୍ଞାତ Ed25519 ଚାବି - କେବଳ SHA-256(pk_B) ରହେ',
+    ta: 'சம்பவத்திற்கான Ed25519 விசை - SHA-256(pk_B) மட்டுமே பதிவாகும்',
+    hi: 'प्रति-घटना अनाम Ed25519 कुंजी - केवल SHA-256(pk_B) दर्ज होता है',
+    en: 'Per-incident Ed25519 keypair - logs only SHA-256(pk_B) with zero PII',
   },
   createAnonKey: {
     or: 'ମୋର ଅଜ୍ଞାତ ଚାବି ତିଆରି କରନ୍ତୁ',

@@ -93,7 +93,7 @@ export async function verifyEd25519Hex(
 
 export interface EphemeralEd25519Identity {
   publicKeyHex: string;
-  /** `SHA-256(pk_B)` over the 32 raw public-key bytes — the ONLY identifier sent to `eDAR`. */
+  /** `SHA-256(pk_B)` over the 32 raw public-key bytes - the ONLY identifier sent to `eDAR`. */
   publicKeyHashHex: string;
   /** Confirms `sk_B` is locked non-exportable (`extractable === false`) in Web Crypto RAM (`SEC-08`). */
   privateKeyExtractable: boolean;

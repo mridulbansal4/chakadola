@@ -171,7 +171,7 @@ export function ApproveForm({
         </p>
       ) : deadlineLapsed && dcEscalated ? (
         <p className="text-xs font-medium text-p2">
-          Clause 7.9 District Collector escalation active — condoned post-window SHO eDAR sign-off remains unlocked
+          Clause 7.9 District Collector escalation active - condoned post-window SHO eDAR sign-off remains unlocked
         </p>
       ) : deadlineLapsed ? (
         <p className="text-xs font-medium text-p1">

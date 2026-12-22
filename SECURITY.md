@@ -1,4 +1,4 @@
-# Security Policy — CHAKADOLA (`ଚକାଡୋଳା`)
+# Security Policy - CHAKADOLA (`ଚକାଡୋଳା`)
 
 CHAKADOLA coordinates emergency trauma dispatch (`108` / `CoERS TPL`), statutory cashless hospital pre-authorization (`PM-RAHAT` `S.O. 2489(E)`), and Good Samaritan cryptographic unlinkability (`MV Act Section 134A`). Security reports are handled under mission-critical response SLAs aligned with Indian statutory requirements.
 
@@ -10,7 +10,7 @@ Related references: [`SECURITY_ARCHITECTURE.md`](./docs/06-security-compliance/S
 
 | Version | Branch / Scope | Security Support |
 | :--- | :--- | :--- |
-| **`1.0.x`** | `main` (active release baseline) | Supported — immediate hotfix for `SEV-1` / `SEV-2` |
+| **`1.0.x`** | `main` (active release baseline) | Supported - immediate hotfix for `SEV-1` / `SEV-2` |
 | **`< 1.0.0`** | Historical prototypes | Unsupported |
 
 ---

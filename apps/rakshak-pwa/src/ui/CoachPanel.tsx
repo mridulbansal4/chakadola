@@ -128,7 +128,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
       void play(next.prompts);
       const local = { localNode: next.node, localPrompt: primaryPrompt(next) };
       if (!online || prev.node === 'DONE') {
-        setMirror({ status: 'skipped', detail: online ? 'protocol complete' : 'offline — local FSM only', ...local });
+        setMirror({ status: 'skipped', detail: online ? 'protocol complete' : 'offline - local FSM only', ...local });
       } else if (!incidentId || !UUID_RE.test(incidentId)) {
         setMirror({ status: 'skipped', detail: 'no server incident yet (send SOS online or open a dispatch link)', ...local });
       } else {
@@ -320,7 +320,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
                   {handsFree ? t('stopListening', lang) : t('answerByVoice', lang)}
                 </Button>
               ) : (
-                <p className="note">Hands-free mic unavailable — tap the 68 px answers above</p>
+                <p className="note">Hands-free mic unavailable - tap the 68 px answers above</p>
               )}
               {handsFree && (
                 <span className="meta-label mono">{speaking ? 'Echo gate paused' : 'Listening'}</span>
@@ -346,7 +346,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
                           : mirror.detail
                         : online
                           ? 'API-04 online'
-                          : 'offline — local FSM'}
+                          : 'offline - local FSM'}
                     </span>
                   </span>
                 </span>
@@ -372,7 +372,7 @@ export function CoachPanel({ lang, online, incidentId }: { lang: Lang; online: b
                             mirror.res.deterministic_opus_prompt_id === mirror.localPrompt ? (
                               <span className="badge online">match</span>
                             ) : (
-                              <span className="badge critical">differs — follow local catalog</span>
+                              <span className="badge critical">differs - follow local catalog</span>
                             )}
                           </dd>
                         </>

@@ -127,7 +127,7 @@ const IST_CLOCK_FMT = new Intl.DateTimeFormat("en-GB", {
 });
 
 function formatIstStamp(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const ms = Date.parse(iso);
   if (!Number.isNaN(ms)) {
     try {
@@ -650,7 +650,7 @@ export function BloodUhiDrawer({
             <div className="px-5 py-3">
               <dt className="text-xs text-ink-2">Matching NH-16 banks</dt>
               <dd className="mt-1 font-mono tabular text-sm font-semibold text-ink">
-                {result ? `${totals.count} within ${radiusKm} km` : busy ? "Querying…" : "—"}
+                {result ? `${totals.count} within ${radiusKm} km` : busy ? "Querying…" : "-"}
               </dd>
             </div>
             <div className="px-5 py-3">
@@ -660,7 +660,7 @@ export function BloodUhiDrawer({
                   activePreset.id === "o_neg" ? (totals.oNeg > 0 ? "text-p3" : "text-p1") : "text-ink"
                 }`}
               >
-                {result ? `${totals.oNeg} u` : "—"}
+                {result ? `${totals.oNeg} u` : "-"}
               </dd>
             </div>
             <div className="px-5 py-3">
@@ -670,7 +670,7 @@ export function BloodUhiDrawer({
                   activePreset.id === "a_pos" || activePreset.id === "b_pos" ? "text-p3" : "text-ink"
                 }`}
               >
-                {result ? `${totals.aPos} u / ${totals.bPos} u` : "—"}
+                {result ? `${totals.aPos} u / ${totals.bPos} u` : "-"}
               </dd>
             </div>
             <div className="px-5 py-3">
@@ -680,7 +680,7 @@ export function BloodUhiDrawer({
                   activePreset.id === "ffp" ? (totals.ffp > 0 ? "text-p3" : "text-p1") : "text-ink"
                 }`}
               >
-                {result ? `${totals.ffp} u` : "—"}
+                {result ? `${totals.ffp} u` : "-"}
               </dd>
             </div>
           </dl>
@@ -731,7 +731,7 @@ export function BloodUhiDrawer({
                             </div>
                           </div>
                           <span className="shrink-0 font-mono tabular text-ink-2">
-                            {row.distance_km !== null ? `${row.distance_km.toFixed(1)} km` : "—"}
+                            {row.distance_km !== null ? `${row.distance_km.toFixed(1)} km` : "-"}
                           </span>
                         </div>
                         <dl className="mt-2.5 grid grid-cols-4 gap-2 pt-1">
@@ -831,7 +831,7 @@ export function BloodUhiDrawer({
                             </div>
                           </td>
                           <td className="px-3 py-3 text-right font-mono tabular text-ink-2">
-                            {row.distance_km !== null ? `${row.distance_km.toFixed(1)} km` : "—"}
+                            {row.distance_km !== null ? `${row.distance_km.toFixed(1)} km` : "-"}
                           </td>
                           <td
                             className={`px-3 py-3 text-right font-mono tabular ${

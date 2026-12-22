@@ -1,4 +1,4 @@
-# ADR-0000: MADR Architecture Decision Record Template — CHAKADOLA (`ଚକାଡୋଳା`)
+# ADR-0000: MADR Architecture Decision Record Template - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Distributed Systems Architect · Status: Accepted v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../../MAP.md) · [PROJECT_BRIEF](../../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](../ARCHITECTURE.md) · [TECH_STACK](../TECH_STACK.md) · [ADR-0001](./ADR-0001-rust-python-polyglot-hotpath.md)
 
@@ -23,9 +23,9 @@ Describe the technical, clinical, statutory (e.g., `PM-RAHAT` Gazette `S.O. 2489
 - **1-Command Offline Judge Reproducibility (`CoERS Rule 03`, `R-10`)**
 
 ## Considered Options
-1. **Option A** — Summary
-2. **Option B** — Summary
-3. **Option C** — Summary
+1. **Option A** - Summary
+2. **Option B** - Summary
+3. **Option C** - Summary
 
 ## Decision Outcome
 Chosen option: **Option X**, because `<concrete quantitative & statutory justification>`.

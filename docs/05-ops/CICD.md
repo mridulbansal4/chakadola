@@ -1,4 +1,4 @@
-# CI/CD PIPELINE, RUSTYARD DEVSECOPS & ZERO-KEY OIDC — CHAKADOLA (`ଚକାଡୋଳା`)
+# CI/CD PIPELINE, RUSTYARD DEVSECOPS & ZERO-KEY OIDC - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal DevSecOps & Rustyard Build Engineer · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md) · [TESTING](../03-engineering/TESTING.md) · [PERFORMANCE](../03-engineering/PERFORMANCE.md) · [INFRASTRUCTURE](./INFRASTRUCTURE.md) · [DEPLOYMENT](./DEPLOYMENT.md) · [ADR-0006](../03-engineering/adr/ADR-0006-gcp-mumbai-cloudrun-edge-offline-cascade.md)
 
@@ -114,7 +114,7 @@ Configured on `main` via GitHub Repository Rulesets:
 1. GitHub Actions runner requests an OIDC JWT from GitHub's OIDC provider (`https://token.actions.githubusercontent.com`) with `aud: //iam.googleapis.com/projects/PROJECT_NUM/locations/global/workloadIdentityPools/chakadola-github-pool/providers/github-oidc`.
 2. GCP IAM verifies `assertion.repository == "chakadola-org/chakadola"` and `assertion.ref` (`refs/heads/main` for staging; `refs/tags/v*` for production).
 3. GCP STS exchanges the JWT for a **15-minute federated access token** impersonating least-privilege deploy account `sa-cicd-deployer@chakadola-prod-mum.iam.gserviceaccount.com`.
-4. **Runtime Secrets (`Secret Manager`):** Application secrets (`SARVAM_API_KEY`, `BHASHINI_ULCA_KEY`, `ED25519_NODE_SIGNING_SEED`, `DATABASE_URL`) are **never** stored in GitHub Secrets—they live exclusively in **GCP Secret Manager (`asia-south1` regional secrets)** and are mounted directly into Cloud Run memory at boot via IAM binding (`roles/secretmanager.secretAccessor`).
+4. **Runtime Secrets (`Secret Manager`):** Application secrets (`SARVAM_API_KEY`, `BHASHINI_ULCA_KEY`, `ED25519_NODE_SIGNING_SEED`, `DATABASE_URL`) are **never** stored in GitHub Secrets - they live exclusively in **GCP Secret Manager (`asia-south1` regional secrets)** and are mounted directly into Cloud Run memory at boot via IAM binding (`roles/secretmanager.secretAccessor`).
 
 ### 6.2 Pull Request Preview URLs
 When a PR carries the `preview` label, Cloud Run deploys an isolated tagged revision (`--no-traffic --tag pr-${PR_NUMBER}`) under `gcp-staging-mumbai`, generating a dedicated HTTPS preview URL:

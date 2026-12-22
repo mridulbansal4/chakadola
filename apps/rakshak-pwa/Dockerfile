@@ -1,4 +1,4 @@
-# CHAKADOLA Rakshak PWA — build context = repo root:
+# CHAKADOLA Rakshak PWA - build context = repo root:
 #   docker build -f apps/rakshak-pwa/Dockerfile -t chakadola/rakshak-pwa .
 #   docker run -p 3001:3001 chakadola/rakshak-pwa
 # Override the gateway at build time: --build-arg VITE_ORCHESTRATOR_API_URL=http://localhost:8080
@@ -21,7 +21,8 @@ ENV VITE_CONSOLE_ORIGIN=${VITE_CONSOLE_ORIGIN}
 RUN pnpm --filter @chakadola/rakshak-pwa build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine
-ENV CONSOLE_ORIGIN=http://localhost:3000 \
+ARG VITE_CONSOLE_ORIGIN=http://localhost:3000
+ENV CONSOLE_ORIGIN=${VITE_CONSOLE_ORIGIN} \
     NGINX_ENVSUBST_FILTER="^CONSOLE_ORIGIN$"
 COPY --chown=101:101 apps/rakshak-pwa/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build --chown=101:101 /repo/apps/rakshak-pwa/dist /usr/share/nginx/html

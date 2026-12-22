@@ -66,7 +66,7 @@
   --aura-card-glow: radial-gradient(75% 75% at 50% 0%, rgba(157, 210, 255, 0.18) 0%, transparent 100%);
   --cursor-spectral: linear-gradient(180deg, var(--vortex-sky) 0%, var(--vortex-vermilion) 52%, var(--vortex-amber) 100%);
 
-  /* Sacred-Tech Motif & Optical Material Stops (Day Civic Defaults — placed BEFORE Night overrides) */
+  /* Sacred-Tech Motif & Optical Material Stops (Day Civic Defaults - placed BEFORE Night overrides) */
   --brand-vermilion: #D9381E;
   --brand-gold: #E09F1F;
   --logo-bezel-hi: #4A5060;

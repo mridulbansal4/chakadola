@@ -1,6 +1,6 @@
 //! M-08 clinical model: hard capability gates + logistic survival in time-to-care.
 //!
-//! **Illustrative, uncalibrated model for the hackathon demo — not clinically validated.**
+//! **Illustrative, uncalibrated model for the hackathon demo - not clinically validated.**
 //!
 //! ```text
 //! logit P = 0.11·(40 − ISS)                     baseline (ISS 29 → ~0.77 at t=0)

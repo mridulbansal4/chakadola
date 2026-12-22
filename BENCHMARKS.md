@@ -1,4 +1,4 @@
-# Benchmarks & Honest Evaluation Report — CHAKADOLA (`ଚକାଡୋଳା`)
+# Benchmarks & Honest Evaluation Report - CHAKADOLA (`ଚକାଡୋଳା`)
 
 > Single root summary of measured latency, throughput, ML accuracy, failure modes, and safety gates. All figures match the committed JSON artifacts byte-for-byte per **CoERS Rule 02** (*radical failure-mode honesty*).
 
@@ -10,7 +10,7 @@
 
 ---
 
-## 1. Vision `MOI` — Strict 5-Fold Stratified Out-of-Fold Evaluation
+## 1. Vision `MOI` - Strict 5-Fold Stratified Out-of-Fold Evaluation
 
 - **Detector:** `yolo11-onnx:yolo11n.onnx` (`AGPL-3.0`, see [`NOTICE.md`](./NOTICE.md))
 - **Temporal Classifier:** `M-02b DashcamCrashNet` (`data/models/dashcam_crash_net.onnx`, 5-fold stratified OOF CV, zero clip or normalization overlap per fold)
@@ -23,8 +23,8 @@
 | `DAY` | 32 (12 / 20) | 6 / 6 / 5 / 15 | 0.500 [0.254, 0.746] | 0.545 | 0.250 [0.112, 0.469] | 9,271.1 / 9,867.2 | 5.81 | 0.47 |
 | `NIGHT_GLARE` | 21 (3 / 18) | 1 / 2 / 0 / 18 | 0.333 [0.061, 0.792] | 1.000 | 0.000 [0.000, 0.176] | 16,653.0 / 23,913.5 | 5.36 | 0.60 |
 | `MONSOON_RAIN` | 5 (2 / 3) | 1 / 1 / 0 / 3 | 0.500 [0.095, 0.905] | 1.000 | 0.000 [0.000, 0.562] | 10,560.2 / 11,207.5 | 6.48 | 0.73 |
-| `DENSE_FOG` | 0 | — | N/A | N/A | N/A | — | — | — |
-| `RURAL_DEAD_ZONE` | 300/class (synth IMU) | — | 0.9833 [0.962, 0.993] | — | 0.000 [0.000, 0.013] | 4.22 (mean) | — | — |
+| `DENSE_FOG` | 0 | - | N/A | N/A | N/A | - | - | - |
+| `RURAL_DEAD_ZONE` | 300/class (synth IMU) | - | 0.9833 [0.962, 0.993] | - | 0.000 [0.000, 0.013] | 4.22 (mean) | - | - |
 
 Aggregate discrimination metrics: **ROC-AUC `0.6671`**, **PR-AUC `0.574`**, `fpr_on_normal: 0.1875`. Unannotated ground-truth fields (`delta_v_mae_kmh`, `anpr_exact_match_on_crashes`, `anpr_wrong_plate_reported`, `face_blur_coverage`) remain `null`.
 
@@ -62,9 +62,9 @@ Measured `2026-12-19` on Windows 11 localhost (`oha -z 10s -c 100`). Client-obse
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
 | `GET /health` (`chakadola-ingestor`) | `136,266 req/s` | `0.73 ms` | `0.69 ms` | `1.63 ms` | `2.20 ms` | `100%` `200` |
 | `POST /api/v1/ingest/ais140` (`$PVT`, CRC-checked) | `117,848 req/s` | `0.85 ms` | `0.80 ms` | `1.89 ms` | `2.46 ms` | `100%` `202` (`1,179,036` reqs) |
-| Server-side `AIS-140` parse (`parse_latency_us`) | — | `~3–4 µs` | — | — | — | — |
-| `M-08` survival solver (18 hospitals, pit-stop armed) | — | `~4 µs` | — | — | — | `8 µs` chaos `SCB CT down` |
-| `BSA Sec 63` PDF 1.4 in-process writer | — | `114 µs` | — | — | — | Zero external binaries |
+| Server-side `AIS-140` parse (`parse_latency_us`) | - | `~3–4 µs` | - | - | - | - |
+| `M-08` survival solver (18 hospitals, pit-stop armed) | - | `~4 µs` | - | - | - | `8 µs` chaos `SCB CT down` |
+| `BSA Sec 63` PDF 1.4 in-process writer | - | `114 µs` | - | - | - | Zero external binaries |
 
 ---
 

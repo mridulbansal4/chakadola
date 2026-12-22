@@ -314,7 +314,7 @@ export function AtlsVoiceAuditionStrip({
                 : playState === "fallback"
                   ? "Playing browser TTS fallback…"
                   : playState === "error"
-                    ? "Audio output unavailable — displaying locked catalog text"
+                    ? "Audio output unavailable - displaying locked catalog text"
                     : `GET /api/v1/audio/${activeLang}/${activePrompt.id}`}
             </span>
           </div>
@@ -520,7 +520,7 @@ export function AtlsVoiceAuditionStrip({
             ) : (
               <p className="mt-3 text-xs leading-relaxed text-ink-muted">
                 POST /api/v1/incidents/&#123;id&#125;/triage/voice scrubs phone, Aadhaar, email, and address PII in
-                RAM before slot extraction, returning only locked ATLS_* catalog IDs (184 adversarial red-team prompts
+                RAM before slot extraction, returning only locked ATLS_* catalog IDs (186 adversarial red-team prompts
                 verified · 0% free-form LLM advice)
               </p>
             )}

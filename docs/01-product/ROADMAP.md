@@ -1,4 +1,4 @@
-# Product & Field Deployment Roadmap — CHAKADOLA (`ଚକାଡୋଳା`)
+# Product & Field Deployment Roadmap - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: CHAKADOLA (ଚକାଡୋଳା) · Owner: Deployment Strategy & Government Partnerships Lead · Status: Final v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [PRD](./PRD.md) · [FEATURES](./FEATURES.md) · [METRICS](./METRICS.md) · [GTM](../07-business/GTM.md) · [PROCUREMENT](../07-business/PROCUREMENT.md)
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## 3. Phase-by-Phase Deliverables, Partnerships & Hard Exit Gates
 
-### Phase 0 — Hackathon Live MVP (`Dec 2026 – 9 Jan 2027`)
+### Phase 0 - Hackathon Live MVP (`Dec 2026 – 9 Jan 2027`)
 - **Objective:** Deliver a 100% locally runnable (`just demo`), zero-mockup cyber-physical system fulfilling **CoERS Rules 01–05** for Unstop `#1849206` and live stage demonstration at the **PanIIT Odisha Summit 2027 (Mayfair Sanctuary, Bhubaneswar)**.
 - **Shipped Capabilities:**
   - All 14 `Must` and `Should` software features (`F-01` through `F-15`) running end-to-end across `crates/chakadola-ingestor`, `crates/chakadola-router`, `crates/chakadola-crypto`, `services/vision-moi`, `services/agent-orchestrator`, `apps/web`, and `apps/rakshak-pwa`.
@@ -37,7 +37,7 @@ flowchart LR
 
 ---
 
-### Phase 1 — The 30 / 60 / 90-Day Beachhead Pilot (`NH-16 Balugaon–Tangi–Khordha–Bhubaneswar–Cuttack`, `96 km` Seeded / `120 km` Administrative Corridor)
+### Phase 1 - The 30 / 60 / 90-Day Beachhead Pilot (`NH-16 Balugaon–Tangi–Khordha–Bhubaneswar–Cuttack`, `96 km` Seeded / `120 km` Administrative Corridor)
 
 Why this exact `96 km` seeded NH-16 stretch (`Km 0` Balugaon to `Km 96` SCB Cuttack)? It carries Odisha's densest freight + two-wheeler mixed traffic (`Tangi`, `Khordha Bypass`, `Gohiria Square`, `Pahala`, `Phulnakhara`), yet sits within `10–40 minutes` of Eastern India's premier public and private trauma hubs (**AIIMS Bhubaneswar**, **SCB Medical College Cuttack**, **Capital Hospital**, and `PM-RAHAT`-empanelled tertiary hospitals).
 
@@ -67,14 +67,14 @@ Why this exact `96 km` seeded NH-16 stretch (`Km 0` Balugaon to `Km 96` SCB Cutt
 
 ---
 
-### Phase 2 — 6-Month Multi-Corridor & CoERS `DDHI` Expansion (`Apr – Oct 2027`)
+### Phase 2 - 6-Month Multi-Corridor & CoERS `DDHI` Expansion (`Apr – Oct 2027`)
 - **Odisha Statewide Highway Expansion:** Scale across **NH-55** (Cuttack–Dhenkanal–Angul–Sambalpur coal/industrial corridor) and **NH-26 / Kalinga Ghat**, deploying **`1,000` physical `₹690` `Kavach-Tag` LoRa beacons** + **`40` solar `Rakshak-Box` gateways** (`F-16`) funded via CSR (mining/steel PSUs & two-wheeler OEM road-safety mandates).
 - **CoERS `DDHI` (Data-Driven High-Impact) 100-District Rollout:** Partner with **IIT Madras CoERS** to bundle CHAKADOLA as the **live `0–60 minute` operational plugin** alongside `CoERS TPL`, `VEERA`, and `Sanjaya` across Tamil Nadu (`NH-44` / `NH-48` Chennai–Vellore–Krishnagiri, leveraging Tamil `ta-IN` `Bhashini/IITM/TTS` voice stack) and top-fatality `DDHI` districts in Uttar Pradesh, Maharashtra, and Karnataka.
 - **Smart City `ATCS` Hardware Link (`F-12`):** Live REST/NTCIP adapter integration with **Bhubaneswar Smart City Limited (`BSCL`)** and **Chennai Smart City** `ATCS` central servers for bounded green-corridor leases approaching tertiary medical colleges.
 
 ---
 
-### Phase 3 — 1-Year Nationwide `PM-RAHAT` DPI & Motor Insurer Rollout (`Oct 2027 – Jan 2028`)
+### Phase 3 - 1-Year Nationwide `PM-RAHAT` DPI & Motor Insurer Rollout (`Oct 2027 – Jan 2028`)
 - **National API Federation (MoRTH / NICSI / NHA):**
   - Standardize `API-10`/`API-11` as an official **NIC `eDAR` Multi-Sensor Pre-Verification Webhook** and **NHA `TMS 2.0` / `ABDM UHI` Trauma Routing Microservice** across all states implementing `PM-RAHAT` (`S.O. 2489(E)`).
 - **General Insurance Council (`GI Council`) & `NAFU` Anti-Fraud Partnership:**

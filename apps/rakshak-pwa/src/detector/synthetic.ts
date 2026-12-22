@@ -1,6 +1,6 @@
 /**
  * Deterministic synthetic IMU + mic-envelope traces for the judge test panel and unit tests.
- * Generated in code (seeded PRNG) — NOT recorded real-world data. 5 s @ 100 Hz.
+ * Generated in code (seeded PRNG) - NOT recorded real-world data. 5 s @ 100 Hz.
  */
 import { SAMPLE_HZ, WINDOW_LEN, type Sample } from './ringBuffer';
 

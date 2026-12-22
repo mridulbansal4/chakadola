@@ -1,15 +1,23 @@
-# ENVIRONMENT SETUP & 1-COMMAND REPRODUCIBILITY — CHAKADOLA (`ଚକାଡୋଳା`)
+# ENVIRONMENT SETUP & 1-COMMAND REPRODUCIBILITY - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Developer Experience & Platform Infrastructure Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [CODING_STANDARDS](./CODING_STANDARDS.md) · [TESTING](./TESTING.md) · [DEPLOYMENT](../05-ops/DEPLOYMENT.md)
+
+> [!IMPORTANT]
+> **Quick Judge Run (`docker-compose.yml` + `Justfile` Authoritative Commands & Ports):**
+> To boot the entire 7-container stack offline with **zero API keys**, only Docker is required:
+> ```bash
+> docker compose up --build -d && python scripts/wait_for_stack.py   # or: just demo
+> ```
+> **Live Service Ports:** Web Console `:3000` · Offline Rakshak PWA `:3001` · Python Orchestrator Gateway `:8080` (`/health`, `/docs`) · Rust Ingestor `:8081` + TCP `:9140` · Rust Router + Crypto `:8082` · Python Vision ONNX `:8083` · PostGIS `:5432`. Adapter toggle env var: `DPI_ADAPTER_MODE=sandbox_local` (default offline) | `hybrid_live_ai` | `production_nic`. No `Typst`, `Redis`, or `OSRM` installation is needed (`BSA Sec 63` PDF 1.4 is generated in-process in Rust in `114 µs`).
 
 ---
 
 ## 1. CoERS Rule 03 Guarantee: Zero-Credential `just demo` Parity
 
-Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 03** (*"Everything shown in your video must run from your repository"*), **CHAKADOLA** is engineered so any judge or engineer on **Windows 11**, **macOS**, or **Linux** can clone the repository and boot the **entire live cyber-physical loop** (`RTSP CADP kinematics -> AIS-140 Rust ingestor -> Odia/Tamil/Hindi Opus ATLS triage -> TPL + e-RaktKosh survival router -> 90s SHO PM-RAHAT unlock -> Typst BSA Sec 63 PDF -> Split-Screen Replay Simulator`) in **one command (`just demo`)**—**even without GCP Vertex AI, Sarvam, or Bhashini API keys**!
+Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 03** (*"Everything shown in your video must run from your repository"*), **CHAKADOLA** is engineered so any judge or engineer on **Windows 11**, **macOS**, or **Linux** can clone the repository and boot the **entire live cyber-physical loop** (`RTSP/dashcam kinematics -> AIS-140 Rust ingestor -> Odia/Tamil/Hindi/English 64-WAV ATLS triage -> TPL + e-RaktKosh survival router -> 90s SHO PM-RAHAT unlock -> 114 µs Rust BSA Sec 63 PDF -> Split-Screen Replay Simulator`) in **one command (`just demo`)** - **even without GCP Vertex AI, Sarvam, or Bhashini API keys**!
 
-- **Offline / Judge Deterministic Mode (`CHAKADOLA_CLOUD_AI_MODE=local_deterministic`, default in `.env.example`):** Runs real `YOLO11s` INT8 ONNX (`M-01`), real IPM homography (`M-02`), real `1D-TCN` WASM (`M-03`), real Rust `TPL` survival solver (`M-08`), real `< 18 ms` Opus ATLS voice bank + local `sherpa-onnx` `IndicConformer` STT, real `Ed25519` + RFC 6962 Merkle + `Typst` PDF, and deterministic fixture responses for optional `Gemini 2.5 Flash` scene commentary.
-- **Live Cloud Hybrid Mode (`CHAKADOLA_CLOUD_AI_MODE=live_hybrid`):** Connects `google-adk 2.17.1` to **Vertex AI (`asia-south1` Mumbai)** `Gemini 2.5 Flash` (`M-04`) and live **Sarvam AI (`Saaras v3` / `Bulbul v2`) + MeitY `Bhashini`** endpoints (`M-06`), falling back seamlessly to local deterministic engines if WAN drops.
+- **Offline / Judge Deterministic Mode (`DPI_ADAPTER_MODE=sandbox_local`, default in `docker-compose.yml` & `.env.example`):** Runs real `YOLO11n` ONNX (`M-01`) + `M-02b DashcamCrashNet` optical flow, real `22.6 KB` INT8 `1D-TCN` WASM (`M-03`), real Rust `TPL` survival solver (`M-08`, `~4 µs`), real `< 18 ms` `64`-WAV (`4.89 MB`) ATLS voice bank, real `Ed25519` + RFC 6962 Merkle + `114 µs` in-process Rust PDF 1.4, and deterministic sandbox responses when cloud keys are absent.
+- **Live Cloud Hybrid Mode (`DPI_ADAPTER_MODE=hybrid_live_ai`):** Connects `google-adk 2.17.1` to **Vertex AI (`asia-south1` Mumbai)** `Gemini 2.5 Flash` (`M-04`) and live **Sarvam AI (`Saaras v3` / `Bulbul v2`) + MeitY `Bhashini`** endpoints (`M-06`), falling back seamlessly to `sandbox_local` engines if WAN drops.
 
 ---
 
@@ -28,7 +36,7 @@ Per **IIT Madras CoERS Road Safety Hackathon 2027 Rule 03** (*"Everything shown 
 
 ## 3. Step-by-Step OS Toolchain Installation
 
-### 3.1 Windows 11 (PowerShell 7 — Recommended Native + WSL2 Docker Backend)
+### 3.1 Windows 11 (PowerShell 7 - Recommended Native + WSL2 Docker Backend)
 
 Open **PowerShell 7 (`pwsh`)** as a standard user:
 
@@ -146,13 +154,12 @@ CHAKADOLA_BHASHINI_ULCA_API_KEY=...
 
 | Command | Action Performed | Ports Exposed |
 | :--- | :--- | :--- |
-| **`just demo`** | Boots full production-like local stack (`docker compose` + seeded NH-16 graph + all services + web + PWA) ready for immediate judge walkthrough | Web Console `:3000` · `Rakshak` PWA `:3001` · Rust Core `:8080` (TCP `:9140`) · Orchestrator `:8001` · Vision `:8002` |
-| **`just dev`** | Starts `PostGIS + Redis + OSRM` in Docker and runs Rust (`watchexec`), Python (`uv run uvicorn --reload`), and Next/Vite (`pnpm dev`) natively with hot-reload | Same ports + `rustyard mcp` active |
-| **`just check`** | Runs full `Rustyard 0.18.0` static gate (`clippy`, `rustfmt`, `ruff`, `mypy --strict`, `biome`, `oxlint`, design-token audit) | Runs in `< 5 s` |
-| **`just test`** | Runs `cargo nextest`, `uv run pytest`, `pnpm vitest`, and `hurl --test tests/contract/*.hurl` | Uses isolated test DB `:5433` |
-| **`just bench-load`** | Runs `oha` (`15s`, `128` concurrency) against `API-02` & `API-05` and asserts `> 10,000 req/s` & `p99 < 2.0 ms` | Outputs JSON + latency table |
-| **`just eval-ai`** | Runs `Promptfoo` clinical safety (`R-01`) and `CADP` night/rain/rural honesty matrix (CoERS Rule 02) | Writes HTML report to `ai/evals/out/` |
-| **`just package-submission`** | Creates clean `dist/coers-submission/chakadola_repo.zip` + loose `README.md` with SHA-256 verification | Zero secrets / zero `node_modules` |
+| **`just demo`** | Boots full 7-container local stack (`docker compose up --build -d` + `wait_for_stack.py`) ready for immediate judge walkthrough | Web Console `:3000` · `Rakshak` PWA `:3001` · Orchestrator `:8080` · Rust Ingestor `:8081` (TCP `:9140`) · Rust Router+Crypto `:8082` · Vision `:8083` · PostGIS `:5432` |
+| **`just verify`** (`just check` / `just test`) | Runs full Rust (`fmt`, `clippy -D warnings`, `cargo test`), Python (`ruff`, `pytest`), and Web/PWA (`lint:design`, `typecheck`, `vitest`, `build`) gates | Zero warnings / 100% pass |
+| **`just contract`** | Runs live 18-endpoint OpenAPI 3.1 JSON Schema contract suite (`pytest tests/contract`) against `:8080` | `18/18` canonical APIs (`47` public paths) |
+| **`just bench`** | Runs `oha` (`15s`, `100` concurrency) against `127.0.0.1:8081` (`> 117,000 req/s`, `p99 = 1.89 ms`) | Outputs latency histogram |
+| **`just evals`** (`just eval`) | Runs `186`-case clinical safety (`R-01`), statutory `S.O. 2489(E)`, Zero-PII & fuzz red-team `pytest` gate | Verifies `0` free-form medical outputs & `0` PII leaks |
+| **`just package-submission`** | Creates clean `dist-submission/chakadola_repo.zip` + Canva PDF/PPTX bundle + loose `README.md` + `SHA256SUMS.txt` | Zero secrets / zero `node_modules` |
 
 ---
 

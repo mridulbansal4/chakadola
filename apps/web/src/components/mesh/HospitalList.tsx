@@ -301,7 +301,7 @@ export function HospitalList({
                     </td>
 
                     <td className="py-3 pr-2 text-right font-mono tabular text-xs whitespace-nowrap text-ink">
-                      {isChc ? "—" : h.icu_ventilators_free}
+                      {isChc ? "-" : h.icu_ventilators_free}
                     </td>
 
                     <td

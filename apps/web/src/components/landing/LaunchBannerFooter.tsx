@@ -6,7 +6,7 @@ import Link from "next/link";
 import React, { type ReactNode, useEffect, useRef } from "react";
 import { EyeEmblem } from "@/components/shell/EyeEmblem";
 import { JUDGE_VERIFY_OPEN_EVENT } from "@/components/shell/JudgeVerifyModal";
-import { apiUrl, pwaUrl } from "@/lib/config";
+import { apiUrl, pwaUrl, SUBMISSION_LINKS } from "@/lib/config";
 
 export interface FooterLinkItem {
   label: string;
@@ -38,17 +38,26 @@ export const FOOTER_LINK_GROUPS: readonly FooterLinkGroup[] = [
     ],
   },
   {
-    heading: "Field & verification",
+    heading: "Field & CoERS submission",
     links: [
+      { label: "Live web app (chakadola.duckdns.org)", href: SUBMISSION_LINKS.liveWebApp, external: true },
       { label: "Rakshak bystander stage", href: "/bystander" },
       { label: "Rule 02 honesty benchmarks", href: "/benchmarks" },
-      { label: "Rakshak PWA :3001", href: pwaUrl({ fast: true, lang: "or" }), external: true },
-      { label: "OpenAPI :8080/docs", href: apiUrl("/docs"), external: true },
+      { label: "Rakshak offline PWA", href: pwaUrl({ fast: true, lang: "or" }), external: true },
+      { label: "Card 01 · Idea dossier (Canva)", href: SUBMISSION_LINKS.card01IdeaCanva, external: true },
+      { label: "Card 02 · PoC GitHub repo", href: SUBMISSION_LINKS.card02GithubRepo, external: true },
+      { label: "Card 03 · 2-min demo video", href: SUBMISSION_LINKS.card03DemoVideoDrive, external: true },
+      { label: "Card 04 · 10-slide pitch deck", href: SUBMISSION_LINKS.card04PitchDeckCanva, external: true },
     ],
   },
   {
     heading: "Live proofs & procurement",
     links: [
+      {
+        label: "OpenAPI 3.1 interactive docs",
+        href: apiUrl("/docs"),
+        external: true,
+      },
       {
         label: "Sanjaya/RATH GeoJSON (API-16)",
         href: apiUrl("/api/v1/export/sanjaya-geojson"),
@@ -60,7 +69,7 @@ export const FOOTER_LINK_GROUPS: readonly FooterLinkGroup[] = [
         external: true,
       },
       {
-        label: "System health (:8080/health)",
+        label: "System health (/health)",
         href: apiUrl("/health"),
         external: true,
       },
@@ -300,7 +309,7 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
               </div>
               <p className="mt-4 max-w-[400px] text-[14.5px] leading-[1.6] text-ink-muted">
                 Closed-loop golden-hour trauma orchestration connecting roadside cameras, AIS-140 telemetry, CoERS TPL,
-                e-RaktKosh, NHA TMS 2.0, and Odisha&apos;s 30,000 Rakshak responders.
+                e-RaktKosh, NHA TMS 2.0, and Odisha&apos;s 12,865+ trained Rakshak responders.
               </p>
             </div>
 
@@ -393,6 +402,24 @@ export function LaunchBannerFooter({ backgroundCanvas }: { backgroundCanvas?: Re
               Apache-2.0 / NOTICE.md attributed
             </p>
             <div className="flex flex-wrap items-center gap-4">
+              <a
+                href={SUBMISSION_LINKS.liveWebApp}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1 font-medium text-ink transition-colors duration-150 hover:text-ink-black sm:min-h-[32px]"
+              >
+                <span>chakadola.duckdns.org</span>
+                <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+              </a>
+              <a
+                href={SUBMISSION_LINKS.card02GithubRepo}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1 font-medium text-ink transition-colors duration-150 hover:text-ink-black sm:min-h-[32px]"
+              >
+                <span>GitHub repo</span>
+                <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" className="text-ink-icon" />
+              </a>
               <Link
                 href="/console"
                 className="inline-flex min-h-[44px] items-center transition-colors duration-150 hover:text-ink-black sm:min-h-[32px]"

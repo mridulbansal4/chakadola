@@ -1,4 +1,4 @@
-# SOVEREIGN INDIA CLOUD INFRASTRUCTURE & TERRAFORM IaC — CHAKADOLA (`ଚକାଡୋଳା`)
+# SOVEREIGN INDIA CLOUD INFRASTRUCTURE & TERRAFORM IaC - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Principal Google Cloud Platform SRE & Sovereign Infrastructure Architect · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md) · [ADR-0003](../03-engineering/adr/ADR-0003-postgis-cloudsql-firestore-dual-store.md) · [ADR-0006](../03-engineering/adr/ADR-0006-gcp-mumbai-cloudrun-edge-offline-cascade.md) · [DEPLOYMENT](./DEPLOYMENT.md) · [COST](./COST.md)
 
@@ -7,8 +7,8 @@
 ## 1. Sovereign Indian Residency & Architecture Principles
 
 **CHAKADOLA (`ଚକାଡୋଳା`)** processes emergency Golden-Hour trauma triage (`DPDP Act 2023 Sec 7(f)`), `ABDM` Health Facility Registry (`HFR`) capabilities, Odisha STA `AIS-140` vehicle SOS telemetry, and court-admissible `BSA 2023 Section 63` crash dossiers. Consequently, **100% of compute, relational/geospatial storage, real-time state, object WORM archives, KMS encryption keys, and Vertex AI `Gemini 2.5 Flash` inference are hard-pinned inside sovereign Indian borders**:
-- **Primary Active Region:** **`asia-south1` (Mumbai, India)** — lowest domestic fiber latency (`18–26 ms` RTT from Bhubaneswar/Cuttack BSNL/Jio/Airtel peering IXPs) and native regional Vertex AI `gemini-2.5-flash` availability.
-- **Disaster Recovery (DR) Region:** **`asia-south2` (Delhi NCR, India)** — cross-region Cloud SQL read/failover replica, dual-region GCS WORM replication (`in` sovereign continent constraint), and warm Artifact Registry mirror (`RPO = 0s` on WORM Merkle proofs; `RTO < 60s`).
+- **Primary Active Region:** **`asia-south1` (Mumbai, India)** - lowest domestic fiber latency (`18–26 ms` RTT from Bhubaneswar/Cuttack BSNL/Jio/Airtel peering IXPs) and native regional Vertex AI `gemini-2.5-flash` availability.
+- **Disaster Recovery (DR) Region:** **`asia-south2` (Delhi NCR, India)** - cross-region Cloud SQL read/failover replica, dual-region GCS WORM replication (`in` sovereign continent constraint), and warm Artifact Registry mirror (`RPO = 0s` on WORM Merkle proofs; `RTO < 60s`).
 - **GCP Organization Policy Guardrail:** `constraints/gcp.resourceLocations` is locked strictly to `["in:asia-south1-locations", "in:asia-south2-locations"]`, making accidental US/EU data egress impossible at the IAM control-plane layer.
 - **100% Local Parity (`CoERS Rule 03`):** Every managed GCP primitive maps 1:1 to a local open-source OCI container in `infra/docker/docker-compose.yml` (`Cloud Run ↔ Docker Compose`, `Cloud SQL PostGIS ↔ postgis/postgis:16-3.4`, `GCS WORM ↔ MinIO Object-Lock`, `Firestore/PubSub ↔ Redis 7 + SSE Bus`).
 
@@ -29,7 +29,7 @@ flowchart TB
         GLB["External Application Load Balancer\n+ Cloud CDN (PMTiles & Opus Cache)"]
     end
 
-    subgraph Mumbai["Primary Region: GCP asia-south1 (Mumbai) — Sovereign VPC"]
+    subgraph Mumbai["Primary Region: GCP asia-south1 (Mumbai) - Sovereign VPC"]
         subgraph Serverless["Cloud Run Gen2 Services (Direct VPC Egress)"]
             WEB["chakadola-web & rakshak-pwa\n(Next.js 15.1 + Vite PWA)"]
             ING["chakadola-ingestor (Rust Axum)\nmin-instances=1 -> 0 ms Cold Start!"]
@@ -82,7 +82,7 @@ flowchart TB
 3. **Zero Public Database IPs:**
    - Cloud SQL PostgreSQL 16 runs exclusively on **Private Service Access (`ipv4_enabled = false`)** with mandatory SSL/TLS + IAM Database Authentication.
 4. **Private Service Connect (`PSC`) to Vertex AI:**
-   - `chakadola-agent-orchestrator` calls `gemini-2.5-flash` in `asia-south1` over internal Google backbone PSC endpoints—redacted crash frames never traverse the public internet.
+   - `chakadola-agent-orchestrator` calls `gemini-2.5-flash` in `asia-south1` over internal Google backbone PSC endpoints - redacted crash frames never traverse the public internet.
 5. **Cloud Armor Edge Policy (`chakadola-edge-waf`):**
    - Enforces OWASP CRS 3.3 preconfigured rules, adaptive L7 DDoS defense, IP rate-limiting on public `API-03` (`mobile-sos`: `30 req/min/IP` burst with SMS fallback bypass token), and mTLS / HMAC signature verification on `API-02` (`AIS-140` state VLTD trunk).
 

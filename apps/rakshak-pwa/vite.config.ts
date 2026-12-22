@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Manifest needs literal colors (allowed here only) — mirror tokens.css --bg-canvas / --action-primary.
+// Manifest needs literal colors (allowed here only) - mirror tokens.css --bg-canvas / --action-primary.
 const THEME = { canvas: '#FAF9F9', charcoal: '#2A2C33' };
 
 /** Serve /ort/*.mjs and /ort/*.wasm straight from public/ in Vite dev so ORT's dynamic import bypasses Vite's /public transform error. */

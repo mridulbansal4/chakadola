@@ -247,7 +247,7 @@ export function decodeEdDsaSettlementJwt(jwt: string): DecodedSettlementJwt | nu
 
 function formatUnixEpochUtc(epochSec: number | undefined): string {
   if (typeof epochSec !== "number" || !Number.isFinite(epochSec) || epochSec <= 0) {
-    return "—";
+    return "-";
   }
   return new Date(epochSec * 1000).toISOString().replace(".000Z", "Z");
 }
@@ -752,7 +752,7 @@ export function RahVeerLiveSimulator({ incidentId, onMinted }: RahVeerLiveSimula
                 className={`block truncate font-mono tabular ${decoded ? "text-sealed" : "text-ink-muted"}`}
                 title={decoded?.claims.sub ?? "SHA-256(pk_B)"}
               >
-                {decoded ? decoded.claims.sub : "SHA-256(pk_B) — minted on API-13 claim verification"}
+                {decoded ? decoded.claims.sub : "SHA-256(pk_B) - minted on API-13 claim verification"}
               </span>
               {decoded && subMatchesPkHash ? (
                 <span className="mt-0.5 block text-ink-2">

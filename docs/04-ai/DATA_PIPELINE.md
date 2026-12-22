@@ -1,4 +1,4 @@
-# DATA PIPELINE, IN-RAM DPDP REDACTION & STATUTORY RAG ARCHITECTURE — CHAKADOLA (`ଚକାଡୋଳା`)
+# DATA PIPELINE, IN-RAM DPDP REDACTION & STATUTORY RAG ARCHITECTURE - CHAKADOLA (`ଚକାଡୋଳା`)
 > Project: **CHAKADOLA** · Owner: Chief AI Scientist & Data Infrastructure Lead · Status: Locked v1.0 · Last updated: 2026-12-18
 > Related: [MAP](../../MAP.md) · [PROJECT_BRIEF](../00-overview/PROJECT_BRIEF.md) · [ARCHITECTURE](../03-engineering/ARCHITECTURE.md) · [DATA_MODEL](../03-engineering/DATA_MODEL.md) · [PRIVACY](../06-security-compliance/PRIVACY.md) · [MODELS](./MODELS.md) · [PROMPTS](./PROMPTS.md) · [DATASETS_AND_CLIPS_MANIFEST](./DATASETS_AND_CLIPS_MANIFEST.md)
 
@@ -115,12 +115,12 @@ A single highway collision on NH-16 often generates **4 simultaneous signals wit
 
 ## 6. Cryptographic Data Lineage (`RFC 6962` Merkle Tree & `BSA 2023 Sec 63`)
 
-Every transformation across the data pipeline—from raw sensor trigger to `PM-RAHAT` ₹1.5L settlement—is cryptographically chained inside `crates/chakadola-crypto` (`E-12`):
+Every transformation across the data pipeline - from raw sensor trigger to `PM-RAHAT` ₹1.5L settlement - is cryptographically chained inside `crates/chakadola-crypto` (`E-12`):
 
 $$\text{Leaf}_k = \text{SHA-256}\Big(\texttt{0x00} \;\|\; \texttt{incident\_id} \;\|\; \texttt{ntp\_timestamp\_ns} \;\|\; \texttt{model\_id\_version} \;\|\; \text{SHA-256}(\texttt{redacted\_payload})\Big)$$
 
 1. **`T0` Sensor Leaf:** Binds `M-01@v1.0` + `M-02` redacted video digest (or `AIS-140` CRC frame hash / `M-03` IMU tensor hash).
 2. **`T1` `Rakshak` Triage Leaf:** Binds `LG-ATLS-SLOT-01@v1.5.0` version hash + `E-04` slots + `AllowedOpusPromptID` played.
-3. **`T2` `M-08` Routing Decision Leaf:** Binds exact `HospitalFacilityTPL` (`E-05`) and `BloodStockSnapshot` (`E-06`) state hashes observed at decision millisecond—proving mathematically why a hospital was selected or bypassed.
+3. **`T2` `M-08` Routing Decision Leaf:** Binds exact `HospitalFacilityTPL` (`E-05`) and `BloodStockSnapshot` (`E-06`) state hashes observed at decision millisecond - proving mathematically why a hospital was selected or bypassed.
 4. **`T3` `108` EMT `Ed25519` Handover Leaf:** Binds `SHA-256(pk_B)` Zero-PII `Rah-Veer` Proof-of-Assistance (`E-10`).
 5. **`T4` SHO `eDAR` & CMO `TMS 2.0` Leaf:** Generates the court-admissible **Bharatiya Sakshya Adhiniyam (`BSA`) 2023 Section 63(4)(c) Part A & Part B Electronic Evidence Certificate PDF** via `Typst` (`API-14`) in `<35 ms`.

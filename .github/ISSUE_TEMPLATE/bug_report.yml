@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a defect. For **security vulnerabilities, PII leaks, or cryptographic issues**, do not use this form — submit a [private security advisory](https://github.com/mridulbansal4/chakadola/security/advisories/new).
+        Thank you for reporting a defect. For **security vulnerabilities, PII leaks, or cryptographic issues**, do not use this form - submit a [private security advisory](https://github.com/mridulbansal4/chakadola/security/advisories/new).
   - type: dropdown
     id: component
     attributes:
