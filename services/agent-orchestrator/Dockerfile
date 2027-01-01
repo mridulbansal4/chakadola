@@ -1,6 +1,6 @@
 # CHAKADOLA agent-orchestrator (:8080). Build context = repo root:
 #   docker build -f services/agent-orchestrator/Dockerfile -t chakadola-orchestrator .
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /usr/local/bin/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
     CHAKADOLA_REPO_ROOT=/app DPI_ADAPTER_MODE=sandbox_local
