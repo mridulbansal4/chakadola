@@ -2,7 +2,7 @@
 #   docker build -f apps/rakshak-pwa/Dockerfile -t chakadola/rakshak-pwa .
 #   docker run -p 3001:3001 chakadola/rakshak-pwa
 # Override the gateway at build time: --build-arg VITE_ORCHESTRATOR_API_URL=http://localhost:8080
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
