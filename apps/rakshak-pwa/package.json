@@ -26,7 +26,7 @@
     "@fontsource/noto-sans-tamil": "^5.1.0",
     "@fontsource/plus-jakarta-sans": "^5.1.0",
     "idb-keyval": "^6.2.1",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.94.0",
     "onnxruntime-web": "^1.22.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
