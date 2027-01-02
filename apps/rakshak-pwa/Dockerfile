@@ -20,7 +20,7 @@ ARG VITE_CONSOLE_ORIGIN=http://localhost:3000
 ENV VITE_CONSOLE_ORIGIN=${VITE_CONSOLE_ORIGIN}
 RUN pnpm --filter @chakadola/rakshak-pwa build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 ARG VITE_CONSOLE_ORIGIN=http://localhost:3000
 ENV CONSOLE_ORIGIN=${VITE_CONSOLE_ORIGIN} \
     NGINX_ENVSUBST_FILTER="^CONSOLE_ORIGIN$"
